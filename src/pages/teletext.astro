@@ -1,0 +1,117 @@
+---
+import '@fontsource-variable/archivo/standard.css';
+import Base from '../layouts/Base.astro';
+import { person } from '../data/profile';
+import { doily } from '../versions/teletext/doily';
+import { pages } from '../versions/teletext/pages';
+import '../versions/teletext/style.css';
+
+const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const colours = ['red', 'green', 'yellow', 'blue'];
+const others = [
+  ['index', 'Index'],
+  ['reveal', 'Reveal'],
+  ['hold', 'Hold'],
+  ['size', 'Size'],
+  ['mix', 'Mix'],
+];
+const pile = [
+  { title: 'The long build', c: '#2c66b4', k: '#fff', w: 88, x: 4 },
+  { title: 'ChainLab', c: '#f1c425', k: '#1b1826', w: 74, x: 14 },
+  { title: 'The paper', c: '#2f9e62', k: '#fff', w: 82, x: 0 },
+];
+
+/** What you get without JavaScript: the pages as plain text, minus the quiz, which needs it. */
+const printed = [...pages.values()]
+  .filter((p) => p.number < 500 || p.number === 600 || p.number === 700)
+  .map((p) => {
+    const lines = new Map(p.sheets.flatMap((s) => s.said).map((line) => [line.tag + line.text, line]));
+    return { number: p.number, lines: [...lines.values()] };
+  });
+const there = new Set(printed.map((p) => p.number));
+---
+
+<Base
+  title="João Veríssimo"
+  description={`${person.line} On page 100 of the last teletext service on air.`}
+  theme="#1c1a2e"
+  version="teletext"
+>
+  <script is:inline slot="head">
+    document.documentElement.classList.add('live');
+  </script>
+
+  <main class="room">
+    <h1 class="aside">{person.name}</h1>
+
+    <div class="set">
+      <div class="ontop" aria-hidden="true">
+        <div class="pile">
+          {
+            pile.map((b) => (
+              <span style={`--c:${b.c};--k:${b.k};width:${b.w}%;margin-left:${b.x}%`}>{b.title}</span>
+            ))
+          }
+        </div>
+      </div>
+      <div class="cabinet">
+        <svg class="lace" viewBox="-104 -10 208 48" aria-hidden="true" set:html={doily()} />
+        <div class="well"><canvas class="glass" aria-hidden="true"></canvas></div>
+        <div class="panel">
+          <span class="brand" aria-hidden="true">casa</span>
+          <span class="grille" aria-hidden="true"></span>
+          <button type="button" class="switch" data-key="power" aria-label="Television power" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div class="feet" aria-hidden="true"></div>
+    </div>
+
+    <div class="remote" role="group" aria-label="Remote control">
+      <div class="top">
+        <span class="brand" aria-hidden="true">casa</span>
+        <button type="button" class="off" data-key="power" aria-label="Power" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0"></path></svg>
+        </button>
+      </div>
+      <div class="digits">
+        {digits.map((d) => <button type="button" data-key={d}>{d}</button>)}
+      </div>
+      <div class="arrows">
+        <button type="button" data-key="last" aria-label="Page before"><span aria-hidden="true">−</span></button>
+        <span aria-hidden="true">Page</span>
+        <button type="button" data-key="next" aria-label="Page after"><span aria-hidden="true">+</span></button>
+      </div>
+      <div class="colours">
+        {colours.map((c) => <button type="button" class={c} data-key={c} aria-label={c}></button>)}
+      </div>
+      <div class="others">
+        {others.map(([k, label]) => <button type="button" data-key={k} aria-pressed={k === 'index' ? undefined : 'false'}>{label}</button>)}
+      </div>
+    </div>
+
+    <section class="heard" aria-live="polite" aria-label="On the screen"></section>
+
+    <div class="print">
+      {
+        printed.map((p) => (
+          <section id={`p${p.number}`}>
+            {p.lines
+              .filter(({ go }) => typeof go !== 'number' || there.has(go))
+              .map(({ tag: Tag, text, go }) => {
+                const El = Tag === 'li' ? 'p' : Tag;
+                return (
+                  <El>
+                    {go === undefined ? text : <a href={typeof go === 'number' ? `#p${go}` : go}>{text}</a>}
+                  </El>
+                );
+              })}
+          </section>
+        ))
+      }
+    </div>
+  </main>
+
+  <script>
+    import '../versions/teletext/main';
+  </script>
+</Base>
