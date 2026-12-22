@@ -1,0 +1,877 @@
+:root {
+  --paper: #f4f7f2;
+  --ink: #10302c;
+  --faint: rgb(16 48 44 / 0.45);
+  --red: #c4201d;
+  --plum: #9a2a5c;
+  --tilt: 0;
+  --lx: 50vw;
+  --ly: 45vh;
+  --bar-bg: #e3efe8;
+  --bar-ink: var(--ink);
+  --bar-font: 'Old Standard TT', serif;
+  --bar-size: 16px;
+  --bar-here-ink: var(--paper);
+  --text: 'Old Standard TT', 'Times New Roman', serif;
+  --grand: 'Diplomata SC', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #e6eee9;
+  scroll-padding-top: 60px;
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  color: var(--ink);
+  font: 400 19px/1.45 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--plum);
+  color: #fff;
+}
+:focus-visible {
+  outline: 3px solid var(--plum);
+  outline-offset: 4px;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+/* The colour is on the box and not on the canvas: Chrome can keep showing a canvas's old background. */
+.paper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, #cfe9db, #eaf0ea 32%, #f5e3ea 62%, #d5e4f5);
+}
+.paper canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+h2 {
+  margin: 0;
+  font: 400 clamp(25px, 3.15vw, 46px) / 1.2 var(--grand);
+  text-align: center;
+  text-wrap: balance;
+}
+.lead {
+  max-width: 34em;
+  margin: 14px auto 0;
+  font-size: 22px;
+  text-align: center;
+  text-wrap: balance;
+}
+section {
+  position: relative;
+  max-width: 1300px;
+  margin-inline: auto;
+  padding: 110px clamp(18px, 3vw, 40px) 0;
+}
+
+/* The certificate ---------------------------------------------------------------------------- */
+
+.certificate {
+  --d: min(84vw, 100svh - 152px);
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  min-height: calc(100svh - 56px);
+  margin: 42px 14px 0;
+  padding: 60px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.34);
+}
+.certificate > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.seal {
+  position: absolute;
+  top: 48px;
+  left: calc(50% - var(--d) / 2);
+  width: var(--d);
+  height: var(--d);
+}
+.seal span {
+  position: absolute;
+  top: calc(50% - var(--r) * 50%);
+  left: 50%;
+  translate: -50% -50%;
+  color: #fff;
+  font: 700 17px/1 var(--text);
+  text-align: center;
+  text-shadow: none;
+  white-space: nowrap;
+  -webkit-text-stroke: 7px #1b1350;
+  paint-order: stroke fill;
+}
+.seal b {
+  display: block;
+  font-size: 28px;
+}
+
+/* One share, said twice, the way notes do. */
+.one {
+  position: absolute;
+  top: calc(48px + var(--d) * 0.36);
+  left: calc((50% - var(--d) / 2) / 2 + 18px);
+  margin: 0;
+  translate: -50% -50%;
+  isolation: isolate;
+  font: 400 92px/1 var(--grand);
+}
+/* The halo is a second, fatter copy, because a stroke would cover the colour-shifting ink. */
+.one::before {
+  position: absolute;
+  z-index: -1;
+  color: var(--paper);
+  -webkit-text-stroke: 12px var(--paper);
+  content: '1';
+}
+.one b {
+  font-weight: 400;
+}
+.one + .one {
+  right: calc((50% - var(--d) / 2) / 2 + 18px);
+  left: auto;
+  translate: 50% -50%;
+}
+
+.serial {
+  position: absolute;
+  top: 62px;
+  left: 74px;
+  margin: 0;
+  color: var(--red);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.twin {
+  right: 74px;
+  left: auto;
+}
+
+.panel {
+  position: relative;
+  grid-row: 2;
+  padding: 20px clamp(20px, 3.4vw, 54px) 24px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 0 0 6px var(--paper),
+    0 0 0 7px var(--ink);
+  text-align: center;
+}
+.script {
+  margin: 0;
+  font: 400 clamp(26px, 2.7vw, 38px) / 1.2 'Pinyon Script', cursive;
+}
+h1 {
+  margin: 4px 0 6px;
+  font: 400 min(4.9vw, 84px) / 1.12 var(--grand);
+}
+.office {
+  margin: 0;
+  font-size: clamp(18px, 1.5vw, 22px);
+}
+
+.foot {
+  position: relative;
+  grid-row: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  width: 100%;
+  margin-top: 26px;
+}
+.foot p {
+  max-width: 20em;
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--paper);
+  font-size: 17px;
+}
+.signed {
+  text-align: center;
+}
+.signed span {
+  display: block;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--ink);
+  font: 400 36px/1.1 'Pinyon Script', cursive;
+}
+
+/* How to tell it is genuine ------------------------------------------------------------------- */
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px clamp(28px, 4vw, 64px);
+}
+.checks h2,
+.checks .secret {
+  grid-column: 1 / -1;
+}
+.checks h3 {
+  margin: 22px 0 0;
+  color: var(--plum);
+  font: 400 58px/1 'Pinyon Script', cursive;
+}
+.checks p {
+  margin: 10px 0 0;
+}
+.shift {
+  background: linear-gradient(112deg, #0a7a48 0 30%, #57c98a 42%, #2f8fd0 56%, #1b3fa0 68%) 50% 0 / 320% 100%;
+  background-position: calc(50% + var(--tilt) * 46%) 0;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+}
+
+.button {
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 9px 24px 11px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 19px/1.3 var(--text);
+  cursor: pointer;
+}
+.button:hover {
+  background: var(--plum);
+  border-color: var(--plum);
+  outline-color: var(--plum);
+}
+.button:active {
+  translate: 0 1px;
+}
+.button:focus-visible {
+  outline: 3px solid var(--plum);
+}
+
+/* Coupons ------------------------------------------------------------------------------------- */
+
+.coupons > ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1.5px solid var(--ink);
+}
+.coupons > ol > li {
+  position: relative;
+  min-height: 372px;
+  outline: 1.5px dashed var(--faint);
+}
+.coupons > p:last-child {
+  margin-top: 26px;
+  text-align: center;
+}
+article {
+  height: 100%;
+  padding: 26px 28px 30px;
+  background: rgb(255 255 255 / 0.62);
+  font-size: 18px;
+}
+article:focus {
+  outline: none;
+}
+article h3 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+}
+article p {
+  margin: 10px 0 0;
+}
+article .when {
+  margin-top: 6px;
+  color: var(--plum);
+  font-style: italic;
+}
+article ul {
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--faint);
+  list-style: none;
+  font-size: 17px;
+}
+article li + li {
+  margin-top: 4px;
+}
+
+.coupon,
+.blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+.coupon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper) var(--pattern, none) center / 460px;
+  color: inherit;
+  font: inherit;
+  /* A pair of scissors, if the browser will have it. */
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='-26 -16 52 32' fill='none' stroke='%2310302c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M22 -9-8 5M22 9-8-5'/%3E%3Ccircle cx='-15' cy='8' r='6' fill='%23fff'/%3E%3Ccircle cx='-15' cy='-8' r='6' fill='%23fff'/%3E%3C/svg%3E") 34 16,
+    pointer;
+}
+/* None of these do anything without JavaScript. */
+html:not(.live) :is(.coupon, .one, [data-do]) {
+  display: none;
+}
+.coupon[hidden] {
+  display: none;
+}
+.coupon:hover .name {
+  color: var(--plum);
+}
+.top {
+  position: absolute;
+  inset: 18px 22px auto;
+  display: flex;
+  justify-content: space-between;
+}
+.top i {
+  color: var(--red);
+  font-style: normal;
+  font-weight: 700;
+}
+.name,
+.date {
+  -webkit-text-stroke: 9px var(--paper);
+  paint-order: stroke fill;
+}
+.name {
+  font: 400 clamp(23px, 2.1vw, 31px) / 1.2 var(--grand);
+  text-wrap: balance;
+}
+.date {
+  font-size: 20px;
+  font-style: italic;
+}
+.year {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  font: 400 min(74px, 19vw) / 1 var(--grand);
+}
+.blank {
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+}
+.blank .name {
+  font-size: 46px;
+}
+.cutting {
+  z-index: 5;
+}
+.scissors {
+  position: absolute;
+  z-index: 2;
+  top: -33px;
+  left: -55px;
+  width: 110px;
+  height: 66px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.scissors circle {
+  fill: var(--paper);
+}
+.scissors g {
+  transform-origin: 0 0;
+  animation: snip 0.18s ease-in-out infinite alternate;
+}
+.scissors g + g {
+  animation-name: snap;
+}
+@keyframes snip {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes snap {
+  from {
+    transform: rotate(20deg);
+  }
+  to {
+    transform: rotate(-3deg);
+  }
+}
+
+/* Notes --------------------------------------------------------------------------------------- */
+
+.notes ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px 30px;
+  margin: 46px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.notes li p {
+  margin: 14px 4px 0;
+}
+.note {
+  --tint: #e6f3ea;
+  --own: #0a6b4c;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 2.06;
+  padding: 14px 20px 15px;
+  overflow: hidden;
+  background: var(--tint);
+  box-shadow:
+    inset 0 0 0 7px var(--tint),
+    inset 0 0 0 8px var(--own),
+    0 1px 2px rgb(16 48 44 / 0.35),
+    0 10px 22px -10px rgb(16 48 44 / 0.4);
+  color: var(--own);
+  text-decoration: none;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1),
+    box-shadow 0.3s;
+}
+.learning {
+  --tint: #e3edf9;
+  --own: #1b4a8c;
+}
+.tools {
+  --tint: #fbeadb;
+  --own: #983c0e;
+}
+.ai {
+  --tint: #f1e6f6;
+  --own: #652b8c;
+}
+.systems {
+  --tint: #f9e4e4;
+  --own: #8e2338;
+}
+.note > canvas {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+}
+.notes li:nth-child(3n + 1) .note {
+  transform: rotate(-0.7deg);
+}
+.notes li:nth-child(3n + 2) .note {
+  transform: rotate(0.5deg);
+}
+.notes li:nth-child(4n + 3) .note {
+  transform: rotate(1deg);
+}
+a.note:hover,
+a.note:focus-visible {
+  transform: translateY(-7px) rotate(0) !important;
+  box-shadow:
+    inset 0 0 0 7px var(--tint),
+    inset 0 0 0 8px var(--own),
+    0 2px 3px rgb(16 48 44 / 0.3),
+    0 26px 34px -14px rgb(16 48 44 / 0.5);
+}
+.value,
+.note strong {
+  position: relative;
+  line-height: 1.1;
+}
+.value {
+  max-width: 11em;
+  font-size: 18px;
+  font-weight: 700;
+}
+.value b {
+  display: block;
+  width: fit-content;
+  font: 400 52px/1.12 var(--grand);
+}
+.note strong {
+  font-size: 25px;
+  -webkit-text-stroke: 7px var(--tint);
+  paint-order: stroke fill;
+}
+.tongue {
+  position: absolute;
+  top: 50%;
+  left: 73.5%;
+  translate: -50% -50%;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  -webkit-text-stroke: 9px #1b1350;
+  paint-order: stroke fill;
+}
+.notes li:first-child .tongue {
+  font-size: 44px;
+}
+.notes li:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.notes li:first-child .note {
+  aspect-ratio: 1.8;
+}
+.notes li:first-child .value {
+  font-size: 28px;
+}
+.notes li:first-child .value b {
+  font-size: 128px;
+}
+.notes li:first-child strong {
+  font-size: 58px;
+}
+.notes li:first-child p {
+  font-size: 22px;
+}
+.next {
+  grid-column: span 2;
+}
+.plain {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 150px;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  box-shadow: none;
+  outline: 1.5px dashed var(--faint);
+  color: var(--ink);
+  transform: none !important;
+}
+.plain strong {
+  font: 400 30px/1.2 var(--grand);
+  -webkit-text-stroke: 0;
+}
+.since {
+  font-size: 20px;
+  font-style: italic;
+}
+
+/* Transfers ----------------------------------------------------------------------------------- */
+
+.transfer {
+  padding-block: 120px 150px;
+  text-align: center;
+}
+figure {
+  max-width: 25em;
+  margin: 26px auto 44px;
+}
+blockquote {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 44px);
+  font-style: italic;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+blockquote::before {
+  content: '“';
+}
+blockquote::after {
+  content: '”';
+}
+figcaption {
+  margin-top: 14px;
+  text-wrap: balance;
+}
+.transfer p {
+  margin: 0;
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 40px;
+}
+.ways a {
+  padding: 8px 0;
+  font: 400 clamp(24px, 3vw, 38px) / 1.3 var(--grand);
+}
+
+/* Under the lamp ------------------------------------------------------------------------------ */
+
+.glow {
+  opacity: 0;
+  color: #d8ff4a;
+  text-shadow:
+    0 0 10px rgb(200 255 60 / 0.75),
+    0 0 26px rgb(120 255 60 / 0.5);
+  pointer-events: none;
+}
+.uv .glow {
+  opacity: 1;
+}
+/* These sit in the gaps between things, so nothing looks missing in daylight. */
+.secret {
+  max-width: 24em;
+  margin: 30px auto -76px !important;
+  font-size: 27px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.notes .secret {
+  margin: 12px auto -42px !important;
+}
+.transfer .secret {
+  margin: 34px auto -40px !important;
+}
+
+.lamp {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: radial-gradient(
+    circle at var(--lx) var(--ly),
+    rgb(120 90 255 / 0.2) 0,
+    rgb(80 50 230 / 0.1) 170px,
+    rgb(6 3 24 / 0.5) 300px,
+    rgb(5 2 20 / 0.95) 470px
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+.uv .lamp {
+  opacity: 1;
+}
+.uv {
+  --paper: #1b1350;
+  --ink: #aaa0f0;
+  --faint: rgb(150 135 255 / 0.5);
+  --red: #ff6a5a;
+  --plum: #ff8ad8;
+  --bar-bg: #0d0828;
+  background: #140d3a;
+}
+.uv .paper {
+  background: #140d3a;
+}
+.uv .certificate {
+  background: rgb(60 40 160 / 0.16);
+}
+.uv h1 {
+  color: #ff8a5c;
+  text-shadow:
+    0 0 8px rgb(255 110 60 / 0.7),
+    0 0 34px rgb(255 80 60 / 0.55);
+}
+.uv article {
+  background: rgb(60 40 160 / 0.25);
+}
+.uv .coupon {
+  background-blend-mode: luminosity;
+}
+.uv .note {
+  --tint: #1b1350;
+  --own: #9d92ee;
+}
+.uv .shift {
+  background: none;
+  color: #6dffd0;
+  text-shadow:
+    0 0 10px rgb(90 255 200 / 0.8),
+    0 0 26px rgb(60 255 200 / 0.5);
+}
+.uv .button {
+  background: #3b2bb0;
+  color: #fff;
+}
+
+.torch {
+  position: fixed;
+  z-index: 45;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 24px;
+  background: #10302c;
+  box-shadow: 0 6px 18px -6px rgb(10 30 28 / 0.6);
+  color: #f4f7f2;
+  font: 700 17px/1 var(--text);
+  cursor: pointer;
+}
+.torch svg {
+  width: 42px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.torch:hover {
+  background: #9a2a5c;
+}
+.uv .torch {
+  background: #5a35ff;
+  box-shadow: 0 0 30px rgb(110 80 255 / 0.9);
+}
+
+/* Where the rosette would come down between the two notes at the foot, it stops behind the name. */
+@media (max-width: 1240px) {
+  .certificate {
+    --d: min(84vw, 100svh - 240px);
+  }
+}
+/* No room beside the rosette for the two big ones. */
+@media (max-aspect-ratio: 6/5) {
+  .one {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  h1 {
+    font-size: 4.5vw;
+  }
+  .checks {
+    grid-template-columns: 1fr;
+    max-width: 640px;
+  }
+  .coupons > ol,
+  .notes ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .next {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 640px) {
+  section {
+    padding-top: 84px;
+  }
+  .seal span {
+    font-size: 13px;
+    -webkit-text-stroke-width: 5px;
+  }
+  .seal b {
+    font-size: 20px;
+  }
+  .seal span:nth-child(-n + 2),
+  .seal span:nth-child(3) b {
+    display: none;
+  }
+  .certificate {
+    --d: 124vw;
+    /* The rosette rises behind the name, and always has some sky to do it in. */
+    grid-template-rows: minmax(210px, 1fr) auto auto;
+    min-height: calc(100svh - 48px);
+    margin: 42px 6px 0;
+    padding: 34px 34px 80px;
+  }
+  .seal {
+    top: 78px;
+  }
+  .serial {
+    top: 38px;
+    left: 40px;
+    font-size: 21px;
+  }
+  .twin {
+    display: none;
+  }
+  .panel {
+    width: calc(100% - 14px);
+    padding: 14px 6px 16px;
+    container-type: inline-size;
+  }
+  /* The surname is 10.5 times as wide as it is tall. */
+  .panel h1 {
+    font-size: 9.1cqi;
+  }
+  .foot {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 0;
+    margin-top: 12px;
+    text-align: center;
+  }
+  .foot p {
+    background: none;
+    font-size: 16px;
+  }
+  .coupons > ol,
+  .notes ul {
+    grid-template-columns: 1fr;
+  }
+  .notes li:first-child {
+    grid-column: auto;
+  }
+  .notes li:first-child .note {
+    aspect-ratio: 2.06;
+  }
+  .notes li:first-child .value {
+    font-size: 18px;
+  }
+  .notes li:first-child .value b {
+    font-size: 60px;
+  }
+  .notes li:first-child strong {
+    font-size: 30px;
+  }
+  .notes li:first-child p {
+    font-size: inherit;
+  }
+  .notes li:first-child .tongue {
+    font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
