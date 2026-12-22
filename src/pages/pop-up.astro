@@ -1,0 +1,156 @@
+---
+import '@fontsource-variable/besley';
+import Base from '../layouts/Base.astro';
+import { chapters, links, person, projects } from '../data/profile';
+import '../versions/popup/style.css';
+
+const story = Object.fromEntries(chapters.map((c) => [c.id, c]));
+// The book's own order: side projects and the blank page close it.
+const order = ['shop', 'tomar', 'rowing', 'paper', 'platform', 'stage', 'now'] as const;
+const marks = ['2018', '2018–21', '2021', '2022', '2022–25', '2025–26', 'Now', 'After hours', 'Next'];
+const ids = [...order, 'bench', 'next'];
+---
+
+<Base
+  title="João Veríssimo, a pop-up history"
+  description="A paper pop-up book about how João Veríssimo got from a sports shop in Samora Correia to leading software teams."
+  theme="#8fcbe0"
+  version="pop-up"
+>
+  <script is:inline slot="head">
+    document.documentElement.classList.add('live');
+  </script>
+
+  <canvas id="book" aria-hidden="true"></canvas>
+
+  <nav class="marks" aria-label="Chapters">
+    <ol>
+      {ids.map((id, i) => <li><a href={`#${id}`}>{marks[i]}</a></li>)}
+    </ol>
+  </nav>
+
+  <main>
+    <section class="spread first" id="cover">
+      <div class="words">
+        <h1><span class="aside">{person.name}.</span> From the shop floor to here, in nine paper scenes</h1>
+        <p class="story">{person.line} Turn the page to see how I got here.</p>
+        <p class="turn"><a href="#shop">Open the book</a></p>
+      </div>
+    </section>
+
+    {
+      order.map((id) => {
+        const c = story[id]!;
+        return (
+          <section class="spread" id={id}>
+            <div class="words">
+              <div>
+                <h2>{c.title}</h2>
+                <p class="when">
+                  <span>{c.role}</span>
+                  <span>{id === 'shop' ? `${c.org}, ${c.place}` : c.org}</span>
+                  <span>{c.when}</span>
+                </p>
+              </div>
+              <p class="story">{c.story}</p>
+              <ul>
+                {c.facts.map((f) => (
+                  <li>{id === 'paper' && f.startsWith('Peer') ? <a href={links.paper}>{f}</a> : f}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        );
+      })
+    }
+
+    <section class="spread" id="bench">
+      <div class="words">
+        <div>
+          <h2>After hours</h2>
+          <p class="when"><span>Side projects</span><span>Mostly 2026</span></p>
+        </div>
+        <p class="story">
+          What I build when nobody asked. Most of it is about money, learning, or making the computer quieter. The
+          candles behind the blocks are my real GitHub activity.
+        </p>
+        <p class="works">
+          {projects.map((p) => <a href={p.url} title={p.line}>{p.name}</a>)}
+        </p>
+      </div>
+    </section>
+
+    <section class="spread" id="next">
+      <div class="words">
+        <div>
+          <h2>Still paper</h2>
+          <p class="when">Not printed yet</p>
+        </div>
+        <p class="story">The next page is cut but not coloured in. If you have an idea for what goes on it, tell me.</p>
+        <p class="works">
+          <a href={links.linkedin}>LinkedIn</a>
+          <a href={links.github}>GitHub</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    import { Book } from '../versions/popup/book';
+
+    const canvas = document.querySelector<HTMLCanvasElement>('#book')!;
+    const spreads = [...document.querySelectorAll<HTMLElement>('.spread')];
+    const words = spreads.map((s) => s.querySelector<HTMLElement>('.words')!);
+    const marks = [...document.querySelectorAll<HTMLAnchorElement>('.marks a')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const root = document.documentElement;
+
+    let book: Book | null = null;
+    try {
+      book = new Book(canvas, still);
+    } catch {
+      root.classList.add('flat'); // no WebGL: the words still read as a page
+    }
+
+    const read = () => {
+      const p = scrollY / innerHeight;
+      if (book) book.progress = p;
+      const here = Math.min(spreads.length - 1, Math.max(0, Math.round(p)));
+      root.dataset.page = spreads[here]!.id;
+      marks.forEach((m, i) => (i + 1 === here ? m.setAttribute('aria-current', 'step') : m.removeAttribute('aria-current')));
+      words.forEach((w, i) => {
+        w.style.opacity = String(Math.max(0, 1 - Math.abs(p - i) * 2.6));
+      });
+    };
+
+    const fit = () => {
+      book?.resize(innerWidth, innerHeight, words.map((w) => w.offsetHeight));
+      read();
+    };
+
+    if (book) {
+      const it = book;
+      addEventListener('resize', fit);
+      addEventListener('pointermove', (e) => it.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
+      document.fonts.ready.then(() => {
+        fit();
+        return it.start();
+      }).then(() => root.classList.add('ready'));
+    }
+    addEventListener('scroll', read, { passive: true });
+    read();
+
+    const go = (by: number) => {
+      const here = Math.round(scrollY / innerHeight);
+      spreads[Math.min(spreads.length - 1, Math.max(0, here + by))]!.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+    };
+    addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    });
+
+    // Turn the page by touching it: right half forwards, left half back.
+    canvas.addEventListener('click', (e) => go(e.clientX > innerWidth / 2 || scrollY < 10 ? 1 : -1));
+  </script>
+</Base>
