@@ -1,0 +1,342 @@
+:root {
+  --ink: #14110f;
+  --card: #fbf9f5;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: #e9e8ea;
+}
+html.dusk {
+  background: #4c4a5f;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 21px/1.32 'EB Garamond Variable', Garamond, serif;
+  -webkit-font-smoothing: antialiased;
+}
+.live body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+::selection {
+  background: #f1c425;
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 3px solid #2c66b4;
+  outline-offset: 3px;
+}
+[tabindex='-1']:focus {
+  outline: none;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+.aside {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1s;
+}
+.ready .scene {
+  opacity: 1;
+}
+
+/* One place at a time. The others are laid out, but nobody is there. */
+.live .place {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    visibility 0s 0.25s;
+}
+.live .place.here {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.5s;
+}
+
+/* A place that can be bigger than the window. See `pane.ts`. */
+.live .scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.live .view {
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: clip;
+}
+.live .wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  > * {
+    position: absolute;
+    margin: 0;
+  }
+}
+
+/* Small pieces of card with a word on them: the only furniture the page itself has. */
+.label {
+  padding: 7px 13px 8px;
+  background: var(--card);
+  box-shadow: 0 7px 14px -7px rgb(0 0 0 / 0.45);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.15;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.home {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  z-index: 5;
+  padding: 10px 16px 11px;
+}
+.home:hover {
+  text-decoration: underline;
+}
+.home[hidden] {
+  display: none;
+}
+
+/* The hall ------------------------------------------------------------------------------------ */
+
+.hall {
+  color: var(--ink);
+}
+.dusk .hall:not([data-ink]),
+.hall[data-ink='light'] {
+  color: #fff;
+}
+.live .pan {
+  position: absolute;
+  inset: 0;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  > div {
+    height: 100%;
+  }
+}
+.stick {
+  position: sticky;
+  left: 0;
+  width: 100vw;
+  height: 100%;
+  overflow: clip;
+}
+.spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  -webkit-tap-highlight-color: transparent;
+
+  &::before {
+    position: absolute;
+    width: max(48px, var(--w, 0px) + 14px);
+    height: max(48px, var(--h, 0px) + 14px);
+    translate: -50% -50%;
+    content: '';
+  }
+  .label {
+    position: absolute;
+    top: calc(max(24px, var(--h, 0px) / 2 + 7px) + 6px);
+    left: 0;
+    opacity: 0;
+    translate: -50% -6px;
+    transition:
+      opacity 0.15s,
+      translate 0.2s;
+    pointer-events: none;
+  }
+  &:hover .label,
+  &:focus-visible .label {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+.clock {
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::before {
+    outline: 3px solid #2c66b4;
+    outline-offset: 1px;
+    border-radius: 50%;
+  }
+}
+
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 18.5em) minmax(0, 27em) minmax(max-content, 1fr);
+  gap: 0 48px;
+  padding: 0 44px 34px;
+  font-size: clamp(19px, 1.62vw, 27px);
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .ways {
+    display: flex;
+    gap: 26px;
+    align-self: end;
+    justify-content: flex-end;
+  }
+  .list {
+    display: none;
+  }
+}
+/* A link in the colours of what it leads to. */
+.done {
+  padding-bottom: 1px;
+  background: linear-gradient(90deg, var(--line)) 0 100% / 100% 3px no-repeat;
+  text-decoration: none;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.done:hover {
+  background-size: 100% 6px;
+}
+.live .casa:not(.ready) .done {
+  background-size: 0 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ready[data-at=''] .done {
+    animation: drawn 1.4s calc(0.6s + var(--i) * 0.55s) backwards;
+  }
+}
+@keyframes drawn {
+  from {
+    background-size: 0 3px;
+  }
+}
+.live .lead {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+/* On a phone the links get out of the sentence, so that a thumb can hit them. */
+@media (max-width: 760px) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 0 22px max(14px, env(safe-area-inset-bottom));
+    font-size: 19px;
+
+    .said {
+      display: none;
+    }
+    .list,
+    .ways {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 24px;
+      justify-content: flex-start;
+    }
+    .list {
+      font-size: 24px;
+    }
+    .list a {
+      padding: 7px 0 5px;
+    }
+    .ways a {
+      padding: 9px 0;
+    }
+  }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .lead {
+    gap: 0 28px;
+    padding: 0 max(24px, env(safe-area-inset-right)) 14px max(24px, env(safe-area-inset-left));
+    font-size: 17px;
+  }
+}
+
+/* Without the room there is still something to read: the hall's words, or the place you asked for. */
+html:not(.live) {
+  background: #f3f1ed;
+
+  .scene,
+  .pan,
+  .place:not(.here) {
+    display: none;
+  }
+  .home {
+    position: static;
+    display: inline-block;
+    margin: 20px 20px 0;
+  }
+  .home[hidden] {
+    display: none;
+  }
+  .hall {
+    max-width: 34em;
+    margin: 0 auto;
+    padding: 12vh 24px;
+    color: var(--ink);
+  }
+  .hall h1 {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.4em;
+    overflow: visible;
+    clip-path: none;
+    font-size: clamp(48px, 9vw, 92px);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1;
+  }
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 0;
+  }
+  .ways {
+    justify-content: flex-start;
+  }
+}

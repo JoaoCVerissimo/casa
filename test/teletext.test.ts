@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { empty, pages } from '../src/versions/teletext/pages';
-import { dots, glyph } from '../src/versions/teletext/rom';
+import { empty, pages } from '../src/library/tv/pages';
+import { dots, glyph } from '../src/library/tv/rom';
 
 describe('teletext', () => {
   it('fits every page on the screen, using only characters that exist', () => {

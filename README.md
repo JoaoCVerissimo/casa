@@ -2,15 +2,14 @@
 
 João Veríssimo's home on the web: the portfolio, and the place where the next things get built, so that they don't each need a repo of their own.
 
-Right now it holds five candidates for the front page. The page at `/` puts them side by side; one of them, or a mix, becomes the real one.
+It is a library, built out of white card. Whatever exists is in colour and can be touched. Whatever is still blank is waiting for its turn.
 
 | Page | What it is |
 | --- | --- |
-| `/pop-up/` | A paper pop-up book in WebGL. Each chapter folds up as the page turns. |
-| `/proof-of-work/` | The CV as a real hash chain. The browser mines it, and visitors can break it or add a block. |
-| `/bearer/` | An engraved share certificate, with coupons to clip and a UV lamp. |
-| `/shelf/` | A bookshelf whose spines draw a price chart. Every job and project is a volume. |
-| `/teletext/` | A teletext channel on a tube television, remote included. |
+| `/` | The room. Daylight comes through the roof the way it does in Lisbon at that moment. |
+| `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
+| `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
+| `/tv/` | A tube television with a teletext channel, remote included. It is off until somebody walks up to it, and stays on if they leave it on. |
 
 ## Running it
 
@@ -19,36 +18,43 @@ pnpm install
 pnpm dev       # http://localhost:4321
 pnpm test
 pnpm build     # checks the types, then writes the site to dist/
+pnpm bake      # works out the light again, after something in a room was moved
 pnpm refresh   # fetches the latest GitHub activity, using the gh CLI you are signed in to
 ```
 
 It needs Node 22.12 or newer. The result is static files, so any static host will do.
 
+Add `?at=2026-06-21T12:00` to any address to see the room at another moment. A click on the clock plays a whole day.
+
 ## Where things are
 
-- `src/data/profile.ts` holds every fact: jobs, projects, writing, links. All five versions read from it.
+- `src/data/profile.ts` holds every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it.
 - `src/data/contributions.json` holds the GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months, on every day since October 2019.
-- `src/pages/` has one file per page, and `src/versions/` has the styles and scripts behind each version.
+- `src/casa/` is the building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one.
+- `src/library/` is the room. `plan.ts` has the walls and the furniture as a list of boxes, `library.ts` builds it, and `shelf/`, `book/` and `tv/` are the things in it.
+- `scripts/bake.ts` follows the light around a room, bounce by bounce, and writes the result to `light.webp`. The browser only looks it up, which is why it runs on a phone.
 - `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
 
 ## Adding to it
 
-**A project:** add it to `projects` in `profile.ts`. It turns up in all five versions.
+**A project, a job or an article:** add it to `projects`, `chapters` or `writing` in `profile.ts`. It turns up on the shelf and on the television by itself, and a job gets a page in the book too.
 
-**A job:** add it to `chapters` in `profile.ts`, and its id to the `Chapter` type. Four versions pick it up by themselves. Pop-up needs a paper scene drawn for it, in `src/versions/popup/scenes.ts`, and a place in `order` and `marks` in `src/pages/pop-up.astro`.
+**Books you have read:** fill in `reading`. They get a shelf of their own as soon as there is one.
 
-**An article:** add it to `writing`. It becomes a volume on The Shelf.
+**A scene for a new job:** until it is drawn, its page in the book is blank paper. Draw it in `src/library/book/scenes.ts`, under the same `id`, and add it to `drawn`.
 
-**Books:** fill in `reading`. The Shelf gives them a row of their own as soon as there is one.
+**A teletext page:** add a `page(...)` call in `src/library/tv/pages.ts`. Numbers 701 to 799 are free.
 
-**A new page or experiment:** add `src/pages/<name>.astro`, or a folder there if it needs several pages. Leave out the `version` prop on `<Base>` and it gets no switcher at the top. Plain TypeScript has been enough so far; if something calls for React, `pnpm astro add react` sets it up.
+**Something new in the room:** make a folder next to `shelf/`, `book/` and `tv/` with a function that returns a `Place` (see `src/casa/casa.ts`): where to stand, what to touch, and what happens on arrival. Add it to `src/casa/main.ts`, to `things` in `src/casa/Casa.astro`, and give it a page in `src/pages/`.
 
-**A teletext page:** add a `page(...)` call in `src/versions/teletext/pages.ts`. Numbers 701 to 799 are free.
+**Moving furniture:** change `src/library/plan.ts` and run `pnpm bake library`.
 
 Only what is already public belongs in `profile.ts`. Client names and private repositories stay out.
 
-## Once a version wins
+## The five that came before
 
-1. Delete the pages in `src/pages/` and the folders in `src/versions/` that lost.
-2. Delete `src/pages/index.astro`, `src/data/versions.ts`, `src/components/CompareBar.astro` and `public/stills/`, and take the switcher out of `src/layouts/Base.astro`.
-3. Rename the winner's page to `src/pages/index.astro`.
+This started as five separate versions, and the library is made of three of them. All five still run at commit `bfa24d6`:
+
+```bash
+git worktree add ../casa-five bfa24d6 && cd ../casa-five && pnpm install && pnpm dev
+```

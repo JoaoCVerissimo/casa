@@ -1,0 +1,86 @@
+---
+import '@fontsource-variable/eb-garamond';
+import '@fontsource-variable/eb-garamond/wght-italic.css';
+import Book from '../library/book/Book.astro';
+import { links, person } from '../data/profile';
+import Base from '../layouts/Base.astro';
+import Shelf from '../library/shelf/Shelf.astro';
+import Tv from '../library/tv/Tv.astro';
+import './style.css';
+
+interface Props {
+  /** The place somebody comes in at. Nothing means the hall. */
+  at?: 'shelf' | 'book' | 'tv';
+  title: string;
+  description: string;
+}
+const { at = '', title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+/** What there is to touch in the hall, in the order it gets its colour. The sentence below is made from this too. */
+const things = [
+  { id: 'shelf', label: 'The shelf', said: 'on the shelf', line: '#43309a, #1f7fc0, #21a57a, #e6c01c, #ef7d1a, #d3124c' },
+  { id: 'book', label: 'The pop-up book', said: 'in the book on the table', line: '#e2442a, #f5b21b' },
+  { id: 'tv', label: 'The television', said: 'on the television', line: '#e8322c 25%, #27b34a 25% 50%, #f0c81e 50% 75%, #2f8fe0 75%' },
+];
+const link = (t: (typeof things)[number], i: number) => ({ class: 'done', 'data-to': t.id, href: `${base}${t.id}/`, style: `--line:${t.line};--i:${i}` });
+---
+
+<Base title={title} description={description} theme="#eceaea">
+  <script is:inline slot="head">
+    // Before anything else is known: is it dark in Lisbon? Hours of light by month, near enough for a background.
+    (() => {
+      const [month, hour] = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Lisbon', month: 'numeric', hour: 'numeric', hourCycle: 'h23' }).split(', ').map(Number);
+      const long = [9.7, 10.6, 11.9, 13.2, 14.3, 14.9, 14.6, 13.6, 12.4, 11.1, 10, 9.4][month - 1];
+      const noon = month > 3 && month < 11 ? 13.6 : 12.6;
+      document.documentElement.classList.add('live', Math.abs(hour + 0.5 - noon) * 2 > long ? 'dusk' : 'day');
+    })();
+  </script>
+
+  <div class="casa" data-at={at} data-here={at} data-base={base}>
+    <canvas class="scene" aria-hidden="true"></canvas>
+    <nav aria-label="Way back"><a class="label home" href={base} hidden={!at}>Back to the library</a></nav>
+
+    <main>
+      <section class:list={['place', 'hall', { here: !at }]} data-title={person.name}>
+        <h1 class="aside">{person.name}</h1>
+        <div class="pan">
+          <div>
+            <div class="stick">
+              {
+                things.map((t) => (
+                  <a class="spot" data-spot={t.id} href={`${base}${t.id}/`} tabindex="-1" aria-hidden="true">
+                    <span class="label">{t.label}</span>
+                  </a>
+                ))
+              }
+              <button type="button" class="spot clock"><span class="label time"></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="lead">
+          <p>{person.line}</p>
+          <p class="said">
+            What I have done so far is in colour: {
+              things.map((t, i) => <Fragment>{i > 0 && (i < things.length - 1 ? ', ' : ', and ')}<a {...link(t, i)}>{t.said}</a></Fragment>)
+            }. The rest is still blank.
+          </p>
+          <nav class="list" aria-label="In the library">
+            {things.map((t, i) => <a {...link(t, i)}>{t.label}</a>)}
+          </nav>
+          <p class="ways">
+            <a href={links.linkedin}>LinkedIn</a>
+            <a href={links.github}>GitHub</a>
+          </p>
+        </div>
+      </section>
+      <Shelf here={at === 'shelf'} />
+      <Book here={at === 'book'} />
+      <Tv here={at === 'tv'} />
+    </main>
+  </div>
+
+  <script>
+    import './main';
+  </script>
+</Base>

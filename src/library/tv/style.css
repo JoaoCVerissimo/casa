@@ -1,0 +1,300 @@
+.tv {
+  color: #fff;
+  font: 500 17px/1.45 'Archivo Variable', Archivo, sans-serif;
+
+  .glass {
+    display: block;
+    background: #08070c;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  &.on .glass {
+    cursor: default;
+  }
+  /* Without its own WebGL it is a flat screen. As much border as corner, or the corner would cut into the picture. */
+  .glass.flat {
+    padding: 3%;
+  }
+  /* The real one is in the picture. This is where you press. */
+  .switch {
+    padding: 0;
+    border: 0;
+    border-radius: 40px;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline-color: #30e6f6;
+  }
+
+  /* Links meant for screen readers still have to be visible to anyone who tabs onto one. */
+  .heard {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .heard:focus-within {
+    z-index: 6;
+    top: 78px;
+    left: 20px;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .heard:focus-within > :not(:focus-within) {
+    display: none;
+  }
+  .heard p {
+    margin: 0;
+  }
+  .heard a {
+    display: block;
+    padding: 12px 16px;
+    background: #fff;
+    color: #1c1a2e;
+  }
+
+  /* The remote ------------------------------------------------------------------------------- */
+
+  .remote {
+    left: var(--rx, 0);
+    top: var(--ry, 0);
+    display: grid;
+    gap: 15px;
+    width: 232px;
+    padding: 20px 20px 24px;
+    border-radius: 30px 30px 38px 38px;
+    background: linear-gradient(100deg, #56506e, #3b3552 30%, #2d2843);
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.3),
+      inset 0 -6px 10px rgb(0 0 0 / 0.4),
+      0 14px 0 -2px #17132a,
+      0 34px 30px -8px rgb(0 0 0 / 0.6);
+    opacity: 0;
+    transform: translate(90px, 60px) rotate(9deg);
+    transform-origin: 50% 120%;
+    transition:
+      transform 0.25s ease-in,
+      opacity 0.2s;
+  }
+  &.here .remote {
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 0.62s cubic-bezier(0.2, 1.1, 0.4, 1),
+      opacity 0.25s;
+  }
+  .remote button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(#f6f1e8, #d8cfc4);
+    box-shadow:
+      0 4px 0 #8b8197,
+      0 6px 6px rgb(0 0 0 / 0.4);
+    color: #1b1826;
+    font: 700 21px/1 'Archivo Variable', Archivo, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: translate 0.06s;
+  }
+  .remote button:active,
+  .remote button.down {
+    translate: 0 3px;
+    box-shadow:
+      0 1px 0 #8b8197,
+      0 2px 3px rgb(0 0 0 / 0.4);
+  }
+  .digits {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 11px 10px;
+  }
+  .digits :last-child {
+    grid-column: 2;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    color: #cfc8e4;
+    font-size: 23px;
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: -0.03em;
+    text-shadow: 0 -1px 0 #17132a;
+  }
+  .remote .off {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    border-radius: 50%;
+    background: linear-gradient(#ff5a4e, #c9222a);
+    box-shadow:
+      0 4px 0 #6f1024,
+      0 6px 6px rgb(0 0 0 / 0.4);
+  }
+  .off svg {
+    width: 24px;
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-width: 2.6;
+  }
+  .arrows {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    font-size: 15px;
+  }
+  .arrows button {
+    font-size: 26px;
+  }
+  .colours {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+  }
+  .remote .red {
+    background: #ff3430;
+    box-shadow: 0 4px 0 #98131f, 0 6px 6px rgb(0 0 0 / 0.4);
+  }
+  .remote .green {
+    background: #1fd650;
+    box-shadow: 0 4px 0 #0c7a3a, 0 6px 6px rgb(0 0 0 / 0.4);
+  }
+  .remote .yellow {
+    background: #ffe22e;
+    box-shadow: 0 4px 0 #a88413, 0 6px 6px rgb(0 0 0 / 0.4);
+  }
+  .remote .blue {
+    background: #3350ff;
+    box-shadow: 0 4px 0 #1b2a99, 0 6px 6px rgb(0 0 0 / 0.4);
+  }
+  .others {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 11px 9px;
+  }
+  .others button {
+    grid-column: span 2;
+    background: #1f1b31;
+    box-shadow:
+      0 4px 0 #0f0c1b,
+      0 6px 6px rgb(0 0 0 / 0.4);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .others button:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .others [aria-pressed='true'] {
+    background: #fff;
+    color: #1b1826;
+  }
+
+  /* A phone is a small television and a big remote. */
+  &.tall .remote {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    width: calc(100vw - 16px);
+    padding: 15px 15px 20px;
+    border-radius: 26px;
+
+    .digits {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 11px 9px;
+    }
+    .digits :last-child {
+      grid-column: auto;
+    }
+    .colours {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+    .arrows {
+      order: 2;
+    }
+    .top {
+      order: 3;
+    }
+    .top .brand {
+      display: none;
+    }
+    .others {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(5, 1fr);
+      order: 4;
+    }
+    .others button {
+      grid-column: auto;
+    }
+  }
+  /* A window with little height gets a wide one. */
+  &.low .remote {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: start;
+    gap: 12px 16px;
+    width: 368px;
+    padding: 16px 16px 20px;
+    border-radius: 26px;
+
+    .digits {
+      grid-row: 1 / span 3;
+      grid-column: 1;
+    }
+    .others {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .others button {
+      grid-column: auto;
+    }
+  }
+}
+
+/* Without the picture there is no television, only the text. */
+.live .tv .print {
+  display: none;
+}
+html:not(.live) .tv {
+  max-width: 46em;
+  margin: 24px auto 60px;
+  padding: 28px clamp(20px, 5vw, 56px) 40px;
+  background: #0d0b16;
+
+  .scroll,
+  .heard {
+    display: none;
+  }
+  .print section + section {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 2px solid #3a3558;
+  }
+  .print h1,
+  .print h2,
+  .print h3 {
+    margin: 0 0 0.5em;
+    color: #ffe92a;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+  .print p {
+    margin: 0.35em 0;
+  }
+  .print a {
+    color: #3fe4ff;
+  }
+}

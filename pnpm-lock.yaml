@@ -17,18 +17,6 @@ importers:
       '@fontsource-variable/eb-garamond':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource-variable/martian-mono':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/diplomata-sc':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/old-standard-tt':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/pinyon-script':
-        specifier: ^5.3.1
-        version: 5.3.1
       astro:
         specifier: ^6.4.8
         version: 6.4.8(@types/node@22.20.8)(rollup@4.71.1)(yaml@2.9.1)
@@ -45,6 +33,9 @@ importers:
       '@types/three':
         specifier: ^0.188.0
         version: 0.188.0
+      sharp:
+        specifier: ^0.34.5
+        version: 0.34.5
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -325,18 +316,6 @@ packages:
 
   '@fontsource-variable/eb-garamond@5.3.1':
     resolution: {integrity: sha512-OY6UVQUBqX74jfIQaqS2uIYBEd7Qu1nubjHhh8nuZsXrYDNZYwd3yrXCue2t/0P79RgEDZkPGHLYjOmeaU2BRA==}
-
-  '@fontsource-variable/martian-mono@5.3.1':
-    resolution: {integrity: sha512-9SNMM0/LeboU5IAey0nbKeiM6jkdEsC3vFb9SURbWggcotSB26lvtLIPDKS8V5a43epWabJZalZCUVhjvYsaqA==}
-
-  '@fontsource/diplomata-sc@5.3.1':
-    resolution: {integrity: sha512-/QyfZGla9lumjlEpcfsxP4nZRCwYDouFXWC41HF74xBgMCYlb4Fm6YNgHM61hTLEit39uzaEj9VM2UqKy4+1eA==}
-
-  '@fontsource/old-standard-tt@5.3.1':
-    resolution: {integrity: sha512-8Yo61jl479XLeEOxOMBDKff0v3hw8LcrXwt5NQ9pXcCZmpwv5/cd4sz92s5q5izAjOclJNJ+cxsMGkd0wJLTYQ==}
-
-  '@fontsource/pinyon-script@5.3.1':
-    resolution: {integrity: sha512-lvUyvf5/mXGIUbzA2qxtnXT2o8scyLDXfpP0Fa3mbLQE0/qwg13KZSW+A2rwMWjSXNOXGbfkfJmMcwpCXuWX1g==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2216,16 +2195,7 @@ snapshots:
 
   '@fontsource-variable/eb-garamond@5.3.1': {}
 
-  '@fontsource-variable/martian-mono@5.3.1': {}
-
-  '@fontsource/diplomata-sc@5.3.1': {}
-
-  '@fontsource/old-standard-tt@5.3.1': {}
-
-  '@fontsource/pinyon-script@5.3.1': {}
-
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.34.5':
     optionalDependencies:
@@ -2793,8 +2763,7 @@ snapshots:
 
   destr@2.0.5: {}
 
-  detect-libc@2.1.2:
-    optional: true
+  detect-libc@2.1.2: {}
 
   devalue@5.9.4: {}
 
@@ -3669,7 +3638,6 @@ snapshots:
       '@img/sharp-win32-arm64': 0.34.5
       '@img/sharp-win32-ia32': 0.34.5
       '@img/sharp-win32-x64': 0.34.5
-    optional: true
 
   shiki@4.8.1:
     dependencies:
