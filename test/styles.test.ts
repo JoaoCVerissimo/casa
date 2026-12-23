@@ -1,0 +1,62 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * All rooms are on every page, so what one of them says about `.turn` or `.head` would count for the others as
+ * well. That has moved a button in the pop-up book once, because of something in the gym. So every rule in a room's
+ * style sheet has to begin with the name of that room. What several rooms share is in `src/casa/sheet.css`.
+ */
+const src = fileURLToPath(new URL('../src/', import.meta.url));
+/** What only exists in there. Any other room `x` goes by `[data-x]` and `[data-room='x']`. */
+const OWN: Record<string, string[]> = {
+  shelf: ['.shelf', '.reader'],
+  book: ['.book'],
+  tv: ['.tv'],
+  workshop: ['[data-tool'],
+  // The label that says what is on follows people around the house.
+  music: ['[data-music', '.playing'],
+};
+
+const sheets = readdirSync(src, { recursive: true }).map(String).filter((f) => f.endsWith('.css'));
+
+/** The selectors of every rule that is not inside of another one, and the names of all animations. */
+function outside(css: string): { rules: string[]; frames: string[] } {
+  const text = css.replace(/\/\*.*?\*\//gs, '');
+  const [rules, frames]: [string[], string[]] = [[], []];
+  const within: boolean[] = [];
+  let before = '';
+  for (const c of text) {
+    if (c === '{') {
+      const what = before.trim().replace(/\s+/g, ' ');
+      const frame = /^@keyframes (\S+)/.exec(what);
+      if (frame) frames.push(frame[1]!);
+      else if (!what.startsWith('@') && within.every(Boolean)) rules.push(what);
+      // A question about the size of the window is not a rule yet.
+      within.push(what.startsWith('@') && !frame);
+      before = '';
+    } else if (c === '}') {
+      within.pop();
+      before = '';
+    } else before = c === ';' ? '' : before + c;
+  }
+  return { rules, frames };
+}
+
+describe('the looks of a room', () => {
+  for (const sheet of sheets.filter((f) => !f.startsWith('casa/'))) {
+    const room = sheet.split('/').at(-2)!;
+    it(`stay in the ${room}`, () => {
+      const names = OWN[room] ?? [`[data-${room}`, `[data-room='${room}']`];
+      // `:is(a, b)` has a comma in it as well, but that one does not end anything.
+      const all = outside(readFileSync(src + sheet, 'utf8')).rules.flatMap((rule) => rule.split(/,(?![^()]*\))/).map((s) => s.trim()));
+      expect(all.length).toBeGreaterThan(0);
+      expect(all.filter((s) => !names.some((name) => s.includes(name)))).toEqual([]);
+    });
+  }
+
+  it('do not share the name of an animation', () => {
+    const all = sheets.flatMap((f) => outside(readFileSync(src + f, 'utf8')).frames);
+    expect(all.filter((name, i) => all.indexOf(name) !== i)).toEqual([]);
+  });
+});

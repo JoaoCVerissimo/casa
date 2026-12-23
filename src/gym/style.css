@@ -1,13 +1,13 @@
 /* The coach's half of the window ---------------------------------------------------------------- */
 
-.mat {
+[data-gym] .mat {
   position: sticky;
   top: 0;
   height: 100dvh;
   margin-right: calc(min(560px, 45vw) + 28px);
   margin-bottom: -100dvh;
 }
-.turn {
+[data-gym] .turn {
   position: absolute;
   inset: 0;
   cursor: grab;
@@ -23,7 +23,7 @@
     outline-offset: -8px;
   }
 }
-.tempo {
+[data-gym] .tempo {
   position: absolute;
   bottom: max(28px, env(safe-area-inset-bottom));
   left: 50%;
@@ -50,8 +50,8 @@
     color: var(--cream);
   }
 }
-.tool:has(.running) .tempo,
-.mat[hidden] {
+[data-gym]:has(.running) .tempo,
+[data-gym] .mat[hidden] {
   display: none;
 }
 
@@ -447,12 +447,12 @@
     transition: clip-path 1s linear;
   }
 }
-.paused .way::after {
+[data-gym] .paused .way::after {
   transition: none;
 }
 
 /* Numbers that fall over. */
-.flaps {
+[data-gym] .flaps {
   --size: clamp(104px, 25dvh, 224px);
   display: flex;
   gap: 0.06em;
@@ -466,10 +466,10 @@
   font: 480 var(--size) / 1 'Besley Variable', serif;
   transition: opacity 0.3s;
 }
-.paused .flaps {
+[data-gym] .paused .flaps {
   opacity: 0.55;
 }
-.flap {
+[data-gym] .flap {
   position: relative;
   flex: 1;
   height: 0.98em;
@@ -530,7 +530,7 @@
 }
 
 /* Where there is no coach, a drawing does it. */
-.drawn {
+[data-gym] .drawn {
   display: grid;
   place-content: center;
   padding: 10px 0 14px;
@@ -539,7 +539,7 @@
 
 /* Every muscle ---------------------------------------------------------------------------------- */
 
-.people {
+[data-gym] .people {
   flex: none;
   width: 250px;
 
@@ -552,7 +552,7 @@
     transition: fill 0.3s;
   }
 }
-.picks {
+[data-gym] .picks {
   [data-muscle] {
     cursor: pointer;
   }
@@ -713,13 +713,13 @@
       margin: 0;
     }
   }
-  .mat {
+  [data-gym] .mat {
     position: fixed;
     inset: 0 0 auto;
     height: 42dvh;
     margin: 0;
   }
-  .tempo {
+  [data-gym] .tempo {
     bottom: 12px;
   }
   [data-gym] .sheet.running {
@@ -752,13 +752,13 @@
       line-height: 1.25;
     }
   }
-  .flaps {
+  [data-gym] .flaps {
     --size: clamp(80px, 16.5dvh, 190px);
   }
 }
 /* A phone on its side: everything has to be a bit smaller. */
 @media (max-height: 560px) {
-  .tempo {
+  [data-gym] .tempo {
     bottom: 14px;
   }
   .live [data-gym] .sheet.running {
@@ -783,7 +783,7 @@
       font-size: 20px;
     }
   }
-  .flaps {
+  [data-gym] .flaps {
     --size: clamp(64px, 21dvh, 104px);
   }
 }
@@ -823,7 +823,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .way::after,
+  [data-gym] .way::after,
   [data-gym] .sheet .more,
   [data-gym] .sheet .more > div {
     transition: none !important;

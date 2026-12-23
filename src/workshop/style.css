@@ -1,6 +1,6 @@
 /* What the tools are made of -------------------------------------------------------------------- */
 
-.sheet {
+[data-tool] .sheet {
   .joined {
     display: flex;
     gap: 14px;
@@ -15,87 +15,6 @@
 
     > :last-child {
       flex: 1;
-    }
-  }
-
-  /* A place in an album, with nothing in it yet. */
-  .drop {
-    --corner: 27px;
-    --in: 11px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    align-items: center;
-    justify-content: center;
-    min-height: 210px;
-    padding: 34px 30px;
-    background: #e9d8b2;
-    box-shadow: inset 0 1px 5px rgb(84 54 18 / 0.3);
-    text-align: center;
-    text-wrap: balance;
-    cursor: pointer;
-    transition: background 0.25s;
-
-    /* Four leather corners hold the picture. */
-    &::before {
-      --one: var(--leather) 0 39%, #b98f4d 39% 43%, var(--leather) 43% 50%, transparent 50.6%;
-      position: absolute;
-      inset: var(--in);
-      background:
-        linear-gradient(135deg, var(--one)) 0 0 / var(--corner) var(--corner),
-        linear-gradient(225deg, var(--one)) 100% 0 / var(--corner) var(--corner),
-        linear-gradient(315deg, var(--one)) 100% 100% / var(--corner) var(--corner),
-        linear-gradient(45deg, var(--one)) 0 100% / var(--corner) var(--corner);
-      background-repeat: no-repeat;
-      transition: inset 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
-      content: '';
-      pointer-events: none;
-    }
-    &:hover::before {
-      inset: calc(var(--in) - 3px);
-    }
-    input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      opacity: 0;
-      cursor: pointer;
-    }
-    &:hover .key {
-      --leather: #653d25;
-    }
-    &:has(:focus-visible) {
-      outline: 3px solid #a3461c;
-      outline-offset: 2px;
-    }
-    .source {
-      max-width: 27em;
-    }
-  }
-  .slim .promise {
-    display: none;
-  }
-  .slim {
-    min-height: 0;
-    padding: 13px 20px 15px;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    --corner: 15px;
-    --in: 5px;
-
-    .key {
-      padding: 0;
-      background: none;
-      box-shadow: none;
-      color: inherit;
-      text-decoration: underline;
-      text-decoration-color: #b08d57;
-      text-decoration-thickness: 1px;
-      text-underline-offset: 4px;
     }
   }
 
@@ -448,13 +367,6 @@
     white-space: pre-wrap;
   }
   details {
-    margin-top: 12px;
-    border-top: 1px solid var(--line);
-
-    summary {
-      padding: 12px 0;
-      cursor: pointer;
-    }
     .row {
       flex-wrap: nowrap;
     }
@@ -820,21 +732,8 @@
     }
   }
 }
-/* Somebody is holding files over the page. */
-.dropping .drop {
-  background: #f0dca6;
-
-  &::before {
-    inset: calc(var(--in) - 5px);
-  }
-}
-@media (hover: none) {
-  .sheet .by-mouse {
-    display: none;
-  }
-}
 @container sheet (max-width: 700px) {
-  .sheet .cutting {
+  [data-tool] .sheet .cutting {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -847,7 +746,7 @@
   }
 }
 @container sheet (max-width: 460px) {
-  .sheet {
+  [data-tool] .sheet {
     .meet {
       flex-wrap: wrap;
     }

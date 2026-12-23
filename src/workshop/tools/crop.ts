@@ -1,6 +1,7 @@
 import type { Desk, Hand } from '../desk';
 import { choice, field as labelled, fill, h, key, tick } from '../../casa/dom';
-import { drop, saved } from '../kit/files';
+import { drop } from '../../casa/drops';
+import { saved } from '../kit/files';
 import { fit, GRIPS, inside, largest, mirrored, move, pull, reshape, turned, whole, type Box, type Field, type Grip } from '../kit/frame';
 import { keep } from '../../casa/keep';
 import { KINDS, stem } from '../kit/kind';

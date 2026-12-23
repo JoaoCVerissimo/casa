@@ -1,8 +1,9 @@
 import type { Desk, Hand } from '../desk';
 import { bar } from '../kit/bar';
 import { choice, fill, h, key, type Kid } from '../../casa/dom';
+import { drop } from '../../casa/drops';
 import { facts } from '../kit/facts';
-import { drop, fresh, saved } from '../kit/files';
+import { fresh, saved } from '../kit/files';
 import { shelf, unpack, type Later } from '../kit/inside';
 import { keep } from '../../casa/keep';
 import { ending, stem } from '../kit/kind';

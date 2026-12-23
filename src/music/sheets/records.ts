@@ -1,6 +1,6 @@
 import { h, key, fill } from '../../casa/dom';
 import type { Desk } from '../../casa/desk';
-import { drop } from '../../workshop/kit/files';
+import { drop } from '../../casa/drops';
 import { stack } from '../crate/stack';
 import type { Hand } from '../desk';
 import { longOf } from '../records';
