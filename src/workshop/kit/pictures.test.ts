@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { CLEANERS, heifNotes, riff } from './clean';
 import { jpegInfo, join, segments } from './jpeg';
 import { kindOf } from './kind';
-import { chunks, encodePng, pngInfo, samples } from './png';
+import { chunks, encodePng, pngInfo, rgba as plainPng, samples } from './png';
 import { behind, findBehind, room, solid, tuck, untuck } from './stash';
 
 const WIDE = 97;
@@ -102,6 +102,14 @@ describe('a PNG', () => {
     const small = new Uint8Array(await (await encodePng(opaque, WIDE, HIGH)).arrayBuffer());
     expect(pngInfo(small)!.type).toBe(2);
     expect(await raw(small)).toEqual(opaque.filter((_, i) => i % 4 !== 3));
+    // Four numbers for every pixel again, and its colour profile.
+    expect(await plainPng(small)).toMatchObject({ width: WIDE, height: HIGH, data: opaque, profile: null });
+    const profile = Uint8Array.from({ length: 600 }, (_, i) => i & 63);
+    const wide = new Uint8Array(await (await encodePng(rgba, WIDE, HIGH, profile)).arrayBuffer());
+    expect(await plainPng(wide)).toMatchObject({ data: rgba, profile });
+    const { icc } = await sharp(await from(3).withIccProfile('p3').png().toBuffer()).metadata();
+    const p3 = new Uint8Array(await (await encodePng(opaque, WIDE, HIGH, icc)).arrayBuffer());
+    expect((await sharp(p3).metadata()).icc).toEqual(icc);
     // Others can read it, and I can read theirs, whatever filter they have used.
     for (const adaptiveFiltering of [true, false]) expect((await samples(bytes(await from(3).png({ adaptiveFiltering }).toBuffer())))!.data).toEqual(pixels(3));
   });

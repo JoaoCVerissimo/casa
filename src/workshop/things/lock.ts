@@ -25,7 +25,7 @@ export function lock(): Gadget<LockNews> {
   still.box([-W, Y - H, -D], [-W + t, Y + H - 0.002, D], PAINT).box([W - t, Y - H, -D], [W, Y + H - 0.002, D], PAINT).box([-W, Y - H, -D], [W, Y - H + t, D], PAINT).box([-W, Y + H - t, -D], [W, Y + H, D], PAINT).box([-W, Y - H, -D], [W, Y + H, -D + t], PAINT);
   still.add(cushion(W * 2 + 0.03, 0.03, D * 2 + 0.03, 0.01).translate(0, Y + H + 0.012, 0), PAINT);
   // Inside: a shelf, some papers, and what people keep in a safe.
-  still.add(inward(new THREE.BoxGeometry(W * 2 - t * 2 - 0.002, H * 2 - t * 2 - 0.002, D * 2 - t - 0.002)).translate(0, Y, t / 2 - 0.001), { colour: '#7c2a24', grain: 'leather', depth: 0.2, gloss: 0 });
+  still.add(inward(new THREE.BoxGeometry(W * 2 - t * 2 - 0.006, H * 2 - t * 2 - 0.006, D * 2 - t - 0.006)).translate(0, Y, t / 2), { colour: '#6e2620', grain: 'leather', depth: 0.2, gloss: 0 });
   still.box([-W + t, Y + 0.02, -D + t], [W - t, Y + 0.035, D - 0.07], 'panel');
   for (let i = 0; i < 5; i++) still.add(new THREE.BoxGeometry(0.1, 0.032, 0.05).translate(-0.16 + (i % 3) * 0.106 + (i > 2 ? 0.05 : 0), Y - H + t + 0.017 + (i > 2 ? 0.033 : 0), 0.02), GOLD);
   still.add(new THREE.BoxGeometry(0.17, 0.05, 0.22).translate(0.12, Y + 0.061, 0), 'paper').add(new THREE.BoxGeometry(0.16, 0.03, 0.2).rotateY(0.1).translate(0.12, Y + 0.101, 0), 'green').add(new THREE.BoxGeometry(0.13, 0.12, 0.13).translate(-0.14, Y + 0.095, -0.02), 'oxblood');

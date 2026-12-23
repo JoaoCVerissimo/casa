@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { convert, cut, pixels, preview, roundOff, start, type Cut, type KindId, type Raw, type Wish } from './magick';
+import { convert, cut, pixels, preview, roundOff, start, strip, type Cut, type KindId, type Raw, type Wish } from './magick';
 import { profileName, srgb } from './profile';
 
 const WIDE = 120;
@@ -74,6 +74,13 @@ describe('ImageMagick', () => {
     expect((await sharp(ink).metadata()).channels).toBe(4);
     const out = await sharp(convert(raw(ink, 'jpeg'), exact('png'))).metadata();
     expect([out.space, out.channels]).toEqual(['srgb', 3]);
+  });
+  it('forgets everything but the picture', async () => {
+    const tiff = await from(3).withExif({ IFD0: { Make: 'Casa' } }).withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/">Casa</x:xmpmeta>').withIccProfile('p3').tiff().toBuffer();
+    expect(Buffer.from(tiff).includes('Casa')).toBe(true);
+    const out = strip(raw(tiff, 'tiff'));
+    expect(Buffer.from(out).includes('Casa')).toBe(false);
+    expect(pixels(raw(out, 'tiff'))).toEqual(pixels(raw(tiff, 'tiff')));
   });
   it('makes a small one to look at', async () => {
     const big = await from(3).resize(3000, 2000).png().toBuffer();

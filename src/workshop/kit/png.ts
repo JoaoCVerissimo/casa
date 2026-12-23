@@ -30,11 +30,13 @@ const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n;
 });
-export function crc(...parts: Uint8Array[]): number {
-  let c = 0xffffffff;
-  for (const p of parts) for (let i = 0; i < p.length; i++) c = TABLE[(c ^ p[i]!) & 255]! ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
+/** Carries a checksum on. It starts with 0. */
+export function crcOn(c: number, p: Uint8Array): number {
+  c = ~c;
+  for (let i = 0; i < p.length; i++) c = TABLE[(c ^ p[i]!) & 255]! ^ (c >>> 8);
+  return ~c >>> 0;
 }
+export const crc = (...parts: Uint8Array[]): number => parts.reduce(crcOn, 0);
 
 const chunk = (name: string, data: Uint8Array): Uint8Array[] => {
   const tag = Uint8Array.from(name, (c) => c.charCodeAt(0));
@@ -71,6 +73,29 @@ export function pngInfo(b: Uint8Array): PngInfo | null {
 
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
+/** Its colour profile, unpacked. */
+export async function profileOf(b: Uint8Array): Promise<Uint8Array<ArrayBuffer> | null> {
+  const it = chunks(b).list.find((c) => c.name === 'iCCP');
+  // Its name, a zero, how it is packed, and then the profile.
+  return it ? inflate(b.subarray(b.indexOf(0, it.from) + 2, it.to)) : null;
+}
+
+/** Its pixels, with four numbers each. Null when it is not one of the ordinary kinds, with 8 bits for every colour. */
+export async function rgba(b: Uint8Array): Promise<{ data: Uint8Array<ArrayBuffer>; width: number; height: number; profile: Uint8Array<ArrayBuffer> | null } | null> {
+  const info = pngInfo(b);
+  if (!info || info.bits !== 8 || (info.type !== 2 && info.type !== 6) || info.interlaced) return null;
+  const { data } = (await samples(b))!;
+  const it = { width: info.width, height: info.height, profile: await profileOf(b) };
+  if (info.type === 6) return { ...it, data };
+  const out = new Uint8Array((data.length / 3) * 4).fill(255);
+  for (let i = 0, k = 0; i < data.length; i += 3, k += 4) {
+    out[k] = data[i]!;
+    out[k + 1] = data[i + 1]!;
+    out[k + 2] = data[i + 2]!;
+  }
+  return { ...it, data: out };
+}
+
 /** The plain numbers of a PNG, row by row, as they are in the file. Null when it is interlaced. */
 export async function samples(b: Uint8Array): Promise<{ info: PngInfo; data: Uint8Array<ArrayBuffer>; row: number } | null> {
   const info = pngInfo(b);
@@ -101,7 +126,7 @@ export async function samples(b: Uint8Array): Promise<{ info: PngInfo; data: Uin
 }
 
 /** Writes a PNG. Only the numbers go in, so what comes out again is the same to the last bit. */
-export async function encodePng(rgba: Uint8Array | Uint8ClampedArray, width: number, height: number): Promise<Blob> {
+export async function encodePng(rgba: Uint8Array | Uint8ClampedArray, width: number, height: number, profile?: Uint8Array | null): Promise<Blob> {
   let clear = false;
   for (let i = 3; i < rgba.length && !clear; i += 4) clear = rgba[i] !== 255;
   const n = clear ? 4 : 3;
@@ -144,7 +169,7 @@ export async function encodePng(rgba: Uint8Array | Uint8ClampedArray, width: num
     out.set(tries[best]!, y * (row + 1) + 1);
   }
   const head = Uint8Array.from([...four(width), ...four(height), 8, clear ? 6 : 2, 0, 0, 0]);
-  return new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), ...chunk('IHDR', head), ...chunk('sRGB', new Uint8Array(1)), ...chunk('IDAT', await deflate(out)), ...chunk('IEND', new Uint8Array(0))] as BlobPart[], { type: 'image/png' });
+  return new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), ...chunk('IHDR', head), ...(profile ? chunk('iCCP', join([Uint8Array.from([0x49, 0x43, 0x43, 0, 0]), await deflate(profile)])) : chunk('sRGB', new Uint8Array(1))), ...chunk('IDAT', await deflate(out)), ...chunk('IEND', new Uint8Array(0))] as BlobPart[], { type: 'image/png' });
 }
 
 /** Chunks a picture needs to look the way it does. Everything else is talk. */

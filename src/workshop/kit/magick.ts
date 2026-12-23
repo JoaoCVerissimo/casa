@@ -185,6 +185,21 @@ export function convert(raw: Raw, wish: Wish): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/** The same picture without its notes. For formats that have to be packed again. */
+export function strip(raw: Raw): Uint8Array<ArrayBuffer> {
+  const all = MagickImageCollection.create();
+  all.read(raw.bytes, settings(raw));
+  for (const it of all) {
+    const profile = it.getColorProfile()?.data.slice();
+    it.strip();
+    if (profile) it.setProfile('icc', profile);
+    if (raw.kind === 'tiff') it.settings.compression = CompressionMethod.Zip;
+  }
+  const out = all.write(FORMAT[raw.kind]!, (d) => new Uint8Array(d));
+  all.dispose();
+  return out;
+}
+
 /** What to cut, in this order: mirror it, turn it, straighten it, and take a piece. */
 export interface Cut {
   mirror: boolean;

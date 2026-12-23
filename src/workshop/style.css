@@ -602,6 +602,328 @@ html:not(.live) .sheet {
     }
   }
 
+  /* What a picture says about itself. */
+  .meet {
+    flex-wrap: nowrap;
+    align-items: start;
+    gap: 24px;
+
+    p {
+      margin: 0 0 8px;
+      text-wrap: pretty;
+    }
+  }
+  .story p:first-child {
+    font-size: 24px;
+    line-height: 1.22;
+  }
+  .mounted {
+    --one: var(--leather) 0 39%, #b98f4d 39% 43%, var(--leather) 43% 50%, transparent 50.6%;
+    position: relative;
+    flex: none;
+    padding: 6px;
+
+    img {
+      display: block;
+      max-width: 210px;
+      max-height: 210px;
+    }
+    &.small img {
+      max-width: 160px;
+      max-height: 120px;
+    }
+    &::before {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, var(--one)) 0 0 / 22px 22px,
+        linear-gradient(225deg, var(--one)) 100% 0 / 22px 22px,
+        linear-gradient(315deg, var(--one)) 100% 100% / 22px 22px,
+        linear-gradient(45deg, var(--one)) 0 100% / 22px 22px;
+      background-repeat: no-repeat;
+      content: '';
+    }
+  }
+  .beside {
+    flex: 1 1 220px;
+    align-self: center;
+    margin: 0;
+  }
+  .facts {
+    th {
+      width: 34%;
+      padding-right: 18px;
+      color: var(--soft);
+    }
+    td {
+      overflow-wrap: anywhere;
+    }
+    td small {
+      display: block;
+    }
+    tr:last-child > * {
+      border-bottom: 1px solid #dbc79d;
+    }
+  }
+  h3 + .facts,
+  h3 + p {
+    margin-top: -8px;
+  }
+  .place-of {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .compass {
+    flex: none;
+    width: 96px;
+
+    circle {
+      fill: #fbf3e1;
+      stroke: #90713f;
+      stroke-width: 2;
+    }
+    path {
+      stroke: #90713f;
+      stroke-width: 1.4;
+    }
+    text {
+      fill: var(--ink);
+      font-size: 15px;
+    }
+    .needle {
+      fill: #c9b083;
+      stroke: none;
+    }
+    .point {
+      fill: #9b2335;
+      stroke: none;
+    }
+  }
+  .swatches {
+    display: flex;
+
+    div {
+      min-width: 74px;
+      flex-basis: 0;
+    }
+    i {
+      display: block;
+      height: 46px;
+      background: var(--c);
+    }
+    button {
+      width: 100%;
+      padding: 3px 0 5px;
+      border: 0;
+      background: none;
+      color: var(--soft);
+      font: inherit;
+      font-size: 17px;
+      text-align: left;
+      cursor: pointer;
+    }
+    button:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+  }
+  blockquote {
+    margin: 0;
+    padding-left: 16px;
+    border-left: 3px solid var(--line);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  details {
+    margin-top: 12px;
+    border-top: 1px solid var(--line);
+
+    summary {
+      padding: 12px 0;
+      cursor: pointer;
+    }
+    .row {
+      flex-wrap: nowrap;
+    }
+    .key {
+      white-space: nowrap;
+    }
+    .facts {
+      font-size: 17px;
+
+      td:first-child {
+        width: 17%;
+      }
+      th {
+        width: 30%;
+        color: inherit;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
+  /* Something that takes a while. */
+  .gauge {
+    display: grid;
+    gap: 6px;
+  }
+  .tight {
+    gap: 10px;
+  }
+  .bar {
+    display: grid;
+    gap: 8px;
+    color: var(--soft);
+  }
+  progress {
+    width: 100%;
+    height: 8px;
+    border: 1px solid var(--line);
+    background: #fbf3e1;
+    appearance: none;
+
+    &::-webkit-progress-bar {
+      background: #fbf3e1;
+    }
+    &::-webkit-progress-value {
+      background: linear-gradient(#d9b35c, #a87b2b);
+    }
+    &::-moz-progress-bar {
+      background: linear-gradient(#d9b35c, #a87b2b);
+    }
+    &:not([value]) {
+      background: linear-gradient(90deg, #fbf3e1 30%, #c99a42 50%, #fbf3e1 70%) 0 0 / 200% 100%;
+      animation: busy 1.4s linear infinite;
+    }
+    &:not([value])::-webkit-progress-bar {
+      background: none;
+    }
+  }
+
+  /* Files, one under the other. */
+  .files,
+  .found {
+    padding: 0;
+    list-style: none;
+  }
+  .files li {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    padding: 7px 0 8px;
+    border-bottom: 1px solid #dbc79d;
+
+    &:first-child {
+      border-top: 1px solid #dbc79d;
+    }
+    span {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    small {
+      white-space: nowrap;
+    }
+    button {
+      align-self: stretch;
+      margin: -7px 0 -8px;
+      padding: 0 10px;
+      border: 0;
+      background: none;
+      color: var(--soft);
+      font: inherit;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    button:hover {
+      background: rgb(120 80 30 / 0.16);
+      color: var(--ink);
+    }
+  }
+  .found li {
+    display: grid;
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+
+    &:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+    .row {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+    p {
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    small {
+      display: block;
+    }
+    .mounted {
+      justify-self: center;
+    }
+    .mounted img {
+      max-width: 100%;
+      max-height: 340px;
+    }
+    video {
+      width: 100%;
+      max-height: 60vh;
+      background: #17100a;
+    }
+    audio {
+      width: 100%;
+    }
+  }
+  pre {
+    max-height: 300px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid #dbc79d;
+    background: #fbf3e1;
+    font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Passwords. */
+  .password .row {
+    gap: 8px;
+    align-items: stretch;
+
+    input {
+      flex: 1 1 210px;
+      width: auto;
+      min-width: 0;
+    }
+  }
+  .strength {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+
+    i {
+      height: 5px;
+      background: #dcc899;
+    }
+    &[data-level='1'] i:nth-child(-n + 1) {
+      background: #96281b;
+    }
+    &[data-level='2'] i:nth-child(-n + 2) {
+      background: #b06f00;
+    }
+    &[data-level='3'] i:nth-child(-n + 3),
+    &[data-level='4'] i {
+      background: #315546;
+    }
+  }
+
   /* What came out. */
   .done-with {
     justify-content: space-between;
@@ -842,8 +1164,22 @@ html:not(.live) .sheet {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@keyframes busy {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
 @media (max-width: 560px) {
   .sheet {
+    .meet {
+      flex-wrap: wrap;
+    }
+    .swatches {
+      flex-wrap: wrap;
+    }
     .yours {
       flex-wrap: wrap;
     }

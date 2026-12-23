@@ -2,7 +2,7 @@ import { h, key, type Kid } from './dom';
 import { bytes } from './numbers';
 
 /** An empty place in the album: choose files, or drop them anywhere on the page. */
-export function drop(what: string, { accept, many = true, take, more }: { accept?: string; many?: boolean; take(files: File[]): void; more?: Kid }): HTMLLabelElement {
+export function drop(what: string, { accept, many = true, anywhere = true, take, more }: { accept?: string; many?: boolean; anywhere?: boolean; take(files: File[]): void; more?: Kid }): HTMLLabelElement {
   const input = h('input', { type: 'file', accept: accept ?? '', multiple: many });
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];
@@ -10,7 +10,7 @@ export function drop(what: string, { accept, many = true, take, more }: { accept
     input.value = '';
     if (files.length) take(files);
   });
-  return h('label', { class: 'drop' }, input, h('span', { class: 'key' }, what), h('span', { class: 'source by-mouse' }, many ? 'or drop them anywhere on this page, or paste one' : 'or drop it anywhere on this page, or paste it'), more ? h('span', { class: 'source' }, more) : null);
+  return h('label', { class: 'drop' }, input, h('span', { class: 'key' }, what), anywhere ? h('span', { class: 'source by-mouse' }, many ? 'or drop them anywhere on this page, or paste one' : 'or drop it anywhere on this page, or paste it') : null, more ? h('span', { class: 'source' }, more) : null);
 }
 
 /** Lets the browser save something, the way it saves a download. */

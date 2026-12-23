@@ -1,5 +1,5 @@
 import { jpegInfo } from './jpeg';
-import { chunks, deflate, inflate, pngInfo, samples } from './png';
+import { chunks, deflate, pngInfo, profileOf, samples } from './png';
 
 /** Points, 72 to an inch, the way PDF counts. */
 const MM = 72 / 25.4;
@@ -112,9 +112,8 @@ export async function printPng(b: Uint8Array): Promise<Print | null> {
   const { width, height, bits, type } = info;
   const { list } = chunks(b);
   const part = (name: string) => list.filter((c) => c.name === name).map((c) => b.subarray(c.from, c.to));
-  const said = part('iCCP')[0];
-  // Its name, a zero, how it is packed, and then the profile.
-  const profile = said && { data: await inflate(said.subarray(said.indexOf(0) + 2)), channels: type === 0 || type === 4 ? 1 : 3 };
+  const said = await profileOf(b);
+  const profile = said ? { data: said, channels: type === 0 || type === 4 ? 1 : 3 } : undefined;
   const base = { width, height, turn: 1, profile };
   const colours = part('PLTE')[0];
   const space = type === 3 ? `[/Indexed /DeviceRGB ${colours!.length / 3 - 1} <${[...colours!].map((v) => v.toString(16).padStart(2, '0')).join('')}>]` : type === 0 || type === 4 ? '/DeviceGray' : '/DeviceRGB';
