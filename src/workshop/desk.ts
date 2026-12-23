@@ -1,4 +1,5 @@
 import { Desks, type Desk as Any, type Hand as Reader } from '../casa/desk';
+import { catching } from '../casa/drops';
 import type { News } from './things';
 
 /** What a tool gets when somebody picks it up. */
@@ -29,38 +30,4 @@ const desks = new Desks<News, Hand>(
 );
 export const { pickUp, putDown, listen } = desks;
 
-/* Files can be dropped anywhere, not only on the box that says so. ---------------------------- */
-
-const files = (data: DataTransfer | null): File[] => [...(data?.files ?? [])];
-const carries = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
-let depth = 0;
-const over = (on: boolean) => {
-  if (!on) depth = 0;
-  document.documentElement.classList.toggle('dropping', on && !!desks.hand?.take);
-};
-
-addEventListener('dragenter', (e) => {
-  if (!carries(e)) return;
-  depth++;
-  over(true);
-});
-addEventListener('dragleave', (e) => {
-  if (carries(e) && --depth <= 0) over(false);
-});
-addEventListener('dragover', (e) => {
-  // Without this the browser would leave the house and open the file.
-  if (carries(e)) e.preventDefault();
-});
-addEventListener('drop', (e) => {
-  if (!carries(e)) return;
-  e.preventDefault();
-  over(false);
-  desks.hand?.take?.(files(e.dataTransfer));
-});
-addEventListener('paste', (e) => {
-  const got = files(e.clipboardData);
-  const take = desks.hand?.take;
-  if (!got.length || !take) return;
-  e.preventDefault();
-  take(got);
-});
+catching(() => desks.hand?.take);

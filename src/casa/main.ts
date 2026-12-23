@@ -31,12 +31,14 @@ const rooms: Rooms = {
   '': () => import('../library/room'),
   workshop: () => import('../workshop/room'),
   gym: () => import('../gym/room'),
+  music: () => import('../music/room'),
 };
 
 /** What is on a sheet of paper does not have to wait for the room around it. */
 const [room, sheet] = root.dataset.at!.split('/');
 if (room === 'workshop' && sheet) void import('../workshop/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 
 const gl = renderer();
 const casa = gl && new Casa(root, gl, rooms, root.dataset.base!);

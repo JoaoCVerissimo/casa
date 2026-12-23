@@ -12,6 +12,8 @@ import Base from '../layouts/Base.astro';
 import Book from '../library/book/Book.astro';
 import Library from '../library/Library.astro';
 import libraryLight from '../library/light.webp?url';
+import musicLight from '../music/light.webp?url';
+import Music from '../music/Music.astro';
 import { postcards } from './postcards';
 import Shelf from '../library/shelf/Shelf.astro';
 import Tv from '../library/tv/Tv.astro';
@@ -30,9 +32,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const above = at.includes('/') ? `${at.slice(0, at.lastIndexOf('/'))}/` : '';
 
 /** What the first room needs before anybody can see it. The page itself asks for that, before the first script has even arrived. */
-const room = ['workshop', 'gym'].find((r) => at.split('/')[0] === r) ?? '';
-const fonts = room === 'workshop' ? [garamond] : [garamond, italic, besley];
-const light = room === 'workshop' ? workshopLight : room === 'gym' ? gymLight : libraryLight;
+const room = ['workshop', 'gym', 'music'].find((r) => at.split('/')[0] === r) ?? '';
+const fonts = room === 'workshop' ? [garamond] : room === 'music' ? [garamond, italic] : [garamond, italic, besley];
+const light = room === 'workshop' ? workshopLight : room === 'gym' ? gymLight : room === 'music' ? musicLight : libraryLight;
 /** Building a room takes a moment. Until then there is a postcard of it, with about the light it has now. */
 const post = at === room ? postcards(room) : null;
 ---
@@ -80,7 +82,9 @@ const post = at === room ? postcards(room) : null;
       )
     }
     <canvas class="scene" aria-hidden="true"></canvas>
-    <nav aria-label="Way back"><a class="label home" href={`${base}${above}`} hidden={!at}>Back to the {above ? above.slice(0, -1) : 'library'}</a></nav>
+    <div class="bar">
+      <nav aria-label="Way back"><a class="label home" href={`${base}${above}`} hidden={!at}>Back to the {above ? above.slice(0, -1) : 'library'}</a></nav>
+    </div>
 
     <main>
       <Library here={!at} />
@@ -89,6 +93,7 @@ const post = at === room ? postcards(room) : null;
       <Tv here={at === 'tv'} />
       <Workshop at={at} />
       <Gym at={at} />
+      <Music at={at} />
     </main>
   </div>
   {
@@ -128,6 +133,15 @@ const post = at === room ? postcards(room) : null;
       <script>
         import { begin } from './main';
         import { open } from '../gym/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'music' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../music/room';
         begin(open);
       </script>
     )

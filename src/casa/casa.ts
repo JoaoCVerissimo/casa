@@ -59,6 +59,9 @@ export class Casa {
   private heading = '';
   light!: Light;
 
+  /** Whoever wants to know when somebody sets out: where to, and for how many seconds. */
+  readonly walks: ((to: string, long: number) => void)[] = [];
+
   readonly halls = new Map<string, Hall>();
   private rooms = new Map<string, Room>();
   private coming = new Map<string, Promise<Room>>();
@@ -379,6 +382,7 @@ export class Casa {
     }
     if (this.still) this.flight.long = 0;
     this.here = to;
+    for (const tell of this.walks) tell(to, this.flight.long / 1000);
     this.wake();
   }
 

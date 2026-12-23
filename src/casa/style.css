@@ -150,25 +150,38 @@ a:hover {
   text-decoration: none;
   white-space: nowrap;
 }
-.home {
+/* What stays in the corner wherever you are: the way back, and whatever a room wants to add to it. */
+.bar {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
   left: max(20px, env(safe-area-inset-left));
   z-index: 5;
-  padding: 10px 16px 11px;
+  display: flex;
+  gap: 12px;
+
+  .label {
+    padding: 10px 16px 11px;
+  }
+}
+.home {
+  display: block;
 }
 .home:hover {
   text-decoration: underline;
 }
 @media (max-width: 760px) {
-  .home {
+  .bar {
     top: max(10px, env(safe-area-inset-top));
     left: max(12px, env(safe-area-inset-left));
-    padding: 8px 13px 9px;
-    font-size: 18px;
+    gap: 8px;
+
+    .label {
+      padding: 8px 13px 9px;
+      font-size: 18px;
+    }
   }
 }
-.home[hidden] {
+.bar [hidden] {
   display: none;
 }
 
@@ -330,13 +343,9 @@ html:not(.live) {
   .place:not(.here) {
     display: none;
   }
-  .home {
+  .bar {
     position: static;
-    display: inline-block;
     margin: 20px 20px 0;
-  }
-  .home[hidden] {
-    display: none;
   }
   .hall {
     max-width: 34em;

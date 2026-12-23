@@ -9,6 +9,10 @@ export interface Rect {
 }
 
 const corner = new THREE.Vector3();
+const frustum = new THREE.Frustum();
+const both = new THREE.Matrix4();
+/** Whether any of it can be in the picture at all. */
+const inView = (box: THREE.Box3, camera: THREE.Camera): boolean => frustum.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(box);
 
 /** Where a box ends up in the window, with a small margin. Null when it is outside, or empty. */
 export function outline(box: THREE.Box3, camera: THREE.Camera, width: number, height: number, margin = 3): Rect | null {
@@ -16,8 +20,8 @@ export function outline(box: THREE.Box3, camera: THREE.Camera, width: number, he
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i < 8; i++) {
     corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(camera.matrixWorldInverse);
-    // Something next to you or behind you could be anywhere in the window.
-    if (corner.z > -0.05) return { x: 0, y: 0, w: width, h: height };
+    // Something that goes past you could be anywhere in the window. Something behind you is nowhere in it.
+    if (corner.z > -0.05) return inView(box, camera) ? { x: 0, y: 0, w: width, h: height } : null;
     corner.applyMatrix4(camera.projectionMatrix);
     const [x, y] = [((corner.x + 1) / 2) * width, ((1 - corner.y) / 2) * height];
     [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
