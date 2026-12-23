@@ -1,4 +1,4 @@
-import { copier, field, fill, h, key, unique } from './dom';
+import { copier, field, fill, h, key, unique } from '../../casa/dom';
 import { invent, strength } from './strength';
 
 export interface Password {

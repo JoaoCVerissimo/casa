@@ -1,6 +1,6 @@
 /** Remembers what somebody chose, on their own computer. */
-export function keep<T extends object>(name: string, first: T): T {
-  const key = `workshop:${name}`;
+export function keep<T extends object>(name: string, first: T, room = 'workshop'): T {
+  const key = `${room}:${name}`;
   let was: Partial<T> = {};
   try {
     was = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<T>;

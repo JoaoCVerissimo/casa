@@ -1,7 +1,7 @@
 import type { Desk, Hand } from '../desk';
 import { draw } from '../kit/dice';
-import { copier, field, fill, h, key, tick } from '../kit/dom';
-import { keep } from '../kit/keep';
+import { copier, field, fill, h, key, tick } from '../../casa/dom';
+import { keep } from '../../casa/keep';
 import { read } from '../kit/numbers';
 import type { RandomNews } from '../things/random';
 

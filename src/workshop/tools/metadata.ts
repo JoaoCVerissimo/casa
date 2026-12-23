@@ -2,7 +2,7 @@ import ExifReader, { type ExpandedTags } from 'exifreader';
 import type { Desk, Hand } from '../desk';
 import { CLEANERS } from '../kit/clean';
 import { mainColours } from '../kit/colours';
-import { copier, fill, h, key, svg, type Kid } from '../kit/dom';
+import { copier, fill, h, key, svg, type Kid } from '../../casa/dom';
 import { aboutDrawing, cleanDrawing } from '../kit/drawing';
 import { facts, type Facts } from '../kit/facts';
 import { drop, save, saved } from '../kit/files';

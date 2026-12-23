@@ -1,4 +1,4 @@
-import { h, key, type Kid } from './dom';
+import { h, key, type Kid } from '../../casa/dom';
 import { bytes } from './numbers';
 
 /** An empty place in the album: choose files, or drop them anywhere on the page. */

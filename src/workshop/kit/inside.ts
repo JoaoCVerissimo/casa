@@ -1,4 +1,4 @@
-import { h, key, type Kid } from './dom';
+import { h, key, type Kid } from '../../casa/dom';
 import { fresh, safe, save } from './files';
 import { look } from './kind';
 import { bytes, many } from './numbers';

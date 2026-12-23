@@ -1,7 +1,7 @@
 import type { Desk, Hand } from '../desk';
 import { Chart } from '../kit/chart';
-import { choice, field, fill, h } from '../kit/dom';
-import { keep } from '../kit/keep';
+import { choice, field, fill, h } from '../../casa/dom';
+import { keep } from '../../casa/keep';
 import { change, money, plain, read, short, type Currency } from '../kit/numbers';
 import { inCurrency, metalPast, metals, OUNCE, RANGES, rates, type Metal, type Range, type Rates, type Series } from '../kit/prices';
 import type { GoldNews } from '../things/gold';

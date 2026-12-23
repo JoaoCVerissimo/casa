@@ -1,10 +1,10 @@
 import type { Desk, Hand } from '../desk';
 import { bar } from '../kit/bar';
-import { choice, fill, h, key, tick, type Choice, type Kid } from '../kit/dom';
+import { choice, fill, h, key, tick, type Choice, type Kid } from '../../casa/dom';
 import { facts, type Facts } from '../kit/facts';
 import { codecName, lasts, oldPlan, SOUNDS, type FilmFacts, type FilmGoal, type Goal, type How, type Plan, type SoundGoal } from '../kit/film';
 import { drop, fresh, result, safe, save } from '../kit/files';
-import { keep } from '../kit/keep';
+import { keep } from '../../casa/keep';
 import { KINDS, look, stem, type Kind } from '../kit/kind';
 import { EXACT_NAMES, impossible, lost, noted, type PictureGoal, type Wanted } from '../kit/lost';
 import { bytes, many, plain, read } from '../kit/numbers';

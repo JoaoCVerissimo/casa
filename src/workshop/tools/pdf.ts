@@ -1,7 +1,7 @@
 import type { Desk, Hand } from '../desk';
-import { choice, field, fill, h, key, tick, type Kid } from '../kit/dom';
+import { choice, field, fill, h, key, tick, type Kid } from '../../casa/dom';
 import { drop, safe, saved } from '../kit/files';
-import { keep } from '../kit/keep';
+import { keep } from '../../casa/keep';
 import { stem } from '../kit/kind';
 import { bytes, many } from '../kit/numbers';
 import { layout, printJpeg, writePdf, type Page, type Paper, type Print } from '../kit/pdf';

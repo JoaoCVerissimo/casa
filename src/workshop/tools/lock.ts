@@ -1,9 +1,9 @@
 import type { Desk, Hand } from '../desk';
 import { bar } from '../kit/bar';
-import { fill, h, key, tick } from '../kit/dom';
+import { fill, h, key, tick } from '../../casa/dom';
 import { drop, fresh, saved } from '../kit/files';
 import { shelf, unpack, type Later } from '../kit/inside';
-import { keep } from '../kit/keep';
+import { keep } from '../../casa/keep';
 import { look, stem } from '../kit/kind';
 import { bytes, many } from '../kit/numbers';
 import { askPassword, newPassword } from '../kit/password';

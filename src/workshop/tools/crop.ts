@@ -1,8 +1,8 @@
 import type { Desk, Hand } from '../desk';
-import { choice, field as labelled, fill, h, key, tick } from '../kit/dom';
+import { choice, field as labelled, fill, h, key, tick } from '../../casa/dom';
 import { drop, saved } from '../kit/files';
 import { fit, GRIPS, inside, largest, mirrored, move, pull, reshape, turned, whole, type Box, type Field, type Grip } from '../kit/frame';
-import { keep } from '../kit/keep';
+import { keep } from '../../casa/keep';
 import { KINDS, stem } from '../kit/kind';
 import type { KindId } from '../kit/magick';
 import { plain, read } from '../kit/numbers';

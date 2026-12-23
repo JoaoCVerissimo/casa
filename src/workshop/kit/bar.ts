@@ -1,4 +1,4 @@
-import { fill, h } from './dom';
+import { fill, h } from '../../casa/dom';
 
 /** Says what is going on, and how far it is. */
 export function bar(): { el: HTMLElement; go(says: string): void; at(share: number): void; stop(): void } {

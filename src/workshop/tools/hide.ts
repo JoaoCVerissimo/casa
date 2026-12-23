@@ -1,10 +1,10 @@
 import type { Desk, Hand } from '../desk';
 import { bar } from '../kit/bar';
-import { choice, fill, h, key, type Kid } from '../kit/dom';
+import { choice, fill, h, key, type Kid } from '../../casa/dom';
 import { facts } from '../kit/facts';
 import { drop, fresh, saved } from '../kit/files';
 import { shelf, unpack, type Later } from '../kit/inside';
-import { keep } from '../kit/keep';
+import { keep } from '../../casa/keep';
 import { ending, stem } from '../kit/kind';
 import { bytes, many } from '../kit/numbers';
 import { askPassword, newPassword } from '../kit/password';

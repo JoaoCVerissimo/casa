@@ -1,0 +1,385 @@
+/* A sheet of paper with a tool on it, next to the tool itself ----------------------------------- */
+
+.live .tool {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.sheet {
+  --line: #b89a6a;
+  --soft: #5f462d;
+  --leather: #48291a;
+  width: min(600px, 47vw);
+  margin: 0 0 0 auto;
+  padding: 34px 38px 40px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 9px var(--paper),
+    inset 0 0 0 10px var(--line),
+    0 24px 50px -18px rgb(0 0 0 / 0.75);
+  color: var(--ink);
+  font-size: 20px;
+  font-variant-numeric: lining-nums;
+  pointer-events: auto;
+
+  :focus-visible {
+    outline: 3px solid #a3461c;
+    outline-offset: 2px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 42px;
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    line-height: 1.05;
+  }
+  h3 {
+    margin: 30px 0 0;
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  .what {
+    margin: 8px 0 0;
+    max-width: 30em;
+    text-wrap: pretty;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 22px;
+
+    > *,
+    form > * {
+      margin-block: 0;
+    }
+    > h3 {
+      margin-top: 12px;
+    }
+  }
+  form {
+    display: contents;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    > :is(p, ul) {
+      margin-block: 0;
+    }
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+.live .sheet {
+  margin: 28px 28px 28px auto;
+}
+.wide .sheet {
+  width: min(1040px, 66vw);
+}
+@media (max-width: 920px) {
+  .live .sheet,
+  .sheet {
+    width: auto;
+    margin: 42dvh 0 0;
+    min-height: 58dvh;
+    padding: 28px 24px 44px;
+  }
+  .sheet h2 {
+    font-size: 36px;
+  }
+}
+html:not(.live) .sheet {
+  width: auto;
+  max-width: 760px;
+  margin: 20px auto;
+}
+
+/* What goes onto it. */
+.sheet {
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    align-items: end;
+  }
+  .three {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  .source,
+  small {
+    color: var(--soft);
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .problem {
+    color: #96281b;
+  }
+
+  /* Buttons are leather, with the same gold rule the labels have. */
+  .key {
+    padding: 10px 20px 12px;
+    border: 0;
+    border-radius: 0;
+    background: var(--leather);
+    box-shadow:
+      inset 0 0 0 3px var(--leather),
+      inset 0 0 0 4px #b98f4d;
+    color: var(--cream);
+    font: inherit;
+    line-height: 1.15;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .key:hover {
+    --leather: #653d25;
+  }
+  .key:active {
+    translate: 0 1px;
+  }
+  .key:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .key.quiet {
+    padding: 7px 15px 9px;
+    background: none;
+    box-shadow: inset 0 0 0 1px #90713f;
+    color: var(--ink);
+  }
+  .key.quiet:hover {
+    background: rgb(120 80 30 / 0.13);
+  }
+  .key.large {
+    padding: 14px 34px 17px;
+    font-size: 24px;
+  }
+  .chips {
+    gap: 8px;
+  }
+  /* A few words to pick one from. */
+  .choice {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      padding: 0 0 5px;
+      color: var(--soft);
+      font-size: 17px;
+    }
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1px;
+    }
+    label {
+      position: relative;
+      flex: none;
+      padding: 6px 14px 8px;
+      box-shadow: 0 0 0 1px #b08d57;
+      line-height: 1.15;
+      cursor: pointer;
+    }
+    label:hover {
+      background: rgb(120 80 30 / 0.13);
+    }
+    label:has(:checked) {
+      background: var(--leather);
+      color: var(--cream);
+    }
+    label:has(:focus-visible) {
+      z-index: 1;
+      outline: 3px solid #a3461c;
+      outline-offset: 2px;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+  }
+  .tick {
+    display: inline-flex;
+    gap: 9px;
+    align-items: baseline;
+    padding: 4px 0;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      translate: 0 3px;
+      accent-color: var(--leather);
+    }
+  }
+  /* Something to fill in. */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+
+    > label {
+      color: var(--soft);
+      font-size: 17px;
+    }
+  }
+  input:not([type]),
+  input[type='text'],
+  input[type='password'],
+  textarea,
+  select {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 4px 11px 6px;
+    border: 1px solid #90713f;
+    border-radius: 0;
+    background: #fbf3e1;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  select {
+    padding-right: 34px;
+    background: #fbf3e1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2348291a' stroke-width='1.6'/%3E%3C/svg%3E") calc(100% - 12px) 50% / 12px no-repeat;
+    appearance: none;
+  }
+  .wrong {
+    border-color: #96281b;
+    box-shadow: 0 0 0 1px #96281b;
+  }
+  /* A ruler with a slide on it. */
+  .level {
+    width: 100%;
+    height: 38px;
+    margin: 0;
+    background:
+      linear-gradient(#7c5620, #7c5620) 50% 0 / 2px 100% no-repeat,
+      repeating-linear-gradient(90deg, #a5824c 0 1px, transparent 1px calc((100% - 1px) / 30)) 0 100% / 100% 34% no-repeat,
+      linear-gradient(#ecd9ae, #dcc28c);
+    box-shadow: inset 0 0 0 1px #90713f;
+    appearance: none;
+    cursor: ew-resize;
+
+    &::-webkit-slider-thumb {
+      width: 17px;
+      height: 38px;
+      background: linear-gradient(90deg, transparent 7.5px, #f0cf86 7.5px 9.5px, transparent 9.5px), var(--leather);
+      box-shadow: 0 2px 6px rgb(40 20 5 / 0.5);
+      appearance: none;
+    }
+    &::-moz-range-thumb {
+      width: 17px;
+      height: 38px;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(90deg, transparent 7.5px, #f0cf86 7.5px 9.5px, transparent 9.5px), var(--leather);
+    }
+  }
+  .level.plain {
+    background: linear-gradient(#ecd9ae, #dcc28c);
+  }
+  /* Large numbers. */
+  .hero {
+    font-size: 68px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 0.95;
+  }
+  .figure {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    align-items: baseline;
+  }
+  /* A chart, and the table that explains it. */
+  .chart {
+    position: relative;
+    transition: opacity 0.2s;
+    font-variant-numeric: lining-nums tabular-nums;
+
+    &.waiting {
+      opacity: 0.45;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid #a3461c;
+      outline-offset: 4px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+      cursor: crosshair;
+    }
+    text {
+      fill: var(--soft);
+      font-size: 16px;
+    }
+    .grid {
+      stroke: #dbc79d;
+    }
+    .hair {
+      stroke: #8f6c3c;
+    }
+    .line {
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .dot {
+      stroke: var(--paper);
+      stroke-width: 2;
+    }
+  }
+  .flag {
+    position: absolute;
+    top: 0;
+    padding: 0 6px;
+    translate: -50%;
+    background: var(--paper);
+    font-size: 17px;
+    line-height: 22px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: lining-nums tabular-nums;
+    text-align: left;
+
+    caption {
+      padding-bottom: 6px;
+      color: var(--soft);
+      font-size: 17px;
+      text-align: left;
+    }
+    th {
+      font-weight: 400;
+    }
+    td,
+    th {
+      padding: 6px 14px 7px 0;
+      border-top: 1px solid #dbc79d;
+      vertical-align: baseline;
+    }
+    .number {
+      text-align: right;
+    }
+  }
+}

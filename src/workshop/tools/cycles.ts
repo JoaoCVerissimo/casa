@@ -1,7 +1,7 @@
 import type { Desk, Hand } from '../desk';
 import { Chart } from '../kit/chart';
-import { choice, fill, h } from '../kit/dom';
-import { keep } from '../kit/keep';
+import { choice, fill, h } from '../../casa/dom';
+import { keep } from '../../casa/keep';
 import { day as date, many, money, short } from '../kit/numbers';
 import { cyclesNow, remember, type Cycles } from '../kit/prices';
 import type { CyclesNews } from '../things/cycles';

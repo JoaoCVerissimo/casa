@@ -1,4 +1,4 @@
-import { h, svg } from './dom';
+import { h, svg } from '../../casa/dom';
 
 /** A line on a chart. Null is where it has nothing to say. */
 export interface Line {
