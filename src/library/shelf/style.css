@@ -1,9 +1,15 @@
 .shelf {
   --s: 600;
+  /* Where the words begin, in metres from the top left. */
+  --in: 0.13px;
+  --down: 0.135px;
   text-shadow: 0 1px 3px rgb(20 9 2 / 0.8);
 
   .intro {
-    width: min(calc(0.94px * var(--s)), 100vw - 48px);
+    left: calc(var(--in) * var(--s));
+    top: calc(var(--down) * var(--s));
+    /* On a phone the shelf is wider than the window, but nobody should have to walk along a sentence. */
+    width: min(calc(0.94px * var(--s)), 100vw - 44px - var(--in) * var(--s));
     pointer-events: none;
   }
   h2 {
@@ -19,10 +25,20 @@
     line-height: 1.28;
     text-wrap: pretty;
   }
+  /* There the words stand next to the label in the corner, and above the first few years. */
+  &.low .intro {
+    left: 210px;
+    top: calc(0.2px * var(--s) - 52px);
+    width: min(430px, 100vw - 250px);
+  }
+  @media (max-width: 700px) {
+    --in: 0.02px;
+  }
   .quiet {
     font-size: clamp(16px, calc(0.028px * var(--s)), 24px);
     font-style: italic;
     line-height: 1.22;
+    text-wrap: balance;
     pointer-events: none;
     transition: opacity 0.2s;
   }

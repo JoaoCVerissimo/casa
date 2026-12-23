@@ -46,7 +46,10 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
   function measure(): void {
     const { width, height } = casa;
     const tall = width < 760 && height > width;
+    // What a phone leaves of its window between its own bars.
+    const short = tall && height < 720;
     root.classList.toggle('tall', tall);
+    root.classList.toggle('short', short);
     root.classList.toggle('low', !tall && height < 660);
     const hand = { w: remote.offsetWidth, h: remote.offsetHeight };
     let [left, top, inner] = [0, 0, 0];
@@ -55,14 +58,15 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
       unit = (width - 16) / outside(TALL)[0];
       const frame = outside(TALL)[1] - TALL.glass[1];
       // The remote gets what it needs, and the glass whatever is left, within reason.
-      const high = Math.round(clamp((height - 66 - hand.h - 34) / unit - frame, TALL.glass[0] * 0.84, TALL.glass[0] * 1.06));
+      const [gap, foot] = short ? [16, 9] : [26, 14];
+      const high = Math.round(clamp((height - 66 - gap - hand.h - foot) / unit - frame, TALL.glass[0] * 0.75, TALL.glass[0] * 1.06));
       next = { ...TALL, glass: [TALL.glass[0], high] };
       left = 8;
       top = 66;
-      const under = top + (frame + high) * unit + 26;
-      inner = Math.max(height, under + hand.h + 14);
+      const under = top + (frame + high) * unit + gap;
+      inner = Math.max(height, Math.floor(under + hand.h + foot));
       root.style.setProperty('--rx', '8px');
-      root.style.setProperty('--ry', `${Math.max(under, height - hand.h - 14)}px`);
+      root.style.setProperty('--ry', `${Math.max(under, height - hand.h - foot)}px`);
     } else {
       const [wide, high] = outside(WIDE);
       const gap = clamp(width * 0.05, 24, 96);

@@ -29,6 +29,8 @@ export function shelf(casa: Casa, scene: THREE.Scene): Place {
   /* The view -------------------------------------------------------------------------------- */
 
   let scale = 600;
+  /** A phone on its side. There is no room above the text for what is only wood. */
+  let low = false;
 
   /** Works out how many pixels a metre gets, and lays the buttons over the books to match. */
   function measure(): void {
@@ -36,7 +38,12 @@ export function shelf(casa: Casa, scene: THREE.Scene): Place {
     const bar = 62;
     const high = region.top - region.bottom + 0.1;
     const long = region.right - region.left;
-    scale = Math.min(1000, Math.max(480, Math.min((height - bar - 10) / high, Math.max((width - 40) / long, 560))));
+    low = height < 480;
+    // All of it at once, for as long as the spines can be read that way. Otherwise it is a walk along the shelf.
+    const least = low ? 340 : 415;
+    const all = (width - 40) / long;
+    scale = Math.min(1000, Math.max(least, Math.min((height - bar - 10) / high, all < least ? 560 : all)));
+    root.classList.toggle('low', low);
     const side = Math.max(20, (width - long * scale) / 2);
     const inner = { w: Math.max(width, long * scale + side * 2), h: Math.max(height, high * scale + bar) };
     pane.size(inner.w, inner.h, side, Math.max(bar, (inner.h - high * scale + bar * 0.4) / 2));
@@ -193,7 +200,7 @@ export function shelf(casa: Casa, scene: THREE.Scene): Place {
       if (on) casa.wake();
     },
     approach() {
-      if (!location.hash) pane.to(0, 0);
+      if (!location.hash) pane.to(0, low ? 0.2 * scale : 0);
       books.reach(null);
     },
     arrive() {
