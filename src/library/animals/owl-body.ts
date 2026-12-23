@@ -185,7 +185,7 @@ export class OwlBody {
     head.scale.setScalar(CM);
     const [W, H, D] = [6, 5.7, 5.2];
     const paint = new THREE.Color();
-    head.add(new THREE.Mesh(painted(ball(1, 26, 20).scale(W, H, D), (x, y, z) => paint.copy(CREAM).lerp(GOLD, clamp((-z + y * 0.35 + 3.2) * 0.4)).lerp(DUSK, y > 2.6 && z < 2.5 ? 0.16 : 0)), feathers));
+    head.add(new THREE.Mesh(painted(ball(1, 26, 20).scale(W, H, D), (_x, y, z) => paint.copy(CREAM).lerp(GOLD, clamp((-z + y * 0.35 + 3.2) * 0.4)).lerp(DUSK, y > 2.6 && z < 2.5 ? 0.16 : 0)), feathers));
 
     // Its face: a shallow heart, with a ridge from between the eyes down to the beak, and a rim around it.
     const [RINGS, AROUND] = [7, 48];

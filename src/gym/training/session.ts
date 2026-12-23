@@ -159,7 +159,7 @@ export function plan(wish: Wish, habits: Habits = {}): Plan {
   const half = picks.length > 5 ? Math.ceil(picks.length / 2) : picks.length;
   const blocks = [picks.slice(0, half), picks.slice(half)].filter((b) => b.length).map((b) => ({ picks: b, rounds: shape.rounds }));
   // Jumping jacks and marching do the same thing, so only one of them opens the day.
-  const warmUps = WARM[wish.zone].filter((id, i, all) => !(wish.impact && i === 1 && all[0] === 'jumping-jacks'));
+  const warmUps = WARM[wish.zone].filter((_, i, all) => !(wish.impact && i === 1 && all[0] === 'jumping-jacks'));
   const warm = share(warmUps, shape.warm, shape.warm > 200 ? 45 : 30, wish);
   const cool = share(COOL[wish.zone], shape.cool, shape.cool > 200 ? 45 : 30, wish, 'breathing');
 

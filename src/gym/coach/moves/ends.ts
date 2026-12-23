@@ -1,6 +1,6 @@
 /** To warm up before it, and to calm down after it. */
 import { SIZE, type Pose } from '../body.ts';
-import { along, ankle, arm, back, beside, board, curve, flat, foot, hinge, hold, leaning, leg, type Moves, pose, squat, step, still, swing, table, two, wing, ARMS, HANG, HIPS, STAND } from './base.ts';
+import { along, ankle, arm, back, beside, board, flat, foot, hinge, hold, leaning, leg, type Moves, pose, squat, step, still, swing, table, two, wing, ARMS, HANG, HIPS, STAND } from './base.ts';
 
 const lying = (more: Partial<Pose>): Pose => pose({ ...back(), legs: two(foot(0.13, 0.5, 0, 6, 0, [0.05, 1, 0.1])), arms: beside(), ...more });
 

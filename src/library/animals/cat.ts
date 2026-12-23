@@ -6,7 +6,7 @@ import type { Stage } from '../../casa/stage';
 import { ARMCHAIR, GLOBE, GROUND, plan, RUG, TABLE } from '../plan';
 import { air, probe } from '../stuff';
 import { Cat, towards } from './cat-body';
-import { ahead, between, CM, HOLDS, placed, taken, type Body, type Hold } from './cat-moves';
+import { ahead, between, HOLDS, placed, taken, type Body, type Hold } from './cat-moves';
 import type { Friends, Story as Told } from './friends';
 import { Ground, Way, type Spot } from './ground';
 import { sees } from './sight';

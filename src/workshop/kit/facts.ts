@@ -131,7 +131,7 @@ const READ: Record<string, (b: Uint8Array, it: Facts, v: DataView) => void> = {
     it.lossy = lossy > 0 || !lossless;
     it.how.push(it.lossy ? 'Saved the way that loses a little' : 'Saved without losing anything');
   },
-  tiff(b, it, v) {
+  tiff(_, it, v) {
     const little = v.getUint16(0) === 0x4949;
     let at = v.getUint32(4, little);
     it.frames = 0;

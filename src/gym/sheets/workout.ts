@@ -5,7 +5,7 @@ import { keep } from '../../casa/keep';
 import type { News } from '../desk';
 import { due, entries, lastOf, load, listen, thisWeek, write, type Entry } from '../training/diary';
 import { exercise, MUSCLE_NAMES, ZONES, type Id, type Zone } from '../training/exercises';
-import { instead, lasts, MINUTES, plan, type Pick, type Plan, type Wish } from '../training/session';
+import { instead, MINUTES, plan, type Pick, type Plan, type Wish } from '../training/session';
 import { INKS, type Inks } from '../coach/ink';
 import { Inked } from './inked';
 import { hush, settings } from './noise';

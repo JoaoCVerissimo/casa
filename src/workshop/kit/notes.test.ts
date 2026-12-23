@@ -64,11 +64,11 @@ describe('what a picture says', () => {
     expect(all).toMatchObject({ 'Where/Looking': 'West (272°)', 'Where/Height': '31.2 metres above the sea', 'With what/Exposure': '1/1250 s', 'When/Taken': 'Thursday, 12 June 2025, 18:42 (UTC+01:00)', 'Programs/Software': 'Darkroom 4', 'With what/Aperture': 'f/1.8' });
     expect(everything(tags).length).toBeGreaterThan(20);
     expect(telling(everything(tags)).map((r) => r.name)).toEqual(expect.arrayContaining(['Artist', 'GPSLatitude', 'BodySerialNumber']));
-    const scan = await ExifReader.load(u8(await plate(30, 20).tiff().toBuffer()).buffer, { expanded: true, includeUnknown: true });
+    const scan = ExifReader.load(u8(await plate(30, 20).tiff().toBuffer()).buffer, { expanded: true, includeUnknown: true });
     expect(telling(everything(scan))).toEqual([]);
   });
   it('finds nothing where there is nothing', async () => {
-    const tags = await ExifReader.load(u8(await plate(30, 20).png().toBuffer()).buffer, { expanded: true });
+    const tags = ExifReader.load(u8(await plate(30, 20).png().toBuffer()).buffer, { expanded: true });
     expect(sections(tags, know(tags))).toEqual([]);
     expect(story(know(tags), { drawing: false, name: 'a.png', extra: 0, notes: 0 })[0]).toContain('keeps everything to itself');
   });
