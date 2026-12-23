@@ -2,41 +2,69 @@
 
 João Veríssimo's home on the web: the portfolio, and the place where the next things get built, so that they don't each need a repo of their own.
 
-It is an old library in walnut and brass. A few things in it are João's and can be touched. The thousands of other books are still waiting for a title.
+It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something.
 
 | Page | What it is |
 | --- | --- |
-| `/` | The room. Daylight comes through the roof the way it does in Lisbon at that moment. |
+| `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. |
 | `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
-| `/tv/` | A tube television with a teletext channel, remote included. It is off until somebody walks up to it, and stays on if they leave it on. |
+| `/tv/` | A tube television with a teletext channel, remote included. |
+| `/workshop/` | **The workshop.** Every thing on the benches is a tool: prices, random numbers, and everything one may want to do with pictures, videos and files. Files never leave the computer. |
+| `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
+| `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. |
 
 ## Running it
 
+It needs Node 22.12 or newer, and [pnpm](https://pnpm.io).
+
 ```bash
 pnpm install
-pnpm dev       # http://localhost:4321
-pnpm test
-pnpm build     # checks the types, then writes the site to dist/
-pnpm bake      # works out the light again, after something in a room was moved
-pnpm refresh   # fetches the latest GitHub activity, using the gh CLI you are signed in to
+pnpm dev          # http://localhost:4321
+pnpm build        # checks the types, then writes the site to dist/
+pnpm preview      # shows what is in dist/
 ```
 
-It needs Node 22.12 or newer. The result is static files, so any static host will do.
+The result is static files, so any static host will do.
 
-Add `?at=2026-06-21T12:00` to any address to see the room at another moment. A click on the clock plays a whole day.
+Add `?at=2026-06-21T12:00` to any address to see the house at another moment. A click on a clock plays a whole day.
+
+## Checking it
+
+```bash
+pnpm test         # sums, facts and folders. Ten seconds
+pnpm test:site    # builds the site and tries every room and every tool in Chrome. Seven minutes
+pnpm test:speed   # how long things take, and whether they move smoothly. Needs a graphics card
+```
+
+The browser tests use the Chrome that is installed on the computer, and they never ask anybody on the internet anything: prices and the like are made up in `test/site/market.ts`. GitHub runs the first two for every pull request, see `.github/workflows/check.yml`.
+
+A new page, tool, record or exercise gets most of its tests by itself, because they go through the same lists as the site does. That includes whether everybody can use it: with a keyboard, with a screen reader, on a small phone, without animations, and without JavaScript.
+
+## Keeping it up to date
+
+```bash
+pnpm refresh            # the latest GitHub activity and old prices, with the gh CLI you are signed in to
+pnpm bake [room]        # works out the light again, after something in a room was moved
+pnpm postcards [room]   # takes new pictures of the rooms, after they look different
+pnpm press [record]     # makes the records that are made of code. Needs ffmpeg and Chrome
+```
 
 ## Where things are
 
-- `src/data/profile.ts` holds every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it.
-- `src/data/contributions.json` holds the GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months, on every day since October 2019.
-- `src/casa/` is the building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one.
-- `src/library/` is the room. `plan.ts` has the walls and the furniture, `library.ts` builds it, and `shelf/`, `book/` and `tv/` are the things in it.
-- `src/casa/skins.ts` is what things are made of: walnut, oak, brass, leather. A new colour of wood starts there, and the light follows it.
-- `scripts/bake.ts` follows the light around a room, bounce by bounce, and writes the result to `light.webp`. The browser only looks it up, which is why it runs on a phone.
-- `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
+| Folder | What is in it |
+| --- | --- |
+| `src/data/profile.ts` | Every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it. |
+| `src/data/contributions.json` | The GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months. |
+| `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
+| `src/library/`, `src/workshop/`, `src/gym/`, `src/music/` | The rooms. |
+| `src/pages/` | The addresses. |
+| `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
+| `test/` | The tests that look at more than one file. The others are next to what they test. |
 
-## Adding to it
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to add a record, a tool, an exercise or a room. [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are.
+
+## Adding to the portfolio
 
 **A project, a job or an article:** add it to `projects`, `chapters` or `writing` in `profile.ts`. It turns up on the shelf and on the television by itself, and a job gets a page in the book too.
 
@@ -46,11 +74,22 @@ Add `?at=2026-06-21T12:00` to any address to see the room at another moment. A c
 
 **A teletext page:** add a `page(...)` call in `src/library/tv/pages.ts`. Numbers 701 to 799 are free.
 
-**Something new in the room:** make a folder next to `shelf/`, `book/` and `tv/` with a function that returns a `Place` (see `src/casa/casa.ts`): where to stand, what to touch, and what happens on arrival. Add it to `src/casa/main.ts`, to `things` in `src/casa/Casa.astro`, and give it a page in `src/pages/`.
+Only what is already public belongs in `profile.ts`. Client names and private repositories stay out. `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
 
-**Moving furniture:** change `src/library/plan.ts` and run `pnpm bake library`.
+## Other people's work in here
 
-Only what is already public belongs in `profile.ts`. Client names and private repositories stay out.
+Most of what this is built on is under the MIT licence: [three.js](https://threejs.org), [Astro](https://astro.build), fflate, gifenc. Some of it asks for more:
+
+| What | Licence | For |
+| --- | --- | --- |
+| [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) | GPL 2.0 or later | Old video formats. It is a program of its own, and only gets loaded when nothing else can open a file. |
+| [Mediabunny](https://github.com/Vanilagy/mediabunny) | MPL 2.0 | Films and sounds. Its encoders contain FFmpeg's AAC and LAME (LGPL), and libFLAC (BSD). |
+| [ExifReader](https://github.com/mattiasw/ExifReader) | MPL 2.0 | What a photo knows about itself. |
+| [magick-wasm](https://github.com/dlemstra/magick-wasm) | Apache 2.0 | Picture formats. |
+| [age-encryption](https://github.com/FiloSottile/typage) | BSD | Locking files. |
+| EB Garamond, Besley, Archivo | OFL 1.1 | Everything there is to read. |
+
+Every record says in its `record.json` whom the music belongs to, and why it may be here.
 
 ## The five that came before
 

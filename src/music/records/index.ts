@@ -45,7 +45,7 @@ const covers = import.meta.glob<string>('./*/cover.{jpg,png,webp,avif}', { eager
 /** What lies on the player when somebody comes in for the first time. */
 export const FIRST = 'quiet-please';
 
-/** Every folder in here is a record. See the README for how to add one. */
+/** Every folder in here is a record. CONTRIBUTING.md says how to add one. */
 export const ALBUMS: readonly Album[] = Object.entries(written)
   .map(([path, it]): Album => {
     const folder = path.slice(0, path.lastIndexOf('/') + 1);

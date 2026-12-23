@@ -7,7 +7,7 @@ import type { Written } from './index';
 
 /**
  * Whoever adds a record finds out in here whether something is missing, before anybody hears it. Every
- * folder gets the same questions. The README says how to add one.
+ * folder gets the same questions. CONTRIBUTING.md says how to add one.
  */
 const here = fileURLToPath(new URL('.', import.meta.url));
 const folders = readdirSync(here, { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name);

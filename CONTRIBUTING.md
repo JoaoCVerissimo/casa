@@ -1,0 +1,93 @@
+# Adding something to the house
+
+Everybody who can open a pull request is welcome to. This is how, from the smallest thing to the largest.
+
+```bash
+pnpm install && pnpm dev    # then look at http://localhost:4321
+pnpm test                   # before you open the pull request
+```
+
+If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and seven minutes. GitHub does the same once the pull request is open.
+
+## A record
+
+A record is a folder in `src/music/records/`. The name of the folder is its address: `quiet-please` is at `/music/player/#quiet-please`.
+
+```
+src/music/records/quiet-please/
+  record.json
+  cover.webp            square, 600 pixels or more, less than 0.4 MB
+  gymnopedie.mp3        mp3, m4a, ogg, opus, flac or wav, less than 20 MB
+  prelude-in-c.mp3
+```
+
+```json
+{
+  "title": "Quiet, Please",
+  "artist": "The house piano",
+  "year": "2026",
+  "added": "2026-12-23",
+  "text": "What there is to say about it, in a sentence or two.",
+  "speed": 33,
+  "vinyl": "#14110f",
+  "label": "#e7d6ad",
+  "ink": "#3a2317",
+  "sides": [
+    [{ "title": "Gymnopédie No. 1", "seconds": 209.7, "file": "gymnopedie.mp3" }],
+    [{ "title": "Prelude in C", "seconds": 135.8, "file": "prelude-in-c.mp3" }]
+  ],
+  "from": "Your name",
+  "rights": "Why this music may be here.",
+  "source": "https://where-it-comes-from.example"
+}
+```
+
+- `speed` is 33 or 45. One side can hold up to 12 pieces and 35 minutes. A record can also have only one side.
+- `vinyl` is what the record is made of, and the label is printed on `label` with `ink`.
+- `added` decides where it stands. The newest one is at the front of the crate.
+- `pnpm test` looks at the folder and says what is missing or wrong, down to how long each piece really takes.
+- Run `pnpm postcards music` in the end, because the new cover can be seen in the room.
+
+**Which music may be in here.** Your own, music under a licence that allows it, such as [CC BY](https://creativecommons.org/licenses/by/4.0/), and recordings nobody owns any more. An old composition is not enough: the recording has an owner too, and that is usually younger. Say in `rights` which of these it is, and link to where it says so in `source`. Everything else stays on your own computer: whoever wants to hear it can drop the files into the crate, and they stay where they are.
+
+Every version of a file stays in the repo for good, so please don't try out ten versions of an mp3 in ten commits. 128 to 192 kbit/s are plenty.
+
+## A tool
+
+A tool is something on a bench in the workshop, and a sheet of paper next to it that does the work.
+
+1. **Its name.** Give it a line in `src/workshop/tools.ts`. That gives it a page, `/workshop/<id>/`, and a link in the workshop.
+2. **What it does.** `src/workshop/tools/<id>.ts` exports `mount({ body, tell })` and fills the sheet. It only gets loaded when somebody picks the tool up. Tell `src/workshop/desk.ts` where it is.
+3. **What it looks like.** `src/workshop/things/<id>.ts` builds the thing. Its place is in `SPOTS` in `src/workshop/plan.ts`, and `src/workshop/things/index.ts` has to know it.
+4. **The light on it.** `pnpm bake workshop`, then `pnpm postcards workshop`.
+5. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises.
+
+`random.ts` is the smallest one, in both folders, and a good one to copy.
+
+What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a chart, a progress bar, password fields, workers, and everything about pictures, films and prices.
+
+**Three promises every tool keeps.** Files never leave the computer. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
+
+## An exercise
+
+1. How it moves: a move in `src/gym/coach/moves/`, made of poses. The bones know how long they are, so hands and feet end up where they belong.
+2. What it is called and what it is good for: a line in `EXERCISES` in `src/gym/training/exercises.ts`, under the same id.
+3. When the coach picks it: its id in `BEST`, further down in the same file. The best ones come first, because whoever has little time only gets those.
+
+`pnpm test` checks that no joint bends further than it goes, that nobody ends up in the floor, that the exercise has what it says it needs, and that every kind of workout still fits into every amount of time. Please be careful with `rough` and `impact`: people with loose joints rely on them.
+
+## A room
+
+Rooms are more work, so please ask first. A room is a folder in `src/` like the others, and [docs/how-it-works.md](docs/how-it-works.md) goes through what is in it.
+
+## The rest
+
+**How it should look.** Classic and warm: wood, brass, leather, paper. Nothing white, nothing that glows for no reason. New materials go into `src/casa/skins.ts`.
+
+**How it should sound.** First person, plain and dry. No exclamation marks, and nothing made up: no invented numbers, reviews or clients.
+
+**How it should move.** Only what moves gets drawn again, so a thing's `update` returns a box whenever it can, and `false` when it is done. Whoever has asked their computer for less motion gets there without any.
+
+**For everybody.** Everything works with a keyboard and with a screen reader, and there is something to read without JavaScript. The tests check that on every page.
+
+**Style sheets.** All rooms are on every page. So every rule in a room's sheet begins with the name of that room, and what several rooms share is in `src/casa/sheet.css`.

@@ -1,0 +1,78 @@
+# How the house works
+
+The files say what they do at the top. This is what one has to know before opening any of them.
+
+## One page, one house
+
+Every address is a page of its own, made by Astro, and every page contains the whole house: the HTML of all rooms, and one `<canvas>`. Walking around changes the address, but it never loads another page. So whatever has an address can be linked to, printed, and read without JavaScript.
+
+An address is an id: `''` is the library, `tv` is something in it, `workshop/crop` is a tool in the workshop. `casa.go('workshop/crop')` in the console walks there.
+
+`src/casa/casa.ts` runs all of it: who is where, what time it is, and when there is something to draw. The first room comes with the page. The others are only loaded when somebody is about to walk in.
+
+## A room
+
+A room is a folder in `src/`, and `src/<room>/room.ts` puts it together. Its `open(casa)` returns a `Room` (see `src/casa/room.ts`): a stage, a place to stand, a door, a clock, and things. A thing is anything you can touch, and a place is a thing you can walk up to.
+
+| File | What is in it |
+| --- | --- |
+| `plan.ts` | The walls and the furniture, in metres. Nothing in here needs a browser. |
+| `stuff.ts` | What the materials of this room have in common. |
+| `<room>.ts` | Builds what is in the plan. |
+| `room.ts` | Puts the things in it, and opens the door. |
+| `<Room>.astro`, `style.css` | What there is to read, and how it looks. |
+| `light.webp`, `light.json` | How light settles in here. `pnpm bake` makes them. |
+
+A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/music/` is the best one to copy, because it was built last.
+
+All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
+
+## Light
+
+Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. What it does work out by itself is the sun, with real shadows, because that moves.
+
+- `Plan.box`, `Plan.piece` and the others put something into the plan, and with it into that light. After moving any of it, `pnpm bake <room>`.
+- Things that move can't be in there. They take their light from a `probe`: a spot in the plan where it was measured from all sides. Whoever walks around, like the cat, mixes a few of them (`Probe.set` in `src/casa/probe.ts`).
+- `src/casa/light.ts` says how bright the sky and the lamps are at any time of day.
+
+## Materials
+
+`made({ skin, ... })` in a room's `stuff.ts` makes a material, and `src/casa/skins.ts` has the skins: walnut, oak, brass, leather. `Bright` is for what glows by itself or has its light painted on already. `stage.solid(it)` puts something into the room and has it throw a shadow, and `stage.large(it)` has it show up in whatever is polished.
+
+**There are very few shaders, on purpose.** A shader is a small program for the graphics card, and the card translates each one the first time it sees it. That takes a tenth of a second or more, and nobody notices on their own computer, because it remembers. Whoever comes for the first time waits for all of them. The library alone once had 32 of them, and a first visit took up to seven seconds in Safari's engine. Now nearly everything shares three versions of one text, in `src/casa/lit.ts`, and materials only differ in the numbers they hand over.
+
+- If something needs a trick of its own, `made({ also: { ... } })` adds a few lines to that text. That makes a new shader, so several tricks share one, as in `src/music/special.ts`.
+- `ahead` in `src/casa/shaders.ts` hands the shared ones over before the room is even there.
+- A corner can't bring more than 16 lists of numbers, and those are taken.
+- `test/site/thrift.spec.ts` counts the shaders, and complains when there are too many, or when touching something needs a new one.
+
+## Drawing
+
+Nothing is drawn while nothing moves. When something does, `update` says so:
+
+- `false`: I'm done.
+- a `Box3`: I moved in here, so draw this part again. That is what a cat or a clock says.
+- a number: nothing to see for so many seconds.
+- `true`: everything has to be drawn again. That is only for whoever changes the light of a whole room.
+
+After something has changed from outside, `casa.next()` has everybody asked once. `casa.wake()` draws all of it, which is rarely necessary.
+
+`src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get a little coarser until somebody arrives.
+
+`casa.spare(chore)` is for what can wait until nobody is moving, such as getting something ready that is far away.
+
+## Arriving
+
+What somebody waits for has a budget: `SENT` in `test/site/thrift.spec.ts`. Until the room is there, they see a postcard of it (`src/casa/postcards/`), taken at about that time of the day and the year. `pnpm postcards` takes them again. The sun and whoever is alive are left out, because they would never fit.
+
+If a file gets lost on the way, `bring` asks for it again, a few times. If a script gets lost, the page loads once more, and if that doesn't help, it becomes a plain page with everything there is to read.
+
+## Sheets of paper
+
+Tools, workouts and records have a sheet next to them, and what is on it gets loaded when somebody goes there, before the room is ready if need be. `Desks` in `src/casa/desk.ts` does that: a sheet exports `mount({ body, tell })`, and `tell` has the thing on the bench react to what happens on the paper.
+
+`keep(name, first, room)` remembers what somebody has picked, in their own browser.
+
+## Sound
+
+A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`.
