@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { bookShape, shareOf } from '../library';
-import { paper } from '../paper';
+import { bookShape, shareOf } from '../shelving';
+import { made } from '../stuff';
 import { SET_BACK } from '../plan';
 import { arrange, chart, months, reading, type Order, type Standing } from './layout';
 import { books as read, volumes } from './volumes';
@@ -31,7 +31,7 @@ class Set {
     const outside = shape('cover');
     extra(outside);
     this.covers = new THREE.InstancedMesh(outside, cover, count);
-    this.pages = new THREE.InstancedMesh(shape('pages'), paper({ colour: PAGES, ink: true }), count);
+    this.pages = new THREE.InstancedMesh(shape('pages'), made({ colour: PAGES, ink: true, lit: 'books' }), count);
     for (const m of [this.covers, this.pages]) {
       m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false;
@@ -160,10 +160,10 @@ export class Shelf {
   private restless = true;
 
   constructor() {
-    this.row = new Set(months.length, 0.02, paper({ ink: true }), () => undefined);
+    this.row = new Set(months.length, 0.02, made({ colour: '#ffffff', ink: true, lit: 'books' }), () => undefined);
     months.forEach((k, i) => this.row.colour(i, k.colour));
     const { map, tiles } = print();
-    this.pile = new Set(volumes.length + reading.length, 0.035, paper({ ink: true, tiles: true, map }), (g) =>
+    this.pile = new Set(volumes.length + reading.length, 0.035, made({ map, ink: true, tiles: true, lit: 'books' }), (g) =>
       g.setAttribute('tile', new THREE.InstancedBufferAttribute(new Float32Array(tiles), 4)));
     this.group.add(this.row.group, this.pile.group);
     const all = months.length + volumes.length + reading.length;

@@ -1,21 +1,31 @@
 /** The plan of the library. See `src/casa/plan.ts` for how plans work. Run `pnpm bake library` after changing it. */
+import * as THREE from 'three';
 import { Plan, type Side, type Source, type Vec } from '../casa/plan.ts';
+import { ball, bent, cushion, ring, rod, sawn, turned } from '../casa/shapes.ts';
 
-export const plan = new Plan();
+export const plan = new Plan('walnut');
 const box = plan.box.bind(plan);
 const part = plan.part.bind(plan);
+const piece = plan.piece.bind(plan);
+type Some = Parameters<typeof box>[2];
 
 export const HALL = { west: -8, east: 8, north: -9, south: 9, top: 8.9 } as const;
 
-/** The round opening in the roof. The sun over Lisbon comes in through it. */
-export const OCULUS = { x: 0, z: 1.6, r: 2.3 } as const;
+/** The skylight. The sun over Lisbon comes in through it, past an iron frame with this many spokes. */
+export const OCULUS = { x: 0, z: 1.6, r: 2.3, spokes: 12, ring: 1.2, bar: 0.035 } as const;
 
 export const LEVELS = 3;
 export const LEVEL = 2.85;
-/** Galleries: how far they reach into the room, how thick their floor is, how high their edge. */
+/** Galleries: how far they reach into the room, how thick their floor is, how high their railing. */
 export const GALLERY = { deep: 1.25, thick: 0.2, edge: 0.95 } as const;
-/** A shelf unit: the height of its foot, the distance between boards, and so on. */
+/** A bookcase: the height of its foot, the distance between boards, and so on. */
 export const SHELF = { foot: 0.1, pitch: 0.4, board: 0.03, count: 6, deep: 0.34, upright: 0.036 } as const;
+/** The posts between bookcases: half as wide as this, and this far out. */
+export const POST = { half: 0.08, out: 0.055 } as const;
+
+/** The ways out, in the north wall: the middle of each opening. */
+export const DOORS = { workshop: -3.2, gym: 3.2 } as const;
+export const DOOR = { wide: 0.92, high: 2.06, frame: 0.13, deep: 0.62 } as const;
 
 /* Walls and their shelves --------------------------------------------------------------------- */
 
@@ -36,6 +46,8 @@ export const walls: Wall[] = [
   { id: 'east', length: 18, bays: 6, at: (a, u, o) => [HALL.east - o, u, HALL.north + a], out: 'x', ends: 'zZ' },
 ];
 
+type Span = [from: number, to: number];
+
 /** One board's worth of books. */
 export interface Row {
   wall: Wall;
@@ -50,6 +62,8 @@ export interface Row {
   clear: number;
   /** The box that stands for the books when light is measured. */
   box: number;
+  /** Where books fit, between one upright and the next. */
+  gaps: Span[];
 }
 
 export const rows: Row[] = [];
@@ -59,95 +73,301 @@ export const SET_BACK = 0.045;
 /** The middle of the north wall, downstairs, is missing one board. The tall books stand there. */
 export const NICHE = { level: 0, shelf: 3, from: 6.4, to: 9.6 } as const;
 
+/** What is left of a stretch of wall once some parts of it are taken. */
+const left = (from: number, to: number, taken: Span[]): Span[] => {
+  const spans: Span[] = [];
+  let at = from;
+  for (const [a, b] of [...taken].sort((p, q) => p[0] - q[0])) {
+    if (b <= at || a >= to) continue;
+    if (a > at) spans.push([at, a]);
+    at = Math.max(at, b);
+  }
+  if (at < to) spans.push([at, to]);
+  return spans;
+};
+
 for (const wall of walls) {
-  const put = (a: Vec, b: Vec, more: Parameters<typeof box>[2]) => box(wall.at(...a), wall.at(...b), more);
-  const { length } = wall;
+  const put = (a: Vec, b: Vec, more: Some) => box(wall.at(...a), wall.at(...b), more);
+  const { length, out, ends } = wall;
+  const bay = length / wall.bays;
   for (let level = 0; level < LEVELS; level++) {
     const base = level * LEVEL;
-    const top = base + LEVEL - GALLERY.thick;
-    put([0, base, -SHELF.deep], [length, base + SHELF.foot - SHELF.board, -0.03], { sides: wall.out, fine: 2 });
-    put([0, base + SHELF.foot + SHELF.count * SHELF.pitch, -SHELF.deep], [length, level === LEVELS - 1 ? HALL.top : top, 0], { sides: wall.out });
-    const niche = wall.id === 'north' && level === NICHE.level;
-    for (let shelf = 0; shelf <= SHELF.count; shelf++) {
-      const foot = base + SHELF.foot + shelf * SHELF.pitch;
-      const broken = niche && (shelf === NICHE.shelf || shelf === NICHE.shelf + 1);
-      const parts: [from: number, to: number][] = broken ? [[0, NICHE.from], [NICHE.from, NICHE.to], [NICHE.to, length]] : [[0, length]];
-      for (const [from, to] of parts) {
-        const tall = broken && from === NICHE.from;
-        if (tall && shelf > NICHE.shelf) continue;
-        put([from, foot - SHELF.board, -SHELF.deep], [to, foot, 0], { sides: wall.out, dim: 'yY' });
-        if (shelf === SHELF.count) continue;
-        const clear = SHELF.pitch * (tall ? 2 : 1) - SHELF.board;
-        rows.push({
-          wall, level, shelf, from, to, foot, clear,
-          box: put([from, foot, -SHELF.deep], [to, foot + clear - 0.04, -SET_BACK], { sides: wall.out, fine: 4, ghost: true, white: 0.78, tag: 'books' }),
-        });
+    const last = level === LEVELS - 1;
+    const top = last ? HALL.top : base + LEVEL - GALLERY.thick;
+    const head = base + SHELF.foot + SHELF.count * SHELF.pitch;
+    const special = wall.id === 'north' && level === NICHE.level;
+    const around = DOOR.wide / 2 + DOOR.frame;
+    const doors: Span[] = special ? Object.values(DOORS).map((x) => [x - HALL.west - around, x - HALL.west + around]) : [];
+
+    // Posts at every bay, and a thin upright in the middle of each.
+    const posts: Span[] = Array.from({ length: wall.bays + 1 }, (_, i) => [Math.max(0, i * bay - POST.half), Math.min(length, i * bay + POST.half)]);
+    const thin: Span[] = Array.from({ length: wall.bays }, (_, i): Span => [(i + 0.5) * bay - SHELF.upright / 2, (i + 0.5) * bay + SHELF.upright / 2])
+      .filter(([a, b]) => !doors.some(([c, d]) => b > c && a < d) && !(special && a > NICHE.from && b < NICHE.to));
+    const stops: Span[] = [...posts, ...thin, ...doors].map(([a, b]) => [a - 0.004, b + 0.004]);
+
+    for (const [from, to] of left(0, length, doors)) {
+      put([from, base, -SHELF.deep], [to, base + SHELF.foot - SHELF.board, 0.02], { sides: `${out}Y`, fine: 2 });
+      for (let shelf = 0; shelf <= SHELF.count; shelf++) {
+        const foot = base + SHELF.foot + shelf * SHELF.pitch;
+        const broken = special && from < NICHE.from && to > NICHE.to && (shelf === NICHE.shelf || shelf === NICHE.shelf + 1);
+        const parts: Span[] = broken ? [[from, NICHE.from], [NICHE.from, NICHE.to], [NICHE.to, to]] : [[from, to]];
+        for (const [a, b] of parts) {
+          const tall = broken && a === NICHE.from;
+          if (tall && shelf > NICHE.shelf) continue;
+          put([a, foot - SHELF.board, -SHELF.deep], [b, foot, 0], { sides: out, dim: 'yY' });
+          if (shelf === SHELF.count) continue;
+          const clear = SHELF.pitch * (tall ? 2 : 1) - SHELF.board;
+          rows.push({
+            wall, level, shelf, from: a, to: b, foot, clear, gaps: left(a, b, stops),
+            box: put([a, foot, -SHELF.deep], [b, foot + clear - 0.04, -SET_BACK], { sides: out, fine: 4, ghost: true, white: 0.4, skin: 'dark', tag: 'books' }),
+          });
+        }
       }
     }
-    for (let bay = 0; bay <= wall.bays; bay++) {
-      // The first and the last one stand inside the corner, so that both walls end in something.
-      const along = Math.min(length - SHELF.upright / 2, Math.max(SHELF.upright / 2, (bay * length) / wall.bays));
-      put([along - SHELF.upright / 2, base, -SHELF.deep], [along + SHELF.upright / 2, top, 0.004], { sides: wall.out, dim: wall.ends });
+    for (const [a, b] of thin) put([a, base, -SHELF.deep], [b, head, 0.004], { sides: out, dim: ends });
+    for (const [a, b] of posts) {
+      const wide = (more: number): Span => [Math.max(0, a - more), Math.min(length, b + more)];
+      put([a, base, -SHELF.deep], [b, head, POST.out], { sides: `${out}${ends}`, fine: 4 });
+      // A flat strip down the front, so that the light has an edge to catch.
+      put([a + 0.035, base + 0.32, 0], [b - 0.035, head - 0.24, POST.out + 0.012], { sides: `${out}${ends}`, fine: 3, skin: 'panel' });
+      const [fa, fb] = wide(0.02);
+      put([fa, base, 0], [fb, base + 0.2, POST.out + 0.022], { sides: `${out}${ends}Y`, fine: 4 });
+      put([fa, head - 0.12, 0], [fb, head, POST.out + 0.022], { sides: `${out}${ends}y`, fine: 4 });
     }
+    // What the bookcase carries on its head.
+    put([0, head, -SHELF.deep], [length, top, 0.022], { sides: out });
+    if (last) {
+      put([0, head + 0.12, 0], [length, head + 0.18, 0.05], { sides: `${out}yY`, fine: 2 });
+      put([0, top - 0.3, 0], [length, top - 0.2, 0.09], { sides: `${out}y`, fine: 2 });
+      put([0, top - 0.2, 0], [length, top - 0.1, 0.16], { sides: `${out}y`, fine: 2 });
+      put([0, top - 0.1, 0], [length, top, 0.25], { sides: `${out}y`, fine: 2 });
+      for (let i = 0; i < wall.bays * 2; i++) put([(i + 0.5) * (bay / 2) - bay / 4 + 0.16, head + 0.24, 0], [(i + 0.5) * (bay / 2) + bay / 4 - 0.16, top - 0.36, 0.036], { sides: `${out}${ends}yY`, fine: 3, skin: 'panel' });
+    } else put([0, head + 0.03, 0], [length, head + 0.075, 0.06], { sides: `${out}yY`, fine: 2 });
   }
+}
+
+/* The doorways -------------------------------------------------------------------------------- */
+
+for (const x of Object.values(DOORS)) {
+  const [w, h, f] = [DOOR.wide / 2, DOOR.high, DOOR.frame];
+  const z = HALL.north;
+  const back = z - DOOR.deep;
+  for (const side of [-1, 1]) {
+    // The lining of the opening, and a post on either side of it.
+    box([x + side * w, 0, back], [x + side * (w + 0.03), h, z], { sides: side < 0 ? 'X' : 'x', fine: 5 });
+    box([x + side * w, 0, z - 0.3], [x + side * (w + f), h + 0.02, z + 0.06], { sides: 'xXZ', fine: 5 });
+    box([x + side * (w + 0.03), 0.3, z], [x + side * (w + f - 0.03), h - 0.12, z + 0.072], { sides: 'xXZ', skin: 'panel' });
+    box([x + side * (w - 0.012), 0, z], [x + side * (w + f + 0.012), 0.22, z + 0.082], { sides: 'xXZY', fine: 5 });
+  }
+  box([x - w, h, back], [x + w, h + 0.03, z], { sides: 'y', fine: 5 });
+  box([x - w - f, h, z - 0.3], [x + w + f, h + 0.1, z + 0.07], { sides: 'xXZy', fine: 5 });
+  box([x - w - f, h + 0.1, z - 0.3], [x + w + f, h + 0.3, z + 0.055], { sides: 'xXZ', fine: 5, skin: 'dark', tag: x < 0 ? 'sign left' : 'sign right' });
+  box([x - w - f - 0.05, h + 0.3, z - 0.3], [x + w + f + 0.05, h + 0.35, z + 0.12], { sides: 'xXZyY', fine: 4 });
+  box([x - w - f - 0.02, h + 0.35, z - 0.3], [x + w + f + 0.02, h + 0.44, z + 0.03], { sides: 'xXZ', fine: 4 });
+  box([x - w, -0.05, back], [x + w, 0.006, z + 0.02], { sides: 'YZ', fine: 6, skin: 'oak' });
 }
 
 /* Galleries ----------------------------------------------------------------------------------- */
 
 /** Where the west gallery opens for the stairs. */
 export const LANDING = { north: -5.2, south: -4.2, east: -5.55 } as const;
+/** The part of the first gallery that carries a name, and of the second that carries the clock. */
+export const TRIBUNE = { half: 3.95, low: 2.56, high: 3.84, out: 0.09 } as const;
+export const CLOCK = { half: 0.66, y: LEVEL * 2 + 0.47, r: 0.4, out: 0.09 } as const;
 
 const inner = { west: HALL.west + GALLERY.deep, east: HALL.east - GALLERY.deep, north: HALL.north + GALLERY.deep };
-const rim = 0.06;
+
+/** Turned posts of the railing: where each one stands, and where it finds its light. */
+export const balusters: { at: Vec; spot: number }[] = [];
+const PITCH = 0.145;
+/** How high the turned part begins above the floor, and how tall it is. */
+export const BALUSTER = { from: 0.1, high: GALLERY.edge - 0.16 } as const;
+
+/** A square post with a ball on top. */
+function newel(at: Vec, high: number): void {
+  const [x, y, z] = at;
+  box([x - 0.055, y, z - 0.055], [x + 0.055, y + high, z + 0.055], { sides: 'xXzZ', fine: 5 });
+  box([x - 0.075, y + high, z - 0.075], [x + 0.075, y + high + 0.03, z + 0.075], { sides: 'xXyYzZ', fine: 5 });
+  piece(turned([[0.02, 0], [0.034, 0.008], [0.022, 0.02], [0.05, 0.05], [0.057, 0.078], [0.046, 0.108], [0.02, 0.126], [0, 0.13]], 10), [x, y + high + 0.03, z]);
+}
+
 for (let level = 1; level < LEVELS; level++) {
   const y = level * LEVEL;
   const under = y - GALLERY.thick;
-  const edge = y + GALLERY.edge;
-  box([HALL.west, under, HALL.north], [HALL.east, y, inner.north], { sides: 'yYZ' });
-  box([inner.west, y, inner.north - rim], [inner.east, edge, inner.north], { sides: 'zZY', fine: 5, tag: level === 1 ? 'name' : 'clock' });
-  for (const [out, line, face] of [[HALL.west, inner.west, 'X'], [HALL.east, inner.east, 'x']] as const) {
-    box([out, under, inner.north], [line, y, HALL.south], { sides: `yY${face}` });
-    const back = line + (out < 0 ? -rim : rim);
-    const parts = level === 1 && out < 0 ? [[inner.north, LANDING.north], [LANDING.south, HALL.south]] : [[inner.north, HALL.south]];
-    for (const [from, to] of parts) box([back, y, from!], [line, edge, to!], { sides: 'xXYzZ', fine: 4 });
+  box([HALL.west, under, HALL.north], [HALL.east, y, inner.north], { sides: 'yY', skin: 'oak', along: 2 });
+  box([HALL.west, under, inner.north], [inner.west, y, HALL.south], { sides: 'yY', skin: 'oak', along: 0 });
+  box([inner.east, under, inner.north], [HALL.east, y, HALL.south], { sides: 'yY', skin: 'oak', along: 0 });
+
+  for (const wall of walls) {
+    const at = (a: number, u: number, o: number) => wall.at(a, u, o + GALLERY.deep);
+    const { out, ends } = wall;
+    const [from, to]: Span = wall.id === 'north' ? [GALLERY.deep, wall.length - GALLERY.deep] : wall.id === 'west' ? [0, wall.length - GALLERY.deep] : [GALLERY.deep, wall.length];
+    const run = (a: number, b: number, low: number, high: number, back: number, front: number, more: Some) => box(at(a, low, back), at(b, high, front), more);
+    // The edge of the floor, in three steps.
+    run(from, to, under - 0.02, y + 0.012, -0.06, 0.004, { sides: out, fine: 4 });
+    run(from, to, under - 0.05, under + 0.01, -0.06, 0.034, { sides: `${out}yY`, fine: 3 });
+    run(from, to, y - 0.03, y + 0.02, -0.08, 0.05, { sides: `${out}yY`, fine: 3 });
+
+    const middle = wall.length / 2;
+    const solid = wall.id !== 'north' ? 0 : level === 1 ? TRIBUNE.half : CLOCK.half;
+    const taken: Span[] = solid ? [[middle - solid, middle + solid]] : wall.id === 'west' && level === 1 ? [[HALL.south - LANDING.south, HALL.south - LANDING.north]] : [];
+    const bay = wall.length / wall.bays;
+    for (const [a, b] of left(from, to, taken)) {
+      run(a, b, y + 0.05, y + 0.1, -0.075, -0.015, { sides: `${out}${lookBack(out)}yY`, fine: 3 });
+      run(a, b, y + GALLERY.edge - 0.06, y + GALLERY.edge, -0.09, 0, { sides: `${out}${lookBack(out)}yY`, fine: 4 });
+      const stops = [a + 0.06, ...Array.from({ length: wall.bays - 1 }, (_, i) => (i + 1) * bay).filter((s) => s > a + 0.4 && s < b - 0.4), b - 0.06];
+      stops.forEach((s, i) => {
+        // In the corners two railings meet, and one post is enough.
+        if (wall.id === 'north' || (s > from + 0.1 && s < to - 0.1)) newel(at(s, y + 0.02, -0.045), GALLERY.edge + 0.02);
+        const next = stops[i + 1];
+        if (next === undefined) return;
+        const many = Math.round((next - s - 0.11) / PITCH);
+        for (let k = 0; k < many; k++) {
+          const along = s + 0.055 + ((k + 0.5) * (next - s - 0.11)) / many;
+          const foot = at(along, y + BALUSTER.from, -0.045);
+          const front = at(along, y + 0.5, 0.05);
+          const normal = front.map((v, n) => (n === 1 ? 0 : v - at(along, 0, 0)[n]!) / 0.05) as Vec;
+          balusters.push({ at: foot, spot: plan.spot(at(along, y + 0.5, 0.012), normal) });
+          box(at(along - 0.016, y + 0.1, -0.06), at(along + 0.016, y + 0.88, -0.03), { sides: '', ghost: true });
+        }
+      });
+    }
+    if (solid) {
+      const { low, high, out: far } = level === 1 ? TRIBUNE : { low: CLOCK.y - 0.62, high: CLOCK.y + 0.56, out: CLOCK.out };
+      const [a, b] = [middle - solid, middle + solid];
+      run(a, b, low, high, -0.09, far - 0.03, { sides: `${out}${ends}yY`, fine: 6, skin: 'dark', along: 0, tag: level === 1 ? 'name' : 'dial' });
+      // A frame around it, in two steps.
+      const frame = (more: number, wide: number, front: number, skin: Some['skin']) => {
+        run(a + more, b - more, low + more, low + more + wide, 0, front, { sides: `${out}yY`, fine: 4, skin });
+        run(a + more, b - more, high - more - wide, high - more, 0, front, { sides: `${out}yY`, fine: 4, skin });
+        for (const [c, d] of [[a + more, a + more + wide], [b - more - wide, b - more]] as const) run(c, d, low + more, high - more, 0, front, { sides: `${out}${ends}`, fine: 4, skin });
+      };
+      frame(0, 0.085, far, 'walnut');
+      frame(0.085, 0.016, far - 0.012, 'brass');
+      run(a - 0.05, b + 0.05, high, high + 0.055, -0.13, far + 0.05, { sides: `${out}${ends}yY`, fine: 4 });
+      run(a - 0.02, b + 0.02, low - 0.05, low, -0.09, far + 0.02, { sides: `${out}${ends}y`, fine: 4 });
+    }
+
+    // Carved brackets under the floor, one at every post.
+    for (let i = 0; i <= wall.bays; i++) {
+      const s = Math.min(wall.length - 0.05, Math.max(0.05, i * bay));
+      if (wall.id === 'north' && (s < 1 || s > wall.length - 1)) continue;
+      const outline: [number, number][] = [[0, 0], [0.05, -0.02], [0.11, 0.05], [0.12, 0.14], [0.2, 0.2], [0.34, 0.22], [0.46, 0.3], [0.62, 0.34], [0.78, 0.36], [0.86, 0.42], [0.86, 0.48], [0, 0.48]];
+      const turn = { north: 0, west: Math.PI / 2, east: -Math.PI / 2 }[wall.id];
+      piece(sawn(outline, 0.11, 0.012).rotateY(-Math.PI / 2).rotateY(turn), wall.at(s, under - 0.48, 0.03), { along: wall.id === 'north' ? 2 : 0 });
+    }
   }
+}
+
+/** The side of a wall's boxes that nobody in the hall sees, but the light does. */
+function lookBack(out: Side): Side {
+  return out === out.toUpperCase() ? (out.toLowerCase() as Side) : (out.toUpperCase() as Side);
 }
 
 /* The floor, the roof, and the wall behind the visitor, which nobody ever sees ----------------- */
 
-box([HALL.west - 1, -0.1, HALL.north - 1], [HALL.east + 1, 0, HALL.south + 7], { sides: 'Y', fine: 7, white: 0.8, tag: 'floor' });
-box([HALL.west, HALL.top, HALL.north], [HALL.east, HALL.top + 0.1, HALL.south], { sides: 'y', fine: 5, tag: 'roof', ghost: true });
-box([HALL.west, 0, HALL.south], [HALL.east, HALL.top, HALL.south + 0.1], { sides: 'z', fine: 1, ghost: true, white: 0.6 });
+box([HALL.west - 1, -0.1, HALL.north - 0.02], [HALL.east + 1, 0, HALL.south + 7], { sides: 'Y', fine: 7, skin: 'oak', tag: 'floor' });
+box([HALL.west, HALL.top, HALL.north], [HALL.east, HALL.top + 0.1, HALL.south], { sides: 'y', fine: 5, tag: 'roof', skin: 'plaster', ghost: true });
+box([HALL.west, 0, HALL.south], [HALL.east, HALL.top, HALL.south + 0.1], { sides: 'z', fine: 1, ghost: true, white: 0.35 });
+
+/** Beams, so that the ceiling is made of coffers. They stop at the ring around the skylight. */
+const CURB = OCULUS.r + 0.3;
+const beam = 0.11;
+for (let i = -5; i < 5; i++) {
+  const x = (i + 0.5) * 1.6;
+  const across = Math.abs(x - OCULUS.x) < CURB ? Math.sqrt(CURB ** 2 - (x - OCULUS.x) ** 2) : 0;
+  for (const [a, b] of left(HALL.north, HALL.south, across ? [[OCULUS.z - across, OCULUS.z + across]] : []))
+    box([x - beam, HALL.top - 0.26, a], [x + beam, HALL.top, b], { sides: 'xXy', fine: 3 });
+}
+for (let i = -7; i < 5; i++) {
+  const z = OCULUS.z + (i + 0.5) * 1.6;
+  if (z < HALL.north || z > HALL.south) continue;
+  const across = Math.abs(z - OCULUS.z) < CURB ? Math.sqrt(CURB ** 2 - (z - OCULUS.z) ** 2) : 0;
+  for (const [a, b] of left(HALL.west, HALL.east, across ? [[OCULUS.x - across, OCULUS.x + across]] : []))
+    box([a, HALL.top - 0.22, z - beam], [b, HALL.top, z + beam], { sides: 'zZy', fine: 3 });
+}
+piece(turned([[OCULUS.r, 0.01], [OCULUS.r + 0.03, -0.04], [OCULUS.r + 0.06, -0.24], [OCULUS.r + 0.12, -0.32], [OCULUS.r + 0.24, -0.32], [CURB, -0.27], [CURB + 0.03, 0]], 72), [OCULUS.x, HALL.top, OCULUS.z]);
+for (let i = 0; i < OCULUS.spokes; i++) {
+  const a = (i / OCULUS.spokes) * Math.PI * 2;
+  piece(rod([Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2], [Math.cos(a) * OCULUS.r, 0, Math.sin(a) * OCULUS.r], OCULUS.bar, 6), [OCULUS.x, HALL.top + 0.17, OCULUS.z], { skin: 'iron', tag: 'glazing' });
+}
+for (const r of [0.22, OCULUS.ring]) piece(ring(r, OCULUS.bar, 48, 6).rotateX(Math.PI / 2), [OCULUS.x, HALL.top + 0.17, OCULUS.z], { skin: 'iron', tag: 'glazing' });
 
 /* The stairs ---------------------------------------------------------------------------------- */
 
 const STEPS = 15;
-const tread = 0.3;
+const TREAD = 0.3;
+const rise = LEVEL / STEPS;
+const [west, east] = [inner.west, LANDING.east];
 for (let i = 0; i < STEPS; i++) {
-  const from = LANDING.south + (STEPS - i) * tread;
-  box([inner.west, 0, from - tread], [LANDING.east, ((i + 1) * LEVEL) / STEPS, from], { sides: 'XYZ', fine: 5 });
+  const from = LANDING.south + (STEPS - i) * TREAD;
+  const up = (i + 1) * rise;
+  box([west, 0, from - TREAD], [east, up - 0.03, from], { sides: 'XZ', fine: 4, along: 1 });
+  box([west, up - 0.03, from - TREAD], [east + 0.025, up, from + 0.025], { sides: 'XyYZ', fine: 6 });
+  // The runner goes up the front of a step, and over it.
+  box([west + 0.2, up - rise, from], [east - 0.2, up - 0.004, from + 0.012], { sides: 'xXZ', fine: 6, skin: 'carpet' });
+  box([west + 0.2, up, from - TREAD], [east - 0.2, up + 0.01, from + 0.034], { sides: 'xXYZ', fine: 6, skin: 'carpet' });
+  piece(rod([west + 0.17, up + 0.014, from - TREAD + 0.016], [east - 0.17, up + 0.014, from - TREAD + 0.016], 0.007, 6), [0, 0, 0], { skin: 'brass', along: 0 });
+  for (const k of [0.25, 0.75]) {
+    const z = from - TREAD * k;
+    const at: Vec = [east - 0.06, up, z];
+    balusters.push({ at, spot: plan.spot([east, up + 0.45, z], [1, 0, 0]) });
+    box([east - 0.076, up, z - 0.016], [east - 0.044, up + 0.8, z + 0.016], { sides: '', ghost: true });
+  }
 }
-box([inner.west, LEVEL - GALLERY.thick, LANDING.north], [LANDING.east, LEVEL, LANDING.south], { sides: 'XyYzZ', fine: 4 });
-box([LANDING.east - rim, LEVEL, LANDING.north], [LANDING.east, LEVEL + GALLERY.edge, LANDING.south], { sides: 'xXYzZ', fine: 5 });
-box([inner.west, LEVEL, LANDING.north], [LANDING.east - rim, LEVEL + GALLERY.edge, LANDING.north + rim], { sides: 'zZY', fine: 5 });
+const foot = LANDING.south + STEPS * TREAD;
+box([west, LEVEL - GALLERY.thick, LANDING.north], [east, LEVEL, LANDING.south], { sides: 'XyYzZ', fine: 4 });
+box([west + 0.2, LEVEL, LANDING.north + 0.1], [east - 0.2, LEVEL + 0.01, LANDING.south], { sides: 'Y', fine: 5, skin: 'carpet' });
+newel([east - 0.06, 0, foot + 0.09], 1.14);
+newel([east - 0.06, LEVEL, LANDING.south - 0.06], GALLERY.edge + 0.04);
+newel([east - 0.06, LEVEL, LANDING.north + 0.06], GALLERY.edge + 0.04);
+{
+  // The handrail follows the steps.
+  const long = Math.hypot(STEPS * TREAD, LEVEL);
+  const slope = Math.atan2(LEVEL, STEPS * TREAD);
+  const rail = new THREE.BoxGeometry(0.085, 0.055, long, 1, 1, 24).rotateX(slope);
+  piece(rail, [east - 0.06, LEVEL / 2 + 0.94 + rise / 2, (foot + LANDING.south) / 2], { along: 2 });
+}
+for (const [a, b, turned_] of [[[east - 0.1, LANDING.north], [east - 0.02, LANDING.south], 'xXyY'], [[west, LANDING.north + 0.02], [east, LANDING.north + 0.1], 'zZyY']] as const) {
+  box([a[0], LEVEL + GALLERY.edge - 0.06, a[1]], [b[0], LEVEL + GALLERY.edge, b[1]], { sides: turned_, fine: 4 });
+  box([a[0], LEVEL + 0.03, a[1]], [b[0], LEVEL + 0.08, b[1]], { sides: turned_, fine: 4 });
+  const alongX = turned_.startsWith('z');
+  const [from, to] = alongX ? [west, east - 0.12] : [LANDING.north + 0.12, LANDING.south - 0.12];
+  const many = Math.round((to - from) / PITCH);
+  for (let k = 0; k < many; k++) {
+    const s = from + ((k + 0.5) * (to - from)) / many;
+    const at: Vec = alongX ? [s, LEVEL + BALUSTER.from, LANDING.north + 0.06] : [east - 0.06, LEVEL + BALUSTER.from, s];
+    balusters.push({ at, spot: plan.spot([at[0] + (alongX ? 0 : 0.03), at[1] + 0.4, at[2] + (alongX ? 0.03 : 0)], alongX ? [0, 0, 1] : [1, 0, 0]) });
+  }
+}
 
 /* Furniture ----------------------------------------------------------------------------------- */
 
+const LEG: [number, number][] = [[0.026, 0], [0.034, 0.02], [0.03, 0.05], [0.022, 0.09], [0.034, 0.2], [0.046, 0.33], [0.05, 0.43], [0.036, 0.49], [0.026, 0.5], [0.044, 0.52], [0.044, 0.55]];
+
 export const TABLE = { x: 1.1, z: -2.2, top: 0.76, long: 3.6, wide: 1.3 } as const;
-part(TABLE.x, TABLE.z, 0, [0, TABLE.top - 0.025, 0], [TABLE.long, 0.05, TABLE.wide], { sides: 'xXyYzZ', fine: 14 });
-for (const end of [-1, 1]) part(TABLE.x, TABLE.z, 0, [end * 1.4, 0.355, 0], [0.05, 0.71, 1.02], { sides: 'xXzZ' });
-part(TABLE.x, TABLE.z, 0, [0, 0.5, 0], [2.75, 0.11, 0.04], { sides: 'yYzZ' });
+part(TABLE.x, TABLE.z, 0, [0, TABLE.top - 0.022, 0], [TABLE.long, 0.044, TABLE.wide], { sides: 'xXyYzZ', fine: 14, skin: 'panel' });
+part(TABLE.x, TABLE.z, 0, [0, TABLE.top - 0.052, 0], [TABLE.long - 0.06, 0.016, TABLE.wide - 0.06], { sides: 'xXyzZ', fine: 5 });
+part(TABLE.x, TABLE.z, 0, [0, TABLE.top + 0.0005, 0], [TABLE.long - 0.26, 0.001, TABLE.wide - 0.26], { sides: 'Y', fine: 14, skin: 'green' });
+part(TABLE.x, TABLE.z, 0, [0, TABLE.top - 0.12, 0], [TABLE.long - 0.2, 0.12, TABLE.wide - 0.2], { sides: 'xXyzZ', fine: 6 });
+for (const [dx, dz] of [-1, 0, 1].flatMap((i) => [-1, 1].map((k) => [i * (TABLE.long / 2 - 0.16), k * (TABLE.wide / 2 - 0.16)]))) {
+  part(TABLE.x, TABLE.z, 0, [dx!, 0.625, dz!], [0.095, 0.15, 0.095], { sides: 'xXzZ' });
+  part(TABLE.x, TABLE.z, 0, [dx!, 0.28, dz!], [0.05, 0.54, 0.05], { sides: '', ghost: true });
+  piece(turned(LEG, 14), [TABLE.x + dx!, 0, TABLE.z + dz!]);
+}
 
 /** A chair looking south, placed from the middle of the table. */
-function chair(across: number, along: number, turn: number): void {
+function chair(across: number, deep: number, turn: number): void {
   const x = TABLE.x + across;
-  const z = TABLE.z + along;
-  part(x, z, turn, [0, 0.45, 0], [0.43, 0.03, 0.43], { sides: 'xXyYzZ', fine: 9 });
-  part(x, z, turn, [0, 0.74, -0.2], [0.43, 0.3, 0.025], { sides: 'xXyYzZ', fine: 9 });
-  for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]] as const) {
-    const tall = dz < 0 ? 0.6 : 0.435;
-    part(x, z, turn, [dx, tall / 2, dz], [0.028, tall, 0.028], { sides: 'xXzZ', fine: 3 });
-  }
+  const z = TABLE.z + deep;
+  const put = (d: Vec, size: Vec, more: Partial<Some> = {}) => part(x, z, turn, d, size, { sides: 'xXyYzZ', fine: 9, ...more });
+  put([0, 0.425, 0], [0.45, 0.05, 0.44]);
+  put([0, 0.462, 0.005], [0.41, 0.034, 0.4], { skin: 'oxblood', sides: 'xXYzZ' });
+  for (const dx of [-0.2, 0.2]) put([dx, 0.49, -0.21], [0.034, 0.98, 0.034], { fine: 6 });
+  put([0, 0.93, -0.21], [0.37, 0.085, 0.024]);
+  put([0, 0.62, -0.21], [0.37, 0.045, 0.02]);
+  for (const dx of [-0.11, 0, 0.11]) put([dx, 0.765, -0.21], [0.05, 0.25, 0.012], { fine: 6 });
+  for (const dx of [-0.19, 0.19]) piece(turned(LEG.map(([r, y]): [number, number] => [r * 0.6, y * 0.727]), 8), [x + dx * Math.cos(turn) + 0.18 * Math.sin(turn), 0, z - dx * Math.sin(turn) + 0.18 * Math.cos(turn)]);
 }
 chair(-1.1, -1.05, 0);
 chair(0, -1.05, 0);
@@ -157,24 +377,103 @@ chair(1.15, 1.3, Math.PI + 0.42);
 
 /** The low cabinet in the corner, and the television on it. */
 export const SET = { x: 5.75, z: -6.55, turn: -0.5, stand: 0.52, wide: 1.06, high: 0.86, deep: 0.6 } as const;
-part(SET.x, SET.z, SET.turn, [0, SET.stand / 2 + 0.03, 0.1], [2.1, SET.stand - 0.06, 0.8], { sides: 'xXyYzZ', fine: 12 });
-for (const end of [-1, 1]) part(SET.x, SET.z, SET.turn, [end * 0.88, 0.03, 0.1], [0.05, 0.06, 0.62], { sides: 'xXzZ', fine: 3 });
-part(SET.x, SET.z, SET.turn, [0, SET.stand + SET.high / 2 + 0.03, 0], [SET.wide, SET.high, SET.deep], { sides: 'xXYzZ', ghost: true, white: 0.4 });
+{
+  const put = (d: Vec, size: Vec, more: Partial<Some> = {}) => part(SET.x, SET.z, SET.turn, d, size, { sides: 'xXyYzZ', fine: 8, ...more });
+  put([0, SET.stand - 0.018, 0.1], [2.14, 0.036, 0.84], { fine: 12, skin: 'panel' });
+  put([0, SET.stand / 2 + 0.03, 0.1], [2.06, SET.stand - 0.13, 0.76], { sides: 'xXyzZ' });
+  put([0, 0.075, 0.1], [2.1, 0.05, 0.8], { sides: 'xXyYzZ' });
+  for (const k of [-1.5, -0.5, 0.5, 1.5]) {
+    put([k * 0.505, 0.29, 0.483], [0.44, 0.3, 0.012], { sides: 'xXyYZ' });
+    put([k * 0.505, 0.29, 0.492], [0.33, 0.19, 0.012], { sides: 'xXyYZ', skin: 'panel' });
+    const [dx, dz] = [k * 0.505 + (k % 2 > 0 || k === -1.5 ? 0.185 : -0.185), 0.5];
+    piece(ball(0.014, 10, 8), [SET.x + dx * Math.cos(SET.turn) + dz * Math.sin(SET.turn), 0.3, SET.z - dx * Math.sin(SET.turn) + dz * Math.cos(SET.turn)], { skin: 'brass' });
+  }
+  for (const dx of [-0.96, 0.96]) for (const dz of [-0.22, 0.42]) put([dx, 0.025, dz], [0.07, 0.05, 0.07], { sides: 'xXzZ', fine: 3 });
+  put([0, SET.stand + SET.high / 2 + 0.03, 0], [SET.wide, SET.high, SET.deep], { sides: 'xXYzZ', ghost: true, white: 0.2 });
+}
+
+/** The armchair, for whoever stays longer. */
+{
+  const [x, z, turn] = [3.72, -5.35, 0.62];
+  const at = (dx: number, y: number, dz: number): Vec => [x + dx * Math.cos(turn) + dz * Math.sin(turn), y, z - dx * Math.sin(turn) + dz * Math.cos(turn)];
+  const put = (shape: THREE.BufferGeometry, dx: number, y: number, dz: number) => piece(shape, at(dx, y, dz), { skin: 'oxblood', turn });
+  put(cushion(0.74, 0.2, 0.72, 0.05, 4), 0, 0.24, 0.02);
+  put(cushion(0.54, 0.16, 0.6, 0.06, 4), 0, 0.4, 0.07);
+  for (const side of [-1, 1]) {
+    put(cushion(0.13, 0.42, 0.72, 0.05, 4), side * 0.335, 0.37, 0.02);
+    put(new THREE.CylinderGeometry(0.095, 0.095, 0.74, 18, 6).rotateX(Math.PI / 2), side * 0.355, 0.6, 0.03);
+  }
+  put(cushion(0.72, 0.62, 0.17, 0.07, 5).rotateX(-0.12), 0, 0.68, -0.31);
+  put(new THREE.CylinderGeometry(0.085, 0.085, 0.76, 18, 6).rotateZ(Math.PI / 2), 0, 0.98, -0.375);
+  for (const dx of [-0.31, 0.31]) for (const dz of [-0.28, 0.31]) piece(turned([[0.016, 0], [0.03, 0.03], [0.034, 0.1], [0.028, 0.14]], 10), at(dx, 0, dz));
+  part(x, z, turn, [0, 0.36, 0.02], [0.66, 0.36, 0.62], { sides: '', ghost: true });
+  part(x, z, turn, [0, 0.66, -0.32], [0.6, 0.6, 0.1], { sides: '', ghost: true });
+}
+
+/** A globe on a stand, between the stairs and the shelves. The ball itself turns, so it is not part of the plan. */
+export const GLOBE = { x: -4.55, y: 0.86, z: -6.3, r: 0.24 } as const;
+{
+  const { x, y, z, r } = GLOBE;
+  for (const a of [0.4, 0.4 + (Math.PI * 2) / 3, 0.4 + (Math.PI * 4) / 3]) {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    piece(bent([[c * 0.27, 0.015, s * 0.27], [c * 0.2, 0.09, s * 0.2], [c * 0.07, 0.17, s * 0.07], [0, 0.2, 0]], 0.02, 12, 8), [x, 0, z]);
+  }
+  piece(turned([[0.02, 0.12], [0.04, 0.15], [0.05, 0.2], [0.03, 0.26], [0.022, 0.34], [0.034, 0.44], [0.024, 0.52], [0.016, 0.58]], 14), [x, 0, z]);
+  piece(ring(r + 0.028, 0.009, 44, 8).rotateY(0.5), [x, y, z], { skin: 'brass' });
+  piece(turned([[r + 0.03, 0], [r + 0.075, 0], [r + 0.08, 0.008], [r + 0.075, 0.016], [r + 0.03, 0.016], [r + 0.03, 0]], 40), [x, y - 0.008, z]);
+  for (const a of [0, 1, 2, 3].map((k) => k * (Math.PI / 2) + 0.2)) piece(bent([[Math.cos(a) * (r + 0.05), 0, Math.sin(a) * (r + 0.05)], [Math.cos(a) * 0.2, -0.16, Math.sin(a) * 0.2], [0, -0.29, 0]], 0.011, 10, 6), [x, y, z]);
+  box([x - 0.16, y - 0.16, z - 0.16], [x + 0.16, y + 0.16, z + 0.16], { sides: '', ghost: true, white: 0.4 });
+}
+
+/** The ladder leans against the shelves next to the niche. */
+{
+  const [x, half] = [-2.17, 0.2];
+  const [low, high]: [Vec, Vec] = [[0, 0, -8.18], [0, 2.52, -8.9]];
+  for (const side of [-1, 1]) piece(rod([x + side * half, low[1], low[2]], [x + side * (half - 0.03), high[1], high[2]], 0.022, 8, 0.02, 10), [0, 0, 0], { skin: 'oak' });
+  for (let i = 0; i < 8; i++) {
+    const t = (i + 0.7) / 8.4;
+    const [y, z] = [low[1] + (high[1] - low[1]) * t, low[2] + (high[2] - low[2]) * t];
+    piece(rod([x - half + 0.01, y, z], [x + half - 0.01, y, z], 0.015, 8), [0, 0, 0], { skin: 'oak', along: 0 });
+  }
+}
 
 /* Lamps --------------------------------------------------------------------------------------- */
 
-/** The reading lamp on the table. */
-export const LAMP = { x: TABLE.x + 1.2, z: TABLE.z + 0.28, y: TABLE.top + 0.47 } as const;
+/** The reading lamps on the table. The first one is next to the pop-up book. */
+export const LAMP = { x: TABLE.x + 1.2, z: TABLE.z + 0.2, y: TABLE.top + 0.37 } as const;
+export const LAMPS = [LAMP, { ...LAMP, x: TABLE.x - 1.12, z: TABLE.z - 0.1 }] as const;
+for (const { x, z, y } of LAMPS) {
+  const top = TABLE.top;
+  piece(turned([[0.1, 0], [0.102, 0.012], [0.088, 0.024], [0.03, 0.034], [0.018, 0.05], [0.013, 0.1], [0.02, 0.13], [0.012, 0.16], [0.011, 0.27]], 24), [x, top, z], { skin: 'brass' });
+  piece(bent([[0, 0.26, 0], [0, 0.35, -0.02], [0, 0.42, 0.01], [0, y - top + 0.075, 0.03]], 0.008, 14, 8), [x, top, z], { skin: 'brass' });
+  for (const side of [-1, 1]) piece(ball(0.011, 10, 8), [x + side * 0.155, y + 0.01, z + 0.03], { skin: 'brass' });
+}
 
 /** Where the pop-up book lies, close enough to the lamp to read. */
 export const SPOT = { x: TABLE.x + 0.12, z: TABLE.z - 0.04 } as const;
+
+/** Two chandeliers, and the globes on them. */
+export const CHANDELIERS = [-3.55, 3.55].map((x) => ({ x, y: 5.95, z: -1.8 }));
+export const ARMS = 8;
+export const REACH = 0.62;
+for (const { x, y, z } of CHANDELIERS) {
+  piece(rod([0, 0.45, 0], [0, HALL.top - y - 0.26, 0], 0.012, 8, 0.012, 6), [x, y, z], { skin: 'brass' });
+  piece(turned([[0, -0.3], [0.03, -0.285], [0.045, -0.25], [0.02, -0.21], [0.05, -0.17], [0.11, -0.11], [0.12, -0.05], [0.07, 0.01], [0.03, 0.06], [0.045, 0.14], [0.03, 0.24], [0.02, 0.34], [0.035, 0.4], [0.012, 0.46]], 24), [x, y, z], { skin: 'brass' });
+  piece(turned([[0.02, -0.02], [0.09, -0.01], [0.1, 0.02], [0.03, 0.04]], 20), [x, HALL.top - 0.3, z], { skin: 'brass' });
+  for (let i = 0; i < ARMS; i++) {
+    const a = ((i + 0.5) / ARMS) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    piece(bent([[c * 0.09, -0.06, s * 0.09], [c * 0.26, -0.17, s * 0.26], [c * 0.46, -0.13, s * 0.46], [c * REACH, 0, s * REACH]], 0.011, 14, 6), [x, y, z], { skin: 'brass' });
+    piece(turned([[0.006, -0.01], [0.05, 0.004], [0.056, 0.02], [0.03, 0.03]], 12), [x + c * REACH, y, z + s * REACH], { skin: 'brass' });
+  }
+}
 
 /* Light --------------------------------------------------------------------------------------- */
 
 /** Strips under each gallery, just inside its edge, and once more under the roof. */
 const strips = Array.from({ length: LEVELS }, (_, level) => {
-  const y = (level + 1) * LEVEL - (level === LEVELS - 1 ? 0.02 : GALLERY.thick + 0.02);
-  const out = GALLERY.deep - 0.25;
+  const y = (level + 1) * LEVEL - (level === LEVELS - 1 ? 0.12 : GALLERY.thick + 0.06);
+  const out = GALLERY.deep - 0.2;
   const slope = Math.SQRT1_2;
   return [
     { kind: 'strip', from: [HALL.west + out, y, HALL.north + out], along: 0, length: HALL.east - HALL.west - out * 2, face: [0, -slope, -slope] },
@@ -182,6 +481,8 @@ const strips = Array.from({ length: LEVELS }, (_, level) => {
     { kind: 'strip', from: [HALL.east - out, y, HALL.north + out], along: 2, length: HALL.south - HALL.north - out, face: [slope, -slope, 0] },
   ] satisfies Source[];
 }).flat();
+const globes = CHANDELIERS.flatMap(({ x, y, z }) =>
+  [0, 1, 2, 3].map((i): Source => ({ kind: 'globe', power: 0.7, at: [x + REACH * Math.cos((i + 0.5) * (Math.PI / 2)), y + 0.12, z + REACH * Math.sin((i + 0.5) * (Math.PI / 2))] })));
 
 /** The screen of the television, a little in front of the set. */
 const [cos, sin] = [Math.cos(SET.turn), Math.sin(SET.turn)];
@@ -195,11 +496,15 @@ const screen: Source = {
 plan.finish({
   walls: HALL,
   open: (x, z) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2,
-  sources: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], strips, [{ kind: 'shade', at: [LAMP.x, LAMP.y, LAMP.z] }], [screen]],
+  lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] })), [screen]],
+  channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [3, 'all'], [1, 'bounced']],
   probes: {
     set: [SET.x - 0.35, SET.stand + 0.5, SET.z + 0.75],
     lamp: [LAMP.x, LAMP.y - 0.1, LAMP.z + 0.35],
     book: [SPOT.x, TABLE.top + 0.34, SPOT.z + 0.3],
-    clock: [0, LEVEL * 2 + 0.45, inner.north + 0.3],
+    clock: [0, CLOCK.y, inner.north + 0.35],
+    globe: [GLOBE.x, GLOBE.y + 0.1, GLOBE.z + 0.4],
+    left: [DOORS.workshop, 1.1, HALL.north + 0.35],
+    right: [DOORS.gym, 1.1, HALL.north + 0.35],
   },
 });

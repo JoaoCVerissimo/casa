@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Casa, Place } from '../../casa/casa';
 import { aim, type Pose } from '../../casa/pose';
-import { air, probe } from '../paper';
+import { air, probe } from '../stuff';
 import { HALL, LAMP, OCULUS, SPOT, TABLE } from '../plan';
 import { PopUp, SIZE } from './popup';
 import { cover, spreads } from './scenes';
@@ -76,13 +76,12 @@ export function book(casa: Casa): Place {
   const measured = probe('book');
   /** What comes from one of six directions, as this book's lamps count it. */
   const from = (out: THREE.Color, side: number, share: number) => {
-    const [sky, lamps, desk, set] = measured[side]!;
     out.setRGB(0, 0, 0);
-    for (const [light, much] of [[air.uSky, sky!], [air.uLamps, lamps!], [air.uDesk, desk!], [air.uTv, set!]] as const) {
-      out.r += light.value.r * much;
-      out.g += light.value.g * much;
-      out.b += light.value.b * much;
-    }
+    air.uLight.value.forEach((light, i) => {
+      out.r += light.r * measured[side]![i]!;
+      out.g += light.g * measured[side]![i]!;
+      out.b += light.b * measured[side]![i]!;
+    });
     return out.multiplyScalar(Math.PI * share);
   };
   const some = new THREE.Color();

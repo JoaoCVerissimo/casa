@@ -1,5 +1,5 @@
 import type { Casa, Place } from '../../casa/casa';
-import { air } from '../paper';
+import { air } from '../stuff';
 import { Pane } from '../../casa/pane';
 import { SET } from '../plan';
 import { facing } from '../../casa/pose';
@@ -125,7 +125,7 @@ export function tv(casa: Casa): Place {
       set.refresh();
     },
     update(_, dt) {
-      const now = air.uTv.value;
+      const now = air.uLight.value[4]!;
       const k = 1 - Math.exp(-dt * 11);
       const away = Math.max(Math.abs(goal[0] - now.r), Math.abs(goal[1] - now.g), Math.abs(goal[2] - now.b));
       if (away < 0.003) {

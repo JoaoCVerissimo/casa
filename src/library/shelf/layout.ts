@@ -1,5 +1,5 @@
 import { candles, peak } from '../../lib/market';
-import { NICHE, rows, type Row } from '../plan';
+import { NICHE, POST, rows, type Row } from '../plan';
 import { books, shade, SUBJECTS, volumes } from './volumes';
 
 /**
@@ -17,8 +17,9 @@ export interface Standing {
 }
 
 const find = (shelf: number): Row => rows.find((r) => r.wall.id === 'north' && r.level === NICHE.level && r.shelf === shelf && r.from <= NICHE.from && r.to >= NICHE.to)!;
-const from = NICHE.from + 0.05;
-const to = NICHE.to - 0.05;
+/** Clear of the posts on either side, which stand out in front of the books. */
+const from = NICHE.from + POST.half + 0.035;
+const to = NICHE.to - POST.half - 0.035;
 
 /** The chart: one book a month. They get thinner once there are more than the shelf can take. */
 export const chart = {
@@ -119,7 +120,7 @@ export const region = {
   bottom: Math.min(lowest, ...reading.map((r) => r.row.foot)),
 };
 
-/** The shelves blank books have to stay off, whatever the order. */
+/** The shelves old books have to stay off, whatever the order. */
 export const taken = [
   { row: chart.row, from: chart.row.from, to: chart.row.to },
   ...shelves.flatMap((row) => {

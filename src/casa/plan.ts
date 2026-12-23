@@ -1,10 +1,16 @@
+import * as THREE from 'three';
+import { skinOf, whiteOf, type Skin, type SkinName } from './skins.ts';
+
 /**
- * The plan of a room: everything in it that never moves, as boxes, in metres.
+ * The plan of a room: everything in it that never moves, in metres.
  *
- * The browser builds the room from its plan, and `scripts/bake.ts` uses the same boxes to work out
- * how light settles in it. x runs from west to east, y is up and z comes towards the visitor, who
- * stands in the south and looks north. All rooms of the house share one set of coordinates, so a
- * door in one is a door in the other.
+ * Most of it is boxes. Whatever is turned, carved or bent is a piece: a shape with a corner wherever
+ * light should be measured. The browser builds the room from its plan, and `scripts/bake.ts` uses the
+ * same plan to work out how light settles in it.
+ *
+ * x runs from west to east, y is up and z comes towards the visitor, who stands in the south and
+ * looks north. All rooms of the house share one set of coordinates, so a door in one is a door in
+ * the other.
  */
 
 export type Vec = [x: number, y: number, z: number];
@@ -20,6 +26,9 @@ export interface Box {
   turn: number;
   /** The sides anybody can see. */
   sides: Side[];
+  skin: Skin;
+  /** The way the grain runs: 0 for x, 1 for y, 2 for z. Along its longest side, unless told otherwise. */
+  along: 0 | 1 | 2;
   /** Points of light measured per metre. */
   fine: number;
   /** Stops the light, but is not drawn. */
@@ -32,10 +41,20 @@ export interface Box {
   tag?: string;
 }
 
-type Some = Partial<Omit<Box, 'at' | 'size' | 'sides' | 'dim'>> & { sides: string; dim?: string };
+type Some = Partial<Omit<Box, 'at' | 'size' | 'sides' | 'dim' | 'skin'>> & { sides: string; dim?: string; skin?: Skin | SkinName };
 
-/** Something that gives light, for `scripts/bake.ts`. */
-export type Source =
+/** A shape that is not a box, already where it belongs. */
+export interface Piece {
+  shape: THREE.BufferGeometry;
+  skin: Skin;
+  along: 0 | 1 | 2;
+  /** The number of its first corner in `points`. */
+  first: number;
+  tag?: string;
+}
+
+/** Something that gives light, for `scripts/bake.ts`. `power` is how strong it is next to others of its kind. */
+export type Source = { power?: number } & (
   /** Daylight through a round hole overhead. */
   | { kind: 'disc'; at: Vec; r: number }
   /** A flat rectangle that shines one way: a window, a skylight, a screen. `points` is how finely it is looked at. */
@@ -43,7 +62,14 @@ export type Source =
   /** A strip of light along x or z. */
   | { kind: 'strip'; from: Vec; along: 0 | 2; length: number; face: Vec }
   /** A lamp with a shade: most of the light goes down, and a little goes up. */
-  | { kind: 'shade'; at: Vec };
+  | { kind: 'shade'; at: Vec }
+  /** A bare globe, which shines everywhere. */
+  | { kind: 'globe'; at: Vec }
+);
+
+/** One of the six values the sheet keeps for every point: which light, and whether it is on its way for the first time. */
+export type Channel = [light: number, part: 'all' | 'direct' | 'bounced'];
+export const CHANNELS = 6;
 
 /** Where the light of one side of one box is kept. */
 export interface Patch {
@@ -70,49 +96,78 @@ export interface Walls {
   top: number;
 }
 
-/** What a room needs besides its boxes. */
+/** What a room needs besides the things in it. */
 export interface Fittings {
   walls: Walls;
   /** Whether daylight comes through the roof at this point. */
   open(x: number, z: number): boolean;
-  /** Up to four kinds of light that can be brighter or darker on their own. The first is the sky. */
-  sources: Source[][];
-  /** Things that are not boxes are lit by how the light is at one point. */
+  /** Kinds of light that can be brighter or darker on their own. The first is the sky. */
+  lights: Source[][];
+  /** What the sheet keeps of them. Six at the most. */
+  channels: Channel[];
+  /** Things that move are lit by how the light is at one point. */
   probes: Record<string, Vec>;
 }
 
 export class Plan {
   readonly boxes: Box[] = [];
+  readonly pieces: Piece[] = [];
+  /** Corners of pieces, and single spots: where they are, and which way they face. */
+  readonly points: { at: Vec; normal: Vec }[] = [];
   readonly patches: Patch[] = [];
   /** Finds a patch by box number and side. */
   readonly patchOf = new Map<string, Patch>();
-  /** How high the sheet of light has to be. */
+  /** The row of the sheet where the points begin, and how high the sheet has to be. */
+  row = 0;
   high = 0;
   walls!: Walls;
   open!: Fittings['open'];
-  sources!: Source[][];
+  lights!: Source[][];
+  channels!: Channel[];
   probes!: Fittings['probes'];
+  /** What a thing is made of when nobody says otherwise. */
+  private skin: SkinName;
+
+  constructor(skin: SkinName) {
+    this.skin = skin;
+  }
+
+  private keep(at: Vec, size: Vec, turn: number, fine: number, { sides, dim = '', skin, ...more }: Some): number {
+    const made = skinOf(skin ?? this.skin);
+    const long = size.indexOf(Math.max(...size)) as 0 | 1 | 2;
+    this.boxes.push({ at, size, turn, fine, ghost: false, white: whiteOf(made), along: long, ...more, skin: made, sides: [...sides] as Side[], dim: [...dim] as Side[] });
+    return this.boxes.length - 1;
+  }
 
   /** Adds a box from one corner to the opposite one, and says which number it got. */
-  box(a: Vec, b: Vec, { sides, dim = '', ...more }: Some): number {
-    const at = a.map((v, i) => (v + b[i]!) / 2) as Vec;
-    const size = a.map((v, i) => Math.abs(b[i]! - v)) as Vec;
-    this.boxes.push({ at, size, turn: 0, fine: 3, ghost: false, white: 0.88, ...more, sides: [...sides] as Side[], dim: [...dim] as Side[] });
-    return this.boxes.length - 1;
+  box(a: Vec, b: Vec, some: Some): number {
+    return this.keep(a.map((v, i) => (v + b[i]!) / 2) as Vec, a.map((v, i) => Math.abs(b[i]! - v)) as Vec, 0, 3, some);
   }
 
   /** Adds a box around its own middle, turned with the piece of furniture it belongs to. */
-  part(x: number, z: number, turn: number, [dx, y, dz]: Vec, size: Vec, { sides, dim = '', ...more }: Some): number {
+  part(x: number, z: number, turn: number, [dx, y, dz]: Vec, size: Vec, some: Some): number {
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);
-    this.boxes.push({
-      at: [x + dx * cos + dz * sin, y, z - dx * sin + dz * cos],
-      size, turn, fine: 6, ghost: false, white: 0.88, ...more, sides: [...sides] as Side[], dim: [...dim] as Side[],
-    });
-    return this.boxes.length - 1;
+    return this.keep([x + dx * cos + dz * sin, y, z - dx * sin + dz * cos], size, turn, 6, some);
   }
 
-  /** Once everything is in, every side gets its place in the sheet of light. */
+  /** Adds a shape, moved to `at` and turned. Every corner of it has its light measured. */
+  piece(shape: THREE.BufferGeometry, at: Vec, { skin, turn = 0, along = 1, tag }: { skin?: Skin | SkinName; turn?: number; along?: 0 | 1 | 2; tag?: string } = {}): Piece {
+    const it: Piece = { shape: shape.rotateY(turn).translate(...at), skin: skinOf(skin ?? this.skin), along, first: this.points.length, tag };
+    const p = shape.attributes.position!;
+    const n = shape.attributes.normal!;
+    for (let i = 0; i < p.count; i++) this.points.push({ at: [p.getX(i), p.getY(i), p.getZ(i)], normal: [n.getX(i), n.getY(i), n.getZ(i)] });
+    this.pieces.push(it);
+    return it;
+  }
+
+  /** Measures the light at one spot, for small things there are many of. Says which number it got. */
+  spot(at: Vec, normal: Vec): number {
+    this.points.push({ at, normal });
+    return this.points.length - 1;
+  }
+
+  /** Once everything is in, every side and every point gets its place in the sheet of light. */
   finish(fittings: Fittings): this {
     Object.assign(this, fittings);
     this.boxes.forEach((b, i) => {
@@ -139,7 +194,8 @@ export class Plan {
       x += p.w + 2;
       tall = Math.max(tall, p.h + 2);
     }
-    this.high = Math.ceil((y + tall) / 4) * 4;
+    this.row = y + tall;
+    this.high = Math.ceil((this.row + Math.ceil(this.points.length / SHEET)) / 4) * 4;
     return this;
   }
 }

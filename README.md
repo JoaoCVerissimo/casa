@@ -2,7 +2,7 @@
 
 João Veríssimo's home on the web: the portfolio, and the place where the next things get built, so that they don't each need a repo of their own.
 
-It is a library, built out of white card. Whatever exists is in colour and can be touched. Whatever is still blank is waiting for its turn.
+It is an old library in walnut and brass. A few things in it are João's and can be touched. The thousands of other books are still waiting for a title.
 
 | Page | What it is |
 | --- | --- |
@@ -31,7 +31,8 @@ Add `?at=2026-06-21T12:00` to any address to see the room at another moment. A c
 - `src/data/profile.ts` holds every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it.
 - `src/data/contributions.json` holds the GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months, on every day since October 2019.
 - `src/casa/` is the building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one.
-- `src/library/` is the room. `plan.ts` has the walls and the furniture as a list of boxes, `library.ts` builds it, and `shelf/`, `book/` and `tv/` are the things in it.
+- `src/library/` is the room. `plan.ts` has the walls and the furniture, `library.ts` builds it, and `shelf/`, `book/` and `tv/` are the things in it.
+- `src/casa/skins.ts` is what things are made of: walnut, oak, brass, leather. A new colour of wood starts there, and the light follows it.
 - `scripts/bake.ts` follows the light around a room, bounce by bounce, and writes the result to `light.webp`. The browser only looks it up, which is why it runs on a phone.
 - `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
 

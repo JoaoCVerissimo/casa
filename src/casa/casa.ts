@@ -62,7 +62,6 @@ export class Casa {
   private opening: number | null = 0;
   private day: { from: number } | null = null;
   private lit = 0;
-  private toned = 0;
   private hours = -1;
   light!: Light;
 
@@ -136,6 +135,7 @@ export class Casa {
     document.addEventListener('visibilitychange', () => !document.hidden && this.wake());
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       this.lit = 0;
+      this.library.restore();
       this.wake();
     });
     // The clock ticks, and with it the light.
@@ -222,7 +222,6 @@ export class Casa {
     inner.style.width = walk > 0.3 ? `${Math.round(this.width + walk * 62)}px` : '100%';
     if (middle) this.pan.scrollLeft = (this.pan.scrollWidth - this.pan.clientWidth) / 2;
     for (const p of this.places.values()) p.resize?.();
-    this.toned = 0;
     this.wake();
   }
 
@@ -260,7 +259,6 @@ export class Casa {
       const sun = sunOver(date);
       this.light = lightAt(sun);
       this.library.light(this.light, sun);
-      this.toned = 0;
     }
     const said = `It is ${date.toLocaleTimeString('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })} in Lisbon`;
     if (!this.day && this.clock.dataset.time !== said) {
@@ -333,6 +331,7 @@ export class Casa {
     const place = this.places.get(this.here);
     renderer.toneMappingExposure = this.pose.exposure;
     if (this.flight || !place?.covers?.()) {
+      this.library.polish();
       aim(camera, this.pose, aspect);
       renderer.render(this.library.scene, camera);
     }
@@ -351,7 +350,7 @@ export class Casa {
 
   private corner = new THREE.Vector3();
 
-  /** Keeps the links on top of what they stand for, and the words readable. */
+  /** Keeps the links on top of what they stand for. */
   private point(): void {
     const put = (el: HTMLElement, box: THREE.Box3) => {
       let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -367,27 +366,5 @@ export class Casa {
     };
     for (const [id, el] of this.spots) put(el, this.places.get(id)!.handle);
     put(this.clock, this.library.clock.box);
-
-    if (!this.toned) {
-      this.toned = 1;
-      this.hall.dataset.ink = this.brightness(this.lead) > 0.19 ? 'dark' : 'light';
-    }
-  }
-
-  /** How bright the picture is behind an element, from 0 to 1. Only right after drawing. */
-  private brightness(el: HTMLElement): number {
-    const gl = this.renderer.getContext();
-    const box = el.getBoundingClientRect();
-    const scale = this.renderer.getPixelRatio();
-    const px = new Uint8Array(4);
-    let sum = 0;
-    for (let i = 0; i < 9; i++) {
-      const x = box.left + box.width * (0.08 + 0.4 * (i % 3));
-      const y = box.top + box.height * (0.15 + 0.35 * Math.floor(i / 3));
-      gl.readPixels(Math.round(x * scale), Math.round((this.height - y) * scale), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      const [r, g, b] = [px[0]!, px[1]!, px[2]!].map((v) => (v / 255) ** 2.2) as [number, number, number];
-      sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    }
-    return sum / 9;
   }
 }

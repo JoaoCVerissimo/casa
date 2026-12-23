@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { lettering } from '../../casa/shell';
-import { paper, probe } from '../paper';
+import { made, probe } from '../stuff';
 import { SET } from '../plan';
 import { doily } from './doily';
 
@@ -203,13 +203,13 @@ export class TelevisionSet {
     const at = shell.attributes.position!;
     const uv = shell.attributes.uv!;
     for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / wide + 0.5, at.getY(i) / high + 0.5);
-    add(new THREE.Mesh(shell, paper({ map: front(d), probe: lit, printed })), 0, foot + high / 2, FRONT - deep + bevel);
+    add(new THREE.Mesh(shell, made({ map: front(d), lit, printed })), 0, foot + high / 2, FRONT - deep + bevel);
 
     // What is behind it: the neck of the tube, in a box of its own.
     const back = new THREE.ExtrudeGeometry(rounded(wide * 0.72, high * 0.74, 0.05), { depth: 0.2, bevelThickness: 0.05, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: 3 });
-    add(new THREE.Mesh(back, paper({ colour: '#5d1a24', probe: lit, printed })), 0, foot + high * 0.48, FRONT - deep - 0.22);
+    add(new THREE.Mesh(back, made({ colour: '#5d1a24', lit, printed })), 0, foot + high * 0.48, FRONT - deep - 0.22);
 
-    add(new THREE.Mesh(new THREE.PlaneGeometry(well[0] + 0.02, well[1] + 0.02), paper({ colour: '#0b0910', probe: lit, printed })), 0, foot + wellUp, FRONT - 0.017);
+    add(new THREE.Mesh(new THREE.PlaneGeometry(well[0] + 0.02, well[1] + 0.02), made({ colour: '#0b0910', lit, printed })), 0, foot + wellUp, FRONT - 0.017);
     const pane = new THREE.ShapeGeometry(rounded(d.glass[0] * u, d.glass[1] * u, d.corners[2] * u), 12);
     const p = pane.attributes.position!;
     for (let i = 0; i < p.count; i++) pane.attributes.uv!.setXY(i, p.getX(i) / (d.glass[0] * u) + 0.5, p.getY(i) / (d.glass[1] * u) + 0.5);
@@ -229,17 +229,17 @@ export class TelevisionSet {
     const knob = new THREE.ExtrudeGeometry(rounded(d.switch[0] * u, d.switch[1] * u, (d.switch[1] / 2) * u), { depth: 0.006, bevelThickness: 0.004, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 4 });
     const x = sx * u - wide / 2;
     const y = foot + high - sy * u;
-    add(new THREE.Mesh(knob, paper({ colour: '#f3e4d6', probe: lit, printed })), x, y, FRONT);
+    add(new THREE.Mesh(knob, made({ colour: '#f3e4d6', lit, printed })), x, y, FRONT);
     const lamp = x - (d.switch[0] / 2 + 16) * u;
     add(new THREE.Mesh(new THREE.CircleGeometry(4.2 * u, 20), this.light), lamp, y, FRONT + 0.002);
     const halo = add(new THREE.Sprite(this.halo), lamp, y, FRONT + 0.012);
     halo.scale.setScalar(0.085);
 
-    for (const end of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(74 * u, foot, 0.24), paper({ colour: '#2a1720', probe: lit, printed })), end * wide * 0.33, foot / 2, FRONT - 0.17);
+    for (const end of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(74 * u, foot, 0.24), made({ colour: '#2a1720', lit, printed })), end * wide * 0.33, foot / 2, FRONT - 0.17);
 
     // The doily: most of it lies on top, and the front of it hangs over the edge, seen a bit from above.
     const cloth = (strong: number) =>
-      paper({ map: lace(), probe: lit, printed, colour: new THREE.Color().setScalar(strong), more: { transparent: true, side: THREE.DoubleSide, depthWrite: false } });
+      made({ map: lace(), lit, printed, colour: new THREE.Color().setScalar(strong), more: { transparent: true, side: THREE.DoubleSide, depthWrite: false } });
     const radius = Math.min(0.265, wide * 0.29);
     const hung = Math.min(0.07, (d.top + d.rim) * u * 0.93);
     const fold = 0.42;
@@ -255,8 +255,8 @@ export class TelevisionSet {
     add(new THREE.Mesh(piece(-1, fold, lying).rotateX(-Math.PI / 2), cloth(1.25)), 0, top + 0.003, FRONT + 0.003 - lying / 2).castShadow = false;
 
     // The indoor antenna, which never quite worked.
-    const steel = paper({ colour: '#8f8b9b', probe: lit, printed });
-    const base = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.034, 28), paper({ colour: '#2b2533', probe: lit, printed })), 0, top + 0.02, FRONT - 0.17);
+    const steel = made({ colour: '#8f8b9b', lit, printed });
+    const base = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.034, 28), made({ colour: '#2b2533', lit, printed })), 0, top + 0.02, FRONT - 0.17);
     for (const [lean, long] of [[-0.66, 0.62], [0.5, 0.7]] as const) {
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0034, long, 8).translate(0, long / 2, 0), steel);
       rod.rotation.set(-0.12, 0, -lean);

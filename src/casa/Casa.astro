@@ -19,22 +19,16 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 /** What there is to touch in the hall, in the order it gets its colour. The sentence below is made from this too. */
 const things = [
-  { id: 'shelf', label: 'The shelf', said: 'on the shelf', line: '#43309a, #1f7fc0, #21a57a, #e6c01c, #ef7d1a, #d3124c' },
-  { id: 'book', label: 'The pop-up book', said: 'in the book on the table', line: '#e2442a, #f5b21b' },
-  { id: 'tv', label: 'The television', said: 'on the television', line: '#e8322c 25%, #27b34a 25% 50%, #f0c81e 50% 75%, #2f8fe0 75%' },
+  { id: 'shelf', label: 'The shelf', said: 'the bright shelf', line: '#43309a, #1f7fc0, #21a57a, #e6c01c, #ef7d1a, #d3124c' },
+  { id: 'book', label: 'The pop-up book', said: 'the pop-up book on the table', line: '#e2442a, #f5b21b' },
+  { id: 'tv', label: 'The television', said: 'the television', line: '#e8322c 25%, #27b34a 25% 50%, #f0c81e 50% 75%, #2f8fe0 75%' },
 ];
 const link = (t: (typeof things)[number], i: number) => ({ class: 'done', 'data-to': t.id, href: `${base}${t.id}/`, style: `--line:${t.line};--i:${i}` });
 ---
 
-<Base title={title} description={description} theme="#eceaea">
+<Base title={title} description={description} theme="#2b1a10">
   <script is:inline slot="head">
-    // Before anything else is known: is it dark in Lisbon? Hours of light by month, near enough for a background.
-    (() => {
-      const [month, hour] = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Lisbon', month: 'numeric', hour: 'numeric', hourCycle: 'h23' }).split(', ').map(Number);
-      const long = [9.7, 10.6, 11.9, 13.2, 14.3, 14.9, 14.6, 13.6, 12.4, 11.1, 10, 9.4][month - 1];
-      const noon = month > 3 && month < 11 ? 13.6 : 12.6;
-      document.documentElement.classList.add('live', Math.abs(hour + 0.5 - noon) * 2 > long ? 'dusk' : 'day');
-    })();
+    document.documentElement.classList.add('live');
   </script>
 
   <div class="casa" data-at={at} data-here={at} data-base={base}>
@@ -61,9 +55,9 @@ const link = (t: (typeof things)[number], i: number) => ({ class: 'done', 'data-
         <div class="lead">
           <p>{person.line}</p>
           <p class="said">
-            What I have done so far is in colour: {
+            Three things here are mine so far: {
               things.map((t, i) => <Fragment>{i > 0 && (i < things.length - 1 ? ', ' : ', and ')}<a {...link(t, i)}>{t.said}</a></Fragment>)
-            }. The rest is still blank.
+            }. The other books are still waiting for a title.
           </p>
           <nav class="list" aria-label="In the library">
             {things.map((t, i) => <a {...link(t, i)}>{t.label}</a>)}

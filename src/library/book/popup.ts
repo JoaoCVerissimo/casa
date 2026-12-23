@@ -183,17 +183,17 @@ export class PopUp {
     table.receiveShadow = true;
     this.world.add(table);
 
-    // The stand is a wedge of white card, as high as the book needs it. Flat, there is nothing left of it.
-    const card = new THREE.MeshLambertMaterial({ color: '#efece6' });
+    // The stand is a wedge of walnut, as high as the book needs it. Flat, there is nothing left of it.
+    const wood = new THREE.MeshLambertMaterial({ color: '#6b4830' });
     const wedge = new THREE.BufferGeometry();
     const w = 1.5;
     const corners = [[-w, 0, 0], [-w, 0, -1], [-w, 1, -1], [w, 0, 0], [w, 0, -1], [w, 1, -1]] as const;
     const faces = [[0, 2, 1], [3, 4, 5], [1, 2, 5], [1, 5, 4], [0, 3, 5], [0, 5, 2]] as const;
     wedge.setAttribute('position', new THREE.Float32BufferAttribute(faces.flatMap((f) => f.flatMap((i) => [...corners[i]!])), 3));
     wedge.computeVertexNormals();
-    this.stand = new THREE.Mesh(wedge, card);
+    this.stand = new THREE.Mesh(wedge, wood);
     this.stand.position.z = edge;
-    this.lip = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 0.09).translate(0, 0.5, 0), card);
+    this.lip = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 0.09).translate(0, 0.5, 0), wood);
     this.lip.position.z = edge + 0.1;
     for (const m of [this.stand, this.lip]) {
       m.castShadow = m.receiveShadow = true;

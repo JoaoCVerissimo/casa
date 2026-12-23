@@ -1,37 +1,39 @@
 import * as THREE from 'three';
-import { SHEET, type Plan } from './plan';
+import { CHANNELS, SHEET, type Plan } from './plan';
+import { GRAINS, skinOf, type Skin, type SkinName } from './skins';
 
 /**
- * Everything in a room is white card, and all of it is lit the same way: by the light measured
- * beforehand (`scripts/bake.ts`), plus the sun, which moves and so has to be worked out as it goes.
+ * Everything in a room is lit the same way: by the light measured beforehand (`scripts/bake.ts`),
+ * plus the sun, which moves and so has to be worked out as it goes. What is polished also mirrors
+ * the room, from a small picture of it that is taken again whenever the light changes.
  */
 
 const colour = (r = 0, g = r, b = r) => ({ value: new THREE.Color(r, g, b) });
 
 /** One set of numbers for every material in a room, so the time of day changes in one place. */
-const airOf = (even: Even) => ({
+const airOf = (even: readonly number[], plan: Plan) => ({
   uSheet: { value: null as THREE.Texture | null },
   uGrain: { value: null as THREE.Texture | null },
-  uSky: colour(1),
-  uLamps: colour(),
-  uDesk: colour(),
-  uTv: colour(),
+  /** What a mirror in the middle of the room would see. */
+  uRoom: { value: null as THREE.CubeTexture | THREE.Texture | null },
+  uEye: { value: new THREE.Vector3() },
+  uLow: { value: new THREE.Vector3(plan.walls.west, 0, plan.walls.north) },
+  uHigh: { value: new THREE.Vector3(plan.walls.east, plan.walls.top, plan.walls.south) },
+  /** The colour of each of the six kinds of light the sheet knows. */
+  uLight: { value: Array.from({ length: CHANNELS }, () => new THREE.Color(0, 0, 0)) },
+  /**
+   * For each of them: below 1 brings dark corners up, the way eyes do once they are used to a room.
+   * Above 1 does the opposite, which makes the night. What is lit glows, and the rest stays dark.
+   */
+  uEven: { value: even.map((e) => e * 2) },
   /** Towards the sun. */
   uSun: { value: new THREE.Vector3(0, 1, 0) },
   /** The patch of sun, which lights the room around it. */
   uPatch: { value: new THREE.Vector3() },
   uPatchFace: { value: new THREE.Vector3(0, 1, 0) },
   uPatchGlow: colour(),
-  uEven: { value: new THREE.Vector4(...even.map((e) => e * 2)) },
 });
 export type Air = ReturnType<typeof airOf>;
-
-/**
- * For each of the four kinds of light. Below 1 brings dark corners up, the way eyes do once they
- * are used to a room. Above 1 does the opposite, which makes the night: what is lit glows and the
- * middle of the room stays dark.
- */
-export type Even = readonly [sky: number, lamps: number, desk: number, set: number];
 
 /** The hole in the roof the sun comes through. */
 export interface Opening {
@@ -41,33 +43,14 @@ export interface Opening {
   area: number;
 }
 
-let grains: THREE.DataTexture | null = null;
-function grain(): THREE.DataTexture {
-  if (grains) return grains;
-  const size = 128;
-  const px = new Uint8Array(size * size * 4);
-  let s = 11;
-  for (let i = 0; i < px.length; i += 4) {
-    s = (s * 48271) % 2147483647;
-    px[i] = px[i + 1] = px[i + 2] = 128 + ((s % 255) - 127) * 0.5;
-    px[i + 3] = 255;
-  }
-  const t = new THREE.DataTexture(px, size, size);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return (grains = t);
-}
-
 const lightIn = (top: number, { outside, area }: Opening) => /* glsl */ `
 uniform sampler2D uSheet, uGrain;
-uniform vec4 uEven;
-uniform vec3 uSky, uLamps, uDesk, uTv, uSun, uPatch, uPatchFace, uPatchGlow;
+uniform samplerCube uRoom;
+uniform vec3 uEye, uLow, uHigh;
+uniform vec3 uLight[${CHANNELS}];
+uniform float uEven[${CHANNELS}];
+uniform vec3 uSun, uPatch, uPatchFace, uPatchGlow;
 varying vec3 vWorld;
-varying vec2 vSheet;
-varying float vCave;
 
 /** 1 where the sun comes through the roof, 0 where it does not, soft in between. */
 float throughRoof(vec3 p) {
@@ -86,15 +69,82 @@ vec3 fromPatch(vec3 p, vec3 n) {
   const float A = ${area.toFixed(2)};
   return uPatchGlow * (.12 + max(0., dot(n, v)) * (.25 + .75 * max(0., -dot(v, uPatchFace)))) * A / (3.1416 * d + A);
 }
+
+/** Six values out of the sheet, each in the colour its light has at the moment. */
+vec3 colours(vec3 a, vec3 b) {
+  return uLight[0] * pow(a.r, uEven[0]) + uLight[1] * pow(a.g, uEven[1]) + uLight[2] * pow(a.b, uEven[2])
+    + uLight[3] * pow(b.r, uEven[3]) + uLight[4] * pow(b.g, uEven[4]) + uLight[5] * pow(b.b, uEven[5]);
+}
+
+/** The room as a polished surface sees it. The rougher it is, the more of the room every spot sees at once. */
+vec3 mirrored(vec3 p, vec3 r, float rough) {
+  vec3 way = max((uHigh - p) / r, (uLow - p) / r);
+  float far = max(0., min(min(way.x, way.y), way.z));
+  return textureLod(uRoom, p + r * far - uEye, rough * 6.5).rgb;
+}
 `;
 
-export interface Paper {
+/** Thin lines and small spots stay calm from far away: they fade into what they average out to. */
+const CALM = /* glsl */ `
+float calm(float d, float half_, float wide) { return clamp((half_ - d) / wide + .5, 0., 1.) * min(1., half_ * 2. / wide); }
+float chance(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+`;
+
+/** Parquet: short boards, laid herringbone. Gives back which board it is, and where on it. */
+const PARQUET = /* glsl */ `
+const float LONG = 6., WIDE = .085;
+vec4 board(vec2 p) {
+  p = mat2(.70711, .70711, -.70711, .70711) * p / WIDE;
+  vec2 c = floor(p);
+  float k = mod(c.x - c.y, LONG * 2.), m = floor((c.x - c.y) / (LONG * 2.));
+  return k < LONG
+    ? vec4(k + fract(p.x), fract(p.y), c.y, m * 2.)
+    : vec4(LONG * 2. - 1. - k + fract(p.y), fract(p.x), c.x + .37, m * 2. + 1.);
+}
+`;
+
+/** Old books: raised bands with gold on them, and a label. `vBook` is a seed, a hue for the label, how much gold, and the height in metres. */
+const BINDING = /* glsl */ `
+vec3 bound(vec3 leather, vec3 face, vec4 book, vec2 at, out float gold) {
+  float up = at.y * book.w, fw = max(fwidth(up), 1e-5);
+  vec3 c = leather;
+  gold = 0.;
+  if (face.z > .4) {
+    float n = 4. + floor(book.x * 2.99), part = book.w * .8 / n;
+    float s = (up - book.w * .1) / part, near = abs(s - floor(s + .5)) * part;
+    float inside = step(-.02, s) * step(s, n + .02);
+    float rib = step(.4, book.z);
+    // A raised band catches the light on top, and has its own shadow underneath.
+    float over = (s - floor(s + .5)) * part;
+    c *= 1. + rib * inside * (.22 * calm(abs(over - .0014), .0014, fw) - .3 * calm(abs(over + .003), .0014, fw));
+    c *= 1. - .4 * pow(abs(at.x) * 2., 4.);
+    float lines = calm(abs(near - .0068), .0007, fw) * inside * step(.7, book.z);
+    float slot = n - 2., label = step(.46, fract(book.x * 7.7)) * calm(abs(s - slot - .5) * part, part * .5 - .005, fw);
+    vec3 paint = book.y < .34 ? vec3(.11, .018, .014) : book.y < .55 ? vec3(.02, .035, .024) : vec3(.03, .021, .016);
+    c = mix(c, paint, label * .85);
+    float edge = calm(abs(abs(s - slot - .5) * part - part * .5 + .009), .0009, fw) * step(.46, fract(book.x * 7.7));
+    gold = clamp(max(lines, edge) + calm(abs(up - book.w * .035), .0014, fw) * step(.75, book.z), 0., 1.) * smoothstep(.48, .4, abs(at.x));
+    c = mix(c, vec3(.62, .38, .11), gold * .85);
+  } else if (abs(face.y) > .5) c = vec3(.52, .41, .26) * (.75 + .25 * step(.06, .5 - abs(at.x)));
+  return c;
+}
+`;
+
+export interface Made {
+  /** One skin for all of it. Without it, every corner has brought its own. */
+  skin?: Skin | SkinName;
+  /** A colour on top of that, or instead of it. */
   colour?: THREE.ColorRepresentation;
   map?: THREE.Texture;
-  /** Light at one point, for things that are not in the plan. Without it, the sheet of light is used. */
-  probe?: number[][];
-  /** Scored lines, for the floor. */
-  floor?: boolean;
+  /**
+   * Where it gets its light from. The sides of boxes read the sheet, `corners` have a point of their
+   * own each, and of many small things each `copy` has one. Things that move bring a probe.
+   */
+  lit?: 'sheet' | 'corners' | 'copy' | 'books' | number[][];
+  /** The floor. */
+  parquet?: boolean;
+  /** Books nobody has written yet: every copy has a `book`, see BINDING. */
+  bound?: boolean;
   /** Books with a colour of their own: each copy has an `ink`, how far up it is printed and how strongly. */
   ink?: boolean;
   /** Each copy has a `tile`, its own part of the picture. */
@@ -106,35 +156,50 @@ export interface Paper {
   more?: THREE.MeshLambertMaterialParameters;
 }
 
-/** The material of one room: `air` is the light in it, and `paper` makes card that is lit by it. */
-export function cardboard(name: string, plan: Plan, opening: Opening, even: Even): { air: Air; paper: (options?: Paper) => THREE.MeshLambertMaterial } {
-  const air = airOf(even);
-  air.uGrain.value = grain();
-  const glsl = lightIn(plan.walls.top, opening);
+/** What is still blank has the colour of old paper. */
+const BLANK = 'vec3(.62, .5, .33)';
 
-  /**
-   * White card, or card of another colour.
-   *
-   * Geometry lit by the sheet needs two attributes: `sheet`, its place in the sheet of light, and
-   * `cave`, how much of that light reaches it. For books the first is per copy: a corner and a size.
-   */
-  function paper({ colour: c = '#ffffff', map, probe, floor, ink, tiles, printed, emissive, more }: Paper = {}): THREE.MeshLambertMaterial {
-    const material = new THREE.MeshLambertMaterial({ color: c, map: map ?? null, dithering: true, ...more });
+/** The material of one room: `air` is the light in it, and `made` makes things out of whatever you like. */
+export function materials(name: string, plan: Plan, opening: Opening, even: readonly number[]): { air: Air; made: (options?: Made) => THREE.MeshLambertMaterial } {
+  const air = airOf(even, plan);
+  const glsl = lightIn(plan.walls.top, opening);
+  const row = plan.row;
+  const high = plan.high;
+
+  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bound, ink, tiles, printed, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
+    const one = whole ? skinOf(whole) : null;
+    const probe = Array.isArray(lit) ? lit : null;
+    const spot = lit === 'corners' || lit === 'copy';
+    // Things in more than one skin carry it in their corners.
+    const own = !one && !map && c === undefined && !bound && !parquet;
+    const material = new THREE.MeshLambertMaterial({ color: c ?? one?.colour ?? '#ffffff', map: map ?? null, dithering: true, ...more });
     if (emissive !== undefined) material.emissive.set(emissive);
-    const own = probe ? { uProbe: { value: probe.map((v) => new THREE.Vector4(...(v as [number, number, number, number]))) } } : {};
+    const kind = one ?? (own ? null : { grain: 'leather', depth: map || c !== undefined ? 0.06 : 0.3, gloss: 0.06, metal: false });
+    const extra = {
+      ...(probe && { uProbe: { value: probe.flatMap((v) => [new THREE.Vector3(v[0], v[1], v[2]), new THREE.Vector3(v[3], v[4], v[5])]) } }),
+      ...(kind && { uSkin: { value: new THREE.Vector4(GRAINS.indexOf(kind.grain as 'leather'), kind.depth, kind.gloss, kind.metal ? 1 : 0) } }),
+      ...(printed && { uPrinted: printed }),
+    };
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, air, own, printed ? { uPrinted: printed } : {});
+      Object.assign(shader.uniforms, air, extra);
+      const from = lit === 'books' ? 'attribute vec4 sheet;' : spot ? 'attribute float point;' : probe ? '' : 'attribute vec2 sheet;\nattribute float cave;';
+      const passed = `varying vec3 vWorld;
+varying vec2 vGrain;
+varying float vCave;
+${probe ? '' : spot ? 'varying vec3 vA, vB;' : 'varying vec2 vSheet;'}
+${own ? 'varying vec3 vTint;\nvarying vec4 vSkin;' : ''}
+${ink ? 'varying vec3 vInk;' : ''}
+${bound ? 'varying vec4 vBook;\nvarying vec2 vAt;\nvarying vec3 vFace;' : ''}`;
+      const grain = own ? 'attribute vec3 tint;\nattribute vec4 skin;\nattribute vec2 grain;' : '';
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
-varying vec3 vWorld;
-varying vec2 vSheet;
-varying float vCave;
-  ${probe ? '' : `#ifdef USE_INSTANCING
-attribute vec4 sheet;
-#else
-attribute vec2 sheet;
-attribute float cave;
-#endif`}${ink ? '\nattribute vec2 ink;\nvarying vec3 vInk;' : ''}${tiles ? '\nattribute vec4 tile;' : ''}`)
+${from}
+${grain}
+${ink ? 'attribute vec2 ink;' : ''}
+${tiles ? 'attribute vec4 tile;' : ''}
+${bound ? 'attribute vec4 book;' : ''}
+${spot ? 'uniform sampler2D uSheet;' : ''}
+${passed}`)
         .replace('#include <uv_vertex>', `#include <uv_vertex>${tiles ? '\nvMapUv = tile.xy + tile.zw * uv;' : ''}`)
         .replace('#include <project_vertex>', `#include <project_vertex>
 vec4 worldly = vec4(transformed, 1.);
@@ -142,39 +207,94 @@ vec4 worldly = vec4(transformed, 1.);
   worldly = instanceMatrix * worldly;
 #endif
 vWorld = (modelMatrix * worldly).xyz;
-  ${probe ? 'vSheet = vec2(0.); vCave = 1.;' : `#ifdef USE_INSTANCING
-vSheet = sheet.xy + sheet.zw * vec2(position.x + .5, position.y);
+vCave = 1.;
+${own ? 'vTint = tint; vSkin = skin; vGrain = grain;' : 'vGrain = abs(normal.y) > .5 ? position.xz : abs(normal.x) > .5 ? position.yz : position.yx;'}
+${spot ? `ivec2 lies = ivec2(int(point + .5) % ${SHEET}, ${row} + int(point + .5) / ${SHEET});
+vA = texelFetch(uSheet, lies, 0).rgb;
+vB = texelFetch(uSheet, lies + ivec2(0, ${high}), 0).rgb;` : ''}
+${lit === 'copy' ? 'vCave = .72 + .28 * dot(normalize(normal), vec3(0., .3, .95));' : ''}
+${lit === 'sheet' ? 'vSheet = sheet; vCave = cave;' : ''}
+${lit === 'books' ? `vSheet = sheet.xy + sheet.zw * vec2(position.x + .5, position.y);
 // Light comes from the front, so the round of a spine is darker to the sides, and so is all that is behind it.
-vCave = normal.z > .5 ? 1. - (1. - normal.z) * 1.9 - normal.x * .07 : (normal.y > .5 ? .8 : .55) * (.35 + .65 * (position.z + 1.));
-#else
-vSheet = sheet;
-vCave = cave;
-#endif`}${ink ? '\nvInk = vec3(ink, position.y);' : ''}`);
+vCave = normal.z > .5 ? 1. - (1. - normal.z) * 1.9 - normal.x * .07 : (normal.y > .5 ? .8 : .55) * (.35 + .65 * (position.z + 1.));` : ''}
+${ink ? 'vInk = vec3(ink, position.y);' : ''}
+${bound ? 'vBook = book; vAt = position.xy; vFace = normal; vGrain = vec2(position.y * book.w + book.x * 9., position.x * .05 + book.y * 7.);' : ''}`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${glsl}${probe ? 'uniform vec4 uProbe[6];' : ''}${ink ? 'varying vec3 vInk;' : ''}${printed ? 'uniform vec4 uPrinted;' : ''}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>${printed ? '\ndiffuseColor.rgb = mix(vec3(.9), diffuseColor.rgb, smoothstep(0., .02, uPrinted.w - dot(vWorld, uPrinted.xyz)));' : ''}${ink ? '\ndiffuseColor.rgb = mix(vec3(.9), diffuseColor.rgb, vInk.y * smoothstep(0., .03, vInk.x * 1.04 - vInk.z));' : ''}`)
+        .replace('#include <common>', `#include <common>
+${glsl}
+${passed.replace(/^varying vec3 vWorld;\n/, '')}
+${kind ? 'uniform vec4 uSkin;' : ''}
+${probe ? 'uniform vec3 uProbe[12];' : ''}
+${printed ? 'uniform vec4 uPrinted;' : ''}
+${CALM}${parquet ? PARQUET : ''}${bound ? BINDING : ''}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+vec4 made = ${kind ? 'uSkin' : 'vSkin'};
+${own ? 'diffuseColor.rgb = vTint;' : ''}
+${bound ? `float gilt;
+diffuseColor.rgb = bound(vColor.rgb, vFace, vBook, vAt, gilt);` : ''}
+${parquet ? `vec4 plank = board(vWorld.xz);
+float apart = fwidth(vWorld.x) + fwidth(vWorld.z);
+float which = chance(plank.zw), blur = clamp(apart / (WIDE * .9), 0., 1.);
+vec4 wood = texture2D(uGrain, (plank.xy * WIDE + vec2(which * 37., which * 91.)) / vec2(1.6, .8), log2(1. + apart * 500.) * .2 - .5);
+diffuseColor.rgb *= mix(.72 + .5 * which, .97, blur);
+vec2 rim = min(plank.xy, vec2(LONG, 1.) - plank.xy) * WIDE;
+diffuseColor.rgb *= 1. - .55 * max(calm(rim.x, .0011, apart * .5), calm(rim.y, .0011, apart * .5));`
+  : 'vec4 wood = texture2D(uGrain, vGrain);'}
+float line = made.x < .5 ? wood.r : made.x < 1.5 ? wood.g : made.x < 2.5 ? wood.b : wood.a;
+// Dark grain is not only darker but also redder.
+diffuseColor.rgb *= pow(vec3(max(.05, 1. + (line - .5) * 1.7 * made.y)), vec3(.92, 1.05, 1.2));
+${printed ? `diffuseColor.rgb = mix(${BLANK}, diffuseColor.rgb, smoothstep(0., .02, uPrinted.w - dot(vWorld, uPrinted.xyz)));` : ''}
+${ink ? `diffuseColor.rgb = mix(${BLANK}, diffuseColor.rgb, vInk.y * smoothstep(0., .03, vInk.x * 1.04 - vInk.z));` : ''}
+vec3 shine = mix(vec3(.04), diffuseColor.rgb, made.w);
+diffuseColor.rgb *= 1. - made.w * .86;`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 vec3 facing = inverseTransformDirection(normal, viewMatrix);
-  ${probe
-      ? `vec3 share = facing * facing;
-vec4 baked = share.x * uProbe[facing.x < 0. ? 0 : 1] + share.y * uProbe[facing.y < 0. ? 2 : 3] + share.z * uProbe[facing.z < 0. ? 4 : 5];`
-      : `vec3 most = texture2D(uSheet, vSheet).rgb;
-vec4 baked = pow(vec4(most, texture2D(uSheet, vSheet + vec2(0., .5)).r), uEven);`}
-vec3 settled = (baked.r * uSky + baked.g * uLamps + baked.b * uDesk + baked.a * uTv + fromPatch(vWorld, facing)) * vCave;
-float speck = texture2D(uGrain, vec2(vWorld.x + vWorld.z * 1.31, vWorld.y + vWorld.z * .73) * 3.1).r - .5;
-float skin = 1. + speck * .1;
-  ${floor ? `vec2 tile = abs(fract(vWorld.xz / 1.6 + .5) - .5) * 1.6;
-vec2 thin = fwidth(vWorld.xz) * .75 + .004;
-vec2 cut = 1. - smoothstep(thin * .4, thin * 1.6, tile);
-skin *= 1. - .16 * max(cut.x, cut.y) * min(1., .02 / max(thin.x, thin.y));` : ''}
-reflectedLight.directDiffuse *= throughRoof(vWorld) * skin;
-reflectedLight.indirectDiffuse += diffuseColor.rgb * settled * skin;`);
+${probe ? `vec3 share = facing * facing;
+int ix = facing.x < 0. ? 0 : 2, iy = facing.y < 0. ? 4 : 6, iz = facing.z < 0. ? 8 : 10;
+// Probes are kept as they are, so this undoes what \`colours\` is about to do to them.
+vec3 settled = vec3(0.);
+{
+  vec3 a = share.x * uProbe[ix] + share.y * uProbe[iy] + share.z * uProbe[iz];
+  vec3 b = share.x * uProbe[ix + 1] + share.y * uProbe[iy + 1] + share.z * uProbe[iz + 1];
+  settled = uLight[0] * a.r + uLight[1] * a.g + uLight[2] * a.b + uLight[3] * b.r + uLight[4] * b.g + uLight[5] * b.b;
+}` : spot ? 'vec3 settled = colours(vA, vB);' : 'vec3 settled = colours(texture2D(uSheet, vSheet).rgb, texture2D(uSheet, vSheet + vec2(0., .5)).rgb);'}
+settled = (settled + fromPatch(vWorld, facing)) * vCave;
+reflectedLight.directDiffuse *= throughRoof(vWorld);
+reflectedLight.indirectDiffuse += diffuseColor.rgb * settled;
+${bound ? 'made.z = mix(made.z * .7, .7, gilt); shine = mix(shine, vec3(.62, .38, .11), gilt);' : ''}
+if (made.z > .01) {
+  vec3 look = normalize(vWorld - cameraPosition);
+  float edge = pow(1. - clamp(-dot(look, facing), 0., 1.), 5.);
+  vec3 r = reflect(look, facing);
+  // Dark corners have nothing to mirror.
+  float seen = clamp(dot(settled, vec3(.6)) * 2.2, .0, 1.);
+  float rough = 1. - made.z * (made.w > .5 ? .72 : ${parquet ? '.78' : '.62'}) * (.86 + .28 * line);
+  reflectedLight.indirectDiffuse += mirrored(vWorld, r, rough) * (shine + (1. - shine) * edge * made.z) * mix(seen, 1., made.w * .3) * mix(made.z, 1., made.w);
+}`);
     };
-    material.customProgramCacheKey = () => `paper ${name} ${probe ? 'P' : ''}${floor ? 'F' : ''}${ink ? 'I' : ''}${tiles ? 'T' : ''}${printed ? 'R' : ''}`;
+    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, bound, ink, tiles, printed].map((v) => (v ? 1 : 0)).join('')}`;
     return material;
   }
 
-  return { air, paper };
+  return { air, made };
+}
+
+/** A small mirror ball in the middle of the room. */
+export class Mirror {
+  private target = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  private camera = new THREE.CubeCamera(0.1, 60, this.target);
+
+  constructor(private air: Air, x: number, y: number, z: number) {
+    this.camera.position.set(x, y, z);
+    air.uEye.value.set(x, y, z);
+  }
+
+  /** Looks around. Nothing may be polished while it does, or it would have to see itself. */
+  look(renderer: THREE.WebGLRenderer, scene: THREE.Scene): void {
+    this.air.uRoom.value = null;
+    this.camera.update(renderer, scene);
+    this.air.uRoom.value = this.target.texture;
+  }
 }
 
 export { SHEET };

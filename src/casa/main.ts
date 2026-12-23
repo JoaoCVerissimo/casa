@@ -30,12 +30,12 @@ function renderer(): THREE.WebGLRenderer | null {
 
 async function open(): Promise<void> {
   const gl = renderer();
-  if (!gl) return document.documentElement.classList.remove('live', 'dusk');
+  if (!gl) return document.documentElement.classList.remove('live');
   const [sheet] = await Promise.all([
     sheetFrom(sheetUrl),
     ...['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"', '800 30px "Archivo Variable"'].map((f) => document.fonts.load(f, 'João')),
   ]);
-  const library = new Library(sheet, taken, Math.min(screen.width, screen.height) < 620);
+  const library = new Library(gl, sheet, taken, Math.min(screen.width, screen.height) < 620);
   const casa = new Casa(root, gl, library, root.dataset.base!);
   for (const place of [shelf, book, tv]) casa.add(place(casa));
   casa.start(root.dataset.at!);

@@ -1,9 +1,10 @@
 /**
  * Works out how light settles in a room and writes it to `src/<room>/light.webp`.
  *
- * Every visible side of every box in `src/<room>/plan.ts` gets a grid of points. Each point looks
- * for the lights in the room, and then at everything around it a few times over, so light that
- * bounces off a wall ends up on the floor. The browser only has to look the answer up.
+ * Every visible side of every box in `src/<room>/plan.ts` gets a grid of points, and everything that
+ * is carved or turned gets one in each corner. Each point looks for the lights in the room, and then
+ * at everything around it a few times over, so light that bounces off a wall ends up on the floor.
+ * The browser only has to look the answer up.
  *
  * Run `pnpm bake library` after moving anything in the library, `pnpm bake workshop` for the
  * workshop, or `pnpm bake` for the whole house. A room takes about half a minute.
@@ -30,10 +31,10 @@ if (!room) {
 }
 
 const { plan } = (await import(`${src}${room}/plan.ts`)) as { plan: Plan };
-const { boxes, patches, walls, sources, probes: PROBES, high: SHEET_HIGH } = plan;
+const { boxes, patches, points, walls, lights, channels, probes: PROBES, high: SHEET_HIGH } = plan;
 
 /** Kinds of light. Each one is kept on its own, so that the browser can turn it up and down. */
-const LIGHTS = 4;
+const LIGHTS = lights.length;
 const LOOKS = Number(process.env.LOOKS ?? 768);
 const BOUNCES = 5;
 
@@ -45,6 +46,9 @@ for (const p of patches) {
   start.push(count);
   count += p.w * p.h;
 }
+/** The points that do not belong to a box come after all the others. */
+const loose = count;
+count += points.length;
 
 const outwards = (side: Side): Vec => {
   const n: Vec = [0, 0, 0];
@@ -54,13 +58,18 @@ const outwards = (side: Side): Vec => {
 const turned = ([x, y, z]: Vec, turn: number): Vec => [x * Math.cos(turn) + z * Math.sin(turn), y, -x * Math.sin(turn) + z * Math.cos(turn)];
 
 /** Where point `i, j` of a patch is, and which way it faces. */
-function pointOf(p: (typeof patches)[number], i: number, j: number): { at: Vec; normal: Vec } {
+/** Where in its cell a point can be. The middle is best, but sometimes something is nailed onto it. */
+const SPOTS = [[0.5, 0.5], [0.5, 0.93], [0.5, 0.07], [0.07, 0.5], [0.93, 0.5], [0.07, 0.93], [0.93, 0.93], [0.07, 0.07], [0.93, 0.07]] as const;
+const COVERED = 255;
+
+function pointOf(p: (typeof patches)[number], i: number, j: number, spot = 0): { at: Vec; normal: Vec } {
   const b = boxes[p.box]!;
   const [across, up] = AXES[p.side];
   const n = outwards(p.side);
   const local: Vec = [0, 0, 0];
-  local[across] = ((i + 0.5) / p.w - 0.5) * b.size[across]!;
-  local[up] = ((j + 0.5) / p.h - 0.5) * b.size[up]!;
+  const [di, dj] = SPOTS[spot] ?? SPOTS[0];
+  local[across] = ((i + di) / p.w - 0.5) * b.size[across]!;
+  local[up] = ((j + dj) / p.h - 0.5) * b.size[up]!;
   const face = n.findIndex((v) => v !== 0);
   local[face] = n[face]! * (b.size[face]! / 2 + 0.0015);
   const moved = turned(local, b.turn);
@@ -207,9 +216,10 @@ function straight(at: Vec, n: Vec, shift: number, into: Float64Array): void {
     return { c, d, vx: vx / d, vy: vy / d, vz: vz / d };
   };
 
-  sources.forEach((some, kind) => {
-    let sum = 0;
+  lights.forEach((some, kind) => {
+    let all = 0;
     for (const s of some) {
+      let sum = 0;
       if (s.kind === 'disc') {
         // The sky: a disc of even brightness.
         const many = 96;
@@ -251,6 +261,9 @@ function straight(at: Vec, n: Vec, shift: number, into: Float64Array): void {
           const leaves = -(e.vx * s.face[0] + e.vy * s.face[1] + e.vz * s.face[2]);
           if (leaves > 0) sum += (e.c * leaves * (b - a)) / (away * steps);
         }
+      } else if (s.kind === 'globe') {
+        const e = reach(...s.at);
+        if (e) sum += e.c / Math.max(0.02, e.d ** 2);
       } else {
         // A shade sends most of the light down, and a little up through the top.
         for (let k = 0; k < 8; k++) {
@@ -261,8 +274,9 @@ function straight(at: Vec, n: Vec, shift: number, into: Float64Array): void {
           if (up && up.vy < 0) sum += (0.35 * up.c * -up.vy) / (Math.max(0.05, up.d ** 2) * 8);
         }
       }
+      all += sum * (s.power ?? 1);
     }
-    into[kind] = sum;
+    into[kind] = all;
   });
 }
 
@@ -316,32 +330,64 @@ const hash = (i: number, k: number) => {
 
 /* Sharing out the work ------------------------------------------------------------------------ */
 
+/** Whether a point is inside a box, like the floor under a cabinet, and so has nothing to say. */
+const within = (at: Vec, but = -1) =>
+  boxes.some((b, n) => {
+    if (n === but) return false;
+    const [x, y, z] = turned([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]], -b.turn);
+    // Just touching does not count.
+    return Math.abs(x) < b.size[0] / 2 - 0.004 && Math.abs(y) < b.size[1] / 2 - 0.004 && Math.abs(z) < b.size[2] / 2 - 0.004;
+  });
+
+/** Loose points sit on shapes that are only roughly boxes, so they take a step out into the open. */
+function outside({ at, normal }: { at: Vec; normal: Vec }): { at: Vec; normal: Vec; lost: boolean } {
+  for (let far = 0.004; far < 0.16; far += 0.02) {
+    const there = at.map((v, i) => v + normal[i]! * far) as Vec;
+    if (!within(there)) return { at: there, normal, lost: false };
+  }
+  return { at, normal, lost: true };
+}
+
+const HANDFUL = 256;
+const jobs = [...patches.map((_, i) => i), ...Array.from({ length: Math.ceil(points.length / HANDFUL) }, (_, i) => patches.length + i)];
+
 if (!isMainThread) {
   const { last, next, wrong } = workerData as { last: SharedArrayBuffer; next: SharedArrayBuffer; wrong: SharedArrayBuffer };
   const before = new Float32Array(last);
   const after = new Float32Array(next);
   const inside = new Uint8Array(wrong);
   const sum = new Float64Array(LIGHTS);
-  parentPort!.on('message', ({ pass, patch }: { pass: number; patch: number }) => {
-    const p = patches[patch]!;
-    for (let j = 0; j < p.h; j++)
-      for (let i = 0; i < p.w; i++) {
-        const k = start[patch]! + j * p.w + i;
-        const { at, normal } = pointOf(p, i, j);
-        if (pass === 0) {
-          // A point inside another box, like the floor under a cabinet, has nothing to say.
-          inside[k] = boxes.some((b, n) => {
-            if (n === p.box) return false;
-            const [x, y, z] = turned([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]], -b.turn);
-            return Math.abs(x) < b.size[0] / 2 && Math.abs(y) < b.size[1] / 2 && Math.abs(z) < b.size[2] / 2;
-          }) || (p.box === roof && plan.open(at[0], at[2])) ? 1 : 0;
-          if (!inside[k]) straight(at, normal, hash(k, 3), sum);
-          else sum.fill(0);
-        } else if (!inside[k]) around(at, normal, hash(k, 1), hash(k, 2), before, LOOKS, sum);
-        else sum.fill(0);
-        for (let c = 0; c < LIGHTS; c++) after[k * LIGHTS + c] = sum[c]!;
+  const measure = (k: number, at: Vec, normal: Vec, pass: number) => {
+    if (inside[k] === COVERED) sum.fill(0);
+    else if (pass === 0) straight(at, normal, hash(k, 3), sum);
+    else around(at, normal, hash(k, 1), hash(k, 2), before, LOOKS, sum);
+    for (let c = 0; c < LIGHTS; c++) after[k * LIGHTS + c] = sum[c]!;
+  };
+  parentPort!.on('message', ({ pass, job }: { pass: number; job: number }) => {
+    const p = patches[job];
+    if (p) {
+      for (let j = 0; j < p.h; j++)
+        for (let i = 0; i < p.w; i++) {
+          const k = start[job]! + j * p.w + i;
+          if (pass === 0) {
+            const free = SPOTS.findIndex((_, spot) => {
+              const { at } = pointOf(p, i, j, spot);
+              return !within(at, p.box) && !(p.box === roof && plan.open(at[0], at[2]));
+            });
+            inside[k] = free < 0 ? COVERED : free;
+          }
+          const { at, normal } = pointOf(p, i, j, inside[k]);
+          measure(k, at, normal, pass);
+        }
+    } else {
+      const from = (job - patches.length) * HANDFUL;
+      for (let i = from; i < Math.min(points.length, from + HANDFUL); i++) {
+        const { at, normal, lost } = outside(points[i]!);
+        inside[loose + i] = lost ? COVERED : 0;
+        measure(loose + i, at, normal, pass);
       }
-    parentPort!.postMessage(patch);
+    }
+    parentPort!.postMessage(job);
   });
 } else {
   const share = (bytes: number) => new SharedArrayBuffer(bytes);
@@ -351,10 +397,13 @@ if (!isMainThread) {
   const before = new Float32Array(last);
   const after = new Float32Array(next);
   const total = new Float32Array(count * LIGHTS);
+  /** What came straight from the lamps. */
+  let direct = total;
   const workers = Array.from({ length: Math.max(1, cpus().length - 1) }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { room, last, next, wrong }, execArgv: process.execArgv }));
-  const queue = patches.map((_, i) => i).sort((a, b) => patchW[b]! * patchH[b]! - patchW[a]! * patchH[a]!);
+  const work = (job: number) => (patches[job] ? patchW[job]! * patchH[job]! : HANDFUL);
+  const queue = [...jobs].sort((a, b) => work(b) - work(a));
 
-  console.log(`${boxes.length} boxes, ${count} points, ${workers.length} workers`);
+  console.log(`${boxes.length} boxes, ${loose} points on them, ${points.length} on ${plan.pieces.length} pieces, ${workers.length} workers`);
   const began = performance.now();
   for (let pass = 0; pass <= BOUNCES; pass++) {
     let at = 0;
@@ -364,19 +413,20 @@ if (!isMainThread) {
           w.off('message', more);
           return done();
         }
-        w.postMessage({ pass, patch: queue[at++] });
+        w.postMessage({ pass, job: queue[at++] });
       };
       w.on('message', more);
       more();
     })));
     for (let i = 0; i < total.length; i++) total[i]! += after[i]!;
+    if (pass === 0) direct = total.slice();
     before.set(after);
     console.log(`${pass === 0 ? 'lamps' : `bounce ${pass}`}  ${((performance.now() - began) / 1000).toFixed(1)} s`);
   }
   await Promise.all(workers.map((w) => w.terminate()));
 
   // Points that were inside something take after their neighbours, or they would show as dark specks.
-  const buried = new Uint8Array(wrong);
+  const buried = new Uint8Array(wrong).map((v) => (v === COVERED ? 1 : 0));
   patches.forEach((p, n) => {
     for (let round = 0; round < 6; round++) {
       const fix: [number, number[]][] = [];
@@ -391,39 +441,48 @@ if (!isMainThread) {
           if (near.length) fix.push([k, near]);
         }
       if (!fix.length) break;
-      for (const [k, near] of fix) for (let c = 0; c < LIGHTS; c++) total[k * LIGHTS + c] = near.reduce((a, m) => a + total[m * LIGHTS + c]!, 0) / near.length;
+      for (const [k, near] of fix)
+        for (const values of new Set([total, direct]))
+          for (let c = 0; c < LIGHTS; c++) values[k * LIGHTS + c] = near.reduce((a, m) => a + values[m * LIGHTS + c]!, 0) / near.length;
       for (const [k] of fix) buried[k] = 0;
     }
   });
+  const lost = points.filter((_, i) => buried[loose + i]).length;
+  if (lost) console.log(`${lost} corners of pieces are inside something, and stay dark`);
 
-  // How the light is at one point, in six directions, for things that are not boxes.
+  /** What the sheet keeps, out of everything that is known about a point. */
+  const kept = (all: ArrayLike<number>, first: ArrayLike<number>, at: number) =>
+    channels.map(([light, part]) => (part === 'all' ? all[at + light]! : part === 'direct' ? first[at + light]! : all[at + light]! - first[at + light]!));
+
+  // How the light is at one point, in six directions, for things that move.
   const probes = Object.fromEntries(Object.entries(PROBES).map(([name, at]) => [name, SIDES.map((side) => {
-    const direct = new Float64Array(LIGHTS);
+    const first = new Float64Array(LIGHTS);
     const rest = new Float64Array(LIGHTS);
-    straight(at, outwards(side), 0.5, direct);
+    straight(at, outwards(side), 0.5, first);
     around(at, outwards(side), 0.5, 0.5, total, 4096, rest);
-    return Array.from(direct, (v, c) => v + rest[c]!);
+    return kept(rest.map((v, c) => v + first[c]!), first, 0);
   })]));
 
-  // Two pictures, one above the other: the first three lights, then the fourth on its own.
-  const scale = Array.from({ length: LIGHTS }, (_, c) => {
-    const values = patches.flatMap((p, n) => (boxes[p.box]!.ghost && boxes[p.box]!.tag !== 'books' ? [] : Array.from({ length: p.w * p.h }, (_, i) => total[(start[n]! + i) * LIGHTS + c]!)));
+  // Two pictures, one above the other, with three kinds of light in each.
+  const seen = patches.flatMap((p, n) => (boxes[p.box]!.ghost && boxes[p.box]!.tag !== 'books' ? [] : Array.from({ length: p.w * p.h }, (_, i) => start[n]! + i)));
+  const scale = channels.map((_, c) => {
+    const values = seen.map((k) => kept(total, direct, k * LIGHTS)[c]!);
     return values.sort((a, b) => a - b)[Math.floor(values.length * 0.9995)]! || 1;
   });
   const pixels = Buffer.alloc(SHEET * SHEET_HIGH * 2 * 3);
+  const put = (x: number, y: number, k: number) =>
+    kept(total, direct, k * LIGHTS).forEach((v, c) => {
+      pixels[((y + (c > 2 ? SHEET_HIGH : 0)) * SHEET + x) * 3 + (c % 3)] = Math.round(255 * Math.sqrt(Math.min(1, Math.max(0, v) / scale[c]!)));
+    });
   patches.forEach((p, n) => {
     for (let j = -1; j <= p.h; j++)
-      for (let i = -1; i <= p.w; i++) {
-        const k = start[n]! + Math.min(p.h - 1, Math.max(0, j)) * p.w + Math.min(p.w - 1, Math.max(0, i));
-        for (let c = 0; c < LIGHTS; c++) {
-          const row = p.y + j + (c === 3 ? SHEET_HIGH : 0);
-          pixels[(row * SHEET + p.x + i) * 3 + (c % 3)] = Math.round(255 * Math.sqrt(Math.min(1, total[k * LIGHTS + c]! / scale[c]!)));
-        }
-      }
+      for (let i = -1; i <= p.w; i++) put(p.x + i, p.y + j, start[n]! + Math.min(p.h - 1, Math.max(0, j)) * p.w + Math.min(p.w - 1, Math.max(0, i)));
   });
+  points.forEach((_, i) => put(i % SHEET, plan.row + Math.floor(i / SHEET), loose + i));
+
   const out = (name: string) => `${src}${room}/${name}`;
   const { size } = await sharp(pixels, { raw: { width: SHEET, height: SHEET_HIGH * 2, channels: 3 } }).webp({ lossless: true, effort: 6 }).toFile(out('light.webp'));
   const round = (v: number) => Number(v.toPrecision(4));
   writeFileSync(out('light.json'), `${JSON.stringify({ scale: scale.map(round), probes: Object.fromEntries(Object.entries(probes).map(([k, v]) => [k, v.map((s) => s.map(round))])) }, null, 1).replace(/\n\s{3,}/g, ' ')}\n`);
-  console.log(`light.webp ${Math.round(size / 1024)} KB, brightest ${scale.map(round).join(', ')}`);
+  console.log(`light.webp ${SHEET} by ${SHEET_HIGH * 2}, ${Math.round(size / 1024)} KB, brightest ${scale.map(round).join(', ')}`);
 }
