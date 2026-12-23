@@ -22,6 +22,8 @@ export class Sound {
   private out?: GainNode;
   private knock?: AudioBuffer;
   private loud: Loud = 'soft';
+  /** Where its clock stood when it was woken up. */
+  private stood = 0;
   /** What has been planned, but not been heard yet. */
   private coming = new Set<{ at: number; stop(): void }>();
 
@@ -57,23 +59,32 @@ export class Sound {
         wave[i] = ((seed / 2147483647) * 2 - 1) * Math.exp(-i / (air.sampleRate * 0.0032));
       }
     }
-    if (this.air.state !== 'running') void this.air.resume().catch(() => undefined);
+    if (this.air.state === 'running') return;
+    this.stood = this.air.currentTime;
+    void this.air.resume().catch(() => undefined);
   }
 
-  /** Until when everything has been planned, on the clock that sounds are played by. */
-  get now(): number {
-    return this.air?.currentTime ?? 0;
-  }
-  /** Whether time goes by for it. Phones put it to sleep. */
+  /** Whether time goes by for it. It says so a moment before that is true, and what is planned in that moment comes too late. Phones put it to sleep. */
   get awake(): boolean {
-    return this.air?.state === 'running';
+    return this.air?.state === 'running' && this.air.currentTime > this.stood;
   }
 
-  /** Plays something so many seconds from now. */
+  /** How long it takes from here to somebody's ears, in seconds. Headphones without a wire need the longest. */
+  private get behind(): number {
+    const { currentTime, outputLatency = 0 } = this.air!;
+    const { contextTime = 0, performanceTime = 0 } = this.air!.getOutputTimestamp?.() ?? {};
+    const by = contextTime ? currentTime - contextTime - (performance.now() - performanceTime) / 1000 : outputLatency;
+    return by > 0 && by < 0.7 ? by : 0;
+  }
+
+  /** Plays something so that it is heard so many seconds from now, or as soon as possible. */
   play(cue: Cue, after = 0): void {
     const { air } = this;
     if (!air || after < -0.05) return;
-    const at = air.currentTime + Math.max(0.005, after);
+    const wait = after - this.behind;
+    // A tick in the wrong place is worse than none.
+    if (wait < -0.05 && (cue === 'tick' || cue === 'soon')) return;
+    const at = air.currentTime + Math.max(0.005, wait);
     if (cue === 'tick') this.tap(at, 2350, 0.05, 0.014);
     else if (cue === 'soon') this.tap(at, 1320, 0.17, 0.034);
     else for (const [hertz, loud, wait, rings] of NOTES[cue]) this.bar(at + wait, hertz, loud, rings);

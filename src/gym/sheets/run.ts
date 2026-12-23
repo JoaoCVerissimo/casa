@@ -170,8 +170,9 @@ export class Run {
     clock[how]();
     this.step = clock.over ? clock.steps.length : clock.index;
     hush();
-    this.planned = clock.at;
     if (clock.over) return this.finish();
+    // From where the step begins, so that it is heard as well.
+    this.planned = clock.starts[clock.index]!;
     this.save();
     if (clock.running) this.beat();
     else this.show();
