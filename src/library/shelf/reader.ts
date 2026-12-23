@@ -13,6 +13,10 @@ interface Shelf {
 /** The book you take from the shelf: it comes out by its spine, turns, and opens. */
 export class Reader {
   busy = false;
+  /** Somebody wants to put it back, but it has not stopped moving yet. */
+  private enough = false;
+  /** Counts how often it has been put away, so that nothing goes on moving a book that is back on the shelf. */
+  private times = 0;
   private out: number | null = null;
   private tome: HTMLElement;
   private cover: HTMLElement;
@@ -29,6 +33,8 @@ export class Reader {
       e.preventDefault();
       void this.putBack();
     });
+    // Whoever presses Escape twice does not want to watch. The browser closes it then, whatever anybody else says.
+    box.addEventListener('close', () => this.close());
     box.addEventListener('click', (e) => {
       const at = e.target as HTMLElement;
       if (at === box || at.classList.contains('desk')) void this.putBack();
@@ -84,6 +90,7 @@ export class Reader {
 
   async take(volume: number, fly = true): Promise<void> {
     if (this.busy) return;
+    const { times } = this;
     this.busy = true;
     this.out = volume;
     const slot = this.slots[volume]!;
@@ -96,11 +103,18 @@ export class Reader {
       this.cover.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(0deg)' }], { duration: 1, fill: 'forwards' });
       this.shelf.out(volume);
       await this.play(this.tome, [{ transform: rest }, { transform: lifted }], 260, 'cubic-bezier(.3,0,.5,1)');
-      await this.play(this.tome, [{ transform: lifted }, { transform: this.shut() }], 640);
+      if (times === this.times) await this.play(this.tome, [{ transform: lifted }, { transform: this.shut() }], 640);
     } else this.shelf.out(volume);
+    if (times !== this.times) return;
     this.box.classList.remove('opening');
     await this.spread();
+    if (times === this.times) this.lies();
+  }
+
+  /** The book lies open. */
+  private lies(): void {
     this.busy = false;
+    if (this.enough) void this.putBack();
   }
 
   private async spread(): Promise<void> {
@@ -117,18 +131,23 @@ export class Reader {
   }
 
   async putBack(): Promise<void> {
-    if (this.busy || this.out === null) return;
+    if (this.out === null) return;
+    this.enough = this.busy;
+    if (this.busy) return;
+    const { times, out } = this;
     this.busy = true;
-    const slot = this.slots[this.out]!;
+    const slot = this.slots[out]!;
     await this.fold();
+    if (times !== this.times) return;
     this.box.classList.add('opening');
     if (!this.still) {
-      this.shelf.show(this.out);
+      this.shelf.show(out);
       await new Promise(requestAnimationFrame);
       const { rest, lifted } = this.shelved(slot);
       await this.play(this.tome, [{ transform: this.shut() }, { transform: lifted }], 460);
       await this.play(this.tome, [{ transform: lifted }, { transform: rest }], 190, 'cubic-bezier(.5,0,.9,.6)');
     }
+    if (times !== this.times) return;
     this.close();
     $('.spine', slot).focus({ preventScroll: true });
   }
@@ -136,23 +155,26 @@ export class Reader {
   /** Puts the book away without any ceremony. */
   close(): void {
     if (this.out === null) return;
+    this.times++;
     this.shelf.out(null);
     this.box.close();
     this.box.classList.remove('opening');
     this.out = null;
-    this.busy = false;
+    this.busy = this.enough = false;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   }
 
   private async turn(by: number): Promise<void> {
     if (this.busy || this.out === null) return;
+    const { times } = this;
     this.busy = true;
     const next = this.shelf.next(this.out, by);
     await this.fold();
+    if (times !== this.times) return;
     this.out = next;
     this.shelf.out(next);
     this.print(this.slots[next]!);
     await this.spread();
-    this.busy = false;
+    if (times === this.times) this.lies();
   }
 }

@@ -32,7 +32,10 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
   const my = keep('bitcoin', { currency: 'EUR' as Currency, range: '1M' as Range | 'All' });
   const ticks: Partial<Record<Currency, Tick>> = {};
   let shown: Series = { times: [], values: [] };
-  const title = document.title;
+  // The house writes this into the tab whenever somebody arrives.
+  const root = body.closest<HTMLElement>('[data-title]')!;
+  const title = root.dataset.title!;
+  const call = (name: string) => (document.title = root.dataset.title = name);
   let here = false;
 
   const big = h('strong', { class: 'hero' }, '…');
@@ -60,7 +63,8 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
     fields[held].classList.toggle('wrong', v === null);
     if (v === null || !tick) return;
     const btc = held === 'btc' ? v : held === 'sats' ? v / SATS : v / tick.price;
-    if (held !== 'btc') fields.btc.value = String(Number(btc.toFixed(8)));
+    // Written out, however little it is. A satoshi would be 1e-8 otherwise.
+    if (held !== 'btc') fields.btc.value = btc.toFixed(8).replace(/\.?0+$/, '');
     if (held !== 'sats') fields.sats.value = String(Math.round(btc * SATS));
     if (held !== 'cash') fields.cash.value = (btc * tick.price).toFixed(2);
     for (const [name, input] of Object.entries(fields)) if (name !== held) input.classList.remove('wrong');
@@ -77,7 +81,7 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
     big.textContent = price(it.price, my.currency);
     fill(day, `${change(it.price / it.open - 1)} in a day, between ${price(it.low, my.currency)} and ${price(it.high, my.currency)}.`);
     convert();
-    if (here) document.title = `${price(it.price, my.currency)} Bitcoin`;
+    if (here) call(`${price(it.price, my.currency)} Bitcoin`);
     // The machine needs a moment for every line.
     if (now - printed > 2600 && it.price !== last) {
       printed = now;
@@ -137,7 +141,7 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
       clocks.forEach(clearInterval);
       clocks = [];
       if (!on) {
-        document.title = title;
+        call(title);
         return;
       }
       stop = follow((c, tick) => ((ticks[c] = tick), c === my.currency && write()), (yes) => {
