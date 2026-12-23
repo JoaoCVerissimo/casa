@@ -34,50 +34,12 @@ export function skinOn(skin: Skin, tone = 1): { tint: number[]; skin: number[] }
 }
 
 /** One side of a box: `at` says where a corner finds its light, `shade` how much of it, `deep` how far in it is. */
-export type Quad = (b: Box, side: Side, at: (s: number, t: number) => [number, number], shade: number, deep?: number) => void;
+export type Quad = (b: Box, side: Side, at: (s: number, t: number) => [number, number], shade: number, deep?: number) => unknown;
 
 /** All the boxes in a plan as one piece of geometry, or only those with some tags. `more` can add sides of its own. */
 export function shell(plan: Plan, only: (tag?: string) => boolean = () => true, more?: (quad: Quad) => void): THREE.BufferGeometry {
-  const position: number[] = [];
-  const normal: number[] = [];
-  const sheet: number[] = [];
-  const cave: number[] = [];
-  const tint: number[] = [];
-  const skin: number[] = [];
-  const grain: number[] = [];
-  const index: number[] = [];
-  const v = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
-  const random = dice(77);
-
-  const quad: Quad = (b, side, at, shade, deep) => {
-    const { axis, sign, flip } = FACE[side];
-    const [across, along] = AXES[side];
-    const first = position.length / 3;
-    // No two boards come from the same place in the tree, or are quite the same colour.
-    const [o, p, tone] = [random() * 7, random() * 5, 0.93 + random() * 0.14];
-    const made = skinOn(b.skin, b.skin.grain === 'straight' || b.skin.grain === 'figured' ? tone : 1);
-    for (const [s, t] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
-      const local: [number, number, number] = [0, 0, 0];
-      local[across] = (s - 0.5) * b.size[across]!;
-      local[along] = (t - 0.5) * b.size[along]!;
-      local[axis] = deep ?? (sign * b.size[axis]!) / 2;
-      const [run, wide] = b.along === across ? [local[across]!, local[along]!] : b.along === along ? [local[along]!, local[across]!] : [local[across]! * 0.2, local[along]!];
-      grain.push(run / CUT[0] + o, wide / CUT[1] + p);
-      v.set(...local).applyAxisAngle(up, b.turn);
-      position.push(v.x + b.at[0], v.y + b.at[1], v.z + b.at[2]);
-      const n: [number, number, number] = [0, 0, 0];
-      n[axis] = sign;
-      v.set(...n).applyAxisAngle(up, b.turn);
-      normal.push(v.x, v.y, v.z);
-      sheet.push(...at(s, t));
-      cave.push(shade);
-      tint.push(...made.tint);
-      skin.push(...made.skin);
-    }
-    index.push(...(flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map((i) => i + first));
-  };
-
+  const quads: Parameters<Quad>[] = [];
+  const quad: Quad = (...it) => quads.push(it);
   plan.boxes.forEach((b, i) => {
     if (b.ghost || !only(b.tag)) return;
     for (const side of b.sides) quad(b, side, (s, t) => sheetAt(plan, i, side, s, t), 1);
@@ -90,22 +52,68 @@ export function shell(plan: Plan, only: (tag?: string) => boolean = () => true, 
   more?.(quad);
 
   const g = new THREE.BufferGeometry();
-  const put = (name: string, values: number[], size: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(values, size));
-  put('position', position, 3);
-  put('normal', normal, 3);
-  put('sheet', sheet, 2);
-  put('cave', cave, 1);
-  put('tint', tint, 3);
-  put('skin', skin, 4);
-  put('grain', grain, 2);
-  g.setIndex(index);
+  const room = (name: string, size: number) => {
+    const values = new Float32Array(quads.length * 4 * size);
+    g.setAttribute(name, new THREE.BufferAttribute(values, size));
+    return values;
+  };
+  const [position, normal, sheet, cave] = [room('position', 3), room('normal', 3), room('sheet', 2), room('cave', 1)];
+  const [tint, skin, grain] = [room('tint', 3), room('skin', 4), room('grain', 2)];
+  const index = new (quads.length > 16383 ? Uint32Array : Uint16Array)(quads.length * 6);
+  const random = dice(77);
+  const local = [0, 0, 0];
+  let i = 0;
+  quads.forEach(([b, side, at, shade, deep], q) => {
+    const { axis, sign, flip } = FACE[side];
+    const across = AXES[side][0];
+    const along = AXES[side][1];
+    // No two boards come from the same place in the tree, or are quite the same colour.
+    const o = random() * 7;
+    const p = random() * 5;
+    const tone = 0.93 + random() * 0.14;
+    const made = skinOn(b.skin, b.skin.grain === 'straight' || b.skin.grain === 'figured' ? tone : 1);
+    const cos = Math.cos(b.turn);
+    const sin = Math.sin(b.turn);
+    index.set(flip ? [i, i + 2, i + 1, i, i + 3, i + 2] : [i, i + 1, i + 2, i, i + 2, i + 3], q * 6);
+    for (let k = 0; k < 4; k++, i++) {
+      const s = k === 1 || k === 2 ? 1 : 0;
+      const t = k > 1 ? 1 : 0;
+      local[across] = (s - 0.5) * b.size[across]!;
+      local[along] = (t - 0.5) * b.size[along]!;
+      local[axis] = deep ?? (sign * b.size[axis]!) / 2;
+      const x = local[0]!;
+      const z = local[2]!;
+      position[i * 3] = x * cos + z * sin + b.at[0];
+      position[i * 3 + 1] = local[1]! + b.at[1];
+      position[i * 3 + 2] = z * cos - x * sin + b.at[2];
+      normal[i * 3] = axis === 0 ? sign * cos : axis === 2 ? sign * sin : 0;
+      normal[i * 3 + 1] = axis === 1 ? sign : 0;
+      normal[i * 3 + 2] = axis === 0 ? -sign * sin : axis === 2 ? sign * cos : 0;
+      grain[i * 2] = (b.along === across ? local[across]! : b.along === along ? local[along]! : local[across]! * 0.2) / CUT[0] + o;
+      grain[i * 2 + 1] = (b.along === along ? local[across]! : local[along]!) / CUT[1] + p;
+      const lit = at(s, t);
+      sheet[i * 2] = lit[0];
+      sheet[i * 2 + 1] = lit[1];
+      cave[i] = shade;
+    }
+    repeat(tint.subarray(q * 12, q * 12 + 12), made.tint);
+    repeat(skin.subarray(q * 16, q * 16 + 16), made.skin);
+  });
+  g.setIndex(new THREE.BufferAttribute(index, 1));
   return g;
+}
+
+/** Writes the same few numbers over and over again, until the list is full. */
+function repeat(list: Float32Array, few: number[]): void {
+  list.set(few);
+  // What is there gets copied, so there is twice as much every time.
+  for (let done = few.length; done < list.length; done *= 2) list.copyWithin(done, 0, done);
 }
 
 /** Gives a shape what every corner has to know about its skin. */
 export function dress(g: THREE.BufferGeometry, skin: Skin, along: 0 | 1 | 2 = 1, tone = 1): THREE.BufferGeometry {
-  const { position, normal } = g.attributes as Record<string, THREE.BufferAttribute>;
-  const { count } = position!;
+  const { count, array: p } = g.attributes.position!;
+  const n = g.attributes.normal!.array;
   const made = skinOn(skin, tone);
   const tint = new Float32Array(count * 3);
   const own = new Float32Array(count * 4);
@@ -113,12 +121,12 @@ export function dress(g: THREE.BufferGeometry, skin: Skin, along: 0 | 1 | 2 = 1,
   // How far along the grain a corner is, and then across it, on whichever side it faces.
   const [a, b] = [0, 1, 2].filter((k) => k !== along) as [number, number];
   for (let i = 0; i < count; i++) {
-    for (let k = 0; k < 3; k++) tint[i * 3 + k] = made.tint[k]!;
-    for (let k = 0; k < 4; k++) own[i * 4 + k] = made.skin[k]!;
-    const across = Math.abs(normal!.getComponent(i, a)) > Math.abs(normal!.getComponent(i, b)) ? b : a;
-    grain[i * 2] = position!.getComponent(i, along) / CUT[0];
-    grain[i * 2 + 1] = position!.getComponent(i, across) / CUT[1];
+    const across = Math.abs(n[i * 3 + a]!) > Math.abs(n[i * 3 + b]!) ? b : a;
+    grain[i * 2] = p[i * 3 + along]! / CUT[0];
+    grain[i * 2 + 1] = p[i * 3 + across]! / CUT[1];
   }
+  repeat(tint, made.tint);
+  repeat(own, made.skin);
   g.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
   g.setAttribute('skin', new THREE.BufferAttribute(own, 4));
   g.setAttribute('grain', new THREE.BufferAttribute(grain, 2));
@@ -134,7 +142,8 @@ export function together(shapes: THREE.BufferGeometry[], names: [name: string, s
   for (const g of shapes) {
     names.forEach(([name, size], k) => values[k]!.set(g.attributes[name]!.array, first * size));
     const { count } = g.attributes.position!;
-    if (g.index) for (const i of g.index.array) index[at++] = first + i;
+    const from = g.index?.array;
+    if (from) for (let i = 0; i < from.length; i++) index[at++] = first + from[i]!;
     else for (let i = 0; i < count; i++) index[at++] = first + i;
     first += count;
   }
@@ -152,8 +161,9 @@ export function carved(plan: Plan, only: (tag?: string) => boolean = () => true)
   return together(
     plan.pieces.filter((p) => only(p.tag)).map(({ shape, skin, along, first }) => {
       dress(shape, skin, along, skin.grain === 'straight' || skin.grain === 'figured' ? 0.94 + random() * 0.12 : 1);
-      shape.setAttribute('point', new THREE.Float32BufferAttribute(Array.from({ length: shape.attributes.position!.count }, (_, i) => first + i), 1));
-      return shape;
+      const point = new Float32Array(shape.attributes.position!.count);
+      for (let i = 0; i < point.length; i++) point[i] = first + i;
+      return shape.setAttribute('point', new THREE.BufferAttribute(point, 1));
     }),
     CORNER,
   );
@@ -221,9 +231,12 @@ export function lettering(wide: number, high: number, draw: (g: CanvasRenderingC
   return map;
 }
 
-/** Loads a sheet of light. */
+/** Loads a sheet of light. The browser unpacks it on the side. */
 export async function sheetFrom(url: string): Promise<THREE.Texture> {
-  const sheet = await new THREE.TextureLoader().loadAsync(url);
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(`${url} says ${answer.status}`);
+  const sheet = new THREE.Texture(await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+  sheet.needsUpdate = true;
   sheet.flipY = false;
   sheet.generateMipmaps = false;
   sheet.minFilter = sheet.magFilter = THREE.LinearFilter;

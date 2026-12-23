@@ -434,11 +434,11 @@ plan.finish({
   },
   lights: [[...pane(-1), fan], [...pane(1), fan], LAMPS.map((at): Source => ({ kind: 'globe', at }))],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [1, 'bounced'], [2, 'direct'], [2, 'bounced']],
-  probes: {
+  probes: () => ({
     coach: [MAT.x, 1.05, MAT.z],
     board: [BOARD.x, BOARD.y, BOARD.z + 0.35],
     clock: [CLOCK.x, CLOCK.y, north + 0.35],
     door: [X, 1.1, south - 0.4],
     lamp: [X, 3.5, MAT.z],
-  },
+  }),
 });

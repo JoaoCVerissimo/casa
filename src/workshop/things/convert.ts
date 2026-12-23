@@ -121,7 +121,7 @@ export function convert(): Gadget<ConvertNews> {
     uniforms: { uOn: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'uniform float uOn; varying vec2 vUv; void main() { gl_FragColor = vec4(vec3(1., .86, .6) * uOn * .11 * pow(1. - vUv.x * .86, 1.6), 1.); }',
-    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, transparent: true,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, transparent: true,
   });
   const beam = new THREE.Mesh(beamShape, dust);
   beam.renderOrder = 3;

@@ -40,12 +40,20 @@ export type SkinName = keyof typeof SKINS;
 
 export const skinOf = (skin: Skin | SkinName): Skin => (typeof skin === 'string' ? SKINS[skin] : skin);
 
+/** There are only a few colours, and every board asks for one of them. */
+const known = new Map<string, readonly [r: number, g: number, b: number]>();
 /** An sRGB colour as light, so that it can be multiplied and added. */
-export const linear = (hex: string): [r: number, g: number, b: number] =>
-  [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
+export function linear(hex: string): readonly [r: number, g: number, b: number] {
+  let it = known.get(hex);
+  if (!it) {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    known.set(hex, (it = [r!, g!, b!]));
+  }
+  return it;
+}
 
 /** How much of the light it gives back. A bit more than it really would: eyes forgive that, and dark corners they do not. */
 export function whiteOf(skin: Skin): number {

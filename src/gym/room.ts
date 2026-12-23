@@ -11,14 +11,16 @@ import { places } from './places';
 
 export async function open(casa: Casa): Promise<Room> {
   const fonts = ['600 74px "EB Garamond Variable"', 'italic 400 46px "EB Garamond Variable"', '560 92px "Besley Variable"'];
-  const [sheet] = await Promise.all([sheetFrom(sheetUrl), ...fonts.map((f) => document.fonts.load(f, 'XII'))]);
+  const sheet = sheetFrom(sheetUrl);
+  await Promise.all(fonts.map((f) => document.fonts.load(f, 'XII')));
   const pause = breather();
   await pause();
   const mat = new Mat();
   await pause();
   const gym = new Gym(casa.renderer, sheet, casa.small, mat.coach.figure.shade);
-  await pause();
   const { stage, clock } = gym;
+  // There is more to come, but the graphics card can already begin.
+  await stage.begin();
   const board = new Board(() => casa.wake());
   stage.scene.add(mat.coach.figure.group, board.mesh);
   return {

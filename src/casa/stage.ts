@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import type { Sun } from '../lib/sun';
 import { breather } from './breath';
-import { drawGrain } from './grain';
+import { Grain } from './grain';
 import type { Light } from './light';
-import { Mirror, type Air } from './material';
+import { LARGE, Mirror, type Air } from './material';
 import type { Opening, Plan, Vec } from './plan';
+import { finished, Shaders } from './shaders';
+
+/** The same wood everywhere. */
+let grain: Grain | undefined;
 
 /** What every room has: a scene, the sun that comes in, and a mirror for everything that is polished. */
 export class Stage {
@@ -12,7 +16,12 @@ export class Stage {
   /** Towards the sun. */
   readonly to: THREE.Vector3;
   private sun = new THREE.DirectionalLight('#ffffff', 1);
+  /** Whether there is any of it in here. */
+  private up = false;
   private mirror: Mirror;
+  private shaders: Shaders;
+  /** What somebody still has to work out. */
+  private work: (() => void)[] = [];
   /** The middle of what the sun comes in through, and how far it is from there to the last corner of it. */
   private middle = new THREE.Vector3();
   private reach = 0;
@@ -23,6 +32,8 @@ export class Stage {
   constructor(
     readonly renderer: THREE.WebGLRenderer,
     private air: Air,
+    /** The light that has been measured in here, once it has been downloaded. */
+    private sheet: Promise<THREE.Texture>,
     private plan: Plan,
     private openings: Opening[],
     { mirror, small, warmth }: {
@@ -33,11 +44,11 @@ export class Stage {
       warmth: Vec;
     },
   ) {
-    this.small = small;
     this.warmth = warmth;
     this.to = air.uSun.value;
-    air.uGrain.value = drawGrain(renderer, small ? 512 : 1024);
+    grain ??= new Grain(renderer, small ? 512 : 1024);
     this.mirror = new Mirror(air, ...mirror);
+    this.shaders = new Shaders(renderer, this.scene);
 
     const { sun } = this;
     sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
@@ -45,17 +56,48 @@ export class Stage {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.012;
     sun.shadow.autoUpdate = false;
+    // The mirror needs the sun as well, and small things throw shadows no matter who is looking.
+    sun.layers.enable(LARGE);
+    sun.shadow.camera.layers.enable(LARGE);
     sun.castShadow = true;
     this.scene.add(sun, sun.target);
   }
 
-  readonly small: boolean;
   private warmth: Vec;
 
   /** Puts something solid into the room. */
   solid<T extends THREE.Object3D>(it: T): T {
     it.castShadow = it.receiveShadow = true;
     this.scene.add(it);
+    return it;
+  }
+
+  /** Has something show up in everything that is polished. That is for walls, floors, and lights. */
+  large<T extends THREE.Object3D>(it: T): T {
+    it.layers.enable(LARGE);
+    return it;
+  }
+
+  /** Something whose shape takes a while to work out. That happens at the end, when the graphics card has got something to do as well. */
+  shaped(material: THREE.Material, shape: () => THREE.BufferGeometry): THREE.Mesh {
+    // Until then it is a single point. Its shader depends on whether there are normals.
+    const point = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal']) point.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3), 3));
+    const it = new THREE.Mesh(point, material);
+    this.later(() => (it.geometry = shape()));
+    return it;
+  }
+  later(work: () => void): void {
+    this.work.push(work);
+  }
+
+  /** For what is as large as the room, and always in sight. That saves working out where all of its corners are. */
+  whole<T extends THREE.Mesh>(it: T): T {
+    const { west, east, north, south, top } = this.plan.walls;
+    const all = new THREE.Sphere(new THREE.Vector3((west + east) / 2, top / 2, (north + south) / 2), Math.hypot(east - west, top, south - north) / 2);
+    it.geometry.boundingSphere = all;
+    if (it instanceof THREE.InstancedMesh) it.boundingSphere = all;
+    it.frustumCulled = false;
     return it;
   }
 
@@ -83,8 +125,9 @@ export class Stage {
     const flat = Math.cos(height);
     to.set(Math.sin(from) * flat, Math.sin(height), -Math.cos(from) * flat);
     this.open();
-    sun.visible = Math.max(...light.sun) > 0.001 && to.y > 0.01;
-    sun.color.setRGB(...light.sun);
+    this.up = Math.max(...light.sun) > 0.001 && to.y > 0.01;
+    // At night it is still there, only black. Without it, everything would need new shaders in the morning.
+    sun.color.setRGB(...light.sun).multiplyScalar(this.up ? 1 : 0);
     sun.position.copy(middle).addScaledVector(to, Math.max(5, this.reach));
 
     // Where the middle of the beam lands: whatever it gets to first.
@@ -109,7 +152,7 @@ export class Stage {
   /** Whether the sun gets to somewhere. `near` is how far off it may be, in metres. */
   sunny(p: THREE.Vector3, near = 0): boolean {
     const { to } = this;
-    if (!this.sun.visible) return false;
+    if (!this.up) return false;
     return this.openings.some((o) => {
       const [x, y, z] = o.at;
       // As in `material.ts`: where the light would have come through the plane the opening is in.
@@ -124,7 +167,7 @@ export class Stage {
 
   /** Something that throws a shadow has moved, or the light has changed. What is polished only cares about large things. */
   stir(large = true): void {
-    this.sun.shadow.needsUpdate = true;
+    if (this.up) this.sun.shadow.needsUpdate = true;
     if (large) this.dull = true;
   }
 
@@ -137,16 +180,25 @@ export class Stage {
     this.mirror.look(this.renderer, this.scene);
   }
 
-  /** Gets all of it ready to be drawn, so that nobody has to wait for it later: first the shaders, then the pictures. */
-  async ready(camera: THREE.Camera): Promise<void> {
+  /** Has the graphics card begin with whatever has come in since the last time. */
+  begin(): Promise<void> {
+    return this.shaders.send();
+  }
+
+  /** Gets all of it ready to be drawn, so that nobody has to wait for it later. `others` may be getting something ready of their own meanwhile. */
+  async ready(others: Promise<unknown>): Promise<void> {
     const { renderer, scene } = this;
     const pause = breather();
-    this.mirror.ready(renderer, scene, camera);
-    await pause();
-    renderer.compile(scene, camera);
-    // They are made on the side. Whoever asks for one that is not finished stops everything until it is.
-    const made = renderer.info.programs as unknown as { isReady(): boolean }[];
-    while (!made.every((it) => it.isReady())) await new Promise((go) => setTimeout(go, 10));
+    await grain!.begin();
+    await this.begin();
+    for (const work of this.work.splice(0)) {
+      work();
+      await pause();
+    }
+    await others;
+    this.air.uSheet.value = await this.sheet;
+    await finished(renderer, pause);
+    this.air.uGrain.value = grain!.draw();
 
     const pictures = new Set<THREE.Texture>();
     const add = (it: unknown) => it instanceof THREE.Texture && !it.isRenderTargetTexture && pictures.add(it);
@@ -163,7 +215,7 @@ export class Stage {
 
   /** After the graphics card has forgotten everything. */
   restore(): void {
-    this.air.uGrain.value = drawGrain(this.renderer, this.small ? 512 : 1024);
+    this.air.uGrain.value = grain!.draw(true);
     this.stir();
   }
 }

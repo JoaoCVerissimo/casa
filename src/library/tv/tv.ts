@@ -100,6 +100,9 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
   });
 
   let waiting = 0;
+  const letters = () => set.letters().then(() => casa.wake(), () => undefined);
+  casa.spare(() => decoder.heat());
+  casa.spare(letters);
   return {
     id: 'tv',
     root,
@@ -115,6 +118,8 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
       set.lamp(decoder.on, on || decoder.on);
     },
     approach() {
+      decoder.heat();
+      void letters();
       set.refresh();
       pane.to(0, 0);
     },
@@ -137,7 +142,6 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
       now.setRGB(now.r + (goal[0] - now.r) * k, now.g + (goal[1] - now.g) * k, now.b + (goal[2] - now.b) * k);
       return true;
     },
-    print: (t) => set.print(t),
     resize: measure,
   };
 }

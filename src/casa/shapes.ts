@@ -1,8 +1,54 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Vec } from './plan.ts';
 
-/** Shapes a cabinetmaker, an upholsterer and a brass founder would need. All in metres, standing on y = 0. */
+/**
+ * Shapes a cabinetmaker, an upholsterer and a brass founder would need. All in metres, standing on y = 0.
+ *
+ * Every corner has its light measured and gets sent to the graphics card, so none of them is in here twice.
+ * All of this happens while somebody waits for the page. That is why the loops over corners are written so plainly.
+ */
+
+/** A shape out of nothing but numbers. */
+function shaped(position: Float32Array, normal: Float32Array, index: number[]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  g.setIndex(index);
+  return g;
+}
+
+/** Takes a shape to where it belongs, once it has been turned around its own upright axis. */
+export function moved(g: THREE.BufferGeometry, [x, y, z]: Vec, turn = 0): THREE.BufferGeometry {
+  const p = g.attributes.position!.array;
+  const n = g.attributes.normal!.array;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  for (let i = 0; i < p.length; i += 3) {
+    const px = p[i]!;
+    const pz = p[i + 2]!;
+    p[i] = px * c + pz * s + x;
+    p[i + 1]! += y;
+    p[i + 2] = pz * c - px * s + z;
+    if (!turn) continue;
+    const nx = n[i]!;
+    const nz = n[i + 2]!;
+    n[i] = nx * c + nz * s;
+    n[i + 2] = nz * c - nx * s;
+  }
+  g.boundingSphere = g.boundingBox = null;
+  return g;
+}
+
+/** Makes something once, and hands out copies of it from then on. */
+export function copies(make: () => THREE.BufferGeometry): () => THREE.BufferGeometry {
+  let first: THREE.BufferGeometry | undefined;
+  return () => {
+    first ??= make();
+    const g = new THREE.BufferGeometry().setIndex(first.index);
+    for (const name of ['position', 'normal']) g.setAttribute(name, new THREE.BufferAttribute(first.attributes[name]!.array.slice(), 3));
+    return g;
+  };
+}
 
 /** Turned on a lathe: how far out it is at every height, from the foot up. */
 export const turned = (profile: [out: number, up: number][], around = 12): THREE.BufferGeometry =>
@@ -23,13 +69,97 @@ export const bent = (points: Vec[], r: number, steps = 24, around = 8, closed = 
   new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed), steps, r, around, closed);
 
 /** Anything stuffed: a box with soft corners, its middle at the origin. */
-export const cushion = (wide: number, high: number, deep: number, soft: number, steps = 3): THREE.BufferGeometry =>
-  new RoundedBoxGeometry(wide, high, deep, steps, Math.min(soft, wide / 2.01, high / 2.01, deep / 2.01)) as THREE.BufferGeometry;
+export function cushion(wide: number, high: number, deep: number, soft: number, steps = 3): THREE.BufferGeometry {
+  const r = Math.min(soft, wide / 2.01, high / 2.01, deep / 2.01);
+  const half = [wide / 2 - r, high / 2 - r, deep / 2 - r];
+  // So many corners along every edge. The middle two are where the flat part begins and ends.
+  const n = steps * 2 + 2;
+  const position = new Float32Array(6 * n * n * 3);
+  const normal = new Float32Array(position.length);
+  const index: number[] = [];
+  const way = [0, 0, 0];
+  const end = [0, 0, 0];
+  let at = 0;
+  for (let axis = 0; axis < 3; axis++) {
+    const [u, v] = [(axis + 1) % 3, (axis + 2) % 3] as [number, number];
+    for (const side of [-1, 1]) {
+      const first = at / 3;
+      way[axis] = side * steps;
+      end[axis] = side;
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < n; i++) {
+          way[u] = i <= steps ? i - steps : i - steps - 1;
+          way[v] = j <= steps ? j - steps : j - steps - 1;
+          end[u] = i <= steps ? -1 : 1;
+          end[v] = j <= steps ? -1 : 1;
+          const long = Math.hypot(way[0]!, way[1]!, way[2]!);
+          for (let k = 0; k < 3; k++) {
+            normal[at] = way[k]! / long;
+            position[at++] = half[k]! * end[k]! + normal[at - 1]! * r;
+          }
+          if (i === n - 1 || j === n - 1) continue;
+          const a = first + j * n + i;
+          if (side > 0) index.push(a, a + 1, a + n + 1, a, a + n + 1, a + n);
+          else index.push(a, a + n + 1, a + 1, a, a + n, a + n + 1);
+        }
+      }
+    }
+  }
+  return shaped(position, normal, index);
+}
 
 /** A flat outline, sawn out of a board. The board lies in x and y and is `deep` thick, half to each side. */
 export function sawn(outline: [x: number, y: number][], deep: number, bevel = 0): THREE.BufferGeometry {
-  const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
-  return new THREE.ExtrudeGeometry(shape, { depth: deep - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -deep / 2 + bevel);
+  const line = outline.filter(([x, y], i) => Math.hypot(x - outline.at(i - 1)![0], y - outline.at(i - 1)![1]) > 1e-6);
+  // Counter-clockwise, seen from the front.
+  if (line.reduce((sum, [x, y], i) => sum + line.at(i - 1)![0] * y - x * line.at(i - 1)![1], 0) < 0) line.reverse();
+  const many = line.length;
+  // How far every corner goes in when the edges next to it go in by 1.
+  const give = line.map(([x, y], i) => {
+    const [[a, b], [c, d]] = [line.at(i - 1)!, line[(i + 1) % many]!];
+    const [before, after] = [Math.hypot(x - a, y - b), Math.hypot(c - x, d - y)];
+    const [nx, ny, mx, my] = [(b - y) / before, (x - a) / before, (y - d) / after, (c - x) / after];
+    const k = 1 / Math.max(1e-6, 1 + nx * mx + ny * my);
+    // Where it is very sharp, the tip stays a bit longer.
+    const most = Math.min(1, Math.SQRT2 / (Math.hypot(nx + mx, ny + my) * k));
+    return [(nx + mx) * k * most, (ny + my) * k * most] as const;
+  });
+  const [half, soft] = [deep / 2, bevel * (1 - Math.SQRT1_2)];
+  /** From the back to the front: how far in the outline is, and where. */
+  const rings: [inside: number, z: number][] = bevel
+    ? [[bevel, -half], [soft, soft - half], [0, bevel - half], [0, half - bevel], [soft, half - soft], [bevel, half]]
+    : [[0, -half], [0, half]];
+  const corner = (i: number, [inside, z]: [number, number]): Vec => [line[i]![0] + give[i]![0] * inside, line[i]![1] + give[i]![1] * inside, z];
+
+  const position = new Float32Array((many * 2 + (rings.length - 1) * many * 4) * 3);
+  const normal = new Float32Array(position.length);
+  const index: number[] = [];
+  let at = 0;
+  const add = (p: Vec, n: Vec) => {
+    position.set(p, at);
+    normal.set(n, at);
+    at += 3;
+  };
+  for (let i = 0; i < many; i++) add(corner(i, rings[0]!), [0, 0, -1]);
+  for (let i = 0; i < many; i++) add(corner(i, rings.at(-1)!), [0, 0, 1]);
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(line.map(([x, y]) => new THREE.Vector2(x, y)), []) as [number, number, number][])
+    index.push(a, c, b, many + a, many + b, many + c);
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let i = 0; i < many; i++) {
+      const j = (i + 1) % many;
+      const [a, b, c, d] = [corner(i, rings[r]!), corner(j, rings[r]!), corner(j, rings[r + 1]!), corner(i, rings[r + 1]!)];
+      // Square to both diagonals.
+      const [ux, uy, uz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const [vx, vy, vz] = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
+      const n: Vec = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      const long = Math.hypot(...n) || 1;
+      const flat: Vec = [n[0] / long, n[1] / long, n[2] / long];
+      const first = at / 3;
+      for (const p of [a, b, c, d]) add(p, flat);
+      index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+  }
+  return shaped(position, normal, index);
 }
 
 /** The same shape seen from the inside, for linings and hollows. */

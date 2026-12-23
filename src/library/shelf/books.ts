@@ -21,7 +21,7 @@ class Set {
 
   constructor(readonly count: number, bulge: number, cover: THREE.Material, extra: (g: THREE.BufferGeometry) => void) {
     this.sheet = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
-    this.ink = new THREE.InstancedBufferAttribute(new Float32Array(count * 2).fill(1), 2);
+    this.ink = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(1), 1);
     const shape = (only: 'cover' | 'pages') => {
       const g = bookShape(6, bulge, only);
       g.setAttribute('sheet', this.sheet);
@@ -155,8 +155,6 @@ export class Shelf {
   private paleGoal: Float32Array;
   private wides = new Float32Array(months.length).fill(1);
   private wideGoal = new Float32Array(months.length).fill(1);
-  /** From 0, blank, to 1, printed. */
-  private printed = 1;
   private restless = true;
 
   constructor() {
@@ -226,12 +224,6 @@ export class Shelf {
     return this.now;
   }
 
-  /** From an empty library, 0, to all the colour there is, 1. */
-  print(t: number): void {
-    this.printed = t;
-    this.restless = true;
-  }
-
   /** Where every volume is at this moment, on its way or not. */
   private places(): Standing[] {
     return this.now.standing.map((to, i) => {
@@ -265,8 +257,7 @@ export class Shelf {
       const wide = this.wides[i]! * unit;
       const out = ease(this.pull, this.goal, i, 14);
       this.row.put(i, { row: chart.row, along: u, wide: wide - 0.0012, high: k.high, deep: 0.21 }, out, 0);
-      const wet = clamp(this.printed * 2.2 - (i / n) * 1.2);
-      this.row.ink.setXY(i, smooth(wet), ease(this.pale, this.paleGoal, i, 10));
+      this.row.ink.setX(i, ease(this.pale, this.paleGoal, i, 10));
       u += wide;
     });
     this.row.ink.needsUpdate = true;
@@ -279,15 +270,8 @@ export class Shelf {
       // Books that change places come out first, so they do not have to go through each other.
       const hop = flying && Math.abs(a.along - this.now.standing[i]!.along) > 0.002 ? Math.sin(Math.PI * t) * (0.1 + (i % 5) * 0.045) : 0;
       this.pile.put(i, s, ease(this.pull, this.goal, n + i, 14) + hop, hop * 0.22, this.out === i);
-      const wet = clamp(this.printed * 2.4 - 0.4 - (this.now.sequence.indexOf(i) / volumes.length));
-      this.pile.ink.setXY(i, smooth(wet), 1);
     });
-    reading.forEach((s, k) => {
-      const i = volumes.length + k;
-      this.pile.put(i, s, ease(this.pull, this.goal, n + i, 14));
-      this.pile.ink.setXY(i, smooth(clamp(this.printed * 2.4 - 1.4)), 1);
-    });
-    this.pile.ink.needsUpdate = true;
+    reading.forEach((s, k) => this.pile.put(volumes.length + k, s, ease(this.pull, this.goal, n + volumes.length + k, 14)));
     this.restless = busy;
     return true;
   }

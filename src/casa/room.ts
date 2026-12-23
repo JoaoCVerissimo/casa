@@ -27,10 +27,10 @@ export interface Thing {
    * nothing to see for so many seconds.
    */
   update?(seconds: number, dt: number, share: number, beyond: boolean): boolean | number | THREE.Box3;
+  /** Gets ready whatever it draws by itself, before anybody sees the room. */
+  ready?(): Promise<void>;
   /** Draws something of its own on top of the room. */
   draw?(renderer: THREE.WebGLRenderer, pose: Pose, aspect: number, share: number): void;
-  /** From blank, 0, to all its colours, 1. */
-  print?(t: number): void;
 }
 
 export interface Place extends Thing {

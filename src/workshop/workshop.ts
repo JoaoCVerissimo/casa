@@ -3,7 +3,7 @@ import { Clock } from '../casa/clock';
 import { Glow } from '../casa/glow';
 import type { Light } from '../casa/light';
 import type { Stand } from '../casa/pose';
-import { turned } from '../casa/shapes';
+import { inward, turned } from '../casa/shapes';
 import { Shaft } from '../casa/shaft';
 import { carved, litBy, shell, slab } from '../casa/shell';
 import { Stage } from '../casa/stage';
@@ -28,20 +28,21 @@ export class Workshop {
   private above = new THREE.MeshBasicMaterial();
   private view = new View([X, 3.4, ROOM.north - 6]);
   private shaft = new Shaft({ at: [ROOF.x, ROOM.top, ROOF.z], wide: ROOF.wide, high: ROOF.deep });
-  private inside = made({ colour: '#f2ead8', lit: probe('lamp'), more: { side: THREE.BackSide } });
+  private inside = made({ colour: '#f2ead8', lit: probe('lamp') });
   private bulbs = new THREE.MeshBasicMaterial();
   private glow: Glow;
 
-  constructor(renderer: THREE.WebGLRenderer, sheet: THREE.Texture, small: boolean) {
-    air.uSheet.value = sheet;
-    this.stage = new Stage(renderer, air, plan, OPENINGS, { mirror: [X, 2.2, -16], small, warmth: [1, 0.74, 0.5] });
+  constructor(renderer: THREE.WebGLRenderer, sheet: Promise<THREE.Texture>, small: boolean) {
+    this.stage = new Stage(renderer, air, sheet, plan, OPENINGS, { mirror: [X, 2.2, -16], small, warmth: [1, 0.74, 0.5] });
     const scene = (this.scene = this.stage.scene);
-    const solid = <T extends THREE.Mesh>(m: T): T => this.stage.solid(m);
+    const { stage } = this;
+    const solid = <T extends THREE.Mesh>(m: T): T => stage.solid(m);
+    const large = <T extends THREE.Mesh>(m: T): T => stage.large(m);
 
-    solid(new THREE.Mesh(shell(plan, (tag) => !['floor', 'north', 'brick', 'roof'].includes(tag ?? '')), made()));
-    solid(new THREE.Mesh(shell(plan, (tag) => tag === 'brick'), made({ skin: 'brick', bricks: true })));
-    solid(new THREE.Mesh(carved(plan), made({ lit: 'corners' })));
-    solid(new THREE.Mesh(slab(plan, boxOf('floor')), made({ skin: 'floor', parquet: 'planks' }))).castShadow = false;
+    large(solid(stage.shaped(made(), () => shell(plan, (tag) => !['floor', 'north', 'brick', 'roof'].includes(tag ?? '')))));
+    large(solid(new THREE.Mesh(shell(plan, (tag) => tag === 'brick'), made({ skin: 'brick', bricks: true }))));
+    large(solid(stage.shaped(made({ lit: 'corners' }), () => carved(plan))));
+    large(solid(new THREE.Mesh(slab(plan, boxOf('floor')), made({ skin: 'floor', parquet: 'planks' })))).castShadow = false;
 
     // The wall with the windows in it.
     const { west, east, north, south, top } = ROOM;
@@ -50,7 +51,7 @@ export class Workshop {
       const { half, sill, spring } = WINDOW;
       wall.holes.push(new THREE.Path().moveTo(c - half, sill).lineTo(c - half, spring).absarc(c, spring, half, Math.PI, 0, true).lineTo(c + half, sill).closePath());
     }
-    solid(new THREE.Mesh(litBy(plan, boxOf('north'), 'Z', 1, new THREE.ShapeGeometry(wall, 20).translate(0, 0, north)), made({ skin: 'brick', bricks: true })));
+    large(solid(new THREE.Mesh(litBy(plan, boxOf('north'), 'Z', 1, new THREE.ShapeGeometry(wall, 20).translate(0, 0, north)), made({ skin: 'brick', bricks: true }))));
 
     // The ceiling, around the roof light, and the sky above that.
     const plate = new THREE.Shape([[west, north], [east, north], [east, south], [west, south]].map(([x, z]) => new THREE.Vector2(x, z)));
@@ -59,7 +60,7 @@ export class Workshop {
     const ceiling = new THREE.Mesh(litBy(plan, boxOf('roof'), 'y', 1, new THREE.ShapeGeometry(plate).rotateX(Math.PI / 2).translate(0, top, 0)), made());
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(ROOF.wide + 0.2, ROOF.deep + 0.2).rotateX(Math.PI / 2), this.above);
     sky.position.set(ROOF.x, top + 0.34, ROOF.z);
-    scene.add(ceiling, sky, this.view.mesh, this.shaft.mesh);
+    scene.add(large(ceiling), large(sky), large(this.view.mesh), this.shaft.mesh);
 
     this.small(turned([[0.005, 0], [0.006, 0.008], [0.013, 0.013], [0.014, 0.018], [0.009, 0.024], [0, 0.026]], small ? 8 : 12).rotateX(Math.PI / 2), pulls, made({ skin: 'brass', lit: 'copy' }));
     this.small(new THREE.PlaneGeometry(0.135, 0.062), labels, made({ skin: 'paper', lit: 'copy' }));
@@ -71,10 +72,10 @@ export class Workshop {
     for (const { at, r } of LAMPS) {
       const outline: [number, number][] = [[0.045, 0.1], [0.052, 0.085], [r * 0.5, 0.058], [r * 0.86, 0.012], [r, -0.045], [r + 0.004, -0.052], [r - 0.002, -0.055]];
       const shade = solid(new THREE.Mesh(turned([...outline].reverse(), 36), enamel));
-      const lining = new THREE.Mesh(turned([...outline].slice(1, 6).reverse().map(([x, y]): [number, number] => [x - 0.003, y - 0.004]), 36), this.inside);
+      const lining = new THREE.Mesh(inward(turned([...outline].slice(1, 6).reverse().map(([x, y]): [number, number] => [x - 0.003, y - 0.004]), 36)), this.inside);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 18, 12), this.bulbs);
       for (const it of [shade, lining, bulb]) it.position.set(...at);
-      scene.add(lining, bulb);
+      scene.add(lining, large(bulb));
       this.glow.add([at[0], at[1] - 0.05, at[2]], r * 5.2);
     }
     scene.add(this.clock.group);

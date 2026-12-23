@@ -1,14 +1,20 @@
 ---
+import besley from '@fontsource-variable/besley/files/besley-latin-wght-normal.woff2?url';
 import '@fontsource-variable/eb-garamond';
+import italic from '@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-italic.woff2?url';
+import garamond from '@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2?url';
 import '@fontsource-variable/eb-garamond/wght-italic.css';
 // Before the rooms, which may want some of it differently.
 import './sheet.css';
 import Gym from '../gym/Gym.astro';
+import gymLight from '../gym/light.webp?url';
 import Base from '../layouts/Base.astro';
 import Book from '../library/book/Book.astro';
 import Library from '../library/Library.astro';
+import libraryLight from '../library/light.webp?url';
 import Shelf from '../library/shelf/Shelf.astro';
 import Tv from '../library/tv/Tv.astro';
+import workshopLight from '../workshop/light.webp?url';
 import Workshop from '../workshop/Workshop.astro';
 import './style.css';
 
@@ -21,12 +27,19 @@ interface Props {
 const { at = '', title, description } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const above = at.includes('/') ? `${at.slice(0, at.lastIndexOf('/'))}/` : '';
+
+/** Everything the first room needs before anybody can see it. The page itself asks for that, before the first script has even arrived. */
+const room = ['workshop', 'gym'].find((r) => at.split('/')[0] === r) ?? '';
+const fonts = room === 'workshop' ? [garamond] : [garamond, italic, besley];
+const light = room === 'workshop' ? workshopLight : room === 'gym' ? gymLight : libraryLight;
 ---
 
 <Base title={title} description={description} theme="#2b1a10">
   <script is:inline slot="head">
     document.documentElement.classList.add('live');
   </script>
+  {fonts.map((href) => <link slot="head" rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+  <link slot="head" rel="preload" href={light} as="fetch" crossorigin fetchpriority="low" />
 
   <div class="casa" data-at={at} data-here={at} data-base={base}>
     <canvas class="scene" aria-hidden="true"></canvas>
@@ -42,7 +55,31 @@ const above = at.includes('/') ? `${at.slice(0, at.lastIndexOf('/'))}/` : '';
     </main>
   </div>
 
-  <script>
-    import './main';
-  </script>
+  {
+    room === '' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../library/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'workshop' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../workshop/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'gym' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../gym/room';
+        begin(open);
+      </script>
+    )
+  }
 </Base>

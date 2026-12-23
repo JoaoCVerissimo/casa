@@ -38,21 +38,22 @@ export class Gym {
   private glow: Glow;
 
   /** `shade` is who stands on the mat, as far as the light is concerned. */
-  constructor(renderer: THREE.WebGLRenderer, sheet: THREE.Texture, small: boolean, shade?: { value: THREE.Vector4[] }) {
-    air.uSheet.value = sheet;
-    this.stage = new Stage(renderer, air, plan, OPENINGS, { mirror: [X, 2.1, BAYS[2]!], small, warmth: [1, 0.72, 0.46] });
+  constructor(renderer: THREE.WebGLRenderer, sheet: Promise<THREE.Texture>, small: boolean, shade?: { value: THREE.Vector4[] }) {
+    this.stage = new Stage(renderer, air, sheet, plan, OPENINGS, { mirror: [X, 2.1, BAYS[2]!], small, warmth: [1, 0.72, 0.46] });
     const scene = (this.scene = this.stage.scene);
-    const solid = <T extends THREE.Mesh>(m: T): T => this.stage.solid(m);
+    const { stage } = this;
+    const solid = <T extends THREE.Mesh>(m: T): T => stage.solid(m);
+    const large = <T extends THREE.Mesh>(m: T): T => stage.large(m);
 
-    solid(new THREE.Mesh(shell(plan, (tag) => !APART.includes(tag ?? '')), made()));
-    solid(new THREE.Mesh(shell(plan, (tag) => tag === 'boards'), made({ boards: 0.115 })));
-    solid(new THREE.Mesh(carved(plan, (tag) => tag !== 'vault'), made({ lit: 'corners' })));
-    solid(this.vault());
+    large(solid(stage.shaped(made(), () => shell(plan, (tag) => !APART.includes(tag ?? '')))));
+    large(solid(stage.shaped(made({ boards: 0.115 }), () => shell(plan, (tag) => tag === 'boards'))));
+    large(solid(stage.shaped(made({ lit: 'corners' }), () => carved(plan, (tag) => tag !== 'vault'))));
+    large(solid(this.vault()));
     this.walls();
     this.floor(shade);
 
     solid(new THREE.Mesh(decal(plan, boxOf('chart'), 'Z', [0, 0, 1, 1], 0), made({ map: anatomy() })));
-    scene.add(this.view.mesh, ...this.shafts.map((s) => s.mesh), this.clock.group);
+    scene.add(large(this.view.mesh), ...this.shafts.map((s) => s.mesh), this.clock.group);
     scene.add(this.door.group);
 
     // Milk glass, with a light inside.
@@ -63,15 +64,17 @@ export class Gym {
       this.glow.add(at, 1.5);
     });
     globes.frustumCulled = false;
-    scene.add(globes);
+    scene.add(large(globes));
   }
 
   /** Boards, side by side, all around the bend. */
   private vault(): THREE.Mesh {
-    const g = carved(plan, (tag) => tag === 'vault');
-    const [p, grain] = [g.attributes.position!, g.attributes.grain!];
-    for (let i = 0; i < p.count; i++) grain.setY(i, (Math.atan2(p.getX(i) - X, p.getY(i) - VAULT.y) * VAULT.r) / CUT[1]);
-    return new THREE.Mesh(g, made({ lit: 'corners', boards: 0.135 }));
+    return this.stage.shaped(made({ lit: 'corners', boards: 0.135 }), () => {
+      const g = carved(plan, (tag) => tag === 'vault');
+      const [p, grain] = [g.attributes.position!, g.attributes.grain!];
+      for (let i = 0; i < p.count; i++) grain.setY(i, (Math.atan2(p.getX(i) - X, p.getY(i) - VAULT.y) * VAULT.r) / CUT[1]);
+      return g;
+    });
   }
 
   /** Plaster, with holes in it for the windows and the door. */
@@ -79,7 +82,7 @@ export class Gym {
     const { west, east, north, south, top } = ROOM;
     const sheet = (from: number, to: number, high: number) => new THREE.Shape([[from, 0], [to, 0], [to, high], [from, high]].map(([x, y]) => new THREE.Vector2(x, y)));
     const plaster = made();
-    const add = (tag: string, side: 'x' | 'X' | 'z' | 'Z', g: THREE.BufferGeometry) => this.stage.solid(new THREE.Mesh(litBy(plan, boxOf(tag), side, 1, g), plaster));
+    const add = (tag: string, side: 'x' | 'X' | 'z' | 'Z', g: THREE.BufferGeometry) => this.stage.large(this.stage.solid(new THREE.Mesh(litBy(plan, boxOf(tag), side, 1, g), plaster)));
 
     for (const [tag, x, s] of [['west', west, -1], ['east', east, 1]] as const) {
       const wall = sheet(...([north * s, south * s].sort((a, b) => a - b) as [number, number]), 4.1);
@@ -102,7 +105,7 @@ export class Gym {
   private floor(shade?: { value: THREE.Vector4[] }): void {
     const i = boxOf('floor');
     const flat = (m: THREE.Mesh) => (this.stage.solid(m).castShadow = false);
-    flat(new THREE.Mesh(slab(plan, i), made({ skin: MAPLE, parquet: 'strips', shade })));
+    flat(this.stage.large(new THREE.Mesh(slab(plan, i), made({ skin: MAPLE, parquet: 'strips', shade }))));
 
     // Lines, painted on it a long time ago.
     const paint = made({ skin: { colour: '#5d1f1b', grain: 'mottled', depth: 0.7, gloss: 0.5 }, shade, more: { transparent: true, opacity: 0.74, polygonOffset: true, polygonOffsetFactor: -2 } });

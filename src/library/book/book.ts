@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
 import type { Place } from '../../casa/room';
 import { aim, type Pose } from '../../casa/pose';
+import { exposed, PRINT } from '../../casa/screen';
+import { Shaders } from '../../casa/shaders';
 import { air, probe } from '../stuff';
 import { HALL, LAMP, OCULUS, SPOT, TABLE } from '../plan';
 import { PopUp, SIZE } from './popup';
@@ -30,11 +32,10 @@ export function book(casa: Casa): Place {
   let here = 0;
   let open = false;
 
-  void pop.start().then(() => {
-    casa.wake();
-    // The first spread is cut out while nobody is looking.
-    setTimeout(() => void pop.prepare(1).then(() => casa.renderer.compileAsync(pop.world, camera)), 3600);
-  });
+  /** It is paper in its own light, so it has shaders of its own as well. */
+  const shaders = new Shaders(casa.renderer, pop.world, camera);
+  // The first spread is cut out while nobody is looking.
+  casa.spare(() => pop.prepare(1).then(() => shaders.send()));
 
   /* Turning pages ----------------------------------------------------------------------------- */
 
@@ -111,6 +112,7 @@ export function book(casa: Casa): Place {
   const paint = new THREE.Scene();
   const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 160).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false }));
   paint.add(pool);
+  const flat = new Shaders(casa.renderer, paint, camera);
 
   /** From where the book is to where the room is. */
   const inBook = ({ at, ...pose }: Pose): Pose => ({ ...pose, at: at.clone().sub(lies).divideScalar(SCALE) });
@@ -153,28 +155,27 @@ export function book(casa: Casa): Place {
       pop.share = smooth(0.55, 1, share);
       return pop.update(seconds, dt, open) || (open && !casa.still) || (pop.peek && !share);
     },
+    ready: () => pop.start().then(() => shaders.send()).then(() => flat.send()),
     draw(renderer, pose, aspect, share) {
-      const tone = renderer.toneMapping;
       const flood = smooth(0.5, 1, share);
-      renderer.toneMapping = THREE.NoToneMapping;
       renderer.autoClear = false;
       aim(camera, inBook(pose), aspect, 1 / SCALE);
-      if (share >= 1) {
-        renderer.setClearColor(pop.now.table);
-        renderer.clear();
-      } else if (flood > 0) {
-        // It starts under the book, and ends up being everything there is.
-        pool.scale.setScalar(2.4 * (44 / 2.4) ** flood);
-        pool.material.color.copy(pop.now.table);
-        renderer.render(paint, camera);
-        renderer.clearDepth();
-      }
-      renderer.render(pop.world, camera);
+      exposed(renderer, PRINT, () => {
+        if (share >= 1) {
+          renderer.setClearColor(some.copy(pop.now.table).convertLinearToSRGB());
+          renderer.clear();
+        } else if (flood > 0) {
+          // It starts under the book, and ends up being everything there is.
+          pool.scale.setScalar(2.4 * (44 / 2.4) ** flood);
+          pool.material.color.copy(pop.now.table);
+          renderer.render(paint, camera);
+          renderer.clearDepth();
+        }
+        renderer.render(pop.world, camera);
+      });
       renderer.autoClear = true;
-      renderer.toneMapping = tone;
     },
     covers: () => open,
-    print: (t) => pop.ink(t),
     resize() {
       const low = casa.height < 520 && casa.width > casa.height;
       root.classList.toggle('low', low);

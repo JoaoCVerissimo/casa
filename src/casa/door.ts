@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Make } from './material';
 import { dress, together } from './shell';
-import { ball, turned } from './shapes';
+import { ball, cushion, turned } from './shapes';
 import { SKINS, type SkinName } from './skins';
 
 /** A panelled door in its frame. It opens away from the room it belongs to, and hangs on one side. */
@@ -16,8 +15,8 @@ export class Door {
     const parts: THREE.BufferGeometry[] = [];
     const board = (x0: number, y0: number, x1: number, y1: number, deep: number, skin: SkinName, along: 0 | 1, soft = 0) => {
       const size = [x1 - x0, y1 - y0, deep] as const;
-      const g = soft ? new RoundedBoxGeometry(...size, 2, soft) : new THREE.BoxGeometry(...size);
-      parts.push(dress((g as THREE.BufferGeometry).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), SKINS[skin], along, 0.94 + ((parts.length * 37) % 11) / 90));
+      const g = soft ? cushion(...size, soft, 2) : new THREE.BoxGeometry(...size);
+      parts.push(dress(g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0), SKINS[skin], along, 0.94 + ((parts.length * 37) % 11) / 90));
     };
     const s = 0.105;
     // Uprights and rails, and what they hold in between.

@@ -9,11 +9,14 @@ import { tools } from './tools';
 import { stand, Workshop } from './workshop';
 
 export async function open(casa: Casa): Promise<Room> {
-  const [sheet] = await Promise.all([sheetFrom(sheetUrl), document.fonts.load('600 74px "EB Garamond Variable"', 'XII')]);
+  const sheet = sheetFrom(sheetUrl);
+  await document.fonts.load('600 74px "EB Garamond Variable"', 'XII');
   const pause = breather();
   await pause();
   const workshop = new Workshop(casa.renderer, sheet, casa.small);
   const { stage, clock } = workshop;
+  // There is more to come, but the graphics card can already begin.
+  await stage.begin();
   const things: Place[] = [];
   for (const tool of tools) {
     await pause();

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Shaders } from './shaders';
 
 /**
  * Wood, leather and plaster, drawn by the graphics card when the page opens, so nobody has to
@@ -78,37 +79,53 @@ void main() {
   made = clamp(vec4(straight, figured, leather, mottled), 0., 1.);
 }`;
 
-/** Draws it. Has to be done again when the graphics card has forgotten everything. */
-export function drawGrain(renderer: THREE.WebGLRenderer, size: number): THREE.Texture {
-  const target = new THREE.WebGLRenderTarget(size, size, {
-    depthBuffer: false,
-    generateMipmaps: true,
-    minFilter: THREE.LinearMipmapLinearFilter,
-    magFilter: THREE.LinearFilter,
-    // Every other copy is the mirror image, the way cabinetmakers lay veneer. So there are no seams.
-    wrapS: THREE.MirroredRepeatWrapping,
-    wrapT: THREE.MirroredRepeatWrapping,
-    anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
-  });
-  const material = new THREE.RawShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    vertexShader: `in vec3 position;${vertex}`,
-    fragmentShader: fragment,
-    uniforms: { uSize: { value: new THREE.Vector2(size, size) } },
-    depthTest: false,
-    depthWrite: false,
-  });
-  const shape = new THREE.BufferGeometry();
-  shape.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const all = new THREE.Mesh(shape, material);
-  all.frustumCulled = false;
-  const scene = new THREE.Scene();
-  scene.add(all);
-  const before = renderer.getRenderTarget();
-  renderer.setRenderTarget(target);
-  renderer.render(scene, new THREE.Camera());
-  renderer.setRenderTarget(before);
-  material.dispose();
-  shape.dispose();
-  return target.texture;
+/** One picture for the whole house, as every room has the same wood in it. */
+export class Grain {
+  private scene = new THREE.Scene();
+  private camera = new THREE.Camera();
+  private target: THREE.WebGLRenderTarget;
+  private drawn = false;
+
+  constructor(private renderer: THREE.WebGLRenderer, size: number) {
+    this.target = new THREE.WebGLRenderTarget(size, size, {
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      // Every other copy is the mirror image, the way cabinetmakers lay veneer. So there are no seams.
+      wrapS: THREE.MirroredRepeatWrapping,
+      wrapT: THREE.MirroredRepeatWrapping,
+    });
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    const all = new THREE.Mesh(shape, new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: `in vec3 position;${vertex}`,
+      fragmentShader: fragment,
+      uniforms: { uSize: { value: new THREE.Vector2(size, size) } },
+      depthTest: false,
+      depthWrite: false,
+    }));
+    all.frustumCulled = false;
+    this.scene.add(all);
+  }
+
+  /** Has its shader built. */
+  async begin(): Promise<void> {
+    if (!this.drawn) await new Shaders(this.renderer, this.scene, this.camera).send();
+  }
+
+  /** Draws it, unless that has been done. `again` is for when the graphics card has forgotten everything. */
+  draw(again = false): THREE.Texture {
+    const { renderer, target } = this;
+    if (!this.drawn || again) {
+      target.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      renderer.render(this.scene, this.camera);
+      renderer.setRenderTarget(before);
+      this.drawn = true;
+    }
+    return target.texture;
+  }
 }

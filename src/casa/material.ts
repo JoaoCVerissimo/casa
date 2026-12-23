@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CUT } from './grain';
 import { CHANNELS, SHEET, type Opening, type Plan } from './plan';
 import { Probe, type Around } from './probe';
+import { exposed, MIRROR } from './screen';
 import { GRAINS, skinOf, type Skin, type SkinName } from './skins';
 
 /**
@@ -234,19 +235,20 @@ export interface Made {
   bricks?: boolean;
   /** Books nobody has written yet: every copy has a `book`, see BINDING. */
   bound?: boolean;
-  /** Books with a colour of their own: each copy has an `ink`, how far up it is printed and how strongly. */
+  /** Books with a colour of their own. Each copy has an `ink`: how strong that is, from old paper, 0, to 1. */
   ink?: boolean;
   /** Each copy has a `tile`, its own part of the picture. */
   tiles?: boolean;
-  /** Printed on one side of a plane and still blank on the other: x, y, z and how far along. */
-  printed?: { value: THREE.Vector4 };
   /** Lit by itself, for lampshades and letters. */
   emissive?: THREE.ColorRepresentation;
   more?: THREE.MeshLambertMaterialParameters;
 }
 
-/** What is still blank has the colour of old paper. */
-const BLANK = 'vec3(.62, .5, .33)';
+const PAPER = 'vec3(.62, .5, .33)';
+
+/** What three.js does with lights, except that nobody looks for a shadow where the sun does not get to in the first place. */
+const LIGHTS = `float reached = sunAt(vWorld);
+${THREE.ShaderChunk.lights_fragment_begin.replaceAll('( directLight.visible && receiveShadow )', '( reached > 0. && receiveShadow )')}`;
 
 /** The material of one room: `air` is the light in it, and `made` makes things out of whatever you like. */
 /** Makes a material out of whatever you like. */
@@ -258,7 +260,7 @@ export function materials(name: string, plan: Plan, openings: Opening[], even: r
   const row = plan.row;
   const high = plan.high;
 
-  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, boards, shade, bound, ink, tiles, printed, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
+  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, boards, shade, bound, ink, tiles, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
     const one = whole ? skinOf(whole) : null;
     const probe = Array.isArray(lit) ? new Probe(lit) : lit instanceof Probe ? lit : null;
     const spot = lit === 'corners' || lit === 'copy';
@@ -270,7 +272,6 @@ export function materials(name: string, plan: Plan, openings: Opening[], even: r
     const extra = {
       ...(probe && { uProbe: probe }),
       ...(kind && { uSkin: { value: new THREE.Vector4(GRAINS.indexOf(kind.grain as 'leather'), kind.depth, kind.gloss, kind.metal ? 1 : 0) } }),
-      ...(printed && { uPrinted: printed }),
       ...(shade && { uShade: shade }),
     };
     const rods = shade ? (shade.value.length - 1) / 2 : 0;
@@ -282,14 +283,14 @@ varying vec2 vGrain;
 varying float vCave;
 ${probe ? '' : spot ? 'varying vec3 vA, vB;' : 'varying vec2 vSheet;'}
 ${own ? 'varying vec3 vTint;\nvarying vec4 vSkin;' : ''}
-${ink ? 'varying vec3 vInk;' : ''}
+${ink ? 'varying float vInk;' : ''}
 ${bound ? 'varying vec4 vBook;\nvarying vec2 vAt;\nvarying vec3 vFace;' : ''}`;
       const grain = own ? 'attribute vec3 tint;\nattribute vec4 skin;\nattribute vec2 grain;' : '';
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
 ${from}
 ${grain}
-${ink ? 'attribute vec2 ink;' : ''}
+${ink ? 'attribute float ink;' : ''}
 ${tiles ? 'attribute vec4 tile;' : ''}
 ${bound ? 'attribute vec4 book;' : ''}
 ${spot ? 'uniform sampler2D uSheet;' : ''}
@@ -311,7 +312,7 @@ ${lit === 'sheet' ? 'vSheet = sheet; vCave = cave;' : ''}
 ${lit === 'books' ? `vSheet = sheet.xy + sheet.zw * vec2(position.x + .5, position.y);
 // Light comes from the front, so the round of a spine is darker to the sides, and so is all that is behind it.
 vCave = normal.z > .5 ? 1. - (1. - normal.z) * 1.9 - normal.x * .07 : (normal.y > .5 ? .8 : .55) * (.35 + .65 * (position.z + 1.));` : ''}
-${ink ? 'vInk = vec3(ink, position.y);' : ''}
+${ink ? 'vInk = ink;' : ''}
 ${bound ? 'vBook = book; vAt = position.xy; vFace = normal; vGrain = vec2(position.y * book.w + book.x * 9., position.x * .05 + book.y * 7.);' : ''}`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
@@ -319,7 +320,6 @@ ${glsl}
 ${passed.replace(/^varying vec3 vWorld;\n/, '')}
 ${kind ? 'uniform vec4 uSkin;' : ''}
 ${probe ? 'uniform vec3 uProbe[12];' : ''}
-${printed ? 'uniform vec4 uPrinted;' : ''}
 ${CALM}${parquet === 'planks' ? PLANKS : parquet === 'strips' ? STRIPS : parquet ? PARQUET : ''}${bricks ? BRICKS : ''}${boards ? boarded(boards) : ''}${shade ? shaded(rods) : ''}${bound ? BINDING : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 vec4 made = ${kind ? 'uSkin' : 'vSkin'};
@@ -341,10 +341,10 @@ ${bricks ? 'diffuseColor.rgb *= brick(vGrain.yx, fwidth(vWorld.x) + fwidth(vWorl
 float line = made.x < .5 ? wood.r : made.x < 1.5 ? wood.g : made.x < 2.5 ? wood.b : wood.a;
 // Dark grain is not only darker but also redder.
 diffuseColor.rgb *= pow(vec3(max(.05, 1. + (line - .5) * 1.7 * made.y)), vec3(.92, 1.05, 1.2));
-${printed ? `diffuseColor.rgb = mix(${BLANK}, diffuseColor.rgb, smoothstep(0., .02, uPrinted.w - dot(vWorld, uPrinted.xyz)));` : ''}
-${ink ? `diffuseColor.rgb = mix(${BLANK}, diffuseColor.rgb, vInk.y * smoothstep(0., .03, vInk.x * 1.04 - vInk.z));` : ''}
+${ink ? `diffuseColor.rgb = mix(${PAPER}, diffuseColor.rgb, vInk);` : ''}
 vec3 shine = mix(vec3(.04), diffuseColor.rgb, made.w);
 diffuseColor.rgb *= 1. - made.w * .86;`)
+        .replace('#include <lights_fragment_begin>', LIGHTS)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 vec3 facing = inverseTransformDirection(normal, viewMatrix);
 ${probe ? `vec3 share = facing * facing;
@@ -358,7 +358,7 @@ vec3 settled = vec3(0.);
 }` : spot ? 'vec3 settled = colours(vA, vB);' : 'vec3 settled = colours(texture2D(uSheet, vSheet).rgb, texture2D(uSheet, vSheet + vec2(0., .5)).rgb);'}
 settled = (settled + fromPatch(vWorld, facing)) * vCave;
 ${shade ? 'settled *= open(vWorld, facing);' : ''}
-reflectedLight.directDiffuse *= sunAt(vWorld);
+reflectedLight.directDiffuse *= reached;
 reflectedLight.indirectDiffuse += diffuseColor.rgb * settled;
 ${bound ? 'made.z = mix(made.z * .7, .7, gilt); shine = mix(shine, vec3(.62, .38, .11), gilt);' : ''}
 if (made.z > .01) {
@@ -371,12 +371,15 @@ if (made.z > .01) {
   reflectedLight.indirectDiffuse += mirrored(vWorld, r, rough) * (shine + (1. - shine) * edge * made.z) * mix(seen, 1., made.w * .3) * mix(made.z, 1., made.w);
 }`);
     };
-    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, boards && `b${boards}`, rods && `s${rods}`, bricks, bound, ink, tiles, printed].map((v) => (v === true ? 1 : typeof v === 'string' ? v : v ? 1 : 0)).join('')}`;
+    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, boards && `b${boards}`, rods && `s${rods}`, bricks, bound, ink, tiles].map((v) => (v === true ? 1 : typeof v === 'string' ? v : v ? 1 : 0)).join('')}`;
     return material;
   }
 
   return { air, made };
 }
+
+/** The layer of what the mirror sees. In there, anything small would only be a few spots. */
+export const LARGE = 1;
 
 /** A small mirror ball in the middle of the room. */
 export class Mirror {
@@ -385,21 +388,14 @@ export class Mirror {
 
   constructor(private air: Air, x: number, y: number, z: number) {
     this.camera.position.set(x, y, z);
+    this.camera.layers.set(LARGE);
     air.uEye.value.set(x, y, z);
-  }
-
-  /** What it sees is not meant for an eye yet, so everything needs other shaders for it than for the window. */
-  ready(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
-    const before = renderer.getRenderTarget();
-    renderer.setRenderTarget(this.target);
-    renderer.compile(scene, camera);
-    renderer.setRenderTarget(before);
   }
 
   /** Looks around. Nothing may be polished while it does, or it would have to see itself. */
   look(renderer: THREE.WebGLRenderer, scene: THREE.Scene): void {
     this.air.uRoom.value = null;
-    this.camera.update(renderer, scene);
+    exposed(renderer, MIRROR, () => this.camera.update(renderer, scene));
     this.air.uRoom.value = this.target.texture;
   }
 }

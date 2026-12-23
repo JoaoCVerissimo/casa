@@ -159,7 +159,6 @@ void main() {
   vec3 c = mix(uWalls * made * (.5 + .5 * at.r), sky, at.r > .98 ? 1. : pow(at.r, 1.35) * .86);
   c += vec3(1.5, .82, .32) * at.g * uNight;
   gl_FragColor = vec4(c, 1.);
-  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
     });

@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import sharp from 'sharp';
 import { AXES, SHEET, SIDES, type Plan, type Side, type Vec } from '../src/casa/plan.ts';
+import { whiteOf } from '../src/casa/skins.ts';
 
 const src = fileURLToPath(new URL('../src/', import.meta.url));
 const room: string | undefined = isMainThread ? process.argv[2] : (workerData as { room: string }).room;
@@ -31,7 +32,9 @@ if (!room) {
 }
 
 const { plan } = (await import(`${src}${room}/plan.ts`)) as { plan: Plan };
-const { boxes, patches, points, walls, lights, channels, probes: PROBES, high: SHEET_HIGH } = plan;
+const { boxes, patches, walls, lights, channels, high: SHEET_HIGH } = plan;
+const points = plan.points();
+const PROBES = plan.probes();
 
 /** Kinds of light. Each one is kept on its own, so that the browser can turn it up and down. */
 const LIGHTS = lights.length;
@@ -288,7 +291,7 @@ patches.forEach((p, i) => (lookup[p.box * 6 + SIDES.indexOf(p.side)] = i));
 const patchW = Int32Array.from(patches, (p) => p.w);
 const patchH = Int32Array.from(patches, (p) => p.h);
 const patchAt = Int32Array.from(start);
-const white = Float64Array.from(boxes, (b) => b.white);
+const white = Float64Array.from(boxes, (b) => b.white ?? whiteOf(b.skin));
 
 function around(at: Vec, n: Vec, shift: number, shift2: number, light: Float32Array, looks: number, into: Float64Array): void {
   into.fill(0);

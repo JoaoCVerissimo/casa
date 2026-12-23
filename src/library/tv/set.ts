@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { plain } from '../../casa/screen';
 import { lettering } from '../../casa/shell';
 import { made, probe } from '../stuff';
 import { SET } from '../plan';
@@ -37,6 +38,8 @@ export const switchAt = (d: Drawing): [x: number, y: number] => {
 /** How far forward the front is, and how far the glass lies behind it. */
 const FRONT = SET.deep / 2;
 const SUNK = 0.01;
+/** What its name is written in. */
+const LETTERS = '"Archivo Variable", Archivo, sans-serif';
 const STANDBY = new THREE.Color(3.2, 0.24, 0.16);
 const RUNNING = new THREE.Color(0.2, 2.6, 0.55);
 
@@ -72,7 +75,7 @@ function front(d: Drawing): THREE.CanvasTexture {
     g.restore();
     const middle = high - d.panel / 2 - 3;
     const size = d.panel * 0.4;
-    g.font = `800 ${size}px "Archivo Variable", Archivo, sans-serif`;
+    g.font = `800 ${size}px ${LETTERS}`;
     g.fontStretch = 'expanded';
     g.letterSpacing = `${-size * 0.03}px`;
     g.textBaseline = 'middle';
@@ -108,24 +111,36 @@ function lace(): THREE.CanvasTexture {
   });
 }
 
+/** What a tube looks like that has not been on yet: dark glass, with the lamp behind you in it. The last lines of the shader in `tube.ts` draw the same. */
+const cold = () => lettering(128, 96, (g) => {
+  g.fillStyle = 'rgb(7 7 11)';
+  g.fillRect(0, 0, 128, 96);
+  g.translate(128 * 0.2, 96 * 0.17);
+  g.scale(1, 0.6);
+  const lamp = g.createRadialGradient(0, 0, 0, 0, 0, 40);
+  for (const [at, a] of [[0, 1], [0.25, 0.84], [0.5, 0.5], [0.75, 0.16], [1, 0]] as const) lamp.addColorStop(at, `rgb(20 19 26 / ${a})`);
+  g.fillStyle = lamp;
+  g.fillRect(-128, -192, 384, 576);
+});
+
 /** The television, standing on its own feet. Its picture is whatever is on `screen`. */
 export class TelevisionSet {
   readonly group = new THREE.Group();
   /** What a hand would reach for: the set without its antenna. */
   readonly body = new THREE.Box3();
-  /** Printed from the feet up. */
-  private printed = { value: new THREE.Vector4(0, 1, 0, 9) };
   private picture: THREE.CanvasTexture;
-  private glass: THREE.MeshBasicMaterial;
+  private cabinet?: THREE.MeshLambertMaterial;
+  private glass = new THREE.MeshBasicMaterial({ map: cold() });
   private light = new THREE.MeshBasicMaterial({ color: STANDBY });
   private halo: THREE.SpriteMaterial;
   private parts: THREE.Object3D[] = [];
   private drawing: Drawing = WIDE;
-  private high = 1;
   private size = '';
 
   constructor(private screen: HTMLCanvasElement) {
     const { group } = this;
+    // Its picture brings its own light.
+    this.glass.defines = plain;
     group.position.set(SET.x, SET.stand, SET.z);
     group.rotation.y = SET.turn;
 
@@ -133,17 +148,6 @@ export class TelevisionSet {
     this.picture.colorSpace = THREE.SRGBColorSpace;
     this.picture.generateMipmaps = true;
     this.picture.minFilter = THREE.LinearMipmapLinearFilter;
-    this.glass = new THREE.MeshBasicMaterial({ map: this.picture, toneMapped: false });
-    const { printed } = this;
-    this.glass.onBeforeCompile = (shader) => {
-      shader.uniforms.uPrinted = printed;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vUp;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvUp = (modelMatrix * vec4(transformed, 1.)).y;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vUp;\nuniform vec4 uPrinted;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\nif (vUp > uPrinted.w - .01) discard;');
-    };
     this.halo = new THREE.SpriteMaterial({
       color: STANDBY,
       map: lettering(64, 64, (g) => {
@@ -178,11 +182,10 @@ export class TelevisionSet {
       p.removeFromParent();
     }
     this.parts = [];
-    const { group, printed, unit: u } = this;
+    const { group, unit: u } = this;
     group.updateMatrixWorld(true);
     const [wide, high] = outside(d).map((v) => v * u) as [number, number];
     const foot = FEET * u;
-    this.high = SET.stand + foot + high;
     const lit = probe('set');
     const add = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number): T => {
       o.position.set(x, y, z);
@@ -203,13 +206,15 @@ export class TelevisionSet {
     const at = shell.attributes.position!;
     const uv = shell.attributes.uv!;
     for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / wide + 0.5, at.getY(i) / high + 0.5);
-    add(new THREE.Mesh(shell, made({ map: front(d), lit, printed })), 0, foot + high / 2, FRONT - deep + bevel);
+    this.cabinet?.map?.dispose();
+    this.cabinet = made({ map: front(d), lit });
+    add(new THREE.Mesh(shell, this.cabinet), 0, foot + high / 2, FRONT - deep + bevel);
 
     // What is behind it: the neck of the tube, in a box of its own.
     const back = new THREE.ExtrudeGeometry(rounded(wide * 0.72, high * 0.74, 0.05), { depth: 0.2, bevelThickness: 0.05, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: 3 });
-    add(new THREE.Mesh(back, made({ colour: '#5d1a24', lit, printed })), 0, foot + high * 0.48, FRONT - deep - 0.22);
+    add(new THREE.Mesh(back, made({ colour: '#5d1a24', lit })), 0, foot + high * 0.48, FRONT - deep - 0.22);
 
-    add(new THREE.Mesh(new THREE.PlaneGeometry(well[0] + 0.02, well[1] + 0.02), made({ colour: '#0b0910', lit, printed })), 0, foot + wellUp, FRONT - 0.017);
+    add(new THREE.Mesh(new THREE.PlaneGeometry(well[0] + 0.02, well[1] + 0.02), made({ colour: '#0b0910', lit })), 0, foot + wellUp, FRONT - 0.017);
     const pane = new THREE.ShapeGeometry(rounded(d.glass[0] * u, d.glass[1] * u, d.corners[2] * u), 12);
     const p = pane.attributes.position!;
     for (let i = 0; i < p.count; i++) pane.attributes.uv!.setXY(i, p.getX(i) / (d.glass[0] * u) + 0.5, p.getY(i) / (d.glass[1] * u) + 0.5);
@@ -229,17 +234,17 @@ export class TelevisionSet {
     const knob = new THREE.ExtrudeGeometry(rounded(d.switch[0] * u, d.switch[1] * u, (d.switch[1] / 2) * u), { depth: 0.006, bevelThickness: 0.004, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 4 });
     const x = sx * u - wide / 2;
     const y = foot + high - sy * u;
-    add(new THREE.Mesh(knob, made({ colour: '#f3e4d6', lit, printed })), x, y, FRONT);
+    add(new THREE.Mesh(knob, made({ colour: '#f3e4d6', lit })), x, y, FRONT);
     const lamp = x - (d.switch[0] / 2 + 16) * u;
     add(new THREE.Mesh(new THREE.CircleGeometry(4.2 * u, 20), this.light), lamp, y, FRONT + 0.002);
     const halo = add(new THREE.Sprite(this.halo), lamp, y, FRONT + 0.012);
     halo.scale.setScalar(0.085);
 
-    for (const end of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(74 * u, foot, 0.24), made({ colour: '#2a1720', lit, printed })), end * wide * 0.33, foot / 2, FRONT - 0.17);
+    for (const end of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(74 * u, foot, 0.24), made({ colour: '#2a1720', lit })), end * wide * 0.33, foot / 2, FRONT - 0.17);
 
     // The doily: most of it lies on top, and the front of it hangs over the edge, seen a bit from above.
     const cloth = (strong: number) =>
-      made({ map: lace(), lit, printed, colour: new THREE.Color().setScalar(strong), more: { transparent: true, side: THREE.DoubleSide, depthWrite: false } });
+      made({ map: lace(), lit, colour: new THREE.Color().setScalar(strong), more: { transparent: true, depthWrite: false } });
     const radius = Math.min(0.265, wide * 0.29);
     const hung = Math.min(0.07, (d.top + d.rim) * u * 0.93);
     const fold = 0.42;
@@ -255,8 +260,8 @@ export class TelevisionSet {
     add(new THREE.Mesh(piece(-1, fold, lying).rotateX(-Math.PI / 2), cloth(1.25)), 0, top + 0.003, FRONT + 0.003 - lying / 2).castShadow = false;
 
     // The indoor antenna, which never quite worked.
-    const steel = made({ colour: '#8f8b9b', lit, printed });
-    const base = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.034, 28), made({ colour: '#2b2533', lit, printed })), 0, top + 0.02, FRONT - 0.17);
+    const steel = made({ colour: '#8f8b9b', lit });
+    const base = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.034, 28), made({ colour: '#2b2533', lit })), 0, top + 0.02, FRONT - 0.17);
     for (const [lean, long] of [[-0.66, 0.62], [0.5, 0.7]] as const) {
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0034, long, 8).translate(0, long / 2, 0), steel);
       rod.rotation.set(-0.12, 0, -lean);
@@ -271,15 +276,19 @@ export class TelevisionSet {
     for (const sx of [-1, 1]) for (const z of [FRONT, FRONT - deep]) for (const y of [0, top]) this.body.expandByPoint(group.localToWorld(new THREE.Vector3((sx * wide) / 2, y, z)));
   }
 
-  /** The picture changed, and somebody can see it. */
-  refresh(): void {
-    this.picture.needsUpdate = true;
+  /** From across the room nobody can tell what its name is written in, so the right letters only come once somebody gets near. */
+  async letters(): Promise<void> {
+    const font = `800 30px ${LETTERS}`;
+    if (document.fonts.check(font, 'casa')) return;
+    await document.fonts.load(font, 'casa');
+    this.cabinet!.map!.dispose();
+    this.cabinet!.map = front(this.drawing);
   }
 
-  /** From blank to painted. */
-  print(t: number): void {
-    this.printed.value.w = t >= 1 ? 9 : SET.stand - 0.02 + (this.high - SET.stand + 0.08) * t;
-    this.halo.visible = this.light.visible = t > 0.3;
+  /** The picture changed, and somebody can see it. */
+  refresh(): void {
+    this.glass.map = this.picture;
+    this.picture.needsUpdate = true;
   }
 
   /** `on` decides the colour of the little light. `strong` makes it glow. */

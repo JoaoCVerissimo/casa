@@ -13,12 +13,12 @@ import { tv } from './tv/tv';
 
 /** The library, where the house begins. */
 export async function open(casa: Casa): Promise<Room> {
-  const [sheet] = await Promise.all([
-    sheetFrom(sheetUrl),
-    ...['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"', '800 30px "Archivo Variable"'].map((f) => document.fonts.load(f, 'João')),
-  ]);
+  const sheet = sheetFrom(sheetUrl);
+  await Promise.all(['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"'].map((f) => document.fonts.load(f, 'João')));
   const library = new Library(casa.renderer, sheet, taken, casa.small);
   const { stage, clock, sign } = library;
+  // There is more to come, but the graphics card can already begin.
+  await stage.begin();
   const friends: Friends = { owl: null, flying: false, cat: null };
   // It has only just landed.
   if (!casa.still && !casa.here) sign.flash(3);

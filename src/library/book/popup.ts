@@ -145,8 +145,6 @@ export class PopUp {
   private boards: { hinge: THREE.Group; front: THREE.Mesh; back: THREE.Mesh }[] = [];
   private spine: THREE.Mesh;
   private cloth = new THREE.MeshLambertMaterial({ color: cover.cloth });
-  /** How far up the cover is printed. */
-  private inked = { value: 1.1 };
   private built = new Map<number, Built>();
   private building = new Set<number>();
   private target = 0;
@@ -250,23 +248,11 @@ export class PopUp {
     front.scale.set((PAGE_W + OVER) / PAGE_W, 1, (PAGE_D + OVER * 2) / PAGE_D);
     front.position.x = (PAGE_W + OVER) / 2;
     this.print(front, art);
-    (front.material as THREE.Material).onBeforeCompile = (shader) => {
-      shader.uniforms.uInked = this.inked;
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uInked;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(.9), diffuseColor.rgb, smoothstep(0., .04, uInked - vMapUv.y));');
-    };
   }
 
   /** Cuts out a spread before anybody asks for it, so that nobody has to wait. */
   prepare(k: number): Promise<void> {
     return this.build(k);
-  }
-
-  /** From blank, 0, to all its colours, 1. */
-  ink(t: number): void {
-    this.inked.value = t * 1.1;
-    this.cloth.color.set('#e9e6e0').lerp(new THREE.Color(cover.cloth), t);
   }
 
   /** 0 is shut, k is open at spread k, and anything between is a page in the air. */
@@ -482,7 +468,7 @@ export class PopUp {
       cone.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: depth.count }, (_, i) => Array(3).fill((1 + depth.getY(i) / 17) ** 1.2 * 0.9 + 0.05)).flat(), 3));
       const beam = new THREE.Mesh(
         cone,
-        new THREE.MeshBasicMaterial({ color: '#ffd98a', vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({ color: '#ffd98a', vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }),
       );
       group.add(beam);
       return (t, open) => {

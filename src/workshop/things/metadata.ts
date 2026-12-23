@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
+import { plain } from '../../casa/screen';
 import { ball, bent, ring, rod, turned } from '../../casa/shapes';
 import { glass, Picture, Spring, type Gadget } from '../gadget';
 import { air, made, probe } from '../stuff';
@@ -58,6 +59,7 @@ export function metadata(): Gadget<MetadataNews> {
   const uniforms = { uMap: { value: picture.map }, uOrigin: { value: origin }, uAcross: { value: across }, uUp: { value: up }, uCentre: { value: new THREE.Vector3() }, uTint: { value: new THREE.Color(1, 1, 1) } };
   const through = new THREE.ShaderMaterial({
     uniforms,
+    defines: plain,
     vertexShader: 'varying vec3 vWorld; varying vec2 vAt; void main() { vAt = position.xy; vWorld = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.); }',
     fragmentShader: `
 uniform sampler2D uMap;

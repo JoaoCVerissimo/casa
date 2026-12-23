@@ -407,10 +407,10 @@ plan.finish({
   },
   lights: [[...panes, above], LAMPS.map(({ at, r }): Source => ({ kind: 'shade', at, power: r > 0.2 ? 1 : 0.62 })), [screen]],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [1, 'bounced']],
-  probes: {
+  probes: () => ({
     gold: infront('gold', 0.34, 0.3), bitcoin: infront('bitcoin', 0.3, 0.3), cycles: infront('cycles', 0.24, 0.3), random: infront('random', 0.3, 0.3),
     pdf: infront('pdf', 0.36, 0.36), crop: infront('crop', 0.22, 0.2), convert: infront('convert', 0.36, 0.3), metadata: infront('metadata', 0.3, 0.26),
     hide: infront('hide', 1.2, 0.4), lock: infront('lock', 0.6, 0.5), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
     clock: [X, CLOCK.y, north + 0.3], lamp: [TABLES.left.x, 2.5, TABLES.left.z + 0.4],
-  },
+  }),
 });

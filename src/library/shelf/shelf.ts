@@ -202,7 +202,6 @@ export function shelf(casa: Casa, scene: THREE.Scene): Place {
     },
     leave: () => reader.close(),
     update: (_, dt) => books.update(dt),
-    print: (t) => books.print(t),
     resize() {
       measure();
       lay();

@@ -60,26 +60,30 @@ export function bookShape(columns = 1, bulge = 0, only: 'all' | 'cover' | 'pages
 /** Which way a book on this wall looks. */
 export const facing = (row: Row): number => ({ north: 0, west: Math.PI / 2, east: -Math.PI / 2 })[row.wall.id];
 
+/** Where the light of every shelf is kept in the sheet: one corner of it, and how far it reaches from there. */
+const lit = new Map(rows.map((row) => {
+  const [[x0, y0], [x1, y1]] = [sheetAt(plan, row.box, row.wall.out, 0, 0), sheetAt(plan, row.box, row.wall.out, 1, 1)];
+  return [row, [x0, y0, x1 - x0, y1 - y0]] as const;
+}));
+
 /** A book's share of the light on its shelf: a corner, and how far it reaches from there. */
 export function shareOf(row: Row, from: number, to: number, high: number): [number, number, number, number] {
-  const s = (a: number) => {
-    const share = (a - row.from) / (row.to - row.from);
-    return row.wall.id === 'west' ? 1 - share : share;
-  };
-  const [x0, y0] = sheetAt(plan, row.box, row.wall.out, s(from), 0);
-  const [x1, y1] = sheetAt(plan, row.box, row.wall.out, s(to), Math.min(1, high / row.clear));
-  return [x0, y0, x1 - x0, y1 - y0];
+  const it = lit.get(row)!;
+  const long = row.to - row.from;
+  const west = row.wall.id === 'west';
+  const begin = (west ? row.to - from : from - row.from) / long;
+  return [it[0] + it[2] * begin, it[1], ((west ? from - to : to - from) / long) * it[2], it[3] * Math.min(1, high / row.clear)];
 }
 
-export interface Old {
-  matrix: THREE.Matrix4;
-  share: number[];
-  colour: [number, number, number];
-  /** See BINDING in `material.ts`. */
-  book: [seed: number, label: number, gold: number, high: number];
-  /** Somebody will see this one from close by. */
-  near: boolean;
-}
+/** So many numbers for every book, the way the graphics card wants to have them. `book` is a seed, a label, gold, and how high it is: see BINDING in `material.ts`. */
+const EACH = { matrix: 16, share: 4, colour: 3, book: 4 } as const;
+/** A lot of books, one after the other. */
+export type Lot = Record<keyof typeof EACH, Float32Array> & { many: number };
+
+const lotOf = (most: number): Lot => ({ many: 0, matrix: new Float32Array(most * EACH.matrix), share: new Float32Array(most * EACH.share), colour: new Float32Array(most * EACH.colour), book: new Float32Array(most * EACH.book) });
+/** Without the space that was left. */
+const packed = ({ many, matrix, share, colour, book }: Lot): Lot =>
+  ({ many, matrix: matrix.slice(0, many * EACH.matrix), share: share.slice(0, many * EACH.share), colour: colour.slice(0, many * EACH.colour), book: book.slice(0, many * EACH.book) });
 
 /** What bookbinders had, and how much they liked it. */
 const LEATHER: [colour: string, much: number][] = [
@@ -89,18 +93,15 @@ const LEATHER: [colour: string, much: number][] = [
 const much = LEATHER.reduce((a, [, m]) => a + m, 0);
 const THINNEST = 0.018;
 
-/** Fills whatever is left of the shelves with old books, none of which has a title yet. */
-export function oldBooks(taken: Taken[]): Old[] {
+/** Fills whatever is left of the shelves with old books, none of which has a title yet. Somebody will see the ones that are `near` from close by. */
+export function oldBooks(taken: Taken[]): { near: Lot; far: Lot } {
   const random = dice(1913);
-  const books: Old[] = [];
-  const turn = new THREE.Quaternion();
-  const tip = new THREE.Quaternion();
-  const upright = new THREE.Vector3(0, 1, 0);
-  const forward = new THREE.Vector3(0, 0, 1);
+  const most = Math.ceil(rows.reduce((sum, { gaps }) => sum + gaps.reduce((a, [from, to]) => a + to - from, 0), 0) / THINNEST);
+  const [near, far] = [lotOf(Math.ceil(most / 8)), lotOf(most)];
 
   for (const row of rows) {
     const busy = taken.filter((t) => t.row === row);
-    turn.setFromAxisAngle(upright, facing(row));
+    const [c, s] = [Math.cos(facing(row)), Math.sin(facing(row))];
     // Whoever filled this shelf had a favourite bookbinder.
     for (const [from, to] of row.gaps) {
       let u = from + 0.003;
@@ -114,8 +115,10 @@ export function oldBooks(taken: Taken[]): Old[] {
         let pick = random() * much;
         const [hex] = LEATHER.find(([, m]) => (pick -= m) <= 0) ?? LEATHER[0]!;
         const tone = 0.78 + random() * 0.4;
-        const colour = linear(hex).map((v) => v * tone);
-        const coat: [number, number, number] = [random(), random(), random() ** 0.8];
+        const [r, g, b] = linear(hex);
+        const seed = random();
+        const label = random();
+        const gold = random() ** 0.8;
         for (let k = 0; k < many && u + wide < end; k++) {
           const next = busy.find((t) => u + wide > t.from && u < t.to);
           if (next) {
@@ -126,20 +129,40 @@ export function oldBooks(taken: Taken[]): Old[] {
           // Now and then there is a gap, and the last book before it leans into the space.
           const gap = random() < 0.014 && u + wide + 0.2 < end && !busy.some((t) => u + wide + 0.2 > t.from && u < t.to) ? 0.06 + random() * 0.09 : 0;
           const lean = gap ? -Math.asin(Math.min(0.32, gap / high)) * 0.9 : 0;
-          tip.setFromAxisAngle(forward, lean);
-          const at = row.wall.at(u + wide / 2 + (gap ? Math.cos(lean) * 0.002 : 0), row.foot, out);
-          const worn = 0.93 + random() * 0.14;
-          books.push({
-            matrix: new THREE.Matrix4().compose(new THREE.Vector3(...at), turn.clone().multiply(tip), new THREE.Vector3(wide - 0.0012, high, deep)),
-            share: shareOf(row, u, u + wide, high),
-            colour: colour.map((v) => v * worn) as [number, number, number],
-            book: [coat[0], coat[1], coat[2], high],
-            near: busy.length > 0 || (row.wall.id === 'north' && row.level === 0 && u > 4.6 && u < 11.4),
-          });
+          const cos = Math.cos(lean);
+          const sin = Math.sin(lean);
+          const at = row.wall.at(u + wide / 2 + (gap ? cos * 0.002 : 0), row.foot, out);
+          const worn = tone * (0.93 + random() * 0.14);
+          const lot = busy.length > 0 || (row.wall.id === 'north' && row.level === 0 && u > 4.6 && u < 11.4) ? near : far;
+          const i = lot.many++;
+          const w = wide - 0.0012;
+          // Leaning first, and then turned to face the room.
+          const { matrix, share, colour, book } = lot;
+          const m = i * EACH.matrix;
+          matrix[m] = w * c * cos;
+          matrix[m + 1] = w * sin;
+          matrix[m + 2] = -w * s * cos;
+          matrix[m + 4] = -high * c * sin;
+          matrix[m + 5] = high * cos;
+          matrix[m + 6] = high * s * sin;
+          matrix[m + 8] = deep * s;
+          matrix[m + 10] = deep * c;
+          matrix[m + 12] = at[0];
+          matrix[m + 13] = at[1];
+          matrix[m + 14] = at[2];
+          matrix[m + 15] = 1;
+          share.set(shareOf(row, u, u + wide, high), i * EACH.share);
+          colour[i * 3] = r * worn;
+          colour[i * 3 + 1] = g * worn;
+          colour[i * 3 + 2] = b * worn;
+          book[i * 4] = seed;
+          book[i * 4 + 1] = label;
+          book[i * 4 + 2] = gold;
+          book[i * 4 + 3] = high;
           u += wide + gap + random() * 0.0012;
         }
       }
     }
   }
-  return books;
+  return { near: packed(near), far: packed(far) };
 }

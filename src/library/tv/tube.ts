@@ -98,13 +98,21 @@ export interface Beam {
 
 /** The picture tube. Without WebGL it is a plain, flat, perfectly readable screen. */
 export class Tube {
-  private gl: WebGL2RenderingContext | null;
+  /** Whether there is anything behind the glass yet. */
+  warm = false;
+  private gl: WebGL2RenderingContext | null = null;
   private flat: CanvasRenderingContext2D | null = null;
   private page: ImageData | null = null;
   private textures: WebGLTexture[] = [];
   private at = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement) {}
+
+  /** Gets it going. The whole page has to wait for the graphics card while that happens, so it can wait until somebody comes near. */
+  heat(): void {
+    if (this.warm) return;
+    this.warm = true;
+    const { canvas } = this;
     this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
     if (this.gl && !this.build(this.gl)) this.gl = null;
     if (!this.gl) {

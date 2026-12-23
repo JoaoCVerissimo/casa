@@ -9,7 +9,7 @@ import { Probe } from '../casa/probe';
 import type { Thing } from '../casa/room';
 import { Stage } from '../casa/stage';
 import type { Box } from '../casa/plan';
-import { ball, turned } from '../casa/shapes';
+import { ball, inward, turned } from '../casa/shapes';
 import { carved, decal, lettering, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
 import type { Sun } from '../lib/sun';
 import { earth } from './earth';
@@ -110,7 +110,7 @@ export class Library {
   readonly high = new Probe(probe('perch sign'));
   readonly owl = new OwlBody(this.high);
   private above = new THREE.MeshBasicMaterial();
-  private well = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
+  private well = new THREE.MeshBasicMaterial();
   private bulbs = new THREE.MeshBasicMaterial();
   private glow: Record<'above' | 'desk', Glow>;
   private shades: THREE.MeshLambertMaterial;
@@ -118,40 +118,41 @@ export class Library {
   private bulb = new THREE.MeshBasicMaterial();
   private globe: THREE.Mesh;
   private beyond = new THREE.MeshBasicMaterial();
-  private spill = new THREE.MeshBasicMaterial({ map: wedge(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  private spill = new THREE.MeshBasicMaterial({ map: wedge(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
   private signs: THREE.MeshLambertMaterial[] = [];
   private beam = new Beam();
 
-  constructor(renderer: THREE.WebGLRenderer, sheet: THREE.Texture, taken: Taken[], private small: boolean) {
-    air.uSheet.value = sheet;
-    this.stage = new Stage(renderer, air, plan, OPENINGS, { mirror: [0, 2.6, -0.5], small, warmth: [1, 0.72, 0.5] });
+  constructor(renderer: THREE.WebGLRenderer, sheet: Promise<THREE.Texture>, taken: Taken[], private small: boolean) {
+    this.stage = new Stage(renderer, air, sheet, plan, OPENINGS, { mirror: [0, 2.6, -0.5], small, warmth: [1, 0.72, 0.5] });
     const scene = (this.scene = this.stage.scene);
-    const solid = <T extends THREE.Mesh>(m: T): T => this.stage.solid(m);
+    const { stage } = this;
+    const solid = <T extends THREE.Mesh>(m: T): T => stage.solid(m);
+    const large = <T extends THREE.Mesh>(m: T): T => stage.large(m);
     this.glow = { above: new Glow(scene), desk: new Glow(scene) };
 
-    solid(new THREE.Mesh(walls(), made()));
+    large(solid(stage.shaped(made(), walls)));
     const { shade: near } = this.cat;
-    solid(new THREE.Mesh(carved(plan), made({ lit: 'corners', shade: near })));
+    large(solid(stage.shaped(made({ lit: 'corners', shade: near }), () => carved(plan))));
     scene.add(this.cat.group, this.owl.group);
 
     const ground = boxOf('floor');
-    const floor = solid(new THREE.Mesh(slab(plan, ground), made({ skin: 'oak', parquet: 'herringbone', shade: near })));
+    const floor = large(solid(new THREE.Mesh(slab(plan, ground), made({ skin: 'oak', parquet: 'herringbone', shade: near }))));
     floor.castShadow = false;
-    const carpet = solid(new THREE.Mesh(
+    const carpet = large(solid(new THREE.Mesh(
       litBy(plan, ground, 'Y', 1, new THREE.PlaneGeometry(RUG.wide, RUG.deep).rotateX(-Math.PI / 2).translate(RUG.x, 0.008, RUG.z)),
       made({ map: rug(RUG.wide, RUG.deep), colour: '#e3dccf', shade: near }),
-    ));
+    )));
     carpet.castShadow = false;
 
     // The ceiling, with a hole in it, and the sky above that.
     const roof = boxOf('roof');
     const plate = new THREE.Shape(([[HALL.west, HALL.north], [HALL.east, HALL.north], [HALL.east, HALL.south], [HALL.west, HALL.south]] as const).map(([x, z]) => new THREE.Vector2(x, z)));
     plate.holes.push(new THREE.Path().absarc(OCULUS.x, OCULUS.z, OCULUS.r + 0.1, 0, Math.PI * 2));
-    const ceiling = new THREE.Mesh(litBy(plan, roof, 'y', 1, new THREE.ShapeGeometry(plate, 64).rotateX(Math.PI / 2)), made({ skin: 'plaster' }));
+    const ceiling = large(new THREE.Mesh(litBy(plan, roof, 'y', 1, new THREE.ShapeGeometry(plate, 64).rotateX(Math.PI / 2)), made({ skin: 'plaster' })));
     ceiling.position.y = HALL.top;
-    const sky = new THREE.Mesh(new THREE.CircleGeometry(OCULUS.r + 0.05, 72).rotateX(Math.PI / 2), this.above);
+    const sky = large(new THREE.Mesh(new THREE.CircleGeometry(OCULUS.r + 0.05, 72).rotateX(Math.PI / 2), this.above));
     sky.position.set(OCULUS.x, HALL.top + 0.22, OCULUS.z);
-    const well = new THREE.Mesh(new THREE.CylinderGeometry(OCULUS.r, OCULUS.r, 0.24, 72, 1, true), this.well);
+    const well = new THREE.Mesh(inward(new THREE.CylinderGeometry(OCULUS.r, OCULUS.r, 0.24, 72, 1, true)), this.well);
     well.position.set(OCULUS.x, HALL.top + 0.12, OCULUS.z);
     scene.add(ceiling, sky, well, this.beam.mesh);
 
@@ -159,20 +160,18 @@ export class Library {
     this.shelve(taken);
 
     // Lamps on the table: green glass over brass, the way banks and libraries had them.
-    const shade = (r: number, side: THREE.Side) => {
+    const shade = (r: number) => {
       const half = new THREE.CylinderGeometry(r, r, 0.3, 28, 1, true, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2);
       half.scale(1, 1.08, 1);
       const ends = [-1, 1].map((s) => new THREE.CircleGeometry(r, 20, 0, Math.PI).scale(1, 1.08, 1).rotateY((s * Math.PI) / 2).translate(s * 0.15, 0, 0));
-      const g = together([half, ...ends].map((p) => p.toNonIndexed()), [['position', 3], ['normal', 3], ['uv', 2]]);
-      if (side === THREE.BackSide) return g;
-      return g;
+      return together([half, ...ends].map((p) => p.toNonIndexed()), [['position', 3], ['normal', 3], ['uv', 2]]);
     };
     const lit = probe('lamp');
     this.shades = made({ skin: { colour: '#1c5a3a', grain: 'mottled', depth: 0.05, gloss: 0.85 }, lit });
-    this.inside = made({ colour: '#e9efdf', lit, more: { side: THREE.BackSide } });
+    this.inside = made({ colour: '#e9efdf', lit });
     for (const { x, y, z } of LAMPS) {
-      for (const [r, m] of [[0.078, this.shades], [0.075, this.inside]] as const) {
-        const it = solid(new THREE.Mesh(shade(r, m.side), m));
+      for (const [g, m] of [[shade(0.078), this.shades], [inward(shade(0.075)), this.inside]] as const) {
+        const it = solid(new THREE.Mesh(g, m));
         it.position.set(x, y - 0.015, z + 0.03);
       }
       const bulb = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.12, 6, 12).rotateZ(Math.PI / 2), this.bulb);
@@ -186,7 +185,7 @@ export class Library {
       const a = ((i + 0.5) / ARMS) * Math.PI * 2;
       return [x + Math.cos(a) * REACH, y + 0.085, z + Math.sin(a) * REACH] as const;
     }));
-    scene.add(new THREE.Mesh(together(globes.map(([x, y, z]) => ball(0.068, 18, 14).translate(x, y, z)), [['position', 3], ['normal', 3]]), this.bulbs));
+    scene.add(large(new THREE.Mesh(together(globes.map(([x, y, z]) => ball(0.068, 18, 14).translate(x, y, z)), [['position', 3], ['normal', 3]]), this.bulbs)));
     for (const [x, y, z] of globes) this.glow.above.add([x, y, z], 1.15);
 
     // The globe, with land and sea on it.
@@ -204,7 +203,7 @@ export class Library {
   private door(id: DoorId, hinge: 1 | -1): Thing {
     const { x, y } = DOORS[id];
     const leaf = new Door(made, probe(id), { x, y, z: HALL.north - 0.06, wide: DOOR.wide, high: DOOR.high, hinge });
-    const behind = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.wide, DOOR.high), this.beyond);
+    const behind = this.stage.large(new THREE.Mesh(new THREE.PlaneGeometry(DOOR.wide, DOOR.high), this.beyond));
     behind.position.set(x, y + DOOR.high / 2, HALL.north - DOOR.deep);
     const sign = decal(plan, boxOf(`sign ${id}`), 'Z', [0, 0, 1, 1], 0.002);
     const name = made({ map: gilded(1416, 240, id.toUpperCase(), 182, 16), more: { transparent: true, depthWrite: false } });
@@ -249,22 +248,24 @@ export class Library {
   }
 
   private shelve(taken: Taken[]): void {
-    const all = oldBooks(taken);
-    const tint = new THREE.Color();
-    for (const near of [false, true]) {
-      const some = all.filter((b) => b.near === near);
-      const shape = near ? bookShape(5, 0.03) : bookShape();
-      shape.setAttribute('sheet', new THREE.InstancedBufferAttribute(new Float32Array(some.flatMap((b) => b.share)), 4));
-      shape.setAttribute('book', new THREE.InstancedBufferAttribute(new Float32Array(some.flatMap((b) => b.book)), 4));
-      const books = new THREE.InstancedMesh(shape, made({ lit: 'books', bound: true }), some.length);
-      some.forEach((b, i) => {
-        books.setMatrixAt(i, b.matrix);
-        books.setColorAt(i, tint.setRGB(...b.colour));
-      });
-      books.castShadow = books.receiveShadow = true;
-      books.frustumCulled = false;
-      this.scene.add(books);
-    }
+    const { stage } = this;
+    const bound = made({ lit: 'books', bound: true });
+    const lotOf = (shape: THREE.BufferGeometry) => {
+      const books = stage.whole(stage.large(stage.solid(new THREE.InstancedMesh(shape, bound, 0))));
+      books.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+      return books;
+    };
+    const [far, near] = [lotOf(bookShape()), lotOf(bookShape(5, 0.03))];
+    stage.later(() => {
+      const lots = oldBooks(taken);
+      for (const [books, lot] of [[far, lots.far], [near, lots.near]] as const) {
+        books.geometry.setAttribute('sheet', new THREE.InstancedBufferAttribute(lot.share, 4));
+        books.geometry.setAttribute('book', new THREE.InstancedBufferAttribute(lot.book, 4));
+        books.instanceMatrix = new THREE.InstancedBufferAttribute(lot.matrix, 16);
+        books.instanceColor = new THREE.InstancedBufferAttribute(lot.colour, 3);
+        books.count = lot.many;
+      }
+    });
   }
 
   /** Sets the time of day. */

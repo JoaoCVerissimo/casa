@@ -14,7 +14,8 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 /** How to build a room. It is only sent for when somebody goes there. */
-export type Rooms = Record<string, () => Promise<{ open(casa: Casa): Promise<Room> }>>;
+export type Open = (casa: Casa) => Promise<Room>;
+export type Rooms = Record<string, () => Promise<{ open: Open }>>;
 
 /** On the way somewhere. */
 interface Flight {
@@ -80,8 +81,6 @@ export class Casa {
   private later = 0;
   /** The room whose door somebody holds open, and until when, in case they let go of it. */
   private peek = { id: '', until: 0 };
-  /** How much of the opening has gone by, in seconds. Null once it is over. */
-  private opening: number | null = 0;
   private day: { from: number } | null = null;
   /** The moment each room is lit for. */
   private lit = new Map<Room, number>();
@@ -208,7 +207,7 @@ export class Casa {
         this.measure(room);
         this.tellTime([room]);
         // Everything is made ready before it is seen, so that walking in does not stutter.
-        await room.stage.ready(this.camera);
+        await room.stage.ready(Promise.all(room.things.map((t) => t.ready?.())));
         this.ready.add(room);
         return room;
       });
@@ -236,6 +235,16 @@ export class Casa {
     this.next();
   }
 
+  /** What can wait until nobody is doing anything. */
+  private chores: (() => unknown)[] = [];
+  /** For how many seconds they have been waiting for such a moment. */
+  private waited = 0;
+
+  /** Has something done later, once there is a moment to spare. */
+  spare(chore: () => unknown): void {
+    this.chores.push(chore);
+  }
+
   /** The rooms that can be seen at the moment. */
   private get seen(): Room[] {
     if (this.flight) return this.flight.rooms[this.flight.share < 0.5 ? 0 : 1];
@@ -248,7 +257,6 @@ export class Casa {
 
   async start(at: string): Promise<void> {
     this.here = this.heading = this.knows(at) ? at : '';
-    if (this.still || this.here) this.opening = Infinity;
     this.fit();
     const first = this.roomOf(this.here);
     await this.enter(first);
@@ -294,6 +302,11 @@ export class Casa {
     setInterval(() => {
       if (document.hidden) return;
       if (!this.here && !this.flight && !this.still) this.hints.tick(this.quiet);
+      // While something is on the move, a pause would be seen. But nobody waits for a cat for long.
+      if (!this.flight && (!this.before || ++this.waited > 8)) {
+        this.waited = 0;
+        this.chores.shift()?.();
+      }
       if (!this.place(this.here)?.covers?.()) this.next();
     }, 1000);
     this.wake();
@@ -333,7 +346,6 @@ export class Casa {
     if (turn !== this.leaving) return;
     for (const t of this.things.values()) t.reach?.(false);
     this.place(to)?.approach?.();
-    if (this.opening !== null) this.opening = Infinity;
     if (!to.includes('/') && this.above(from) === to) this.show(from);
     const goal = this.view(to);
     this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), shares: new Map(this.shares), rooms: [[room], [room]], share: 0 };
@@ -400,11 +412,14 @@ export class Casa {
   }
 
   private fit(): void {
-    this.width = innerWidth;
-    this.height = innerHeight;
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-    this.renderer.setSize(this.width, this.height, false);
+    const size = [innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)] as const;
+    // Even the same size again would mean a new, empty picture.
+    if (size.join() === this.size) return;
+    this.size = size.join();
+    [this.width, this.height] = size;
+    this.renderer.setDrawingBufferSize(...size);
   }
+  private size = '';
 
   private measure(room: Room): void {
     this.halls.get(room.id)!.resize(room.stand, this.width, this.height);
@@ -522,16 +537,6 @@ export class Casa {
     }
 
     const things = rooms.flatMap((r) => r.things);
-    // Colour comes in from the left, one thing after the other.
-    if (this.opening !== null) {
-      this.opening += dt;
-      const coloured = things.filter((t) => t.print);
-      const over = this.opening > 0.5 + coloured.length * 0.55 + 1.6;
-      coloured.forEach((t, k) => t.print!(over ? 1 : clamp((this.opening! - 0.5 - k * 0.55) / 1.6)));
-      if (over) this.opening = null;
-      busy = all = true;
-    }
-
     /** What moves on its own, and the box it does it in. */
     const moved = new Map<string, THREE.Box3>();
     let share = 1;

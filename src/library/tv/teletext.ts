@@ -27,6 +27,8 @@ export interface Decoder {
   /** Shows the page in the address, or puts the page it was on in the address. */
   tuneIn(): void;
   key(e: KeyboardEvent): void;
+  /** Gets the tube going, if it is still cold, and draws what is on it. */
+  heat(): void;
 }
 
 /**
@@ -124,13 +126,19 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
   /** Asks for the page to be drawn again. */
   function redraw(): void {
     stale = true;
-    if (!frame) frame = requestAnimationFrame(tick);
+    // Until somebody touches it, it is only a dark piece of glass.
+    if (!frame && (tube.warm || on || teased)) frame = requestAnimationFrame(tick);
+  }
+
+  function heat(): void {
+    if (!tube.warm) tick(performance.now());
   }
 
   function tick(t: number): void {
     const dt = Math.min(50, before ? t - before : 16);
     before = t;
     frame = 0;
+    tube.heat();
     if (stale) {
       stale = false;
       shown = compose();
@@ -426,5 +434,6 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
     tease,
     tuneIn,
     key,
+    heat,
   };
 }

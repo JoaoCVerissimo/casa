@@ -16,17 +16,48 @@ const packed = {
   },
 };
 
+/**
+ * A script names the files it needs, and those name theirs. From far away every one of these steps takes a while,
+ * so each page names all of them at the top.
+ */
+const straight = {
+  name: 'straight',
+  hooks: {
+    'astro:build:done': ({ dir }) => {
+      const needs = (name, all) => {
+        if (all.has(name)) return all;
+        all.add(name);
+        const text = readFileSync(new URL(`_astro/${name}`, dir), 'utf8');
+        for (const [, next] of text.matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) needs(next, all);
+        return all;
+      };
+      for (const file of readdirSync(dir, { recursive: true })) {
+        if (!file.endsWith('.html')) continue;
+        const page = readFileSync(new URL(file, dir), 'utf8');
+        const all = new Set();
+        let base = '';
+        for (const [, to, name] of page.matchAll(/<script type="module"(?: src=|>import\s*)"([^"]*\/_astro\/)([^"]+\.js)"/g)) {
+          base = to;
+          needs(name, all);
+        }
+        const links = [...all].map((name) => `<link rel="modulepreload" href="${base}${name}">`).join('');
+        writeFileSync(new URL(file, dir), page.replace('</head>', () => `${links}</head>`));
+      }
+    },
+  },
+};
+
 export default defineConfig({
   // Set `site` to the real domain once there is one: it fills in canonical links.
   devToolbar: { enabled: false },
   trailingSlash: 'ignore',
-  integrations: [packed],
+  integrations: [packed, straight],
   vite: {
     // Some of the workshop's tools do their work in the background, and load what they need in pieces.
     worker: { format: 'es' },
     // Known from the start, so that `pnpm dev` does not reload the page when a tool is picked up for the first time.
     optimizeDeps: {
-      include: ['three', 'three/addons/geometries/RoundedBoxGeometry.js', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc'],
+      include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc'],
       exclude: ['@imagemagick/magick-wasm', '@ffmpeg/core'],
     },
   },

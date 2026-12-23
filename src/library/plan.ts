@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { DOOR, DOORS, STOREY, WALL } from '../casa/house.ts';
 import { Plan, type Opening, type Side, type Source, type Vec } from '../casa/plan.ts';
-import { ball, bent, cushion, ring, rod, sawn, turned } from '../casa/shapes.ts';
+import { ball, bent, copies, cushion, ring, rod, sawn, turned } from '../casa/shapes.ts';
 
 export const plan = new Plan('walnut');
 const box = plan.box.bind(plan);
@@ -182,13 +182,18 @@ const PITCH = 0.145;
 /** How high the turned part begins above the floor, and how tall it is. */
 export const BALUSTER = { from: 0.1, high: GALLERY.edge - 0.16 } as const;
 
+const finial = copies(() => turned([[0.02, 0], [0.034, 0.008], [0.022, 0.02], [0.05, 0.05], [0.057, 0.078], [0.046, 0.108], [0.02, 0.126], [0, 0.13]], 10));
+
 /** A square post with a ball on top. */
 function newel(at: Vec, high: number): void {
   const [x, y, z] = at;
   box([x - 0.055, y, z - 0.055], [x + 0.055, y + high, z + 0.055], { sides: 'xXzZ', fine: 5 });
   box([x - 0.075, y + high, z - 0.075], [x + 0.075, y + high + 0.03, z + 0.075], { sides: 'xXyYzZ', fine: 5 });
-  piece(turned([[0.02, 0], [0.034, 0.008], [0.022, 0.02], [0.05, 0.05], [0.057, 0.078], [0.046, 0.108], [0.02, 0.126], [0, 0.13]], 10), [x, y + high + 0.03, z]);
+  piece(finial(), [x, y + high + 0.03, z]);
 }
+
+/** What the galleries rest on, sawn out of a thick board. It lies in x and y, and reaches out along x. */
+const bracket = copies(() => sawn([[0, 0], [0.05, -0.02], [0.11, 0.05], [0.12, 0.14], [0.2, 0.2], [0.34, 0.22], [0.46, 0.3], [0.62, 0.34], [0.78, 0.36], [0.86, 0.42], [0.86, 0.48], [0, 0.48]], 0.11, 0.012));
 
 for (let level = 1; level < LEVELS; level++) {
   const y = level * LEVEL;
@@ -251,9 +256,8 @@ for (let level = 1; level < LEVELS; level++) {
     for (let i = 0; i <= wall.bays; i++) {
       const s = Math.min(wall.length - 0.05, Math.max(0.05, i * bay));
       if (wall.id === 'north' && (s < 1 || s > wall.length - 1)) continue;
-      const outline: [number, number][] = [[0, 0], [0.05, -0.02], [0.11, 0.05], [0.12, 0.14], [0.2, 0.2], [0.34, 0.22], [0.46, 0.3], [0.62, 0.34], [0.78, 0.36], [0.86, 0.42], [0.86, 0.48], [0, 0.48]];
-      const turn = { north: 0, west: Math.PI / 2, east: -Math.PI / 2 }[wall.id];
-      piece(sawn(outline, 0.11, 0.012).rotateY(-Math.PI / 2).rotateY(turn), wall.at(s, under - 0.48, 0.03), { along: wall.id === 'north' ? 2 : 0 });
+      const turn = { north: -Math.PI / 2, west: 0, east: Math.PI }[wall.id];
+      piece(bracket(), wall.at(s, under - 0.48, 0.03), { turn, along: wall.id === 'north' ? 2 : 0 });
     }
   }
 }
@@ -381,6 +385,8 @@ for (const [a, b, turned_] of [[[east - 0.1, LANDING.north], [east - 0.02, LANDI
 /* Furniture ----------------------------------------------------------------------------------- */
 
 const LEG: [number, number][] = [[0.026, 0], [0.034, 0.02], [0.03, 0.05], [0.022, 0.09], [0.034, 0.2], [0.046, 0.33], [0.05, 0.43], [0.036, 0.49], [0.026, 0.5], [0.044, 0.52], [0.044, 0.55]];
+const tableLeg = copies(() => turned(LEG, 14));
+const chairLeg = copies(() => turned(LEG.map(([r, y]): [number, number] => [r * 0.6, y * 0.727]), 8));
 
 export const TABLE = { x: 1.1, z: -2.2, top: 0.76, long: 3.6, wide: 1.3 } as const;
 part(TABLE.x, TABLE.z, 0, [0, TABLE.top - 0.022, 0], [TABLE.long, 0.044, TABLE.wide], { sides: 'xXyYzZ', fine: 14, skin: 'panel' });
@@ -390,7 +396,7 @@ part(TABLE.x, TABLE.z, 0, [0, TABLE.top - 0.12, 0], [TABLE.long - 0.2, 0.12, TAB
 for (const [dx, dz] of [-1, 0, 1].flatMap((i) => [-1, 1].map((k) => [i * (TABLE.long / 2 - 0.16), k * (TABLE.wide / 2 - 0.16)]))) {
   part(TABLE.x, TABLE.z, 0, [dx!, 0.625, dz!], [0.095, 0.15, 0.095], { sides: 'xXzZ' });
   part(TABLE.x, TABLE.z, 0, [dx!, 0.28, dz!], [0.05, 0.54, 0.05], { sides: '', ghost: true });
-  piece(turned(LEG, 14), [TABLE.x + dx!, 0, TABLE.z + dz!]);
+  piece(tableLeg(), [TABLE.x + dx!, 0, TABLE.z + dz!]);
 }
 
 /** The rug under it: the middle of it, and how large it is. */
@@ -407,7 +413,7 @@ function chair(across: number, deep: number, turn: number): void {
   put([0, 0.93, -0.21], [0.37, 0.085, 0.024]);
   put([0, 0.62, -0.21], [0.37, 0.045, 0.02]);
   for (const dx of [-0.11, 0, 0.11]) put([dx, 0.765, -0.21], [0.05, 0.25, 0.012], { fine: 6 });
-  for (const dx of [-0.19, 0.19]) piece(turned(LEG.map(([r, y]): [number, number] => [r * 0.6, y * 0.727]), 8), [x + dx * Math.cos(turn) + 0.18 * Math.sin(turn), 0, z - dx * Math.sin(turn) + 0.18 * Math.cos(turn)]);
+  for (const dx of [-0.19, 0.19]) piece(chairLeg(), [x + dx * Math.cos(turn) + 0.18 * Math.sin(turn), 0, z - dx * Math.sin(turn) + 0.18 * Math.cos(turn)]);
 }
 chair(-1.1, -1.05, 0);
 chair(0, -1.05, 0);
@@ -497,15 +503,16 @@ export const SPOT = { x: TABLE.x + 0.12, z: TABLE.z - 0.04 } as const;
 export const CHANDELIERS = [-3.55, 3.55].map((x) => ({ x, y: 5.95, z: -1.8 }));
 export const ARMS = 8;
 export const REACH = 0.62;
+const arm = copies(() => bent([[0.09, -0.06, 0], [0.26, -0.17, 0], [0.46, -0.13, 0], [REACH, 0, 0]], 0.011, 14, 6));
+const saucer = copies(() => turned([[0.006, -0.01], [0.05, 0.004], [0.056, 0.02], [0.03, 0.03]], 12));
 for (const { x, y, z } of CHANDELIERS) {
   piece(rod([0, 0.45, 0], [0, HALL.top - y - 0.26, 0], 0.012, 8, 0.012, 6), [x, y, z], { skin: 'brass' });
   piece(turned([[0, -0.3], [0.03, -0.285], [0.045, -0.25], [0.02, -0.21], [0.05, -0.17], [0.11, -0.11], [0.12, -0.05], [0.07, 0.01], [0.03, 0.06], [0.045, 0.14], [0.03, 0.24], [0.02, 0.34], [0.035, 0.4], [0.012, 0.46]], 24), [x, y, z], { skin: 'brass' });
   piece(turned([[0.02, -0.02], [0.09, -0.01], [0.1, 0.02], [0.03, 0.04]], 20), [x, HALL.top - 0.3, z], { skin: 'brass' });
   for (let i = 0; i < ARMS; i++) {
     const a = ((i + 0.5) / ARMS) * Math.PI * 2;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    piece(bent([[c * 0.09, -0.06, s * 0.09], [c * 0.26, -0.17, s * 0.26], [c * 0.46, -0.13, s * 0.46], [c * REACH, 0, s * REACH]], 0.011, 14, 6), [x, y, z], { skin: 'brass' });
-    piece(turned([[0.006, -0.01], [0.05, 0.004], [0.056, 0.02], [0.03, 0.03]], 12), [x + c * REACH, y, z + s * REACH], { skin: 'brass' });
+    piece(arm(), [x, y, z], { skin: 'brass', turn: -a });
+    piece(saucer(), [x + Math.cos(a) * REACH, y, z + Math.sin(a) * REACH], { skin: 'brass' });
   }
 }
 
@@ -568,7 +575,7 @@ plan.finish({
   holes: { roof: ([x, , z]) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2 },
   lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] })), [screen]],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [3, 'all'], [1, 'bounced']],
-  probes: {
+  probes: () => ({
     ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]): [string, Vec] => [id, [x, y + 1.1, HALL.north + 0.35]])),
     set: [SET.x - 0.35, SET.stand + 0.5, SET.z + 0.75],
     lamp: [LAMP.x, LAMP.y - 0.1, LAMP.z + 0.35],
@@ -579,5 +586,5 @@ plan.finish({
     ...Object.fromEntries(PERCHES.map(({ id, at: [x, y, z], turn }): [string, Vec] => [`perch ${id}`, [x + 0.2 * Math.sin(turn), y + 0.2, z + 0.2 * Math.cos(turn)]])),
     ...Object.fromEntries(Array.from({ length: GROUND.columns * GROUND.rows }, (_, i): [string, Vec] =>
       [`ground ${i}`, clear([GROUND.x + (i % GROUND.columns) * GROUND.across, GROUND.y, GROUND.z + Math.floor(i / GROUND.columns) * GROUND.down])])),
-  },
+  }),
 });

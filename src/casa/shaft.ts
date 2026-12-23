@@ -56,7 +56,11 @@ void main() {
       depthWrite: false,
       transparent: true,
     });
-    this.mesh = new THREE.Mesh(new THREE.BoxGeometry(wide, 1, high).translate(0, 0.5, 0), material);
+    const box = new THREE.BoxGeometry(wide, 1, high).translate(0, 0.5, 0);
+    // The same box a second time, inside out. Asking for the back of things instead would take another shader.
+    const sides = [...box.index!.array];
+    box.setIndex([...sides, ...[...sides].reverse()]);
+    this.mesh = new THREE.Mesh(box, material);
     this.mesh.frustumCulled = false;
     this.mesh.position.set(...at);
     // From outside the near side of it is drawn, so that the light lies on whatever is in it. From inside, all there is is the far side.
@@ -67,7 +71,7 @@ void main() {
       const off = t - (roof ? at[1] : at[0]);
       const inside = (t - from) * (t - to) < 0 && Math.abs(s - (roof ? at[0] : at[2]) - this.slope.value.x * off) < wide / 2 && Math.abs(r - (roof ? at[2] : at[1]) - this.slope.value.y * off) < high / 2;
       // Pushing it over can turn it inside out.
-      material.side = (!roof && this.way.value.x > 0) === inside ? THREE.BackSide : THREE.FrontSide;
+      box.setDrawRange((!roof && this.way.value.x > 0) === inside ? sides.length : 0, sides.length);
     };
   }
 

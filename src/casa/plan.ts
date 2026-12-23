@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { skinOf, whiteOf, type Skin, type SkinName } from './skins.ts';
+import { moved } from './shapes.ts';
+import { skinOf, type Skin, type SkinName } from './skins.ts';
 
 /**
  * The plan of a room: everything in it that never moves, in metres.
@@ -33,8 +34,8 @@ export interface Box {
   fine: number;
   /** Stops the light, but is not drawn. */
   ghost: boolean;
-  /** How much of the light it gives back. */
-  white: number;
+  /** How much of the light it gives back, if that is not what its skin does. */
+  white?: number;
   /** Sides deep in a shelf. They are drawn with the light of the front, dimmed. */
   dim: Side[];
   /** Something for the browser to know it by. */
@@ -48,9 +49,15 @@ export interface Piece {
   shape: THREE.BufferGeometry;
   skin: Skin;
   along: 0 | 1 | 2;
-  /** The number of its first corner in `points`. */
+  /** The number of its first corner among the points. */
   first: number;
   tag?: string;
+}
+
+/** A point where light is measured, and which way it faces. */
+export interface Point {
+  at: Vec;
+  normal: Vec;
 }
 
 /** Something that gives light, for `scripts/bake.ts`. `power` is how strong it is next to others of its kind. */
@@ -112,15 +119,16 @@ export interface Fittings {
   lights: Source[][];
   /** What the sheet keeps of them. Six at the most. */
   channels: Channel[];
-  /** Things that move are lit by how the light is at one point. */
-  probes: Record<string, Vec>;
+  /** Things that move are lit by how the light is at one point. Only `scripts/bake.ts` asks where those are. */
+  probes: () => Record<string, Vec>;
 }
 
 export class Plan {
   readonly boxes: Box[] = [];
   readonly pieces: Piece[] = [];
-  /** Corners of pieces, and single spots: where they are, and which way they face. */
-  readonly points: { at: Vec; normal: Vec }[] = [];
+  /** How many points there are: the corners of all pieces, and single spots. */
+  many = 0;
+  private readonly spots = new Map<number, Point>();
   readonly patches: Patch[] = [];
   /** Finds a patch by box number and side. */
   readonly patchOf = new Map<string, Patch>();
@@ -142,7 +150,7 @@ export class Plan {
   private keep(at: Vec, size: Vec, turn: number, fine: number, { sides, dim = '', skin, ...more }: Some): number {
     const made = skinOf(skin ?? this.skin);
     const long = size.indexOf(Math.max(...size)) as 0 | 1 | 2;
-    this.boxes.push({ at, size, turn, fine, ghost: false, white: whiteOf(made), along: long, ...more, skin: made, sides: [...sides] as Side[], dim: [...dim] as Side[] });
+    this.boxes.push({ at, size, turn, fine, ghost: false, along: long, ...more, skin: made, sides: [...sides] as Side[], dim: [...dim] as Side[] });
     return this.boxes.length - 1;
   }
 
@@ -160,18 +168,25 @@ export class Plan {
 
   /** Adds a shape, moved to `at` and turned. Every corner of it has its light measured. */
   piece(shape: THREE.BufferGeometry, at: Vec, { skin, turn = 0, along = 1, tag }: { skin?: Skin | SkinName; turn?: number; along?: 0 | 1 | 2; tag?: string } = {}): Piece {
-    const it: Piece = { shape: shape.rotateY(turn).translate(...at), skin: skinOf(skin ?? this.skin), along, first: this.points.length, tag };
-    const p = shape.attributes.position!;
-    const n = shape.attributes.normal!;
-    for (let i = 0; i < p.count; i++) this.points.push({ at: [p.getX(i), p.getY(i), p.getZ(i)], normal: [n.getX(i), n.getY(i), n.getZ(i)] });
+    const it: Piece = { shape: moved(shape, at, turn), skin: skinOf(skin ?? this.skin), along, first: this.many, tag };
+    this.many += shape.attributes.position!.count;
     this.pieces.push(it);
     return it;
   }
 
   /** Measures the light at one spot, for small things there are many of. Says which number it got. */
   spot(at: Vec, normal: Vec): number {
-    this.points.push({ at, normal });
-    return this.points.length - 1;
+    this.spots.set(this.many, { at, normal });
+    return this.many++;
+  }
+
+  /** All the points. Only `scripts/bake.ts` has to know where they are, so nobody else pays for the list. */
+  points(): Point[] {
+    const all: Point[] = [];
+    this.spots.forEach((spot, i) => (all[i] = spot));
+    for (const { shape: { attributes: { position: p, normal: n } }, first } of this.pieces)
+      for (let i = 0; i < p!.count; i++) all[first + i] = { at: [p!.getX(i), p!.getY(i), p!.getZ(i)], normal: [n!.getX(i), n!.getY(i), n!.getZ(i)] };
+    return all;
   }
 
   /** Once everything is in, every side and every point gets its place in the sheet of light. */
@@ -202,7 +217,7 @@ export class Plan {
       tall = Math.max(tall, p.h + 2);
     }
     this.row = y + tall;
-    this.high = Math.ceil((this.row + Math.ceil(this.points.length / SHEET)) / 4) * 4;
+    this.high = Math.ceil((this.row + Math.ceil(this.many / SHEET)) / 4) * 4;
     return this;
   }
 }
