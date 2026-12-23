@@ -56,7 +56,7 @@ export class Casa {
   private heading = '';
   light!: Light;
 
-  private halls = new Map<string, Hall>();
+  readonly halls = new Map<string, Hall>();
   private rooms = new Map<string, Room>();
   private coming = new Map<string, Promise<Room>>();
   private things = new Map<string, Thing>();
@@ -94,6 +94,7 @@ export class Casa {
     private plans: Rooms,
     private base: string,
   ) {
+    root.classList.add('open');
     for (const id of Object.keys(plans)) {
       const hall = new Hall($(`[data-room="${id}"]`), () => this.wake(), (to, on) => this.reach(to, on));
       hall.clock?.addEventListener('click', () => this.wholeDay());
@@ -267,6 +268,7 @@ export class Casa {
     this.paint(0);
     this.settle(true);
     this.root.classList.add('ready');
+    this.postcard();
 
     addEventListener('resize', () => this.resize());
     addEventListener('popstate', () => void this.go(this.where(), false));
@@ -310,6 +312,14 @@ export class Casa {
       if (!this.place(this.here)?.covers?.()) this.next();
     }, 1000);
     this.wake();
+  }
+
+  /** Nobody needs the picture of the room any more, once the room has come out in front of it. */
+  private postcard(): void {
+    const card = this.root.querySelector<HTMLElement>('.postcard');
+    const [x, y] = (card?.querySelector('img')?.dataset.touched ?? '').split(' ').map(Number);
+    if (y) (document.elementFromPoint(x!, y)?.closest('a, button') as HTMLElement | null)?.click();
+    setTimeout(() => card?.remove(), 600);
   }
 
   /** Walks somewhere. */

@@ -58,13 +58,42 @@ a:hover {
   width: 100%;
   height: 100%;
   opacity: 0;
-  transition: opacity 1s;
+  transition: opacity 0.45s;
 }
 .ready .scene {
   opacity: 1;
 }
+.live .casa:not(.ready) {
+  cursor: progress;
+}
 
-/* One place at a time. The others are laid out, but nobody is there. */
+/*
+ * A picture of the room, for as long as the room is not there yet. It lies exactly where the room is going to be,
+ * so these are the sums of `framed` in `pose.ts`: how many pixels a metre takes from one metre away, and where the
+ * horizon is.
+ */
+.live .postcard {
+  --high: max(260px, 100dvh - var(--low, 0px));
+  --focal: min(var(--high) * 0.97 / (var(--up) + var(--down)), 50vw * var(--wide));
+  --horizon: calc(var(--high) * 0.321 + var(--focal) * (var(--up) - 0.3 * (var(--up) + var(--down))));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+
+  img {
+    position: absolute;
+    top: calc(var(--horizon) - var(--focal) * var(--above));
+    left: calc(50% - var(--focal) * var(--side));
+    width: calc(var(--focal) * var(--side) * 2);
+    height: calc(var(--focal) * (var(--above) + var(--below)));
+    max-width: none;
+  }
+}
+
+/* One place at a time. The others are laid out, but nobody is there. Before the first script runs, nobody needs them at all. */
+.live .casa:not(.open) .place:not(.here) {
+  display: none;
+}
 .live .place {
   position: absolute;
   inset: 0;
@@ -289,6 +318,12 @@ a:hover {
 
 /* Without the room there is still a page: the hall with its links, or the place you asked for. */
 html:not(.live) {
+  .postcard img {
+    display: block;
+    width: 100%;
+    height: min(56vh, 42vw);
+    object-fit: cover;
+  }
   .scene,
   .hall:not(.bare) .pan,
   .clock,

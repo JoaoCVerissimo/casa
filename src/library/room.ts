@@ -31,6 +31,7 @@ export async function open(casa: Casa): Promise<Room> {
       shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), ...library.doors, sign.thing(() => casa.hurrying),
       cat(casa, stage, library.low, library.cat, friends), owl(casa, stage, library.high, library.owl, friends),
     ],
+    alive: [{ it: clock.hands }, { it: library.cat.group, shade: library.cat.shade }, { it: library.owl.group }],
     light: (light, sun) => library.light(light, sun),
   };
 }

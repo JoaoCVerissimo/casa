@@ -61,6 +61,8 @@ export interface Room {
   /** How to get in from the library: a point in front of the door, and one behind it. */
   door?: [front: Vec, behind: Vec];
   clock?: { box: THREE.Box3; set(hours: number, ticking: boolean): void };
+  /** Whoever and whatever moves in here all by itself, and where the floor is darker because of that. A postcard shows the room without them. */
+  alive: { it: THREE.Object3D; shade?: { value: THREE.Vector4[] } }[];
   /** Sets the time of day. */
   light(light: Light, sun: Sun): void;
 }

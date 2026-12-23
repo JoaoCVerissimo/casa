@@ -40,8 +40,9 @@ const straight = {
           base = to;
           needs(name, all);
         }
-        const links = [...all].map((name) => `<link rel="modulepreload" href="${base}${name}">`).join('');
-        writeFileSync(new URL(file, dir), page.replace('</head>', () => `${links}</head>`));
+        // There are a few of them, and the picture of the room should not have to wait for any.
+        const links = [...all].map((name) => `<link rel="modulepreload" fetchpriority="low" href="${base}${name}">`).join('');
+        writeFileSync(new URL(file, dir), page.replace('</head>', () => `${links}</head>`).replaceAll('<script type="module"', '<script type="module" fetchpriority="low"'));
       }
     },
   },
@@ -53,6 +54,8 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [packed, straight],
   vite: {
+    // `pnpm dev` works these out before anybody asks for them.
+    server: { warmup: { clientFiles: ['./src/casa/main.ts', './src/*/room.ts'] } },
     // Some of the workshop's tools do their work in the background, and load what they need in pieces.
     worker: { format: 'es' },
     // Known from the start, so that `pnpm dev` does not reload the page when a tool is picked up for the first time.

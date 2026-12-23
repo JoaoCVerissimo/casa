@@ -14,6 +14,7 @@
     "preview": "astro preview",
     "test": "vitest run",
     "bake": "node --experimental-strip-types --no-warnings scripts/bake.ts",
+    "postcards": "node --experimental-strip-types --no-warnings scripts/postcards.ts",
     "refresh": "node scripts/refresh-github.mjs && node scripts/refresh-prices.mjs"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.19.0",
     "@types/three": "^0.188.0",
     "sharp": "^0.34.5",

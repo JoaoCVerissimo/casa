@@ -8,6 +8,7 @@ import { sawn, turned } from './shapes';
 export class Clock {
   readonly group = new THREE.Group();
   readonly box = new THREE.Box3();
+  readonly hands = new THREE.Group();
   private hour: THREE.Mesh;
   private minute: THREE.Mesh;
   private second: THREE.Mesh;
@@ -70,7 +71,8 @@ export class Clock {
     this.second = hand([[0.02, -0.26], [0.007, -0.1], [0.005, 0.86]], 0.05);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.05, r * 0.06, 0.012, 24).rotateX(Math.PI / 2), made({ skin: 'brass', lit }));
     cap.position.z = 0.054;
-    this.group.add(rim, face, this.hour, this.minute, this.second, cap);
+    this.hands.add(this.hour, this.minute, this.second);
+    this.group.add(rim, face, this.hands, cap);
   }
 
   set(hours: number, ticking: boolean): void {

@@ -29,6 +29,7 @@ export async function open(casa: Casa): Promise<Room> {
     clock,
     door: doorway('workshop'),
     things,
+    alive: [{ it: clock.hands }],
     light: (light, sun) => workshop.light(light, sun),
   };
 }
