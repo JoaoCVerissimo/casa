@@ -241,8 +241,8 @@
       6px 6px 0 0 #d8c8a4,
       0 40px 60px -30px rgb(0 0 0 / 0.7);
   }
-  .leaf:focus {
-    outline: none;
+  .leaf:focus-visible {
+    outline-offset: -6px;
   }
   h3 {
     margin: 0;

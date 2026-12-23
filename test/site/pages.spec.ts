@@ -1,17 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { sheets as gym } from '../../src/gym/sheets';
-import { sheets as music } from '../../src/music/pages';
-import { tools } from '../../src/workshop/tools';
+import { pages } from './addresses';
 import { expect, test } from './kit';
 
-/** Every address in the house. Whatever gets added to one of these lists is in here by itself. */
-const pages = [
-  '', 'shelf', 'book', 'tv',
-  'workshop', ...tools.map((t) => `workshop/${t.id}`),
-  'gym', ...gym.map((s) => `gym/${s.id}`),
-  'music', ...music.map((s) => `music/${s.id}`),
-];
 
 test.describe('every page', () => {
   // Three of the tools ask other people for prices. They have tests of their own, in `prices.spec.ts`.
