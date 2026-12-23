@@ -4,7 +4,8 @@ import { facing } from '../casa/pose';
 import type { Place } from '../casa/room';
 import type { Board } from './board';
 import type { Muscle } from './coach/body';
-import { WAIT, WAVE } from './coach/idle';
+import { LOOSE, WAIT, WAVE } from './coach/idle';
+import { lengthOf } from './coach/move';
 import { MOVES } from './coach/moves/index';
 import { listen, pickUp, putDown, type News, type SheetId } from './desk';
 import type { Gym } from './gym';
@@ -30,8 +31,10 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
   let halted = casa.still;
   let slow = false;
   let glad = 0;
-  /** When somebody has last seen it, in milliseconds. */
-  let seen = 0;
+  /** For how long it has been standing around, in seconds. */
+  let stood = 0;
+  /** When somebody has last seen it, in milliseconds. Nobody has so far. */
+  let seen = -Infinity;
   let until = performance.now() + PATIENCE.hall * 1000;
   let doing = '';
 
@@ -189,6 +192,13 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
       // A wave, and then back to what it was.
       if (glad > 0 && coach.doing !== WAVE && plays && !doing) coach.give({ move: WAVE });
       if (glad > 0 && (glad -= dt) <= 0 && coach.doing === WAVE) rest();
+      // Standing around makes stiff.
+      if (coach.doing === WAIT && plays) {
+        if ((stood += dt) > 5) coach.give({ move: LOOSE });
+      } else if (coach.doing === LOOSE && (stood += dt) > 5 + lengthOf(LOOSE) * 4) {
+        rest();
+        stood = -8;
+      } else if (coach.doing !== LOOSE) stood = Math.min(stood, 0);
       coach.playing = plays;
       coach.speed = slow && !training ? 0.45 : 1;
       mat.swaying &&= plays;
