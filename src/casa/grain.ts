@@ -1,14 +1,12 @@
 import * as THREE from 'three';
 import { Shaders } from './shaders';
+import { CUT } from './skins';
 
 /**
  * Wood, leather and plaster, drawn by the graphics card when the page opens, so nobody has to
  * download them. One picture with a kind of grain in each channel: quarter-sawn wood, plain-sawn
  * wood with its arches, leather, and the uneven tone of anything old.
  */
-
-/** Metres of material in the picture, along the grain and across it. */
-export const CUT = [1.6, 0.8] as const;
 
 const vertex = `
 void main() { gl_Position = vec4(position.xy, 0., 1.); }`;

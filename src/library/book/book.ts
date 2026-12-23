@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
 import type { Place } from '../../casa/room';
+import { Bright } from '../../casa/bright';
 import { aim, type Pose } from '../../casa/pose';
 import { exposed, PRINT } from '../../casa/screen';
 import { Shaders } from '../../casa/shaders';
@@ -112,7 +113,7 @@ export function book(casa: Casa): Place {
   /* The table takes the colour of the page ----------------------------------------------------- */
 
   const paint = new THREE.Scene();
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 160).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false }));
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 160).rotateX(-Math.PI / 2), new Bright({ depthTest: false, depthWrite: false }));
   paint.add(pool);
   const flat = new Shaders(casa.renderer, paint, camera);
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Bright } from '../casa/bright';
 import type { Thing } from '../casa/room';
 import { Glow } from '../casa/glow';
 import { decal, lettering } from '../casa/shell';
@@ -59,8 +60,8 @@ const FLASH = 1.25;
 export class Sign {
   readonly letters: THREE.Mesh;
   readonly lamp: THREE.Mesh;
-  private paper = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  private glass = new THREE.MeshBasicMaterial();
+  private paper = new Bright({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  private glass = new Bright();
   private glow: Glow;
   private night = 0;
   private bright = -1;

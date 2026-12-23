@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { Probe } from '../../casa/probe';
-import type { Made } from '../../casa/material';
+import { solid } from '../../casa/shadow';
 import { Cover, edgeOf } from '../player/covers';
 import { CRATE, CRATES, SLEEVE } from '../plan';
 import type { Album } from '../records';
 import { sleeve } from '../sleeves';
-import { made, probe } from '../stuff';
+import { card } from '../special';
+import { probe } from '../stuff';
 import { letters, taken, white } from './cards';
 import { stack } from './stack';
 
@@ -54,35 +55,6 @@ interface Slot {
   wears: string;
 }
 
-/**
- * Card in a crate: the further down between two others, the darker. `open` is 1 for one with nothing in front
- * of it. Without it, every copy of the card has its own, in `open`.
- */
-function card(lit: Probe, some: Made, open?: { value: number }): THREE.MeshLambertMaterial {
-  const it = made({ ...some, lit });
-  const [before, key] = [it.onBeforeCompile, it.customProgramCacheKey];
-  it.onBeforeCompile = (shader, renderer) => {
-    before.call(it, shader, renderer);
-    if (open) shader.uniforms.open = open;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${open ? 'uniform' : 'attribute'} float open;\nvarying vec2 vShut;`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\nvShut = vec2(${SLEEVE.toFixed(4)} - position.y, open);`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vShut;')
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-{
-  float up = vWorld.y - ${(CRATES.top + 0.014).toFixed(4)};
-  float shut = .06 + .94 * exp(-vShut.x / .012);
-  float some = mix(shut, mix(.16, 1., smoothstep(-.03, .19, up)), vShut.y);
-  some = mix(some, 1., smoothstep(.8, .95, facing.y));
-  // What light there is between two of them has been on wood and brown paper before.
-  reflectedLight.indirectDiffuse *= some * mix(vec3(1.3, .97, .68), vec3(1.), some);
-}`);
-  };
-  it.customProgramCacheKey = () => `${key.call(it)} card ${open ? 'alone' : 'many'}`;
-  return it;
-}
-
 export class Crate {
   /** Seen from here, the crate stands straight, and its floor is at 0. */
   readonly group = new THREE.Group();
@@ -122,16 +94,14 @@ export class Crate {
     this.slots = Array.from({ length: small ? 5 : 7 }, () => {
       const cover = new Cover(changed, small ? 512 : 768);
       const open = { value: 0 };
-      const mesh = new THREE.Mesh(shape, card(lit, { map: cover.map }, open));
-      mesh.castShadow = mesh.receiveShadow = true;
+      const mesh = solid(new THREE.Mesh(shape, card(lit, { map: cover.map }, open)));
       mesh.visible = false;
       group.add(mesh);
       return { item: -1, cover, mesh, open, wears: '' };
     });
     const copies = shape.clone();
-    copies.setAttribute('open', (this.open = new THREE.InstancedBufferAttribute(new Float32Array(ROOM + 1), 1)));
-    this.rest = new THREE.InstancedMesh(copies, card(lit, { colour: '#ffffff' }), ROOM + 1);
-    this.rest.castShadow = this.rest.receiveShadow = true;
+    copies.setAttribute('ink', (this.open = new THREE.InstancedBufferAttribute(new Float32Array(ROOM + 1), 1)));
+    this.rest = solid(new THREE.InstancedMesh(copies, card(lit, { colour: '#ffffff' }), ROOM + 1));
     this.rest.frustumCulled = false;
     this.rest.setColorAt(0, new THREE.Color(BROWN[0]));
     group.add(this.rest);

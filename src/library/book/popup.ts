@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { Bright } from '../../casa/bright';
 import type { Pose } from '../../casa/pose';
+import { casts, solid } from '../../casa/shadow';
+import { lamps, Paper } from './lit';
 import { c, circle, each, ellipse, line, pane, path, rect } from './paper';
 import { cover, neurons, spreads, type Piece, type Scene } from './scenes';
 
@@ -135,16 +138,16 @@ export class PopUp {
   peek = false;
   readonly now = mood();
   private page = mood();
-  private sun = new THREE.DirectionalLight('#ffffff', 1);
-  private fill = new THREE.HemisphereLight('#ffffff', '#ffffff', 1);
-  private spot = new THREE.SpotLight('#ffe9c0', 0, 20, 0.32, 0.5, 0);
+  /** Only for the shadow it throws. How bright it is, is in `lamps`. */
+  private sun = new THREE.DirectionalLight();
+  private lamps: ReturnType<typeof lamps>;
   private rest = new THREE.Group();
   private book = new THREE.Group();
   private stand: THREE.Mesh;
   private lip: THREE.Mesh;
   private boards: { hinge: THREE.Group; front: THREE.Mesh; back: THREE.Mesh }[] = [];
   private spine: THREE.Mesh;
-  private cloth = new THREE.MeshLambertMaterial({ color: cover.cloth });
+  private cloth: Paper;
   private built = new Map<number, Built>();
   private building = new Set<number>();
   private target = 0;
@@ -168,21 +171,23 @@ export class PopUp {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.03;
     Object.assign(this.sun.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 30 });
+    this.lamps = lamps(this.sun);
+    this.cloth = this.paper(cover.cloth);
     // It leans on its near edge, so that is where it turns.
     const edge = SIZE.deep / 2;
     this.rest.position.z = edge;
     this.book.position.z = -edge;
     this.rest.add(this.book);
-    this.world.add(this.sun, this.sun.target, this.fill, this.spot, this.spot.target, this.rest);
+    this.world.add(this.sun, this.sun.target, this.rest);
 
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.26, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new Paper(this.lamps, { bare: true, opacity: 0.26, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     table.rotation.x = -Math.PI / 2;
     table.position.y = 0.004;
     table.receiveShadow = true;
     this.world.add(table);
 
     // The stand is a wedge of walnut, as high as the book needs it. Flat, there is nothing left of it.
-    const wood = new THREE.MeshLambertMaterial({ color: '#6b4830' });
+    const wood = this.paper('#6b4830');
     const wedge = new THREE.BufferGeometry();
     const w = 1.5;
     const corners = [[-w, 0, 0], [-w, 0, -1], [-w, 1, -1], [w, 0, 0], [w, 0, -1], [w, 1, -1]] as const;
@@ -193,23 +198,19 @@ export class PopUp {
     this.stand.position.z = edge;
     this.lip = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 0.09).translate(0, 0.5, 0), wood);
     this.lip.position.z = edge + 0.1;
-    for (const m of [this.stand, this.lip]) {
-      m.castShadow = m.receiveShadow = true;
-      this.world.add(m);
-    }
+    this.world.add(solid(this.stand), solid(this.lip));
 
     // Boards: 0 is the front cover, N the back cover, and spread k lives between k-1 and k.
-    const sheet = new THREE.MeshLambertMaterial({ color: '#f4efe4' });
+    const sheet = this.paper('#f4efe4');
     for (let j = 0; j <= N; j++) {
       const isCover = j === 0 || j === N;
       const hinge = new THREE.Group();
       const w = PAGE_W + (isCover ? OVER : 0);
       const d = PAGE_D + (isCover ? OVER * 2 : 0);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(w, BOARD, d), isCover ? this.cloth : sheet);
+      const board = solid(new THREE.Mesh(new THREE.BoxGeometry(w, BOARD, d), isCover ? this.cloth : sheet));
       board.position.x = w / 2;
-      board.castShadow = board.receiveShadow = true;
 
-      const facing = () => new THREE.MeshLambertMaterial({ color: '#fbf8f1' });
+      const facing = () => this.paper('#fbf8f1');
       const up = new THREE.PlaneGeometry(PAGE_W, PAGE_D).rotateX(-Math.PI / 2);
       const down = new THREE.PlaneGeometry(PAGE_W, PAGE_D).rotateX(Math.PI / 2).rotateY(Math.PI);
       const front = new THREE.Mesh(up, facing());
@@ -223,9 +224,12 @@ export class PopUp {
     }
     this.boards[N]!.back.visible = false;
 
-    this.spine = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1, SIZE.deep), this.cloth);
-    this.spine.castShadow = true;
+    this.spine = casts(new THREE.Mesh(new THREE.BoxGeometry(0.07, 1, SIZE.deep), this.cloth));
     this.book.add(this.spine);
+  }
+
+  private paper(color: THREE.ColorRepresentation): Paper {
+    return new Paper(this.lamps, { color });
   }
 
   /** Prints the cover. */
@@ -289,11 +293,10 @@ export class PopUp {
   }
 
   private print(mesh: THREE.Mesh, canvas: HTMLCanvasElement) {
-    const material = mesh.material as THREE.MeshLambertMaterial;
+    const material = mesh.material as Paper;
     material.map?.dispose();
     material.map = this.texture(canvas);
     material.color.set('#ffffff');
-    material.needsUpdate = true;
   }
 
   /** A sheet of card with a printed cut-out, `half` picking which side of the crease it is. */
@@ -304,11 +307,7 @@ export class PopUp {
       const uv = geometry.attributes.uv!;
       for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (half === 'right' ? 0.5 : 0));
     }
-    const material = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, alphaToCoverage: true });
-    if (glow) material.setValues({ emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.castShadow = mesh.receiveShadow = true;
-    return mesh;
+    return solid(new THREE.Mesh(geometry, new Paper(this.lamps, { map, cut: true, shines: glow })), map);
   }
 
   private async cut(piece: Pick<Piece, 'art' | 'w' | 'h' | 'edge' | 'words'>) {
@@ -465,10 +464,10 @@ export class PopUp {
       const cone = new THREE.ConeGeometry(2.3, 17, 48, 16, true).translate(0, -8.5, 0);
       const depth = cone.attributes.position!;
       // Vertex colours fade the light out along its length, so it has no hard end.
-      cone.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: depth.count }, (_, i) => Array(3).fill((1 + depth.getY(i) / 17) ** 1.2 * 0.9 + 0.05)).flat(), 3));
+      cone.setAttribute('tint', new THREE.Float32BufferAttribute(Array.from({ length: depth.count }, (_, i) => Array(3).fill((1 + depth.getY(i) / 17) ** 1.2 * 0.9 + 0.05)).flat(), 3));
       const beam = new THREE.Mesh(
         cone,
-        new THREE.MeshBasicMaterial({ color: '#ffd98a', vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }),
+        new Bright({ color: '#ffd98a', tinted: true, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }),
       );
       group.add(beam);
       return (t, open) => {
@@ -482,10 +481,11 @@ export class PopUp {
         beam.position.set(x * 0.2 + 0.8, 16, 3.4);
         beam.lookAt(x, 0.1, -1.5);
         beam.rotateX(-Math.PI / 2);
-        (beam.material as THREE.MeshBasicMaterial).opacity = 0.17 * parted;
-        this.spot.position.set(x * 0.25, 5.4, 2.4);
-        this.spot.target.position.set(x, 0.6, -1.6);
-        this.spot.intensity = 3.6 * parted;
+        beam.material.opacity = 0.17 * parted;
+        const { uSpot, uSpotFrom, uSpotlight } = this.lamps;
+        uSpot.value.set(x * 0.25, 5.4, 2.4);
+        uSpotFrom.value.set(x, 0.6, -1.6).subVectors(uSpot.value, uSpotFrom.value).normalize();
+        uSpotlight.value.set('#ffe9c0').multiplyScalar(3.6 * parted);
       };
     }
 
@@ -509,8 +509,7 @@ export class PopUp {
     if (id === 'bench') {
       // Undertone, playing.
       const bars = Array.from({ length: 17 }, (_, i) => {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1, 0.05).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: i % 2 ? '#f3a79c' : '#fffdf8' }));
-        bar.castShadow = true;
+        const bar = casts(new THREE.Mesh(new THREE.BoxGeometry(0.15, 1, 0.05).translate(0, 0.5, 0), this.paper(i % 2 ? '#f3a79c' : '#fffdf8')));
         bar.position.set((i - 8) * 0.27, SPINE_Y - 0.03, 0.42);
         group.add(bar);
         return bar;
@@ -544,8 +543,8 @@ export class PopUp {
           if (Math.abs(a[0] - b[0]) < 260) links.push([r, i, r + 1, j]);
         }));
     }
-    const threads = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 5), new THREE.MeshBasicMaterial({ color: '#8f8bd6' }), links.length);
-    const packets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 26);
+    const threads = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 5), new Bright({ color: '#8f8bd6' }), links.length);
+    const packets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.062, 14, 10), new Bright(), 26);
     threads.frustumCulled = packets.frustumCulled = false;
     group.add(threads, packets);
 
@@ -704,6 +703,7 @@ export class PopUp {
     this.lip.scale.y = Math.max(0.001, 0.42 * this.lean);
     this.light();
     this.pose(this.shown, time);
+    this.lamps.uSun.value.copy(this.sun.position).normalize();
     return this.shown !== before;
   }
 
@@ -711,11 +711,12 @@ export class PopUp {
     const p = this.shown;
     const page = blend(this.page, moods[Math.floor(p)]!, moods[Math.ceil(p)]!, smooth(p - Math.floor(p)));
     const { sun, from, sky, ground } = blend(this.now, this.room, page, this.share);
-    this.sun.color.copy(sun);
     this.sun.position.copy(from);
-    this.fill.color.copy(sky);
-    this.fill.groundColor.copy(ground);
-    this.spot.intensity = 0;
+    const { uSunlight, uAbove, uBelow, uSpotlight } = this.lamps;
+    uSunlight.value.copy(sun);
+    uAbove.value.copy(sky);
+    uBelow.value.copy(ground);
+    uSpotlight.value.setScalar(0);
     this.now.table.copy(page.table);
   }
 }

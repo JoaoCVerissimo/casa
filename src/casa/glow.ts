@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Bright } from './bright';
 import type { Vec } from './plan';
 import { lettering } from './shell';
 
@@ -9,14 +10,16 @@ const HALO = () => lettering(128, 128, (g) => {
   g.fillRect(0, 0, 128, 128);
 });
 let halo: THREE.Texture | undefined;
+/** What it is drawn on. It turns towards whoever looks at it. */
+const SQUARE = new THREE.PlaneGeometry();
 
 /** What the eye adds around lights in the dark, for a group of lamps that go on and off together. */
 export class Glow {
-  private material: THREE.SpriteMaterial;
+  private material: Bright;
 
   constructor(private scene: THREE.Scene) {
     halo ??= HALO();
-    this.material = new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    this.material = new Bright({ map: halo, faces: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
   }
 
   get colour(): THREE.Color {
@@ -24,7 +27,7 @@ export class Glow {
   }
 
   add(at: Vec, size: number): void {
-    const it = new THREE.Sprite(this.material);
+    const it = new THREE.Mesh(SQUARE, this.material);
     it.position.set(...at);
     it.scale.setScalar(size);
     this.scene.add(it);

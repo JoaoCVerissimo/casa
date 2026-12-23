@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { Bright } from '../casa/bright';
 import { Clock } from '../casa/clock';
 import { Door } from '../casa/door';
 import { gilded, Glow } from '../casa/glow';
 import { DOOR, DOORS, type DoorId } from '../casa/house';
 import type { Light } from '../casa/light';
+import type { Stuff } from '../casa/material';
 import type { Stand } from '../casa/pose';
 import { Probe } from '../casa/probe';
 import type { Thing } from '../casa/room';
@@ -109,17 +111,17 @@ export class Library {
   readonly cat = new Cat(this.low);
   readonly high = new Probe(probe('perch sign'));
   readonly owl = new OwlBody(this.high);
-  private above = new THREE.MeshBasicMaterial();
-  private well = new THREE.MeshBasicMaterial();
-  private bulbs = new THREE.MeshBasicMaterial();
+  private above = new Bright();
+  private well = new Bright();
+  private bulbs = new Bright();
   private glow: Record<'above' | 'desk', Glow>;
-  private shades: THREE.MeshLambertMaterial;
-  private inside: THREE.MeshLambertMaterial;
-  private bulb = new THREE.MeshBasicMaterial();
+  private shades: Stuff;
+  private inside: Stuff;
+  private bulb = new Bright();
   private globe: THREE.Mesh;
-  private beyond = new THREE.MeshBasicMaterial();
-  private spill = new THREE.MeshBasicMaterial({ map: wedge(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
-  private signs: THREE.MeshLambertMaterial[] = [];
+  private beyond = new Bright();
+  private spill = new Bright({ map: wedge(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  private signs: Stuff[] = [];
   private beam = new Beam();
 
   constructor(renderer: THREE.WebGLRenderer, sheet: Promise<THREE.Texture>, taken: Taken[], private small: boolean) {
@@ -239,17 +241,15 @@ export class Library {
   private turnedPosts(): void {
     const shape = turned([[0.021, 0], [0.021, 0.05], [0.012, 0.075], [0.017, 0.1], [0.026, 0.19], [0.024, 0.28], [0.012, 0.44], [0.018, 0.5], [0.011, 0.53], [0.02, 0.63], [0.014, 0.7], [0.021, 0.73], [0.021, BALUSTER.high]], this.small ? 6 : 8);
     shape.setAttribute('point', new THREE.InstancedBufferAttribute(new Float32Array(balusters.map((b) => b.spot)), 1));
-    const posts = new THREE.InstancedMesh(shape, made({ skin: 'walnut', lit: 'copy' }), balusters.length);
+    const posts = this.stage.solid(new THREE.InstancedMesh(shape, made({ skin: 'walnut', lit: 'copy' }), balusters.length));
     const m = new THREE.Matrix4();
     balusters.forEach(({ at }, i) => posts.setMatrixAt(i, m.makeTranslation(...at)));
-    posts.castShadow = posts.receiveShadow = true;
     posts.frustumCulled = false;
-    this.scene.add(posts);
   }
 
   private shelve(taken: Taken[]): void {
     const { stage } = this;
-    const bound = made({ lit: 'books', bound: true });
+    const bound = made({ bound: true });
     const lotOf = (shape: THREE.BufferGeometry) => {
       const books = stage.whole(stage.large(stage.solid(new THREE.InstancedMesh(shape, bound, 0))));
       books.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);

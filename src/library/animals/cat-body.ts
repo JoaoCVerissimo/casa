@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import type { Stuff } from '../../casa/material';
 import type { Probe } from '../../casa/probe';
+import { solid } from '../../casa/shadow';
 import { ball, ring } from '../../casa/shapes';
 import type { Vec } from '../../casa/plan';
 import { made } from '../stuff';
@@ -32,7 +34,7 @@ export class Cat {
   private pupils: THREE.Object3D[];
   private collar: THREE.Mesh;
   private tag: THREE.Mesh;
-  private eye: THREE.MeshLambertMaterial;
+  private eye: Stuff;
   private square = new THREE.Matrix4();
 
   constructor(lit: Probe) {
@@ -93,7 +95,7 @@ export class Cat {
     this.tag = new THREE.Mesh(ball(cm(0.85), 12, 10), made({ skin: 'brass', lit }));
     this.group.add(this.collar, this.tag);
     this.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+      if (o instanceof THREE.Mesh) solid(o);
     });
   }
 

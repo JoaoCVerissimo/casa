@@ -195,7 +195,12 @@ test.describe('only what moves is drawn again', () => {
     });
 });
 
-/** A new shader takes the graphics card so long that everybody can see it stop. So all of them are there before anything moves. */
+/**
+ * A new shader takes the graphics card so long that everybody can see it stop. So all of them are there before anything
+ * moves. And because somebody who has never been here waits for every single one, whole rooms share theirs, see `lit.ts`.
+ */
+const SHADERS = 14;
+
 test.describe('every shader is ready before somebody moves', () => {
   for (const room of ROOMS)
     test(called(room), async ({ visit, page }) => {
@@ -206,6 +211,7 @@ test.describe('every shader is ready before somebody moves', () => {
       await expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 20_000 }).toBe(0);
       await page.waitForTimeout(500);
       const { shaders } = await asked(page);
+      expect(shaders, 'how many there are').toBeLessThanOrEqual(SHADERS);
       for (const id of await places(page, room)) {
         await go(page, id);
         await page.waitForTimeout(300);

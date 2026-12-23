@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Vec } from './plan';
+import { solid } from './shadow';
 import { dress, together } from './shell';
 import { skinOf, type Skin, type SkinName } from './skins';
 
@@ -23,8 +24,7 @@ export class Parts {
   /** All of it, in a material that lets every corner bring its own skin. */
   mesh(material: THREE.Material): THREE.Mesh {
     const it = new THREE.Mesh(together(this.list, [['position', 3], ['normal', 3], ['tint', 3], ['skin', 4], ['grain', 2]]), material);
-    it.castShadow = it.receiveShadow = true;
     this.list = [];
-    return it;
+    return solid(it);
   }
 }

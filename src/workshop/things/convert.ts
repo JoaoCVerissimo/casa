@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Bright } from '../../casa/bright';
 import { Parts } from '../../casa/parts';
 import { ball, cushion, rod, turned } from '../../casa/shapes';
 import { enamel, Picture, Spring, type Gadget } from '../gadget';
@@ -107,7 +108,7 @@ export function convert(): Gadget<ConvertNews> {
   s.box([-wide / 2, up, -0.003], [wide / 2, up + high, -0.001], 'paper');
   stand.add(s.mesh(skin));
   const shown = new Picture(640, 480, (g, w, h) => leader(g, w, h, null, 0));
-  const light = new THREE.MeshBasicMaterial({ map: shown.map, transparent: true, opacity: 0 });
+  const light = new Bright({ map: shown.map, transparent: true, opacity: 0 });
   const picture = new THREE.Mesh(new THREE.PlaneGeometry(wide - 0.05, high - 0.045).translate(0, up + high / 2, 0.0008), light);
   stand.add(picture);
   group.add(stand);
@@ -126,7 +127,7 @@ export function convert(): Gadget<ConvertNews> {
   const beam = new THREE.Mesh(beamShape, dust);
   beam.renderOrder = 3;
   group.add(beam);
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.019, 24).rotateY(-Math.PI / 2).translate(-0.178, 0.135, 0.012), new THREE.MeshBasicMaterial({ color: '#1a1410' }));
+  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.019, 24).rotateY(-Math.PI / 2).translate(-0.178, 0.135, 0.012), new Bright({ color: '#1a1410' }));
   machine.add(eye);
 
   const on = new Spring(30, 11);

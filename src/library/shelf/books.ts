@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { solid } from '../../casa/shadow';
 import { bookShape, shareOf } from '../shelving';
 import { made } from '../stuff';
 import { SET_BACK } from '../plan';
@@ -33,9 +34,8 @@ class Set {
     this.covers = new THREE.InstancedMesh(outside, cover, count);
     this.pages = new THREE.InstancedMesh(shape('pages'), made({ colour: PAGES, ink: true, lit: 'books' }), count);
     for (const m of [this.covers, this.pages]) {
-      m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false;
-      this.group.add(m);
+      this.group.add(solid(m));
     }
   }
 

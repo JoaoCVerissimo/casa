@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { plain } from '../../casa/screen';
+import { casts } from '../../casa/shadow';
 import { ball, bent, ring, rod, turned } from '../../casa/shapes';
 import { glass, Picture, Spring, type Gadget } from '../gadget';
 import { air, made, probe } from '../stuff';
@@ -49,8 +50,7 @@ export function metadata(): Gadget<MetadataNews> {
   lens.rotation.x = -Math.PI / 2 + TILT;
   arm.add(new Parts().add(bent([[0, 0, 0], [-0.04, 0.016, 0.012], [-0.13, 0.012, 0.046], [-0.196, -0.036, 0.08]], 0.0055, 24, 10), 'brass').add(ball(0.011, 14, 10).translate(-0.196, -0.036, 0.08), 'brass').add(ball(0.0125, 14, 10), 'brass').mesh(skin));
   const rim = new THREE.Mesh(ring(LENS, 0.0055, 56, 12), made({ skin: 'brass', lit }));
-  rim.castShadow = true;
-  lens.add(rim);
+  lens.add(casts(rim));
   arm.add(lens);
   group.add(arm);
 

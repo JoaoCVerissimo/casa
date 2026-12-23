@@ -1,13 +1,16 @@
 import * as THREE from 'three';
+import { Bright } from '../../casa/bright';
 import { Parts } from '../../casa/parts';
 import type { Vec } from '../../casa/plan';
 import type { Probe } from '../../casa/probe';
+import { solid } from '../../casa/shadow';
 import { bent, cushion, rod, turned } from '../../casa/shapes';
 import { decal, lettering } from '../../casa/shell';
 import type { Skin } from '../../casa/skins';
 import type { Album } from '../records';
 import { CREAM, DECK, EASEL, plan, PLAYER, SATIN, SLEEVE, STROBE } from '../plan';
 import { sleeve } from '../sleeves';
+import { dotted, DOTS } from '../special';
 import { made } from '../stuff';
 import { Cover } from './covers';
 import { TAKES, type Change, type Deck } from './deck';
@@ -124,28 +127,8 @@ const written = (size: readonly [number, number], ground: Skin, words: string[])
   words.forEach((word, i) => g.fillText(word, w / 2, h * (0.53 + (i - (words.length - 1) / 2) * 0.27)));
 });
 
-/* The dots on the platter ---------------------------------------------------------------------- */
-
-/** How many dots there are in each row, and how often the lamp lights up in a second. Right at the right speed, the next dot is where the last one was. */
-const DOTS = { 33: 180, 45: 133 } as const;
+/** How often the lamp next to the platter lights up in a second. */
 const FLASH = 100;
-
-const RIM = /* glsl */ `
-{
-  float around = atan(vWorld.x - uCentre.x, vWorld.z - uCentre.y) / 6.28318, up = vUp * 2.;
-  bool top = up > 1.;
-  float many = top ? ${DOTS[33].toFixed(1)} : ${DOTS[45].toFixed(1)}, turn = top ? uDots.x : uDots.y;
-  float wide = 6.28318 * ${PLATTER.r.toFixed(4)} / many, high = uCentre.z * .5;
-  vec2 p = vec2((fract(around * many + turn) - .5) * wide, (fract(up) - .5) * high);
-  float apart = fwidth(p.y) + fwidth(vWorld.x) + fwidth(vWorld.z);
-  float dot_ = calm(length(p), .0015, max(apart, 1e-5));
-  // Without the lamp they are a blur as soon as it turns.
-  vec3 toLamp = vec3(uLamp.x - vWorld.x, 0., uLamp.y - vWorld.z);
-  float near = uDots.w * exp(-dot(toLamp, toLamp) * 900.);
-  float seen = mix(dot_, .42, uDots.z * (1. - .85 * clamp(near * 2., 0., 1.)));
-  diffuseColor.rgb *= mix(.5, 1.12, seen);
-  lamp = vec3(1.9, .42, .1) * near * (.12 + .88 * dot_);
-}`;
 
 /* Everything --------------------------------------------------------------------------------- */
 
@@ -161,7 +144,7 @@ export class Turntable {
   readonly pressed: Record<Key, number> = { start: 0, 33: 0, 45: 0 };
   private lever = new THREE.Group();
   private fader = new THREE.Group();
-  private lights: Record<'33' | '45' | 'strobe', THREE.MeshBasicMaterial>;
+  private lights: Record<'33' | '45' | 'strobe', Bright>;
   private dots = { value: new THREE.Vector4() };
   private card = new THREE.Group();
   private cover: Cover;
@@ -194,8 +177,7 @@ export class Turntable {
 
     // The sleeve on its stand. It turns around its middle, so what it stands on is half its height lower.
     const { card } = this;
-    card.add(new THREE.Mesh(sleeve(), made({ map: this.cover.map, lit: easel })));
-    card.children[0]!.castShadow = card.children[0]!.receiveShadow = true;
+    card.add(solid(new THREE.Mesh(sleeve(), made({ map: this.cover.map, lit: easel }))));
     card.position.set(EASEL.x - PLAYER.x, EASEL.y - DECK, EASEL.z - PLAYER.z);
     card.rotation.set(-EASEL.lean, EASEL.turn, 0, 'YXZ');
     group.add(card);
@@ -221,23 +203,7 @@ export class Turntable {
       .add(turned([[0.0034, 0.0181], [0.0034, 0.0268], [0.0026, 0.0286], [0.001, 0.0294], [0, 0.0295]], 18), 'steel')
       .mesh(made({ lit }));
     const rim = new THREE.CylinderGeometry(PLATTER.r, PLATTER.r, high - low, 160, 1, true).translate(0, (low + high) / 2, 0);
-    const steel = made({ skin: 'steel', lit });
-    const [before, key] = [steel.onBeforeCompile, steel.customProgramCacheKey];
-    const place = {
-      uCentre: { value: new THREE.Vector3(PLAYER.x + PLATTER.x, PLAYER.z + PLATTER.z, high - low) },
-      uLamp: { value: new THREE.Vector2(PLAYER.x + STROBE.x, PLAYER.z + STROBE.z) },
-      uDots: this.dots,
-    };
-    steel.onBeforeCompile = (shader, renderer) => {
-      before.call(steel, shader, renderer);
-      Object.assign(shader.uniforms, place);
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <project_vertex>', '#include <project_vertex>\nvUp = uv.y;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vUp;\nuniform vec3 uCentre;\nuniform vec2 uLamp;\nuniform vec4 uDots;')
-        .replace('vec4 made =', `vec3 lamp = vec3(0.);\n${RIM}\nvec4 made =`)
-        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse += lamp;');
-    };
-    steel.customProgramCacheKey = () => `${key.call(steel)} dots`;
+    const steel = dotted(lit, new THREE.Vector3(PLAYER.x + PLATTER.x, PLAYER.z + PLATTER.z, high - low), new THREE.Vector2(PLAYER.x + STROBE.x, PLAYER.z + STROBE.z), this.dots);
     it.add(body, new THREE.Mesh(rim, steel));
     return it;
   }
@@ -271,7 +237,7 @@ export class Turntable {
   }
 
   /** Everything somebody can press or push, and the small lamps next to it. */
-  private controls(): Record<'33' | '45' | 'strobe', THREE.MeshBasicMaterial> {
+  private controls(): Record<'33' | '45' | 'strobe', Bright> {
     const { group, lit } = this;
     const all = made({ lit });
     for (const [name, { at, size }] of Object.entries(KEYS)) {
@@ -297,9 +263,9 @@ export class Turntable {
       .add(cushion(0.0205, 0.0085, 0.0115, 0.0022, 3).translate(0, 0.0058, 0), SATIN, 0)
       .box([-0.0085, 0.0099, -0.00055], [0.0085, 0.0103, 0.00055], EBONY).mesh(all));
     group.add(this.lever, foot, this.fader);
-    const lights = {} as Record<'33' | '45' | 'strobe', THREE.MeshBasicMaterial>;
+    const lights = {} as Record<'33' | '45' | 'strobe', Bright>;
     const glow = (name: '33' | '45' | 'strobe', g: THREE.BufferGeometry, at: Vec) => {
-      const it = new THREE.Mesh(g, (lights[name] = new THREE.MeshBasicMaterial()));
+      const it = new THREE.Mesh(g, (lights[name] = new Bright()));
       it.position.set(...at);
       group.add(it);
     };
@@ -376,7 +342,7 @@ export class Turntable {
     }
     this.fader.position.set(FADER.x, 0, FADER.z + (state.pitch / 8) * FADER.half);
 
-    const lamp = (it: THREE.MeshBasicMaterial, on: number, r: number, g: number, b: number) => it.color.setRGB(0.05 + r * on, 0.03 + g * on, 0.02 + b * on);
+    const lamp = (it: Bright, on: number, r: number, g: number, b: number) => it.color.setRGB(0.05 + r * on, 0.03 + g * on, 0.02 + b * on);
     lamp(this.lights[33], state.rpm === 33 ? 1 : 0, 2.6, 0.7, 0.14);
     lamp(this.lights[45], state.rpm === 45 ? 1 : 0, 2.6, 0.7, 0.14);
     const strobe = state.on ? 1 : Math.min(1, state.spin * 3);

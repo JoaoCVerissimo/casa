@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Make } from './material';
+import { solid } from './shadow';
 import { dress, together } from './shell';
 import { ball, cushion, turned } from './shapes';
 import { SKINS, type SkinName } from './skins';
@@ -42,7 +43,7 @@ export class Door {
       // The same door, the other way around.
       leaf.rotation.y = Math.PI;
     }
-    leaf.castShadow = leaf.receiveShadow = true;
+    solid(leaf);
     this.group.position.set(x + (hinge * wide) / 2 - hinge * 0.006, y + 0.008, z);
     this.group.add(leaf);
     this.hinge = hinge;

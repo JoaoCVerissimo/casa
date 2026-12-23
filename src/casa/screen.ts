@@ -10,21 +10,38 @@ import * as THREE from 'three';
 /** Exposures that are none. The mirror keeps the light as it is, and what is printed on paper already looks the way it should. */
 export const [MIRROR, PRINT] = [0, -1] as const;
 
-/** For materials that are not in the light of the room, wherever they are, like the picture on a television. */
+/** The last step. `light` says whether something is in the light of the room, or only paint, like the picture on a television. */
+export const SCREEN = /* glsl */ `
+uniform float toneMappingExposure;
+vec3 onScreen(vec3 c, bool light) {
+  if (toneMappingExposure == 0.) return c;
+  if (light && toneMappingExposure > 0.) {
+    // Khronos' neutral tone mapping: colours stay what they are, and only the brightest ones give way.
+    const float START = .76;
+    c *= toneMappingExposure;
+    float low = min(c.r, min(c.g, c.b));
+    c -= low < .08 ? low - 6.25 * low * low : .04;
+    float peak = max(c.r, max(c.g, c.b));
+    if (peak >= START) {
+      float room = 1. - START, now = 1. - room * room / (peak + room - START);
+      c = mix(c * now / peak, vec3(now), 1. - 1. / (.15 * (peak - now) + 1.));
+    }
+  }
+  return mix(pow(c, vec3(.41666)) * 1.055 - .055, c * 12.92, vec3(lessThanEqual(c, vec3(.0031308))));
+}
+`;
+
+/** For shaders that three.js puts together, and that are only paint. */
 export const plain = { PLAIN: '' };
 
 const { ShaderChunk } = THREE;
-ShaderChunk.colorspace_pars_fragment += /* glsl */ `
-${ShaderChunk.tonemapping_pars_fragment}
-vec4 onScreen(vec4 c) {
-  if (toneMappingExposure == 0.) return c;
-#ifndef PLAIN
-  if (toneMappingExposure > 0.) c.rgb = NeutralToneMapping(c.rgb);
-#endif
-  return sRGBTransferOETF(c);
-}
-`;
-ShaderChunk.colorspace_fragment = 'gl_FragColor = onScreen(gl_FragColor);';
+ShaderChunk.colorspace_pars_fragment += SCREEN;
+ShaderChunk.colorspace_fragment = `
+#ifdef PLAIN
+  gl_FragColor.rgb = onScreen(gl_FragColor.rgb, false);
+#else
+  gl_FragColor.rgb = onScreen(gl_FragColor.rgb, true);
+#endif`;
 
 /** Has a renderer leave the last step to the shaders. */
 export function untouched(renderer: THREE.WebGLRenderer): THREE.WebGLRenderer {

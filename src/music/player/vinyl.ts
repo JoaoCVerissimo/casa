@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import type { Stuff } from '../../casa/material';
 import type { Around, Probe } from '../../casa/probe';
+import { casts } from '../../casa/shadow';
 import type { Album } from '../records';
-import { LAMP, TABLE_LAMP } from '../plan';
+import { grooved } from '../special';
 import { made } from '../stuff';
 import { cut, DISC, radiusAt, secondsAt, type Side } from './groove.ts';
 
@@ -9,94 +11,6 @@ import { cut, DISC, radiusAt, secondsAt, type Side } from './groove.ts';
 export const THICK = 0.0017;
 const ROUND = 0.0011;
 const RIM = DISC.edge - ROUND;
-
-/**
- * What light does on a record. Every groove is a small valley around the middle, so a spot does not mirror
- * one point of the room but a whole arc of it, straight across the groove. That is where the bright wedges come
- * from. Between two pieces of music there is no groove, and it mirrors like black glass.
- */
-const WEDGE = /* glsl */ `
-/** What one lamp does to the grooves. It reaches \`wide\` to each side, and is \`thick\`. */
-float wedge(vec3 p, vec3 look, vec3 up, vec3 across, vec3 lamp, float wide, float thick) {
-  vec3 along = cross(up, across);
-  float sum = 0.;
-  for (int i = -3; i <= 3; i++) {
-    vec3 l = lamp + vec3(float(i) * wide * .3, 0., 0.) - p;
-    float far = length(l);
-    l /= far;
-    vec3 h = l - look;
-    float off = dot(along, h), soft = .06 + thick / far;
-    float lean = dot(normalize(h), across);
-    sum += exp(-off * off / (soft * soft)) * exp(-lean * lean * 2.6) * max(0., dot(l, up)) / (far * far);
-  }
-  return sum / 7.;
-}
-/** The same lamp in something smooth: just a lamp. */
-float lampIn(vec3 p, vec3 r, vec3 lamp, float wide, float thick) {
-  vec3 q = p + r * max(0., (lamp.y - p.y) / max(r.y, .02)) - lamp;
-  vec2 d = vec2(max(abs(q.x) - wide, 0.), q.z);
-  return exp(-dot(d, d) / (thick * thick));
-}
-`;
-const point = (v: readonly number[]) => `vec3(${v.map((x) => x.toFixed(3)).join(', ')})`;
-const VINYL = /* glsl */ `
-{
-  vec3 look = normalize(vWorld - cameraPosition), across = normalize(vAcross), up = normalize(facing + vWarp);
-  vec4 groove = texture2D(uGroove, vPlace);
-  float seen = clamp(dot(settled, vec3(.6)) * 2.2, 0., 1.);
-  // A different beginning for every pixel, so that nobody can count the steps.
-  float start = chance(gl_FragCoord.xy) - .5;
-  vec3 arc = vec3(0.);
-  float all = 0.;
-  for (int i = -5; i <= 5; i++) {
-    float lean = (float(i) + start) / 5.5;
-    float much = exp(-lean * lean * 2.6);
-    vec3 wall = normalize(up + across * lean * .95);
-    float d = clamp(-dot(look, wall), 0., 1.);
-    arc += mirrored(vWorld, reflect(look, wall), .42) * (.055 + .8 * pow(1. - d, 5.)) * much;
-    all += much;
-  }
-  float d = clamp(-dot(look, up), 0., 1.);
-  vec3 smooth_ = mirrored(vWorld, reflect(look, up), .16) * (.045 + .95 * pow(1. - d, 5.));
-  // Light that comes straight from a lamp is so much brighter than all the rest.
-  float lamps = wedge(vWorld, look, up, across, ${point(LAMP)}, .22, .012) * .05 + wedge(vWorld, look, up, across, ${point(TABLE_LAMP)}, 0., .09) * .1;
-  vec3 r = reflect(look, up);
-  float mirrors = lampIn(vWorld, r, ${point(LAMP)}, .21, .014) * 1.5 + lampIn(vWorld, r, ${point(TABLE_LAMP)}, .04, .08);
-  float loud = .55 + groove.g * .9;
-  reflectedLight.indirectDiffuse += mix(smooth_ + uLight[4] * mirrors * .3, (pow(arc / all, vec3(1.25)) * 4. + uLight[4] * lamps) * loud, groove.r) * mix(seen, 1., .25);
-  // The sun is too small for the picture of the room.
-  vec3 h = normalize(uSun - look);
-  vec3 along = cross(facing, across);
-  float line = dot(along, h);
-  float streak = pow(max(0., 1. - line * line), 260.) * max(0., dot(uSun, facing)) * groove.r;
-  #if NUM_DIR_LIGHTS > 0
-  reflectedLight.directDiffuse += directionalLights[0].color * streak * reached * .05;
-  #endif
-}`;
-
-/** Adds what is special about vinyl to something that is lit like everything else. */
-function grooved(lit: Around | Probe, groove: { value: THREE.Texture | null }): THREE.MeshLambertMaterial {
-  const it = made({ skin: { colour: '#0b0a0a', grain: 'mottled', depth: 0, gloss: 0 }, lit });
-  const [before, key] = [it.onBeforeCompile, it.customProgramCacheKey];
-  it.onBeforeCompile = (shader, renderer) => {
-    before.call(it, shader, renderer);
-    shader.uniforms.uGroove = groove;
-    const passed = 'varying vec3 vAcross, vWarp;\nvarying vec2 vPlace;';
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${passed}`)
-      // No record is perfectly flat, and that is how you can see it turn.
-      .replace('#include <project_vertex>', `#include <project_vertex>
-vAcross = mat3(modelMatrix) * vec3(position.x, 0., position.z);
-vWarp = mat3(modelMatrix) * vec3(.007, 0., .002);
-vPlace = uv;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${passed}\nuniform sampler2D uGroove;`)
-      .replace('void main() {', `${WEDGE}\nvoid main() {`)
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${VINYL}`);
-  };
-  it.customProgramCacheKey = () => `${key.call(it)} vinyl`;
-  return it;
-}
 
 /** From the label to the edge, and once around. */
 const [OUT, AROUND] = [512, 128];
@@ -200,7 +114,7 @@ export class Vinyl {
   /** Its middle is halfway through it, and side A looks up. */
   readonly group = new THREE.Group();
   private grooves = [0, 1].map(() => ({ value: null as THREE.Texture | null }));
-  private black: THREE.MeshLambertMaterial[];
+  private black: Stuff[];
   private labels: { map: THREE.CanvasTexture; g: CanvasRenderingContext2D }[];
   private album: Album | null = null;
 
@@ -234,7 +148,7 @@ export class Vinyl {
     });
     this.group.traverse((m) => {
       m.receiveShadow = true;
-      m.castShadow = m instanceof THREE.Mesh && m.geometry === edge;
+      if (m instanceof THREE.Mesh && m.geometry === edge) casts(m);
     });
   }
 

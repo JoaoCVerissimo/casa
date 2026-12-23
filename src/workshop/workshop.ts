@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Bright } from '../casa/bright';
 import { Clock } from '../casa/clock';
 import { Glow } from '../casa/glow';
 import type { Light } from '../casa/light';
@@ -25,11 +26,11 @@ export class Workshop {
   readonly stage: Stage;
   readonly scene: THREE.Scene;
   readonly clock = new Clock(made, probe('clock'), CLOCK.r, [CLOCK.x, CLOCK.y, ROOM.north + 0.005]);
-  private above = new THREE.MeshBasicMaterial();
+  private above = new Bright();
   private view = new View([X, 3.4, ROOM.north - 6]);
   private shaft = new Shaft({ at: [ROOF.x, ROOM.top, ROOF.z], wide: ROOF.wide, high: ROOF.deep });
   private inside = made({ colour: '#f2ead8', lit: probe('lamp') });
-  private bulbs = new THREE.MeshBasicMaterial();
+  private bulbs = new Bright();
   private glow: Glow;
 
   constructor(renderer: THREE.WebGLRenderer, sheet: Promise<THREE.Texture>, small: boolean) {

@@ -7,7 +7,7 @@ import { OPENINGS, plan } from './plan';
 const EVEN = [1, 0.9, 1.2, 1, 1.15, 1];
 
 /** What everything in the workshop is made of, and the light in it. */
-export const { air, made } = materials('workshop', plan, OPENINGS, EVEN);
+export const { air, made } = materials(plan, OPENINGS, EVEN);
 
 export type Probe = keyof typeof measured.probes;
 export const probe = (name: Probe): number[][] => probeOf(measured, EVEN, name);

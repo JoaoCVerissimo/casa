@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Bright } from '../casa/bright';
 import { Clock } from '../casa/clock';
 import { Glow } from '../casa/glow';
 import type { Light } from '../casa/light';
@@ -30,8 +31,8 @@ export class Music {
   readonly clock = new Clock(made, probe('clock'), CLOCK.r, [CLOCK.x, CLOCK.y, ROOM.north + 0.03]);
   private view = new View([X, 2.55, WINDOWS[1]], around(9));
   private shafts = WINDOWS.map((z) => new Shaft({ at: [ROOM.west, (WINDOW.sill + WINDOW.top) / 2, z], wide: WINDOW.half * 2, high: WINDOW.top - WINDOW.sill, until: ROOM.east }));
-  private shades = made({ colour: '#dcc495', lit: probe('shade'), more: { side: THREE.DoubleSide, emissiveMap: pleats() } });
-  private bars = new THREE.MeshBasicMaterial();
+  private shades = made({ colour: '#dcc495', map: pleats(), mapped: 'glow', lit: probe('shade'), more: { side: THREE.DoubleSide } });
+  private bars = new Bright();
   readonly sleeves = new Sleeves();
   private glow: Record<'large' | 'small', Glow>;
 

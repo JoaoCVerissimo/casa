@@ -2,6 +2,8 @@
 
 /** The four pictures of grain there are. See `grain.ts`. */
 export const GRAINS = ['straight', 'figured', 'leather', 'mottled'] as const;
+/** Metres of material in those pictures, along the grain and across it. */
+export const CUT = [1.6, 0.8] as const;
 
 export interface Skin {
   colour: string;

@@ -55,6 +55,10 @@ void main() {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       transparent: true,
+      // Its far end lies right on the floor, or on a wall. The light always goes on top of that.
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -4,
     });
     const box = new THREE.BoxGeometry(wide, 1, high).translate(0, 0.5, 0);
     // The same box a second time, inside out. Asking for the back of things instead would take another shader.

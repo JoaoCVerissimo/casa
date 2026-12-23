@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
+import type { Stuff } from '../../casa/material';
 import type { Probe } from '../../casa/probe';
 import { cushion, turned } from '../../casa/shapes';
 import { decal, lettering } from '../../casa/shell';
@@ -129,8 +130,8 @@ export class Amp {
   readonly group = new THREE.Group();
   private knob: THREE.Object3D;
   private needles: { it: THREE.Object3D; hand: Hand }[];
-  private face: THREE.MeshLambertMaterial;
-  private jewel: THREE.MeshLambertMaterial;
+  private face: Stuff;
+  private jewel: Stuff;
   /** How warm the lamps behind the meters are, from 0 to 1. */
   private warm = 0;
 
@@ -144,8 +145,7 @@ export class Amp {
     scene.add(plate);
 
     const all = made({ lit });
-    const scale = face();
-    this.face = made({ map: scale, lit, more: { emissiveMap: scale, emissive: '#000000' } });
+    this.face = made({ map: face(), mapped: 'both', lit });
     const ink = made({ skin: { colour: '#22150d', grain: 'mottled', depth: 0, gloss: 0.2 }, lit });
     const frame = new Parts();
     for (const x of METERS) {

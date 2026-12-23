@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { plain } from '../../casa/screen';
+import { Bright } from '../../casa/bright';
+import type { Stuff } from '../../casa/material';
+import { casts, solid } from '../../casa/shadow';
 import { lettering } from '../../casa/shell';
 import { made, probe } from '../stuff';
 import { SET } from '../plan';
@@ -129,19 +131,18 @@ export class TelevisionSet {
   /** What a hand would reach for: the set without its antenna. */
   readonly body = new THREE.Box3();
   private picture: THREE.CanvasTexture;
-  private cabinet?: THREE.MeshLambertMaterial;
+  private cabinet?: Stuff;
   private lettered = false;
-  private glass = new THREE.MeshBasicMaterial({ map: cold() });
-  private light = new THREE.MeshBasicMaterial({ color: STANDBY });
-  private halo: THREE.SpriteMaterial;
+  /** Its picture brings its own light. */
+  private glass = new Bright({ map: cold(), print: true });
+  private light = new Bright({ color: STANDBY });
+  private halo: Bright;
   private parts: THREE.Object3D[] = [];
   private drawing: Drawing = WIDE;
   private size = '';
 
   constructor(private screen: HTMLCanvasElement) {
     const { group } = this;
-    // Its picture brings its own light.
-    this.glass.defines = plain;
     group.position.set(SET.x, SET.stand, SET.z);
     group.rotation.y = SET.turn;
 
@@ -149,8 +150,9 @@ export class TelevisionSet {
     this.picture.colorSpace = THREE.SRGBColorSpace;
     this.picture.generateMipmaps = true;
     this.picture.minFilter = THREE.LinearMipmapLinearFilter;
-    this.halo = new THREE.SpriteMaterial({
+    this.halo = new Bright({
       color: STANDBY,
+      faces: true,
       map: lettering(64, 64, (g) => {
         const glow = g.createRadialGradient(32, 32, 0, 32, 32, 32);
         for (const [at, a] of [[0, 1], [0.18, 0.5], [0.45, 0.12], [1, 0]] as const) glow.addColorStop(at, `rgb(255 255 255 / ${a})`);
@@ -190,8 +192,7 @@ export class TelevisionSet {
     const lit = probe('set');
     const add = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number): T => {
       o.position.set(x, y, z);
-      o.castShadow = o.receiveShadow = true;
-      group.add(o);
+      group.add(solid(o));
       this.parts.push(o);
       return o;
     };
@@ -238,8 +239,9 @@ export class TelevisionSet {
     add(new THREE.Mesh(knob, made({ colour: '#f3e4d6', lit })), x, y, FRONT);
     const lamp = x - (d.switch[0] / 2 + 16) * u;
     add(new THREE.Mesh(new THREE.CircleGeometry(4.2 * u, 20), this.light), lamp, y, FRONT + 0.002);
-    const halo = add(new THREE.Sprite(this.halo), lamp, y, FRONT + 0.012);
+    const halo = add(new THREE.Mesh(new THREE.PlaneGeometry(), this.halo), lamp, y, FRONT + 0.012);
     halo.scale.setScalar(0.085);
+    halo.castShadow = false;
 
     for (const end of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(74 * u, foot, 0.24), made({ colour: '#2a1720', lit })), end * wide * 0.33, foot / 2, FRONT - 0.17);
 
@@ -264,9 +266,8 @@ export class TelevisionSet {
     const steel = made({ colour: '#8f8b9b', lit });
     const base = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.034, 28), made({ colour: '#2b2533', lit })), 0, top + 0.02, FRONT - 0.17);
     for (const [lean, long] of [[-0.66, 0.62], [0.5, 0.7]] as const) {
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0034, long, 8).translate(0, long / 2, 0), steel);
+      const rod = casts(new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0034, long, 8).translate(0, long / 2, 0), steel));
       rod.rotation.set(-0.12, 0, -lean);
-      rod.castShadow = true;
       const tip = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 10), steel);
       tip.position.y = long;
       rod.add(tip);

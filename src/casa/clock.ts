@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Make } from './material';
 import type { Vec } from './plan';
+import { casts, solid } from './shadow';
 import { lettering } from './shell';
 import { sawn, turned } from './shapes';
 
@@ -54,7 +55,7 @@ export class Clock {
       turned([[r * 0.9, 0.034], [r * 0.93, 0.05], [r * 0.99, 0.064], [r * 1.06, 0.06], [r * 1.11, 0.04], [r * 1.13, 0.01], [r * 1.13, 0]], 72).rotateX(Math.PI / 2),
       made({ skin: 'brass', lit }),
     );
-    rim.castShadow = rim.receiveShadow = true;
+    solid(rim);
     face.position.z = 0.03;
     face.receiveShadow = true;
 
@@ -63,8 +64,7 @@ export class Clock {
       const both = [...outline, ...[...outline].reverse().map(([x, y]): [number, number] => [-x, y])];
       const m = new THREE.Mesh(sawn(both.map(([x, y]): [number, number] => [x * r, y * r]), 0.004), steel);
       m.position.z = z;
-      m.castShadow = true;
-      return m;
+      return casts(m);
     };
     this.hour = hand([[0.02, -0.16], [0.045, -0.02], [0.03, 0.1], [0.035, 0.3], [0.085, 0.4], [0.03, 0.5], [0, 0.6]], 0.038);
     this.minute = hand([[0.018, -0.2], [0.036, -0.02], [0.022, 0.1], [0.024, 0.55], [0.055, 0.64], [0.018, 0.74], [0, 0.9]], 0.044);

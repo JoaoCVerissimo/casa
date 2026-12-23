@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { bring } from '../lib/bring';
 import { dice } from '../lib/dice';
-import { CUT } from './grain';
 import { AXES, CHANNELS, SHEET, SIDES, type Box, type Plan, type Side } from './plan';
-import { GRAINS, linear, type Skin } from './skins';
+import { CUT, GRAINS, linear, type Skin } from './skins';
 
 /** What `scripts/bake.ts` writes down next to the sheet: how bright the brightest point is, and the light at the probes. */
 export interface Measured {

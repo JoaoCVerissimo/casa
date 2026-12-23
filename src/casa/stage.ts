@@ -3,9 +3,10 @@ import type { Sun } from '../lib/sun';
 import { breather } from './breath';
 import { Grain } from './grain';
 import type { Light } from './light';
-import { LARGE, Mirror, type Air } from './material';
+import { aim, LARGE, Mirror, type Air } from './material';
 import type { Opening, Plan, Vec } from './plan';
 import { finished, Shaders } from './shaders';
+import { follow, solid } from './shadow';
 
 /** The same wood everywhere. */
 let grain: Grain | undefined;
@@ -60,6 +61,7 @@ export class Stage {
     sun.layers.enable(LARGE);
     sun.shadow.camera.layers.enable(LARGE);
     sun.castShadow = true;
+    follow(air, sun);
     this.scene.add(sun, sun.target);
   }
 
@@ -67,8 +69,7 @@ export class Stage {
 
   /** Puts something solid into the room. */
   solid<T extends THREE.Object3D>(it: T): T {
-    it.castShadow = it.receiveShadow = true;
-    this.scene.add(it);
+    this.scene.add(solid(it));
     return it;
   }
 
@@ -80,10 +81,7 @@ export class Stage {
 
   /** Something whose shape takes a while to work out. That happens at the end, when the graphics card has got something to do as well. */
   shaped(material: THREE.Material, shape: () => THREE.BufferGeometry): THREE.Mesh {
-    // Until then it is a single point. Its shader depends on whether there are normals.
-    const point = new THREE.BufferGeometry();
-    for (const name of ['position', 'normal']) point.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3), 3));
-    const it = new THREE.Mesh(point, material);
+    const it = new THREE.Mesh(new THREE.BufferGeometry(), material);
     this.later(() => (it.geometry = shape()));
     return it;
   }
@@ -126,8 +124,8 @@ export class Stage {
     to.set(Math.sin(from) * flat, Math.sin(height), -Math.cos(from) * flat);
     this.open();
     this.up = Math.max(...light.sun) > 0.001 && to.y > 0.01;
-    // At night it is still there, only black. Without it, everything would need new shaders in the morning.
-    sun.color.setRGB(...light.sun).multiplyScalar(this.up ? 1 : 0);
+    air.uSunlight.value.setRGB(...light.sun).multiplyScalar(this.up ? 1 : 0);
+    aim(air, this.openings, this.up);
     sun.position.copy(middle).addScaledVector(to, Math.max(5, this.reach));
 
     // Where the middle of the beam lands: whatever it gets to first.
@@ -151,14 +149,10 @@ export class Stage {
 
   /** Whether the sun gets to somewhere. `near` is how far off it may be, in metres. */
   sunny(p: THREE.Vector3, near = 0): boolean {
-    const { to } = this;
-    if (!this.up) return false;
-    return this.openings.some((o) => {
-      const [x, y, z] = o.at;
-      // As in `material.ts`: where the light would have come through the plane the opening is in.
-      const t = o.kind === 'window' ? (x - p.x) / (Math.abs(to.x) < 1e-4 ? 1e-4 : to.x) : (y - p.y) / to.y;
-      if (t <= 0) return false;
-      const [a, b] = o.kind === 'window' ? [p.z + to.z * t - z, p.y + to.y * t - y] : [p.x + to.x * t - x, p.z + to.z * t - z];
+    return this.up && this.openings.some((o, i) => {
+      // The same as in the shader: where the light would have come through the plane the opening is in, and how far away that is.
+      const { x: a, y: b, z: far } = p.clone().applyMatrix4(this.air.uHole.value[i]!);
+      if (far <= 0) return false;
       if (o.kind === 'round') return Math.hypot(a, b) < o.r + near;
       const wide = o.wide / 2 + (o.kind === 'window' ? (((o.many ?? 1) - 1) * (o.apart ?? 0)) / 2 : 0);
       return Math.abs(a) < wide + near && Math.abs(b) < (o.kind === 'flat' ? o.deep : o.high) / 2 + near;
@@ -228,7 +222,7 @@ export class Stage {
     add(this.air.uSheet.value);
     scene.traverse((o) => {
       const { material } = o as THREE.Mesh;
-      for (const m of material ? [material].flat() : []) Object.values(m).forEach(add);
+      for (const m of material ? [material].flat() : []) add((m as THREE.MeshBasicMaterial).map);
     });
     for (const it of pictures) {
       renderer.initTexture(it);

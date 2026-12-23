@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Vec } from '../../casa/plan';
 import type { Probe } from '../../casa/probe';
+import { solid } from '../../casa/shadow';
 import { ball } from '../../casa/shapes';
 import { made } from '../stuff';
 import { CM } from './cat-moves';
@@ -53,7 +54,7 @@ function painted(g: THREE.BufferGeometry, colour: (x: number, y: number, z: numb
   const { position } = g.attributes;
   const out = new Float32Array(position!.count * 3);
   for (let i = 0; i < position!.count; i++) colour(position!.getX(i), position!.getY(i), position!.getZ(i), i).toArray(out, i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  g.setAttribute('tint', new THREE.BufferAttribute(out, 3));
   return g;
 }
 
@@ -88,7 +89,7 @@ class Feathers {
     }
     this.geometry.setAttribute('position', new THREE.BufferAttribute(this.spots, 3));
     this.geometry.setAttribute('normal', new THREE.BufferAttribute(this.ways, 3));
-    this.geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    this.geometry.setAttribute('tint', new THREE.BufferAttribute(colours, 3));
     this.geometry.setIndex(index);
   }
 
@@ -150,7 +151,7 @@ export class OwlBody {
   private toes: THREE.Mesh[] = [];
 
   constructor(lit: Probe) {
-    const feathers = made({ colour: '#ffffff', lit, more: { vertexColors: true } });
+    const feathers = made({ tinted: true, lit });
     const [rows, sides] = BODY;
     painted(this.hide.geometry, (_x, _y, _z, i) => {
       const c = new THREE.Color();
@@ -208,7 +209,7 @@ export class OwlBody {
     }
     const face = new THREE.BufferGeometry();
     face.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
-    face.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    face.setAttribute('tint', new THREE.Float32BufferAttribute(colours, 3));
     face.setIndex(index);
     face.computeVertexNormals();
     // Whichever way the heart is drawn, its front is where it looks.
@@ -238,7 +239,7 @@ export class OwlBody {
       this.group.add(foot);
     }
     this.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+      if (o instanceof THREE.Mesh) solid(o);
     });
   }
 

@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { breather } from './breath';
+import { Bright } from './bright';
+import type { Kind } from './lit';
+import { Stuff } from './material';
+import { casts } from './shadow';
 
 /**
  * Shaders get built by the graphics card, on the side. That only works as long as nobody asks for one before
@@ -7,13 +11,17 @@ import { breather } from './breath';
  * possible, and nobody sees the room before all of it has come back.
  */
 
-/** Shadows are drawn from the back, unless there is none. This is what three.js does as well. */
-const BEHIND = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide } as const;
+/** Sends off what every room is made of, even before anybody knows what is in it. That takes the card longer than all the rest. */
+export function ahead(renderer: THREE.WebGLRenderer, kinds: readonly Kind[]): void {
+  const shape = new THREE.BufferGeometry();
+  const all = [...kinds.map((kind) => new Stuff(kind)), new Bright(), casts(new THREE.Mesh()).customDepthMaterial!];
+  renderer.compile(new THREE.Scene().add(...all.map((it) => new THREE.Mesh(shape, it))), new THREE.PerspectiveCamera());
+}
 
-/** The shaders of everything in a scene. The lights have to be in there from the start, because every shader knows how many there are. */
+/** The shaders of everything in a scene. */
 export class Shaders {
   /** What has been sent off already. */
-  private sent = new Set<string>();
+  private sent = new Set<THREE.Material>();
 
   constructor(
     private renderer: THREE.WebGLRenderer,
@@ -31,29 +39,16 @@ export class Shaders {
 
   private fresh(): THREE.Object3D[] {
     const all: THREE.Object3D[] = [];
-    const add = (key: string, it: () => THREE.Object3D) => {
-      if (this.sent.has(key)) return;
-      this.sent.add(key);
+    const add = (m: THREE.Material, it: () => THREE.Object3D) => {
+      if (this.sent.has(m)) return;
+      this.sent.add(m);
       all.push(it());
     };
     this.scene.traverse((o) => {
-      const { material } = o as THREE.Mesh;
-      const many = o instanceof THREE.InstancedMesh;
-      for (const m of material ? [material].flat() : []) {
-        // Things made of the same share a shader, unless one of them is drawn many times over.
-        add(`${m.uuid} ${many}`, () => o);
-        if (!o.castShadow || !(o instanceof THREE.Mesh)) continue;
-        // three.js would only make these when it draws the first shadow.
-        const { map = null, alphaMap = null, alphaTest } = m as THREE.MeshLambertMaterial;
-        const side = m.shadowSide ?? BEHIND[m.side as 0 | 1 | 2];
-        add(`shadow ${many} ${many && !!o.instanceColor} ${side} ${!!map} ${!!alphaMap} ${alphaTest > 0} ${!!o.geometry.attributes.normal}`, () => {
-          const flat = new THREE.MeshDepthMaterial({ side, map, alphaMap, alphaTest });
-          if (!many) return new THREE.Mesh(o.geometry, flat);
-          const some = new THREE.InstancedMesh(o.geometry, flat, 1);
-          some.instanceColor = o.instanceColor;
-          return some;
-        });
-      }
+      const { material, geometry } = o as THREE.Mesh;
+      if (!material) return;
+      for (const m of [material].flat()) add(m, () => o);
+      if (o.castShadow) add(casts(o).customDepthMaterial!, () => new THREE.Mesh(geometry, o.customDepthMaterial));
     });
     return all;
   }
