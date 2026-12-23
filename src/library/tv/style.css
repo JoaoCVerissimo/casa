@@ -1,6 +1,11 @@
 .tv {
   color: #fff;
-  font: 500 17px/1.45 'Archivo Variable', Archivo, sans-serif;
+  font: 500 17px/1.45 Archivo, sans-serif;
+
+  /* Nobody has to wait for this font while the television is still far away. */
+  &.here {
+    font-family: 'Archivo Variable', Archivo, sans-serif;
+  }
 
   .glass {
     display: block;
@@ -98,7 +103,10 @@
       0 4px 0 #8b8197,
       0 6px 6px rgb(0 0 0 / 0.4);
     color: #1b1826;
-    font: 700 21px/1 'Archivo Variable', Archivo, sans-serif;
+    font-family: inherit;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;

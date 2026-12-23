@@ -38,8 +38,8 @@ export const switchAt = (d: Drawing): [x: number, y: number] => {
 /** How far forward the front is, and how far the glass lies behind it. */
 const FRONT = SET.deep / 2;
 const SUNK = 0.01;
-/** What its name is written in. */
-const LETTERS = '"Archivo Variable", Archivo, sans-serif';
+/** What its name is written in, and what it is written in until that font is here. */
+const [LETTERS, PLAIN] = ['"Archivo Variable", Archivo, sans-serif', 'Archivo, sans-serif'];
 const STANDBY = new THREE.Color(3.2, 0.24, 0.16);
 const RUNNING = new THREE.Color(0.2, 2.6, 0.55);
 
@@ -54,7 +54,7 @@ function rounded(wide: number, high: number, top: number, bottom = top): THREE.S
 }
 
 /** The front, painted: enamel, the name, and holes for the sound to come out of. */
-function front(d: Drawing): THREE.CanvasTexture {
+function front(d: Drawing, letters: string): THREE.CanvasTexture {
   const [wide, high] = outside(d);
   const scale = 2048 / wide;
   return lettering(2048, Math.round(high * scale), (g) => {
@@ -75,7 +75,7 @@ function front(d: Drawing): THREE.CanvasTexture {
     g.restore();
     const middle = high - d.panel / 2 - 3;
     const size = d.panel * 0.4;
-    g.font = `800 ${size}px ${LETTERS}`;
+    g.font = `800 ${size}px ${letters}`;
     g.fontStretch = 'expanded';
     g.letterSpacing = `${-size * 0.03}px`;
     g.textBaseline = 'middle';
@@ -130,6 +130,7 @@ export class TelevisionSet {
   readonly body = new THREE.Box3();
   private picture: THREE.CanvasTexture;
   private cabinet?: THREE.MeshLambertMaterial;
+  private lettered = false;
   private glass = new THREE.MeshBasicMaterial({ map: cold() });
   private light = new THREE.MeshBasicMaterial({ color: STANDBY });
   private halo: THREE.SpriteMaterial;
@@ -207,7 +208,7 @@ export class TelevisionSet {
     const uv = shell.attributes.uv!;
     for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / wide + 0.5, at.getY(i) / high + 0.5);
     this.cabinet?.map?.dispose();
-    this.cabinet = made({ map: front(d), lit });
+    this.cabinet = made({ map: front(d, this.lettered ? LETTERS : PLAIN), lit });
     add(new THREE.Mesh(shell, this.cabinet), 0, foot + high / 2, FRONT - deep + bevel);
 
     // What is behind it: the neck of the tube, in a box of its own.
@@ -278,11 +279,12 @@ export class TelevisionSet {
 
   /** From across the room nobody can tell what its name is written in, so the right letters only come once somebody gets near. */
   async letters(): Promise<void> {
-    const font = `800 30px ${LETTERS}`;
-    if (document.fonts.check(font, 'casa')) return;
-    await document.fonts.load(font, 'casa');
+    if (this.lettered) return;
+    await document.fonts.load(`800 30px ${LETTERS}`, 'casa');
+    if (this.lettered) return;
+    this.lettered = true;
     this.cabinet!.map!.dispose();
-    this.cabinet!.map = front(this.drawing);
+    this.cabinet!.map = front(this.drawing, LETTERS);
   }
 
   /** The picture changed, and somebody can see it. */
