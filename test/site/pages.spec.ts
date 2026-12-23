@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
 import { sheets as gym } from '../../src/gym/sheets';
 import { sheets as music } from '../../src/music/pages';
 import { tools } from '../../src/workshop/tools';
@@ -89,4 +90,49 @@ test.describe('without a graphics card', () => {
       expect(wrong).toEqual([]);
     });
   }
+});
+
+test.describe('with a bad connection', () => {
+  /** Loses the first so many of them. */
+  const lose = (page: Page, what: RegExp, many: number) => {
+    let left = many;
+    return page.route(what, (route) => (left-- > 0 ? route.abort() : route.continue()));
+  };
+  const alive = (page: Page) => expect(page.locator('.casa.ready')).toBeAttached({ timeout: 20_000 });
+  const toRead = async (page: Page) => {
+    await expect(page.locator('html')).not.toHaveClass(/live/);
+    await expect(page.locator('.place.here')).toBeVisible();
+  };
+
+  test('asks again for the light of a room', async ({ page }) => {
+    // The first one is only the page thinking ahead.
+    await lose(page, /light\.[\w-]+\.webp$/, 3);
+    await page.goto('/gym/');
+    await alive(page);
+  });
+  test('starts again when a script gets lost', async ({ page }) => {
+    await lose(page, /_astro\/room\.[\w-]+\.js$/, 1);
+    await page.goto('/music/');
+    await alive(page);
+    // The next one that gets lost gets another try as well.
+    expect(await page.evaluate(() => sessionStorage.lost)).toBeUndefined();
+  });
+  test('turns into something to read when a script never arrives', async ({ page }) => {
+    await lose(page, /_astro\/.*\.js$/, Infinity);
+    await page.goto('/workshop/');
+    await toRead(page);
+  });
+  test('turns into something to read when the light never arrives', async ({ page }) => {
+    await lose(page, /light\.[\w-]+\.webp$/, Infinity);
+    await page.goto('/');
+    await toRead(page);
+  });
+  test('stays where it is when the postcard gets lost', async ({ page }) => {
+    let visits = 0;
+    page.on('request', (it) => it.isNavigationRequest() && visits++);
+    await lose(page, /\.avif$/, Infinity);
+    await page.goto('/');
+    await alive(page);
+    expect(visits).toBe(1);
+  });
 });

@@ -49,7 +49,14 @@ Object.assign(window, { casa });
 /** Opens the house. The page has brought the first room along, see `Casa.astro`. */
 export function begin(open: Open): void {
   rooms[room! in rooms ? room! : ''] = () => Promise.resolve({ open });
-  casa?.start(root.dataset.at!).catch((why: unknown) => {
+  casa?.start(root.dataset.at!).then(() => {
+    // All of it got here, so the next time something gets lost is worth another try. See `Casa.astro`.
+    try {
+      sessionStorage.removeItem('lost');
+    } catch {
+      // Some browsers do not let anybody write anything down.
+    }
+  }, (why: unknown) => {
     // No connection, perhaps. There is still something to read.
     document.documentElement.classList.remove('live');
     throw why;

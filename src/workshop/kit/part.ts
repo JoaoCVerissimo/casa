@@ -1,3 +1,4 @@
+import { bring } from '../../lib/bring';
 import { Plainly } from './plainly';
 
 /**
@@ -7,9 +8,7 @@ import { Plainly } from './plainly';
 export async function part(url: string, what: string): Promise<Uint8Array<ArrayBuffer>> {
   let bytes: Uint8Array<ArrayBuffer>;
   try {
-    const answer = await fetch(url);
-    if (!answer.ok) throw new Error(answer.statusText);
-    bytes = new Uint8Array(await answer.arrayBuffer());
+    bytes = new Uint8Array(await (await bring(url)).arrayBuffer());
   } catch {
     throw new Plainly(`${what} did not arrive. Are you online?`);
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bring } from '../lib/bring';
 import { dice } from '../lib/dice';
 import { CUT } from './grain';
 import { AXES, CHANNELS, SHEET, SIDES, type Box, type Plan, type Side } from './plan';
@@ -233,9 +234,7 @@ export function lettering(wide: number, high: number, draw: (g: CanvasRenderingC
 
 /** Loads a sheet of light. The browser unpacks it on the side. */
 export async function sheetFrom(url: string): Promise<THREE.Texture> {
-  const answer = await fetch(url);
-  if (!answer.ok) throw new Error(`${url} says ${answer.status}`);
-  const sheet = new THREE.Texture(await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+  const sheet = new THREE.Texture(await createImageBitmap(await (await bring(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
   sheet.needsUpdate = true;
   sheet.flipY = false;
   sheet.generateMipmaps = false;

@@ -41,7 +41,18 @@ const post = at === room ? postcards(room) : null;
 
 <Base title={title} description={description} theme="#2b1a10">
   <script is:inline slot="head">
-    document.documentElement.classList.add('live');
+    const { classList } = document.documentElement;
+    classList.add('live');
+    // Without its scripts and styles this is only a picture of a house. If one of them gets lost on the way, a second
+    // try usually brings it. If not, or if this browser is too old for them, there is still something to read.
+    addEventListener('error', ({ target }) => {
+      const lost = target.tagName === 'SCRIPT' || target.rel === 'stylesheet';
+      if (window.casa || !(lost || target === window)) return;
+      try {
+        if (lost && !sessionStorage.lost) return (sessionStorage.lost = 1), location.reload();
+      } catch {}
+      classList.remove('live');
+    }, true);
   </script>
   {
     post && (
