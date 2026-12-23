@@ -701,7 +701,7 @@
   }
 }
 
-@media (max-width: 1180px) {
+@container sheet (max-width: 456px) {
   [data-gym] .sheet .week {
     flex-wrap: wrap;
   }
@@ -712,14 +712,8 @@
     top: 42dvh;
 
     &::before {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      display: block;
-      height: 14px;
-      margin-bottom: -14px;
-      background: linear-gradient(rgb(45 24 10 / 0.42), rgb(45 24 10 / 0.1) 45%, transparent);
-      content: '';
+      opacity: 1;
+      animation: none;
     }
     .sheet {
       width: auto;
@@ -800,7 +794,7 @@
     --size: clamp(64px, 21dvh, 104px);
   }
 }
-@media (max-width: 560px) {
+@container sheet (max-width: 430px) {
   [data-gym] .sheet {
     .zones {
       label {

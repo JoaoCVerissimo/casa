@@ -36,7 +36,8 @@ export class Hall {
 
   resize(stand: Stand, width: number, height: number): void {
     // The words at the bottom take what they need. On a wide window most of the floor is theirs already.
-    this.low = width < 760 ? this.lead.offsetHeight : Math.max(110, this.lead.offsetHeight * 0.72);
+    const across = getComputedStyle(this.lead).gridTemplateColumns.split(' ').length > 1;
+    this.low = across ? Math.max(110, this.lead.offsetHeight * 0.72) : this.lead.offsetHeight;
     const walk = aside(stand, width, height, this.low);
     const inner = this.pan.firstElementChild as HTMLElement;
     const middle = !inner.style.width;

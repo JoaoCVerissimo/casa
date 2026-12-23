@@ -24,29 +24,38 @@ interface Options {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** Where dates go below the chart: how far apart, and how to write them. */
-const STEPS: [apart: number, every: (d: Date) => boolean, write: Intl.DateTimeFormatOptions][] = [
+const STEPS: [apart: number, falls: (d: Date) => boolean, write: Intl.DateTimeFormatOptions][] = [
   [3 * HOUR, (d) => d.getHours() % 3 === 0, { hour: '2-digit', minute: '2-digit' }],
   [6 * HOUR, (d) => d.getHours() % 6 === 0, { hour: '2-digit', minute: '2-digit' }],
+  [12 * HOUR, (d) => d.getHours() % 12 === 0, { hour: '2-digit', minute: '2-digit' }],
   [DAY, (d) => d.getHours() === 0, { weekday: 'short', day: 'numeric' }],
   [2 * DAY, (d) => d.getHours() === 0 && d.getDate() % 2 === 1 && d.getDate() < 30, { day: 'numeric', month: 'short' }],
   [7 * DAY, (d) => d.getHours() === 0 && [1, 8, 15, 22].includes(d.getDate()), { day: 'numeric', month: 'short' }],
+  [15 * DAY, (d) => d.getHours() === 0 && [1, 15].includes(d.getDate()), { day: 'numeric', month: 'short' }],
   [30 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1, { month: 'short' }],
   [91 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() % 3 === 0, { month: 'short', year: 'numeric' }],
   [182 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() % 6 === 0, { month: 'short', year: 'numeric' }],
   [365 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0, { year: 'numeric' }],
   [730 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0 && d.getFullYear() % 2 === 0, { year: 'numeric' }],
+  [1826 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0 && d.getFullYear() % 5 === 0, { year: 'numeric' }],
 ];
 
 /** The moments between two others that deserve a date. */
 export function dates(from: number, to: number, most: number): { at: number; text: string }[] {
-  const [apart, every, write] = STEPS.find(([a]) => (to - from) / a <= most) ?? STEPS.at(-1)!;
+  const step = STEPS.findIndex(([a]) => (to - from) / a <= most);
+  const out = every(from, to, STEPS.at(step)!);
+  // A single date says nothing about how much time there is.
+  return out.length < 2 && step > 0 ? every(from, to, STEPS[step - 1]!) : out;
+}
+
+function every(from: number, to: number, [apart, falls, write]: (typeof STEPS)[number]): { at: number; text: string }[] {
   const out: { at: number; text: string }[] = [];
   const d = new Date(from);
   d.setMinutes(0, 0, 0);
   if (apart >= DAY) d.setHours(0);
   if (apart >= 30 * DAY) d.setDate(1);
   while (+d <= to) {
-    if (+d >= from && every(d)) out.push({ at: +d, text: d.toLocaleString('en-GB', write) });
+    if (+d >= from && falls(d)) out.push({ at: +d, text: d.toLocaleString('en-GB', write) });
     if (apart < DAY) d.setHours(d.getHours() + 1);
     else if (apart < 30 * DAY) d.setDate(d.getDate() + 1);
     else d.setMonth(d.getMonth() + 1);
@@ -201,11 +210,9 @@ export class Chart {
     marks.forEach((v, i) => {
       this.picture.append(svg('line', { class: 'grid', x1: 0, x2: wide - gutter + 4, y1: y(v), y2: y(v) }), svg('text', { x: wide, y: y(v) + 5, 'text-anchor': 'end' }, words[i]));
     });
-    for (const { at, text } of dates(first, last, Math.max(2, span / 86))) {
-      const px = x(at);
-      // A date that would hang over the edge is left out.
-      if (px > 20 && px < span - 14) this.picture.append(svg('text', { x: px, y: high - 5, 'text-anchor': 'middle' }, text));
-    }
+    // Not too close to the ends, or a date would hang over the edge.
+    const inside = (px: number) => first + (px / span) * (last - first);
+    for (const { at, text } of dates(inside(28), inside(span - 16), Math.max(2, span / 86))) this.picture.append(svg('text', { x: x(at), y: high - 5, 'text-anchor': 'middle' }, text));
     for (const { colour, values, main } of lines) {
       let d = '';
       let down = false;

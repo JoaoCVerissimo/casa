@@ -121,7 +121,7 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
     day,
     choice<Range | 'All'>('Time', [...RANGES, ['All', 'All']], my.range, (r) => ((my.range = r), void past())).el,
     chart.el,
-    h('div', { class: 'row three' }, field('Bitcoin', fields.btc), field('Satoshis', fields.sats), field(cashName, fields.cash)),
+    h('div', { class: 'row three coins' }, field('Bitcoin', fields.btc), field('Satoshis', fields.sats), field(cashName, fields.cash)),
     network,
     h('p', { class: 'source' }, 'Trades from Coinbase, as they happen. Blocks from mempool.space, and the whole history from Bitview.'),
   );

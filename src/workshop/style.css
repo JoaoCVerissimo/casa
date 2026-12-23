@@ -845,7 +845,7 @@
     display: none;
   }
 }
-@media (max-width: 1180px) {
+@container sheet (max-width: 700px) {
   .sheet .cutting {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -858,7 +858,7 @@
     background-position: -50% 0;
   }
 }
-@media (max-width: 560px) {
+@container sheet (max-width: 460px) {
   .sheet {
     .meet {
       flex-wrap: wrap;
@@ -868,6 +868,15 @@
     }
     .yours {
       flex-wrap: wrap;
+
+      > :last-child {
+        flex: 1 1 190px;
+      }
+    }
+    /* A bitcoin has a hundred million of the ones in the middle. */
+    .coins {
+      grid-template-columns: 7fr 12fr 11fr;
+      gap: 10px;
     }
     .hero {
       font-size: 52px;
@@ -878,9 +887,18 @@
     .tiles label {
       padding: 10px 12px 12px;
     }
+    .lines th,
+    .lines td:first-child {
+      white-space: nowrap;
+    }
+    .lines td {
+      padding-inline: 0;
+    }
     .lines td:last-child {
       width: auto;
-      font-size: 17px;
+      padding-left: 12px;
+      font-size: 16px;
+      text-wrap: balance;
     }
   }
 }

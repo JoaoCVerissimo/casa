@@ -10,6 +10,8 @@
   --line: #b89a6a;
   --soft: #5f462d;
   --leather: #48291a;
+  /* What is on it goes by the width of the sheet, and not of the window. */
+  container: sheet / inline-size;
   width: min(600px, 47vw);
   margin: 0 0 0 auto;
   padding: 34px 38px 40px;
@@ -90,14 +92,46 @@
     font-size: 36px;
   }
 }
-/* No room next to it, so it goes underneath. `casa.stacked` says the same. */
+/*
+ * No room next to it, so it goes underneath. `casa.stacked` says the same. Whoever reads on pushes
+ * the sheet up, but not over the way back: a strip of the room stays, with the label on it.
+ */
 @media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
+  .live .place.tool {
+    --strip: calc(max(16px, env(safe-area-inset-top)) + 56px);
+    top: var(--strip);
+
+    &::before {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: block;
+      height: 14px;
+      margin-bottom: -14px;
+      background: linear-gradient(rgb(45 24 10 / 0.42), rgb(45 24 10 / 0.1) 45%, transparent);
+      opacity: 0;
+      animation: under linear both;
+      animation-timeline: scroll(nearest);
+      animation-range: calc(42dvh - var(--strip) - 10px) calc(42dvh - var(--strip) + 6px);
+      content: '';
+    }
+  }
   .live .sheet,
   .sheet {
     width: auto;
-    margin: 42dvh 0 0;
+    margin: calc(42dvh - var(--strip, 0px)) 0 0;
     min-height: 58dvh;
     padding: 28px 24px 44px;
+  }
+}
+@media (max-width: 760px) {
+  .live .place.tool {
+    --strip: calc(max(10px, env(safe-area-inset-top)) + 48px);
+  }
+}
+@keyframes under {
+  to {
+    opacity: 1;
   }
 }
 html:not(.live) .sheet {
