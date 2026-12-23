@@ -15,9 +15,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 <Hall room="gym" name="the gym" title={`The gym, ${person.name}`} here={at === 'gym'} things={sheets.map((s) => ({ id: `gym/${s.id}`, label: s.label }))}>
   <h2 slot="name" class="aside" tabindex="-1">The gym</h2>
-  <p>For days without a plan. The coach is made of wood, so it never gets tired, and never gets loud.</p>
-  <nav class="tools" aria-label="In the gym">
-    {sheets.map((s) => <a class="done" data-to={`gym/${s.id}`} href={`${base}gym/${s.id}/`} style="--line:#dcb364,#dcb364;--i:0">{s.name}</a>)}
+  <nav aria-label="In the gym">
+    {sheets.map((s) => <a data-to={`gym/${s.id}`} href={`${base}gym/${s.id}/`}>{s.name}</a>)}
   </nav>
 </Hall>
 {

@@ -106,6 +106,22 @@ export class Stage {
     this.stir();
   }
 
+  /** Whether the sun gets to somewhere. `near` is how far off it may be, in metres. */
+  sunny(p: THREE.Vector3, near = 0): boolean {
+    const { to } = this;
+    if (!this.sun.visible) return false;
+    return this.openings.some((o) => {
+      const [x, y, z] = o.at;
+      // As in `material.ts`: where the light would have come through the plane the opening is in.
+      const t = o.kind === 'window' ? (x - p.x) / (Math.abs(to.x) < 1e-4 ? 1e-4 : to.x) : (y - p.y) / to.y;
+      if (t <= 0) return false;
+      const [a, b] = o.kind === 'window' ? [p.z + to.z * t - z, p.y + to.y * t - y] : [p.x + to.x * t - x, p.z + to.z * t - z];
+      if (o.kind === 'round') return Math.hypot(a, b) < o.r + near;
+      const wide = o.wide / 2 + (o.kind === 'window' ? (((o.many ?? 1) - 1) * (o.apart ?? 0)) / 2 : 0);
+      return Math.abs(a) < wide + near && Math.abs(b) < (o.kind === 'flat' ? o.deep : o.high) / 2 + near;
+    });
+  }
+
   /** Something that throws a shadow has moved, or the light has changed. What is polished only cares about large things. */
   stir(large = true): void {
     this.sun.shadow.needsUpdate = true;

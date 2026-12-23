@@ -1,18 +1,3 @@
-/* The tools' names, at the bottom of the workshop. */
-@media (min-width: 761px) {
-  [data-room='workshop'] .lead {
-    grid-template-columns: minmax(0, 18.5em) minmax(0, 1fr);
-  }
-}
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 30px;
-  align-content: end;
-  align-items: end;
-  max-width: 34em;
-}
-
 /* What the tools are made of -------------------------------------------------------------------- */
 
 .sheet {
@@ -89,6 +74,9 @@
     .source {
       max-width: 27em;
     }
+  }
+  .slim .promise {
+    display: none;
   }
   .slim {
     min-height: 0;

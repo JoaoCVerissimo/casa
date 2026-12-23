@@ -1,4 +1,5 @@
 import { person } from '../../data/profile';
+import { dated } from '../../lib/written';
 import { glyph, HIGH, WIDE } from './rom';
 import { HEIGHT, WIDTH } from './sheet';
 
@@ -59,6 +60,6 @@ export function testCard(squash: number, now: Date): Uint8ClampedArray {
     });
   };
   write(person.name.toUpperCase(), cy - 0.58 * radius - HIGH / 2, 1, '#f4f4ff');
-  write(now.toLocaleTimeString('en-GB'), cy + 0.67 * radius - HIGH / 2, 1, '#f4f4ff');
+  write(dated(now, { hour: '2-digit', minute: '2-digit', second: '2-digit' }), cy + 0.67 * radius - HIGH / 2, 1, '#f4f4ff');
   return g.getImageData(0, 0, WIDTH, HEIGHT).data;
 }

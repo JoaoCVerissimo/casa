@@ -2,6 +2,7 @@ import type { Desk, Hand } from '../desk';
 import { Chart } from '../kit/chart';
 import { choice, field, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
+import { dated } from '../../lib/written';
 import { change, money, plain, read, short, type Currency } from '../kit/numbers';
 import { inCurrency, metalPast, metals, OUNCE, RANGES, rates, type Metal, type Range, type Rates, type Series } from '../kit/prices';
 import type { GoldNews } from '../things/gold';
@@ -40,7 +41,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     label: 'Price over time',
     high: 190,
     axis: (v) => (v < 10 ? money(v, my.currency) : short(v, my.currency)),
-    say: (i) => `${new Date(shown.times[i]!).toLocaleString('en-GB', my.range === '1Y' ? { day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${money(shown.values[i]!, my.currency)}`,
+    say: (i) => `${dated(shown.times[i]!, my.range === '1Y' ? { day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${money(shown.values[i]!, my.currency)}`,
   });
   const ratio = h('p', null);
   const source = h('p', { class: 'source' });
@@ -65,7 +66,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     const amount = read(weight.value);
     weight.classList.toggle('wrong', amount === null || amount < 0);
     total.textContent = amount === null || amount < 0 ? '…' : money(worth(amount, my.weighed, my[my.metal], now[my.metal]) * rate, my.currency);
-    fill(source, `Updated at ${new Date(now.at).toLocaleTimeString('en-GB')}. Prices from ${now.from}, the chart from futures on Binance, which follow them closely, and exchange rates from the European Central Bank.`);
+    fill(source, `Updated at ${dated(now.at, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. Prices from ${now.from}, the chart from futures on Binance, which follow them closely, and exchange rates from the European Central Bank.`);
   }
 
   let turn = 0;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { lisbonHours, sunOver } from '../lib/sun';
+import { dated } from '../lib/written';
 import { Hall } from './hall';
+import { Hints } from './hints';
 import { lightAt, type Light } from './light';
 import { aim, aside, blend, overlook, travel, type Pose } from './pose';
 import { join, outline, roomy, type Rect } from './rect';
@@ -40,6 +42,9 @@ export class Casa {
   readonly small = Math.min(screen.width, screen.height) < 620;
   /** The least time between two pictures, in milliseconds. Whoever moves for half an hour goes easy on the battery with it. */
   pace = 0;
+  /** Only something small has moved lately. That looks fine at 60 pictures a second, however fast the screen is. */
+  private calm = false;
+  private hints: Hints;
   /** A window without enough room for a sheet next to something, so it goes underneath. The same line is in `sheet.css`. */
   private narrow = matchMedia('(max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait)');
   width = innerWidth;
@@ -67,6 +72,12 @@ export class Casa {
   private drawn = new Map<string, Rect>();
   private before = 0;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
+  /** Where the mouse is, if there is one, in pixels. */
+  private mouse: [x: number, y: number] | null = null;
+  /** When somebody last did something. */
+  private touched = performance.now();
+  /** Whoever wants to be looked at again later on. */
+  private later = 0;
   /** The room whose door somebody holds open, and until when, in case they let go of it. */
   private peek = { id: '', until: 0 };
   /** How much of the opening has gone by, in seconds. Null once it is over. */
@@ -89,6 +100,12 @@ export class Casa {
       hall.clock?.addEventListener('click', () => this.wholeDay());
       this.halls.set(id, hall);
     }
+    const { spots } = this.halls.get('')!;
+    const seen = (id: string) => {
+      const { x, y } = spots.get(id)!.getBoundingClientRect();
+      return x > 16 && x < this.width - 16 && y > 0 && y < this.height;
+    };
+    this.hints = new Hints(spots.keys(), seen, (id, on) => this.nudge(id, on));
   }
 
   get stacked(): boolean {
@@ -106,6 +123,29 @@ export class Casa {
   /** True while a whole day goes by. */
   get hurrying(): boolean {
     return !!this.day;
+  }
+
+  /** For how many seconds nobody has touched anything. */
+  get quiet(): number {
+    return (performance.now() - this.touched) / 1000;
+  }
+  /** Where the visitor's eyes are. */
+  get eye(): THREE.Vector3 {
+    return this.pose.at;
+  }
+
+  /** Where a point in the library is in the window, in pixels. Null when nobody stands there to see it. */
+  window(p: THREE.Vector3): [x: number, y: number] | null {
+    if (this.here || this.flight) return null;
+    const { x, y, z } = p.clone().project(this.camera);
+    return z > 1 ? null : [((x + 1) / 2) * this.width, ((1 - y) / 2) * this.height];
+  }
+
+  /** What the mouse points at, on an invisible wall so far away from the visitor. */
+  pointing(z: number): THREE.Vector3 | null {
+    if (!this.mouse) return null;
+    const p = new THREE.Vector3((this.mouse[0] / this.width) * 2 - 1, 1 - (this.mouse[1] / this.height) * 2, 0.5).unproject(this.camera).sub(this.pose.at);
+    return p.multiplyScalar((z - this.pose.at.z) / p.z).add(this.pose.at);
   }
 
   /* Addresses --------------------------------------------------------------------------------- */
@@ -187,6 +227,15 @@ export class Casa {
     this.wake();
   }
 
+  /** Something in the library shows by itself that it can be touched. */
+  private nudge(id: string, on: boolean): void {
+    const spot = this.halls.get('')!.spots.get(id)!;
+    spot.classList.toggle('hint', on && matchMedia('(hover: none)').matches);
+    // By now somebody may have a hand on it.
+    if (on || !spot.matches(':hover, :focus-visible')) this.things.get(id)?.reach?.(on);
+    this.next();
+  }
+
   /** The rooms that can be seen at the moment. */
   private get seen(): Room[] {
     if (this.flight) return this.flight.rooms[this.flight.share < 0.5 ? 0 : 1];
@@ -213,8 +262,11 @@ export class Casa {
 
     addEventListener('resize', () => this.resize());
     addEventListener('popstate', () => void this.go(this.where(), false));
+    for (const kind of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(kind, () => (this.touched = performance.now()), { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => (this.mouse = null));
     addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || this.still) return;
+      this.mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null;
+      if (!this.mouse || this.still) return;
       this.look.tx = (e.clientX / this.width) * 2 - 1;
       this.look.ty = (e.clientY / this.height) * 2 - 1;
       if (!this.place(this.here)) this.wake();
@@ -237,8 +289,13 @@ export class Casa {
       for (const room of this.rooms.values()) room.stage.restore();
       this.wake();
     });
+    this.touched = performance.now();
     // The clock ticks, and with it the light.
-    setInterval(() => !document.hidden && !this.place(this.here)?.covers?.() && this.next(), 1000);
+    setInterval(() => {
+      if (document.hidden) return;
+      if (!this.here && !this.flight && !this.still) this.hints.tick(this.quiet);
+      if (!this.place(this.here)?.covers?.()) this.next();
+    }, 1000);
     this.wake();
   }
 
@@ -246,6 +303,7 @@ export class Casa {
   async go(to: string, remember = true, hash = ''): Promise<void> {
     if (to === this.heading) return;
     this.heading = to;
+    this.hints.enough();
     if (remember) history.pushState(null, '', `${this.address(to)}${hash}`);
     const turn = ++this.leaving;
     // Changed their mind before they set out.
@@ -386,7 +444,7 @@ export class Casa {
     const now = this.now();
     const date = new Date(now);
     const hours = lisbonHours(date);
-    const said = `It is ${date.toLocaleTimeString('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })} in Lisbon`;
+    const said = `It is ${dated(date, { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })} in Lisbon`;
     for (const room of rooms) {
       room.clock?.set(this.day ? hours : Math.floor(hours * 3600) / 3600, !this.day && !this.still);
       if (Math.abs(now - (this.lit.get(room) ?? 0)) > 15_000) {
@@ -419,39 +477,38 @@ export class Casa {
     if (!this.frame && this.pose) this.frame = requestAnimationFrame(this.tick);
   }
 
-  /** The parts of the window that have to be drawn again. Null is all of it. */
-  private partsOf(moved: Map<string, THREE.Box3>, all: boolean): (Rect | null)[] {
-    const parts: Rect[] = [];
-    for (const [id, box] of moved) {
-      const now = outline(box, this.camera, this.width, this.height);
-      const before = this.drawn.get(id);
-      if (now) this.drawn.set(id, now);
-      else if (!box.isEmpty()) this.drawn.delete(id);
-      // Where it was has to be drawn as well as where it is.
-      const part = box.isEmpty() ? null : join(now, before);
-      if (part) parts.push(part);
-    }
-    return all ? [null] : roomy(parts, this.width * this.height);
+  /** The part of the window that something has moved in. Null when that is outside of it. */
+  private partOf(id: string, box: THREE.Box3): Rect | null {
+    const now = outline(box, this.camera, this.width, this.height);
+    const before = this.drawn.get(id);
+    if (now) this.drawn.set(id, now);
+    else this.drawn.delete(id);
+    // Where it was has to be drawn as well as where it is.
+    return join(now, before);
   }
 
   private tick = (t: number): void => {
     this.frame = 0;
     if (document.hidden) return;
-    if (this.pace && this.before && !this.flight && t - this.before < this.pace - 4) return this.next();
+    const least = Math.max(this.pace, this.calm && !this.stale ? 1000 / 60 : 0);
+    if (least && this.before && !this.flight && t - this.before < least - 4) return this.next();
     const dt = Math.min(0.05, this.before ? (t - this.before) / 1000 : 0.016);
-    const busy = this.paint(dt);
-    this.before = busy ? t : 0;
-    if (busy) this.next();
+    clearTimeout(this.later);
+    const soon = this.paint(dt);
+    this.before = soon === 0 ? t : 0;
+    if (soon === 0) this.next();
+    else if (soon < Infinity) this.later = window.setTimeout(() => this.next(), soon * 1000);
   };
 
-  /** Draws the next picture. True means that there is another one to come. */
-  private paint(dt: number): boolean {
+  /** Draws the next picture. Says in how many seconds there is another one to come, if there is. */
+  private paint(dt: number): number {
     const time = performance.now();
     const rooms = this.seen;
     const place = this.place(this.here);
     // A day that flies by changes everything, and so does whoever opens a door.
     let busy = !!this.day || rooms.length > 1;
     let all = this.stale || busy;
+    let soon = Infinity;
     this.stale = false;
     if (this.tellTime(rooms)) all = true;
 
@@ -494,6 +551,9 @@ export class Casa {
       busy = all = true;
     } else this.pose = goal;
 
+    const { renderer, camera } = this;
+    const aspect = this.width / this.height;
+    aim(camera, this.pose, aspect);
     for (const thing of things) {
       const { id } = thing;
       const goes = this.shareOf(id);
@@ -502,19 +562,24 @@ export class Casa {
       this.shares.set(id, now);
       const more = thing.update?.(time / 1000, dt, now, rooms.some((r) => r.id === id));
       if (more === true) busy = all = true;
-      else if (more) {
-        // What nobody can see does not keep anybody waiting.
-        busy ||= !place?.covers?.();
-        moved.set(id, more);
-      }
+      else if (typeof more === 'number') soon = Math.min(soon, more);
+      else if (more) moved.set(id, more);
     }
 
-    const { renderer, camera } = this;
-    const aspect = this.width / this.height;
-    aim(camera, this.pose, aspect);
     const { clock } = rooms[0]!;
-    if (clock && !this.still) moved.set('clock', clock.box);
-    const parts = this.partsOf(moved, all);
+    const some: Rect[] = [];
+    const ticks = clock && !this.still && this.partOf('clock', clock.box);
+    if (ticks) some.push(ticks);
+    for (const [id, box] of moved) {
+      const part = this.partOf(id, box);
+      if (part) some.push(part);
+      // Whoever cannot be seen does not keep anybody waiting.
+      if (!this.flight && place?.covers?.()) continue;
+      if (part) busy = true;
+      else soon = Math.min(soon, 0.04);
+    }
+    const parts = all ? [null] : roomy(some, this.width * this.height);
+    this.calm = !all;
     renderer.toneMappingExposure = this.pose.exposure;
     for (const room of rooms) room.stage.polish();
     for (const part of parts) {
@@ -540,6 +605,6 @@ export class Casa {
       this.flight = null;
       this.settle();
     }
-    return busy;
+    return busy ? 0 : soon;
   }
 }

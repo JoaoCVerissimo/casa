@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CUT } from './grain';
 import { CHANNELS, SHEET, type Opening, type Plan } from './plan';
+import { Probe, type Around } from './probe';
 import { GRAINS, skinOf, type Skin, type SkinName } from './skins';
 
 /**
@@ -220,9 +221,9 @@ export interface Made {
   map?: THREE.Texture;
   /**
    * Where it gets its light from. The sides of boxes read the sheet, `corners` have a point of their
-   * own each, and of many small things each `copy` has one. Things that move bring a probe.
+   * own each, and of many small things each `copy` has one. Things that move know the light where they are.
    */
-  lit?: 'sheet' | 'corners' | 'copy' | 'books' | number[][];
+  lit?: 'sheet' | 'corners' | 'copy' | 'books' | Around | Probe;
   /** A floor of short boards laid herringbone, of long ones, or of narrow strips. */
   parquet?: 'herringbone' | 'planks' | 'strips';
   /** Boards side by side, this wide in metres. They run along the grain. Only for what brings its own skins. */
@@ -259,7 +260,7 @@ export function materials(name: string, plan: Plan, openings: Opening[], even: r
 
   function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, boards, shade, bound, ink, tiles, printed, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
     const one = whole ? skinOf(whole) : null;
-    const probe = Array.isArray(lit) ? lit : null;
+    const probe = Array.isArray(lit) ? new Probe(lit) : lit instanceof Probe ? lit : null;
     const spot = lit === 'corners' || lit === 'copy';
     // Things in more than one skin carry it in their corners.
     const own = !one && !map && c === undefined && !bound && !parquet;
@@ -267,7 +268,7 @@ export function materials(name: string, plan: Plan, openings: Opening[], even: r
     if (emissive !== undefined) material.emissive.set(emissive);
     const kind = one ?? (own ? null : { grain: 'leather', depth: map || c !== undefined ? 0.06 : 0.3, gloss: 0.06, metal: false });
     const extra = {
-      ...(probe && { uProbe: { value: probe.flatMap((v) => [new THREE.Vector3(v[0], v[1], v[2]), new THREE.Vector3(v[3], v[4], v[5])]) } }),
+      ...(probe && { uProbe: probe }),
       ...(kind && { uSkin: { value: new THREE.Vector4(GRAINS.indexOf(kind.grain as 'leather'), kind.depth, kind.gloss, kind.metal ? 1 : 0) } }),
       ...(printed && { uPrinted: printed }),
       ...(shade && { uShade: shade }),

@@ -1,3 +1,5 @@
+import { dated, numbered } from '../../lib/written';
+
 /**
  * Reads a number the way people write it, and writes it down plainly. 1,234.5 and 1.234,5 and 1 234,5 are
  * all 1234.5, and 0,5 is a half. Null when it is not a number.
@@ -31,7 +33,7 @@ export function read(text: string): number | null {
 export type Currency = 'EUR' | 'USD' | 'GBP';
 const minus = (text: string) => text.replace(/-/g, '−');
 
-export const money = (v: number, currency: Currency, digits = 2): string => minus(new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v));
+export const money = (v: number, currency: Currency, digits = 2): string => minus(numbered(v, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }));
 
 /** As many decimals as a price needs: none for a car, two for a coffee, more for a satoshi. */
 export const price = (v: number, currency: Currency): string => {
@@ -42,16 +44,16 @@ export const price = (v: number, currency: Currency): string => {
 /** For next to a chart: as short as it can be. */
 export const short = (v: number, currency: Currency): string => {
   const [n, k] = v >= 10_000 ? [v / 1000, 'K'] : [v, ''];
-  return minus(new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: n >= 1000 ? 0 : 2 }).format(n)) + k;
+  return minus(numbered(n, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: n >= 1000 ? 0 : 2 })) + k;
 };
 
-export const plain = (v: number, most = 2, least = 0): string => minus(new Intl.NumberFormat('en-US', { minimumFractionDigits: least, maximumFractionDigits: most }).format(v));
+export const plain = (v: number, most = 2, least = 0): string => minus(numbered(v, { minimumFractionDigits: least, maximumFractionDigits: most }));
 
 /** A change, with its sign: +1.2 %. */
 export const change = (share: number, digits = 1): string => {
   const v = share * 100;
   const text = Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : digits);
-  return `${Number(text) === 0 ? '' : v > 0 ? '+' : '−'}${Number(text).toLocaleString('en-US', { minimumFractionDigits: Math.abs(v) >= 100 ? 0 : digits })}%`;
+  return `${Number(text) === 0 ? '' : v > 0 ? '+' : '−'}${numbered(Number(text), { minimumFractionDigits: Math.abs(v) >= 100 ? 0 : digits })}%`;
 };
 
 const SIZES = ['bytes', 'KB', 'MB', 'GB', 'TB'];
@@ -63,8 +65,8 @@ export function bytes(n: number): string {
   return `${plain(v, i && v < 10 ? 1 : 0)} ${SIZES[i]}`;
 }
 
-export const day = (t: number | Date): string => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-export const time = (t: number | Date): string => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const day = (t: number | Date): string => dated(t, { day: 'numeric', month: 'long', year: 'numeric' });
+export const time = (t: number | Date): string => dated(t, { hour: '2-digit', minute: '2-digit' });
 
 /** Says how many there are of something: one file, 2 files. */
 export const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `one ${one}` : `${plain(n)} ${more}`);

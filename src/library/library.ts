@@ -5,6 +5,7 @@ import { gilded, Glow } from '../casa/glow';
 import { DOOR, DOORS, type DoorId } from '../casa/house';
 import type { Light } from '../casa/light';
 import type { Stand } from '../casa/pose';
+import { Probe } from '../casa/probe';
 import type { Thing } from '../casa/room';
 import { Stage } from '../casa/stage';
 import type { Box } from '../casa/plan';
@@ -12,7 +13,9 @@ import { ball, turned } from '../casa/shapes';
 import { carved, decal, lettering, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
 import type { Sun } from '../lib/sun';
 import { earth } from './earth';
-import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, plan, REACH, rows, TABLE } from './plan';
+import { Cat } from './animals/cat-body';
+import { OwlBody } from './animals/owl-body';
+import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, plan, REACH, rows, RUG } from './plan';
 import { rug } from './rug';
 import { bookShape, oldBooks, type Taken } from './shelving';
 import { Sign } from './sign';
@@ -101,6 +104,11 @@ export class Library {
   /** The ways out, which can be touched like anything else. */
   readonly doors: Thing[];
   readonly sign: Sign;
+  /** The animals, and the light around each of them. */
+  readonly low = new Probe(probe('ground 21'));
+  readonly cat = new Cat(this.low);
+  readonly high = new Probe(probe('perch sign'));
+  readonly owl = new OwlBody(this.high);
   private above = new THREE.MeshBasicMaterial();
   private well = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
   private bulbs = new THREE.MeshBasicMaterial();
@@ -122,15 +130,16 @@ export class Library {
     this.glow = { above: new Glow(scene), desk: new Glow(scene) };
 
     solid(new THREE.Mesh(walls(), made()));
-    solid(new THREE.Mesh(carved(plan), made({ lit: 'corners' })));
+    const { shade: near } = this.cat;
+    solid(new THREE.Mesh(carved(plan), made({ lit: 'corners', shade: near })));
+    scene.add(this.cat.group, this.owl.group);
 
     const ground = boxOf('floor');
-    const floor = solid(new THREE.Mesh(slab(plan, ground), made({ skin: 'oak', parquet: 'herringbone' })));
+    const floor = solid(new THREE.Mesh(slab(plan, ground), made({ skin: 'oak', parquet: 'herringbone', shade: near })));
     floor.castShadow = false;
-    const [wide, deep] = [6.7, 4.7];
     const carpet = solid(new THREE.Mesh(
-      litBy(plan, ground, 'Y', 1, new THREE.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2).translate(TABLE.x - 0.25, 0.008, TABLE.z + 0.12)),
-      made({ map: rug(wide, deep), colour: '#e3dccf' }),
+      litBy(plan, ground, 'Y', 1, new THREE.PlaneGeometry(RUG.wide, RUG.deep).rotateX(-Math.PI / 2).translate(RUG.x, 0.008, RUG.z)),
+      made({ map: rug(RUG.wide, RUG.deep), colour: '#e3dccf', shade: near }),
     ));
     carpet.castShadow = false;
 

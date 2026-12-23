@@ -11,8 +11,8 @@ interface Props {
   /** What the browser calls the page. */
   title: string;
   here: boolean;
-  /** `out` is for what leads out of the house. */
-  things: readonly { id: string; label: string; out?: string }[];
+  /** `out` is for what leads out of the house. `over` puts the label above the thing instead of below. */
+  things: readonly { id: string; label: string; out?: string; over?: boolean }[];
 }
 const { room, name, title, here, things } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -27,7 +27,7 @@ const quiet = words ? { tabindex: '-1', 'aria-hidden': 'true' as const } : {};
       <div class="stick">
         {
           things.map((t) => (
-            <a class="spot" data-spot={t.id} href={t.out ?? `${base}${t.id}/`} {...(t.out && { target: '_blank', rel: 'noopener' })} {...quiet}>
+            <a class="spot" data-spot={t.id} data-over={t.over} href={t.out ?? `${base}${t.id}/`} {...(t.out && { target: '_blank', rel: 'noopener' })} {...quiet}>
               <span class="label">{t.label}</span>
             </a>
           ))

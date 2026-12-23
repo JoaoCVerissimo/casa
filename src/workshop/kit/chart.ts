@@ -1,4 +1,5 @@
 import { h, svg } from '../../casa/dom';
+import { dated } from '../../lib/written';
 
 /** A line on a chart. Null is where it has nothing to say. */
 export interface Line {
@@ -55,7 +56,7 @@ function every(from: number, to: number, [apart, falls, write]: (typeof STEPS)[n
   if (apart >= DAY) d.setHours(0);
   if (apart >= 30 * DAY) d.setDate(1);
   while (+d <= to) {
-    if (+d >= from && falls(d)) out.push({ at: +d, text: d.toLocaleString('en-GB', write) });
+    if (+d >= from && falls(d)) out.push({ at: +d, text: dated(d, write) });
     if (apart < DAY) d.setHours(d.getHours() + 1);
     else if (apart < 30 * DAY) d.setDate(d.getDate() + 1);
     else d.setMonth(d.getMonth() + 1);

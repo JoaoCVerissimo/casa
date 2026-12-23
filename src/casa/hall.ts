@@ -36,9 +36,9 @@ export class Hall {
   }
 
   resize(stand: Stand, width: number, height: number): void {
-    // The words at the bottom take what they need. On a wide window most of the floor is theirs already.
-    const across = !!this.lead && getComputedStyle(this.lead).gridTemplateColumns.split(' ').length > 1;
-    this.low = !this.lead ? 0 : across ? Math.max(110, this.lead.offsetHeight * 0.72) : this.lead.offsetHeight;
+    this.told.clear();
+    this.labels.clear();
+    this.low = this.lead?.offsetHeight ?? 0;
     const walk = aside(stand, width, height, this.low);
     const inner = this.pan.firstElementChild as HTMLElement;
     const middle = !inner.style.width;
@@ -55,6 +55,19 @@ export class Hall {
   }
 
   private corner = new THREE.Vector3();
+  /** What the page heard last about every link. Most of them never move. */
+  private told = new Map<HTMLElement, string>();
+  /** How large their labels are. */
+  private labels = new Map<HTMLElement, [wide: number, high: number]>();
+
+  private labelOf(el: HTMLElement): [wide: number, high: number] {
+    let it = this.labels.get(el);
+    if (!it) {
+      const { offsetWidth, offsetHeight } = $('.label', el);
+      this.labels.set(el, (it = [offsetWidth, offsetHeight]));
+    }
+    return it;
+  }
 
   /** Keeps the links on top of what they stand for. */
   point(room: Room, camera: THREE.Camera, width: number, height: number): void {
@@ -66,9 +79,19 @@ export class Hall {
         const y = ((1 - this.corner.y) / 2) * height;
         [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
       }
-      el.style.transform = `translate(${((left + right) / 2).toFixed(1)}px, ${((top + bottom) / 2).toFixed(1)}px)`;
-      el.style.setProperty('--w', `${(right - left).toFixed(1)}px`);
-      el.style.setProperty('--h', `${(bottom - top).toFixed(1)}px`);
+      const [x, y, w, h] = [(left + right) / 2, (top + bottom) / 2, right - left, bottom - top].map((v) => Math.round(v * 2) / 2) as [number, number, number, number];
+      const news = `${x} ${y} ${w} ${h}`;
+      if (this.told.get(el) === news) return;
+      this.told.set(el, news);
+      // The label goes below the thing and in its middle, unless that is outside of the window.
+      const [wide, high] = this.labelOf(el);
+      const shift = right < 0 || left > width ? 0 : Math.max(wide / 2 + 10, Math.min(width - wide / 2 - 10, x)) - x;
+      const away = Math.max(24, h / 2 + 7) + 6 + high + 8;
+      el.classList.toggle('over', el.dataset.over === undefined ? y + away > height : y > away);
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      el.style.setProperty('--w', `${w}px`);
+      el.style.setProperty('--h', `${h}px`);
+      el.style.setProperty('--aside', `${shift.toFixed(1)}px`);
     };
     for (const t of room.things) {
       const spot = this.spots.get(t.id);

@@ -2,6 +2,7 @@ import type { Desk, Hand } from '../desk';
 import { Chart } from '../kit/chart';
 import { choice, field, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
+import { dated } from '../../lib/written';
 import { change, money, plain, price, read, short, type Currency } from '../kit/numbers';
 import { bitcoinPast, chain, cyclesNow, follow, inCurrency, RANGES, remember, type Range, type Series, type Tick } from '../kit/prices';
 import type { TickerNews } from '../things/bitcoin';
@@ -41,7 +42,7 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
     label: 'Bitcoin over time',
     high: 210,
     axis: (v) => short(v, my.currency),
-    say: (i) => `${new Date(shown.times[i]!).toLocaleString('en-GB', my.range === '1D' || my.range === '1W' ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'long', year: 'numeric' })}: ${price(shown.values[i]!, my.currency)}`,
+    say: (i) => `${dated(shown.times[i]!, my.range === '1D' || my.range === '1W' ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'long', year: 'numeric' })}: ${price(shown.values[i]!, my.currency)}`,
   });
 
   /* What so many of them are worth. */

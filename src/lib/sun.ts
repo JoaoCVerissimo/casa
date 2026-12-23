@@ -27,10 +27,11 @@ export function sunOver(date: Date): Sun {
   };
 }
 
+const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+
 /** The time on a clock in Lisbon, in hours. */
 export function lisbonHours(date: Date): number {
-  const [h, m, s] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
-    .formatToParts(date)
+  const [h, m, s] = clock.formatToParts(date)
     .filter((p) => p.type !== 'literal')
     .map((p) => Number(p.value)) as [number, number, number];
   return h + m / 60 + s / 3600;

@@ -393,6 +393,9 @@ for (const [dx, dz] of [-1, 0, 1].flatMap((i) => [-1, 1].map((k) => [i * (TABLE.
   piece(turned(LEG, 14), [TABLE.x + dx!, 0, TABLE.z + dz!]);
 }
 
+/** The rug under it: the middle of it, and how large it is. */
+export const RUG = { x: TABLE.x - 0.25, z: TABLE.z + 0.12, wide: 6.7, deep: 4.7 } as const;
+
 /** A chair looking south, placed from the middle of the table. */
 function chair(across: number, deep: number, turn: number): void {
   const x = TABLE.x + across;
@@ -430,7 +433,7 @@ export const SET = { x: 5.75, z: -6.55, turn: -0.5, stand: 0.52, wide: 1.06, hig
 }
 
 /** The armchair, for whoever stays longer. `seat` is how high the cushion is, and how far the middle of it is towards the front. */
-export const ARMCHAIR = { x: 3.72, z: -5.35, turn: 0.62, seat: 0.48, deep: 0.05 } as const;
+export const ARMCHAIR = { x: 3.72, z: -5.35, turn: 0.62, seat: 0.473, deep: 0.05 } as const;
 {
   const { x, z, turn } = ARMCHAIR;
   const at = (dx: number, y: number, dz: number): Vec => [x + dx * Math.cos(turn) + dz * Math.sin(turn), y, z - dx * Math.sin(turn) + dz * Math.cos(turn)];

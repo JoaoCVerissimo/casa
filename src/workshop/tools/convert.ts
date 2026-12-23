@@ -81,7 +81,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
   let working = false;
   let stopped = false;
 
-  const zone = drop('Choose files', { accept: `${PICTURES},video/*,audio/*,.mkv,.avi,.wmv,.flv,.ts,.mts,.m2ts,.vob,.flac,.opus`, take, more: 'Pictures, films and sounds, as many as you like. They stay on your computer.' });
+  const zone = drop('Choose files', { accept: `${PICTURES},video/*,audio/*,.mkv,.avi,.wmv,.flv,.ts,.mts,.m2ts,.vob,.flac,.opus`, take, more: 'Pictures, films and sounds, as many as you like.' });
   const list = h('ul', { class: 'files things' });
   const more = drop('Add more', { take });
   more.className = 'drop slim';

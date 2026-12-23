@@ -1,4 +1,5 @@
 import type { Rgb } from '../../casa/light';
+import { dated } from '../../lib/written';
 import { testCard } from './card';
 import { empty, pages, type Key, type Page } from './pages';
 import { BLACK, COLS, CYAN, develop, GREEN, HEIGHT, RED, ROWS, Sheet, WHITE, WIDTH, YELLOW, type Cell, type Target } from './sheet';
@@ -79,13 +80,13 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
     const bare = page.overPicture && passing === null && !typed;
     if (!bare) {
       const now = new Date();
-      const day = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).replace(',', '');
+      const day = dated(now, { weekday: 'short', day: '2-digit', month: 'short' }).replace(',', '');
       const looking = passing !== null;
       own.put(0, 0, typed ? `P${typed.padEnd(3, '-')}` : held ? 'HOLD' : `P${looking ? wanted : page.number}`, WHITE);
       own.put(0, 8, 'TELEJOÃO', looking ? GREEN : YELLOW);
       own.put(0, 17, String(passing ?? page.number), looking ? GREEN : WHITE);
       own.put(0, 21, day.slice(0, 10), WHITE);
-      own.put(0, 32, now.toLocaleTimeString('en-GB').replace(/:(\d\d)$/, '/$1'), YELLOW);
+      own.put(0, 32, dated(now, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/:(\d\d)$/, '/$1'), YELLOW);
       colours().forEach((k, i) => own.put(24, i * 10, k.label, LABELS[i], { go: `key:${i}` }));
     }
     if (wrong) own.put(23, 1, 'Not that one. Try another', RED, { flash: !still });

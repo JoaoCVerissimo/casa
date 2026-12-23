@@ -1,6 +1,9 @@
 import type { Casa } from '../casa/casa';
 import type { Room } from '../casa/room';
 import { sheetFrom } from '../casa/shell';
+import { cat } from './animals/cat';
+import type { Friends } from './animals/friends';
+import { owl } from './animals/owl';
 import { book } from './book/book';
 import { Library, stand } from './library';
 import sheetUrl from './light.webp?url';
@@ -16,6 +19,7 @@ export async function open(casa: Casa): Promise<Room> {
   ]);
   const library = new Library(casa.renderer, sheet, taken, casa.small);
   const { stage, clock, sign } = library;
+  const friends: Friends = { owl: null, flying: false, cat: null };
   // It has only just landed.
   if (!casa.still && !casa.here) sign.flash(3);
   return {
@@ -23,7 +27,10 @@ export async function open(casa: Casa): Promise<Room> {
     stage,
     stand,
     clock,
-    things: [shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), ...library.doors, sign.thing(() => casa.hurrying)],
+    things: [
+      shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), ...library.doors, sign.thing(() => casa.hurrying),
+      cat(casa, stage, library.low, library.cat, friends), owl(casa, stage, library.high, library.owl, friends),
+    ],
     light: (light, sun) => library.light(light, sun),
   };
 }

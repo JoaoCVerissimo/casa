@@ -239,6 +239,9 @@
 
 /* Without the picture, it is simply a page of chapters. */
 html:not(.live) .book {
+  margin-top: 20px;
+  background: var(--paper);
+
   .marks,
   .turn {
     display: none;
