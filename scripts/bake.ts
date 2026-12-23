@@ -91,7 +91,8 @@ boxes.forEach((b, i) => {
   cosT[i] = Math.cos(b.turn);
   sinT[i] = Math.sin(b.turn);
 });
-const roof = boxes.findIndex((b) => b.tag === 'roof');
+/** Which boxes have holes in them. */
+const holes = boxes.map((b) => (b.tag ? plan.holes[b.tag] : undefined));
 
 const CELL = 0.5;
 const low: Vec = [walls.west - 1.1, -0.2, walls.north - 1.1];
@@ -164,7 +165,7 @@ function look(ox: number, oy: number, oz: number, dx: number, dy: number, dz: nu
       const near = Math.max(ax, ay, az);
       const end = Math.min(-px * wx + hx * Math.abs(wx), -py * iy + hy * Math.abs(iy), -pz * wz + hz * Math.abs(wz));
       if (near > end || end < 1e-5 || near >= hit.t || near < 0) continue;
-      if (i === roof && plan.open(ox + dx * near, oz + dz * near)) continue;
+      if (holes[i]?.([ox + dx * near, oy + dy * near, oz + dz * near])) continue;
       hit.t = near;
       hit.box = i;
       if (any) return true;
@@ -372,7 +373,7 @@ if (!isMainThread) {
           if (pass === 0) {
             const free = SPOTS.findIndex((_, spot) => {
               const { at } = pointOf(p, i, j, spot);
-              return !within(at, p.box) && !(p.box === roof && plan.open(at[0], at[2]));
+              return !within(at, p.box) && !holes[p.box]?.(at);
             });
             inside[k] = free < 0 ? COVERED : free;
           }

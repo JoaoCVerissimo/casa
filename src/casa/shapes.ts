@@ -32,5 +32,18 @@ export function sawn(outline: [x: number, y: number][], deep: number, bevel = 0)
   return new THREE.ExtrudeGeometry(shape, { depth: deep - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -deep / 2 + bevel);
 }
 
+/** The same shape seen from the inside, for linings and hollows. */
+export function inward(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const index = g.index!;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i);
+    index.setX(i, index.getX(i + 1));
+    index.setX(i + 1, a);
+  }
+  const n = g.attributes.normal!;
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  return g;
+}
+
 export const ball = (r: number, around = 20, up = 14): THREE.BufferGeometry => new THREE.SphereGeometry(r, around, up);
 export const ring = (r: number, thick: number, around = 40, section = 8): THREE.BufferGeometry => new THREE.TorusGeometry(r, thick, section, around);

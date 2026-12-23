@@ -1,0 +1,10 @@
+---
+import Casa from '../../casa/Casa.astro';
+import { person } from '../../data/profile';
+import { tools } from '../../workshop/tools';
+
+export const getStaticPaths = () => tools.map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
+const { tool } = Astro.props;
+---
+
+<Casa at={`workshop/${tool.id}`} title={`${tool.name}, ${person.name}`} description={tool.text} />

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { lettering } from '../casa/shell';
-import { sawn, turned } from '../casa/shapes';
-import { made, probe } from './stuff';
+import type { Make } from './material';
+import type { Vec } from './plan';
+import { lettering } from './shell';
+import { sawn, turned } from './shapes';
 
-/** Hands and face, seen from the front. */
+/** A clock on a wall, seen from the front. It keeps the time of Lisbon. */
 export class Clock {
   readonly group = new THREE.Group();
   readonly box = new THREE.Box3();
@@ -11,8 +12,9 @@ export class Clock {
   private minute: THREE.Mesh;
   private second: THREE.Mesh;
 
-  constructor(r: number) {
-    const lit = probe('clock');
+  constructor(made: Make, lit: number[][], r: number, at: Vec) {
+    this.group.position.set(...at);
+    this.box.setFromCenterAndSize(this.group.position, new THREE.Vector3(r * 2.2, r * 2.2, 0));
     const face = new THREE.Mesh(new THREE.CircleGeometry(r * 0.93, 72), made({
       lit,
       map: lettering(1024, 1024, (g) => {

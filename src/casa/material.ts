@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHANNELS, SHEET, type Plan } from './plan';
+import { CHANNELS, SHEET, type Opening, type Plan } from './plan';
 import { GRAINS, skinOf, type Skin, type SkinName } from './skins';
 
 /**
@@ -35,15 +35,25 @@ const airOf = (even: readonly number[], plan: Plan) => ({
 });
 export type Air = ReturnType<typeof airOf>;
 
-/** The hole in the roof the sun comes through. */
-export interface Opening {
-  /** GLSL for how far the point `q` (x and z) is outside of it, in metres. Negative inside. */
-  outside: string;
-  /** Square metres. */
-  area: number;
-}
+/** GLSL for how much sun gets to `p` through one opening: 1 for all of it, soft at the edges. */
+const through = (o: Opening): string => {
+  const [x, y, z] = o.at.map((v) => v.toFixed(3));
+  const roof = o.kind !== 'window';
+  // How far it is to the plane the opening is in, and where in that plane the light went through.
+  const [t, q, outside] = roof
+    ? [`(${y} - p.y) / uSun.y`, `p.xz + uSun.xz * t - vec2(${x}, ${z})`,
+      o.kind === 'round' ? `length(q) - ${o.r.toFixed(3)}` : `max(abs(q.x) - ${(o.wide / 2).toFixed(3)}, abs(q.y) - ${(o.deep / 2).toFixed(3)})`]
+    : [`(${x} - p.x) / (abs(uSun.x) < 1e-4 ? 1e-4 : uSun.x)`, `p.zy + uSun.zy * t - vec2(${z}, ${y})`, `max(abs(q.x) - ${(o.wide / 2).toFixed(3)}, abs(q.y) - ${(o.high / 2).toFixed(3)})`];
+  return `{
+    float t = ${t};
+    vec2 q = ${q};
+    float soft = .015 + abs(t) * .011;
+    if (t > 0.) most = max(most, 1. - smoothstep(-soft, soft, ${outside}));
+  }`;
+};
+const areaOf = (o: Opening) => (o.kind === 'round' ? Math.PI * o.r ** 2 : o.wide * (o.kind === 'flat' ? o.deep : o.high));
 
-const lightIn = (top: number, { outside, area }: Opening) => /* glsl */ `
+const lightIn = (openings: Opening[]) => /* glsl */ `
 uniform sampler2D uSheet, uGrain;
 uniform samplerCube uRoom;
 uniform vec3 uEye, uLow, uHigh;
@@ -52,13 +62,12 @@ uniform float uEven[${CHANNELS}];
 uniform vec3 uSun, uPatch, uPatchFace, uPatchGlow;
 varying vec3 vWorld;
 
-/** 1 where the sun comes through the roof, 0 where it does not, soft in between. */
-float throughRoof(vec3 p) {
-  if (uSun.y < .005) return 0.;
-  float t = (${top.toFixed(3)} - p.y) / uSun.y;
-  vec2 q = p.xz + uSun.xz * t;
-  float soft = .015 + t * .011;
-  return t < 0. ? 0. : 1. - smoothstep(-soft, soft, ${outside});
+/** 1 where the sun comes in, 0 where it does not, soft in between. */
+float sunAt(vec3 p) {
+  float most = 0.;
+  if (uSun.y < .005) return most;
+  ${openings.map(through).join('\n  ')}
+  return most;
 }
 
 /** What the sunlit patch gives back to the rest of the room. */
@@ -66,7 +75,7 @@ vec3 fromPatch(vec3 p, vec3 n) {
   vec3 v = uPatch - p;
   float d = dot(v, v);
   v /= sqrt(d);
-  const float A = ${area.toFixed(2)};
+  const float A = ${openings.reduce((a, o) => a + areaOf(o), 0).toFixed(2)};
   return uPatchGlow * (.12 + max(0., dot(n, v)) * (.25 + .75 * max(0., -dot(v, uPatchFace)))) * A / (3.1416 * d + A);
 }
 
@@ -100,6 +109,33 @@ vec4 board(vec2 p) {
   return k < LONG
     ? vec4(k + fract(p.x), fract(p.y), c.y, m * 2.)
     : vec4(LONG * 2. - 1. - k + fract(p.y), fract(p.x), c.x + .37, m * 2. + 1.);
+}
+`;
+
+/** Long boards, laid side by side, away from the visitor. */
+const PLANKS = /* glsl */ `
+const float LONG = 13., WIDE = .19;
+vec4 board(vec2 p) {
+  p = p.yx / WIDE;
+  float row = floor(p.y), x = p.x + chance(vec2(row, 3.)) * LONG;
+  return vec4(mod(x, LONG), fract(p.y), row, floor(x / LONG));
+}
+`;
+
+/** Bricks, laid so that every joint sits on the middle of the brick below. */
+const BRICKS = /* glsl */ `
+vec3 brick(vec2 p, float apart) {
+  const vec2 SIZE = vec2(.232, .074);
+  vec2 c = p / SIZE;
+  c.x += .5 * mod(floor(c.y), 2.);
+  vec2 at = fract(c) * SIZE, rim = min(at, SIZE - at);
+  float which = chance(floor(c)), joint = max(calm(rim.x, .0055, apart), calm(rim.y, .0055, apart));
+  float far = clamp(apart / .06, 0., 1.);
+  vec3 clay = mix(mix(vec3(.72, .66, .62), vec3(1.2, 1.14, 1.08), which), vec3(.95, .9, .86), far);
+  // The odd one out has been in the fire for too long.
+  clay *= mix(1., .55, step(.93, which) * (1. - far));
+  clay *= 1. - .3 * calm(abs(at.y - .0085), .004, apart);
+  return mix(clay, vec3(1.7, 2.15, 2.5), joint * .55);
 }
 `;
 
@@ -141,8 +177,10 @@ export interface Made {
    * own each, and of many small things each `copy` has one. Things that move bring a probe.
    */
   lit?: 'sheet' | 'corners' | 'copy' | 'books' | number[][];
-  /** The floor. */
-  parquet?: boolean;
+  /** A floor of short boards laid herringbone, or of long ones. */
+  parquet?: 'herringbone' | 'planks';
+  /** A wall of bricks. */
+  bricks?: boolean;
   /** Books nobody has written yet: every copy has a `book`, see BINDING. */
   bound?: boolean;
   /** Books with a colour of their own: each copy has an `ink`, how far up it is printed and how strongly. */
@@ -160,13 +198,16 @@ export interface Made {
 const BLANK = 'vec3(.62, .5, .33)';
 
 /** The material of one room: `air` is the light in it, and `made` makes things out of whatever you like. */
-export function materials(name: string, plan: Plan, opening: Opening, even: readonly number[]): { air: Air; made: (options?: Made) => THREE.MeshLambertMaterial } {
+/** Makes a material out of whatever you like. */
+export type Make = (options?: Made) => THREE.MeshLambertMaterial;
+
+export function materials(name: string, plan: Plan, openings: Opening[], even: readonly number[]): { air: Air; made: Make } {
   const air = airOf(even, plan);
-  const glsl = lightIn(plan.walls.top, opening);
+  const glsl = lightIn(openings);
   const row = plan.row;
   const high = plan.high;
 
-  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bound, ink, tiles, printed, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
+  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, bound, ink, tiles, printed, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
     const one = whole ? skinOf(whole) : null;
     const probe = Array.isArray(lit) ? lit : null;
     const spot = lit === 'corners' || lit === 'copy';
@@ -226,7 +267,7 @@ ${passed.replace(/^varying vec3 vWorld;\n/, '')}
 ${kind ? 'uniform vec4 uSkin;' : ''}
 ${probe ? 'uniform vec3 uProbe[12];' : ''}
 ${printed ? 'uniform vec4 uPrinted;' : ''}
-${CALM}${parquet ? PARQUET : ''}${bound ? BINDING : ''}`)
+${CALM}${parquet === 'planks' ? PLANKS : parquet ? PARQUET : ''}${bricks ? BRICKS : ''}${bound ? BINDING : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 vec4 made = ${kind ? 'uSkin' : 'vSkin'};
 ${own ? 'diffuseColor.rgb = vTint;' : ''}
@@ -240,6 +281,7 @@ diffuseColor.rgb *= mix(.72 + .5 * which, .97, blur);
 vec2 rim = min(plank.xy, vec2(LONG, 1.) - plank.xy) * WIDE;
 diffuseColor.rgb *= 1. - .55 * max(calm(rim.x, .0011, apart * .5), calm(rim.y, .0011, apart * .5));`
   : 'vec4 wood = texture2D(uGrain, vGrain);'}
+${bricks ? 'diffuseColor.rgb *= brick(vGrain.yx, fwidth(vWorld.x) + fwidth(vWorld.y) + fwidth(vWorld.z));' : ''}
 float line = made.x < .5 ? wood.r : made.x < 1.5 ? wood.g : made.x < 2.5 ? wood.b : wood.a;
 // Dark grain is not only darker but also redder.
 diffuseColor.rgb *= pow(vec3(max(.05, 1. + (line - .5) * 1.7 * made.y)), vec3(.92, 1.05, 1.2));
@@ -259,7 +301,7 @@ vec3 settled = vec3(0.);
   settled = uLight[0] * a.r + uLight[1] * a.g + uLight[2] * a.b + uLight[3] * b.r + uLight[4] * b.g + uLight[5] * b.b;
 }` : spot ? 'vec3 settled = colours(vA, vB);' : 'vec3 settled = colours(texture2D(uSheet, vSheet).rgb, texture2D(uSheet, vSheet + vec2(0., .5)).rgb);'}
 settled = (settled + fromPatch(vWorld, facing)) * vCave;
-reflectedLight.directDiffuse *= throughRoof(vWorld);
+reflectedLight.directDiffuse *= sunAt(vWorld);
 reflectedLight.indirectDiffuse += diffuseColor.rgb * settled;
 ${bound ? 'made.z = mix(made.z * .7, .7, gilt); shine = mix(shine, vec3(.62, .38, .11), gilt);' : ''}
 if (made.z > .01) {
@@ -272,7 +314,7 @@ if (made.z > .01) {
   reflectedLight.indirectDiffuse += mirrored(vWorld, r, rough) * (shine + (1. - shine) * edge * made.z) * mix(seen, 1., made.w * .3) * mix(made.z, 1., made.w);
 }`);
     };
-    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, bound, ink, tiles, printed].map((v) => (v ? 1 : 0)).join('')}`;
+    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, bricks, bound, ink, tiles, printed].map((v) => (v === true ? 1 : typeof v === 'string' ? v : v ? 1 : 0)).join('')}`;
     return material;
   }
 
@@ -297,4 +339,3 @@ export class Mirror {
   }
 }
 
-export { SHEET };

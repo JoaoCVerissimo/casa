@@ -1,0 +1,34 @@
+---
+/** A room as the page sees it: something to touch on top of every thing in it, and a few words at the bottom. */
+interface Props {
+  /** Its address, without slashes. */
+  room: string;
+  /** What the way back to it says: "Back to …". */
+  name: string;
+  /** What the browser calls the page. */
+  title: string;
+  here: boolean;
+  things: readonly { id: string; label: string }[];
+}
+const { room, name, title, here, things } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<section class:list={['place', 'hall', { here }]} data-room={room} data-name={name} data-title={title}>
+  <slot name="name" />
+  <div class="pan">
+    <div>
+      <div class="stick">
+        {
+          things.map((t) => (
+            <a class="spot" data-spot={t.id} href={`${base}${t.id}/`} tabindex="-1" aria-hidden="true">
+              <span class="label">{t.label}</span>
+            </a>
+          ))
+        }
+        <button type="button" class="spot clock"><span class="label time"></span></button>
+      </div>
+    </div>
+  </div>
+  <div class="lead"><slot /></div>
+</section>

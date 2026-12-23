@@ -1,23 +1,25 @@
 import * as THREE from 'three';
+import { Clock } from '../casa/clock';
 import { Door } from '../casa/door';
-import { drawGrain } from '../casa/grain';
+import { gilded, Glow } from '../casa/glow';
+import { DOOR, DOORS } from '../casa/house';
 import type { Light } from '../casa/light';
-import { Mirror } from '../casa/material';
 import type { Stand } from '../casa/pose';
+import type { Thing } from '../casa/room';
+import { Stage } from '../casa/stage';
 import type { Box } from '../casa/plan';
 import { ball, turned } from '../casa/shapes';
-import { carved, decal, lettering, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
+import { carved, decal, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
 import { person } from '../data/profile';
 import type { Sun } from '../lib/sun';
-import { Clock } from './clock';
 import { earth } from './earth';
-import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, DOOR, DOORS, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, plan, REACH, rows, TABLE } from './plan';
+import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, plan, REACH, rows, TABLE } from './plan';
 import { rug } from './rug';
 import { bookShape, oldBooks, type Taken } from './shelving';
 import { air, made, probe } from './stuff';
 
 /** The room itself, and the back of every shelf, seen wherever a book is missing. That is the darkest place there is. */
-const walls = () => shell(plan, ['floor'], (quad) => {
+const walls = () => shell(plan, (tag) => tag !== 'floor', (quad) => {
   for (const r of rows) {
     const b = plan.boxes[r.box]!;
     const { axis, sign } = lookOf(r.wall.out);
@@ -38,76 +40,6 @@ export const stand: Stand = {
 };
 
 const boxOf = (tag: string) => plan.boxes.findIndex((b) => b.tag === tag);
-const GLOW = lettering(128, 128, (g) => {
-  const glow = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, a] of [[0, 1], [0.12, 0.55], [0.3, 0.2], [0.6, 0.05], [1, 0]] as const) glow.addColorStop(at, `rgb(255 255 255 / ${a})`);
-  g.fillStyle = glow;
-  g.fillRect(0, 0, 128, 128);
-});
-
-/** A name in gold leaf on wood, between two carved branches: bright where it faces the light, dark below. */
-function gilded(wide: number, high: number, text: string, size: number, spacing = 0): THREE.CanvasTexture {
-  return lettering(wide, high, (g) => {
-    g.textAlign = 'center';
-    g.textBaseline = 'alphabetic';
-    g.font = `500 ${size}px "EB Garamond Variable", Garamond, serif`;
-    g.letterSpacing = `${spacing}px`;
-    const y = high * 0.5 + size * 0.31;
-    const half = g.measureText(text).width / 2;
-    const reach = wide / 2 - half - size * 0.62;
-    const branch = new Path2D();
-    // One stem that curls up at the end, with a leaf to either side every so often.
-    const stem = (t: number) => [t * reach, Math.sin(t * 7.4) * size * 0.13 * (1 - t * 0.3)] as const;
-    for (let i = 0; i < 9; i++) {
-      const t = 0.05 + i * 0.105;
-      const [a, b] = stem(t);
-      const [c, d] = stem(t + 0.01);
-      const way = Math.atan2(d - b, c - a);
-      const long = size * (0.36 - i * 0.017);
-      for (const s of [-1, 1]) {
-        const at = (l: number, w: number): [number, number] => {
-          const turn = way + s * 0.72;
-          return [a + (Math.cos(turn) * l - Math.sin(turn) * w * s) * long, b + (Math.sin(turn) * l + Math.cos(turn) * w * s) * long];
-        };
-        branch.moveTo(a, b);
-        branch.bezierCurveTo(...at(0.25, 0.3), ...at(0.7, 0.28), ...at(1, 0.02));
-        branch.bezierCurveTo(...at(0.72, -0.06), ...at(0.3, -0.12), a, b);
-      }
-    }
-    for (let i = 0; i <= 60; i++) {
-      const [a, b] = stem(i / 60);
-      const r = size * (0.02 + 0.012 * (1 - i / 60));
-      branch.moveTo(a + r, b);
-      branch.arc(a, b, r, 0, 7);
-    }
-    const [ex, ey] = stem(1);
-    for (const [r, a] of [[0.07, 0], [0.045, 1.2], [0.045, -1.2]] as const) {
-      branch.moveTo(ex + size * (Math.cos(a) * 0.09 + r), ey + size * Math.sin(a) * 0.09);
-      branch.arc(ex + size * Math.cos(a) * 0.09, ey + size * Math.sin(a) * 0.09, size * r, 0, 7);
-    }
-
-    const edge = size * 0.016;
-    const lay = (paint: string | CanvasGradient, dx: number, dy: number) => {
-      g.fillStyle = paint;
-      g.fillText(text, wide / 2 + spacing / 2 + dx, y + dy);
-      for (const s of [-1, 1]) {
-        g.save();
-        g.translate(wide / 2 + s * (half + size * 0.34) + dx, high / 2 + dy);
-        g.scale(s, 1);
-        g.fill(branch);
-        g.restore();
-      }
-    };
-    g.filter = `blur(${edge * 1.6}px)`;
-    lay('rgb(16 6 2 / .75)', edge * 0.6, edge * 2.4);
-    g.filter = 'none';
-    lay('#6f4313', edge * 0.5, edge);
-    lay('#fff0b8', -edge * 0.4, -edge * 0.7);
-    const gold = g.createLinearGradient(0, y - size * 0.75, 0, y + size * 0.2);
-    for (const [at, c] of [[0, '#f0cd7c'], [0.45, '#d9a94e'], [0.55, '#c08c35'], [1, '#e2b75f']] as const) gold.addColorStop(at, c);
-    lay(gold, 0, 0);
-  });
-}
 
 /** Sunlight you can see, because there is dust in every library. It leans the way the sun does. */
 class Beam {
@@ -162,39 +94,36 @@ void main() {
 }
 
 export class Library {
-  readonly scene = new THREE.Scene();
-  readonly clock = new Clock(CLOCK.r);
-  readonly doors: Record<keyof typeof DOORS, Door>;
-  private sun = new THREE.DirectionalLight('#ffffff', 1);
+  readonly stage: Stage;
+  readonly scene: THREE.Scene;
+  readonly clock = new Clock(made, probe('clock'), CLOCK.r, [0, CLOCK.y, HALL.north + GALLERY.deep + CLOCK.out - 0.028]);
+  /** The ways out, which can be touched like anything else. */
+  readonly doors: Thing[];
   private above = new THREE.MeshBasicMaterial();
   private well = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
   private name: THREE.MeshLambertMaterial;
   private bulbs = new THREE.MeshBasicMaterial();
-  private halos: THREE.SpriteMaterial[] = [];
+  private glow: Record<'above' | 'desk', Glow>;
   private shades: THREE.MeshLambertMaterial;
   private inside: THREE.MeshLambertMaterial;
   private bulb = new THREE.MeshBasicMaterial();
   private globe: THREE.Mesh;
+  private beyond = new THREE.MeshBasicMaterial();
+  private signs: THREE.MeshLambertMaterial[] = [];
   private beam = new Beam();
-  private mirror = new Mirror(air, 0, 2.6, -0.5);
-  /** The light has changed since anything polished last looked around. */
-  private dull = true;
 
-  constructor(private renderer: THREE.WebGLRenderer, sheet: THREE.Texture, taken: Taken[], private small: boolean) {
+  constructor(renderer: THREE.WebGLRenderer, sheet: THREE.Texture, taken: Taken[], private small: boolean) {
     air.uSheet.value = sheet;
-    air.uGrain.value = drawGrain(renderer, small ? 512 : 1024);
-    const { scene, sun } = this;
-    const solid = <T extends THREE.Mesh>(m: T): T => {
-      m.castShadow = m.receiveShadow = true;
-      scene.add(m);
-      return m;
-    };
+    this.stage = new Stage(renderer, air, plan, OPENINGS, { mirror: [0, 2.6, -0.5], small, warmth: [1, 0.72, 0.5] });
+    const scene = (this.scene = this.stage.scene);
+    const solid = <T extends THREE.Mesh>(m: T): T => this.stage.solid(m);
+    this.glow = { above: new Glow(scene), desk: new Glow(scene) };
 
     solid(new THREE.Mesh(walls(), made()));
     solid(new THREE.Mesh(carved(plan), made({ lit: 'corners' })));
 
     const ground = boxOf('floor');
-    const floor = solid(new THREE.Mesh(slab(plan, ground), made({ skin: 'oak', parquet: true })));
+    const floor = solid(new THREE.Mesh(slab(plan, ground), made({ skin: 'oak', parquet: 'herringbone' })));
     floor.castShadow = false;
     const [wide, deep] = [6.7, 4.7];
     const carpet = solid(new THREE.Mesh(
@@ -238,7 +167,7 @@ export class Library {
       const bulb = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.12, 6, 12).rotateZ(Math.PI / 2), this.bulb);
       bulb.position.set(x, y + 0.012, z + 0.03);
       scene.add(bulb);
-      this.halo(x, y - 0.06, z + 0.03, 0.9, 1);
+      this.glow.desk.add([x, y - 0.06, z + 0.03], 0.9);
     }
 
     // The globes of the chandeliers.
@@ -247,7 +176,7 @@ export class Library {
       return [x + Math.cos(a) * REACH, y + 0.085, z + Math.sin(a) * REACH] as const;
     }));
     scene.add(new THREE.Mesh(together(globes.map(([x, y, z]) => ball(0.068, 18, 14).translate(x, y, z)), [['position', 3], ['normal', 3]]), this.bulbs));
-    for (const [x, y, z] of globes) this.halo(x, y, z, 1.15, 0);
+    for (const [x, y, z] of globes) this.glow.above.add([x, y, z], 1.15);
 
     // The globe, with land and sea on it.
     this.globe = solid(new THREE.Mesh(ball(GLOBE.r, 40, 28), made({ map: earth(), lit: probe('globe') })));
@@ -260,43 +189,38 @@ export class Library {
     this.name = made({ map: gilded(4096, Math.round((4096 * h) / w), person.name, 416, 10), more: { transparent: true, depthWrite: false } });
     const share = [(1 - w / board.size[0]) / 2, (1 - h / board.size[1]) / 2] as const;
     scene.add(new THREE.Mesh(decal(plan, boxOf('name'), 'Z', [share[0], share[1], 1 - share[0], 1 - share[1]], 0.002), this.name));
-    this.clock.group.position.set(0, CLOCK.y, HALL.north + GALLERY.deep + CLOCK.out - 0.028);
-    this.clock.box.setFromCenterAndSize(this.clock.group.position, new THREE.Vector3(CLOCK.r * 2.2, CLOCK.r * 2.2, 0));
     scene.add(this.clock.group);
 
-    // Two doors.
-    const door = (x: number, hinge: 1 | -1, at: 'left' | 'right') => {
-      const it = new Door(made, probe(at), { x, z: HALL.north - 0.06, wide: DOOR.wide, high: DOOR.high, hinge });
-      scene.add(it.group);
-      return it;
-    };
-    this.doors = { workshop: door(DOORS.workshop, -1, 'left'), gym: door(DOORS.gym, 1, 'right') };
-    const dark = new THREE.MeshBasicMaterial({ color: '#1a100a' });
-    for (const x of Object.values(DOORS)) {
-      const behind = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.wide, DOOR.high), dark);
-      behind.position.set(x, DOOR.high / 2, HALL.north - DOOR.deep);
-      scene.add(behind);
-    }
-
-    // The sun. Its shadow only has to cover the beam that comes through the roof.
-    const reach = OCULUS.r + 0.25;
-    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 42 });
-    sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
-    sun.shadow.radius = 2.5;
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.012;
-    sun.shadow.autoUpdate = false;
-    sun.castShadow = true;
-    scene.add(sun, sun.target);
+    this.doors = [this.door('workshop', -1, 'left'), this.door('gym', 1, 'right')];
   }
 
-  /** What the eye adds around a light at night. `kind` 0 is a lamp overhead, 1 one on the table. */
-  private halo(x: number, y: number, z: number, size: number, kind: 0 | 1): void {
-    this.halos[kind] ??= new THREE.SpriteMaterial({ map: GLOW, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
-    const it = new THREE.Sprite(this.halos[kind]);
-    it.position.set(x, y, z);
-    it.scale.setScalar(size);
-    this.scene.add(it);
+  /** A door that stands ajar, with light behind it. It opens for whoever reaches for it, and lets them through. */
+  private door(id: keyof typeof DOORS, hinge: 1 | -1, at: 'left' | 'right'): Thing {
+    const x = DOORS[id];
+    const leaf = new Door(made, probe(at), { x, z: HALL.north - 0.06, wide: DOOR.wide, high: DOOR.high, hinge });
+    const behind = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.wide, DOOR.high), this.beyond);
+    behind.position.set(x, DOOR.high / 2, HALL.north - DOOR.deep);
+    const sign = decal(plan, boxOf(`sign ${at}`), 'Z', [0.14, 0, 0.86, 1], 0.002);
+    const name = made({ map: gilded(1024, 240, id === 'gym' ? 'GYM' : 'WORKSHOP', 128, 14, false), more: { transparent: true, depthWrite: false } });
+    this.signs.push(name);
+    this.scene.add(leaf.group, behind, new THREE.Mesh(sign, name));
+    const ajar = 0.13;
+    let reached = false;
+    leaf.open = ajar;
+    return {
+      id,
+      handle: new THREE.Box3(new THREE.Vector3(x - DOOR.wide / 2, 0.02, HALL.north), new THREE.Vector3(x + DOOR.wide / 2, DOOR.high, HALL.north)),
+      reach: (on) => (reached = on),
+      update: (_, dt, share) => {
+        // Whoever is on the way through sees the room itself.
+        behind.visible = share === 0;
+        const goal = share > 0 ? 1 : reached ? 0.42 : ajar;
+        const away = goal - leaf.open;
+        if (Math.abs(away) < 0.002) return false;
+        leaf.open += away * (1 - Math.exp(-dt * (share > 0 ? 4.2 : 6)));
+        return true;
+      },
+    };
   }
 
   /** The railing: hundreds of posts, turned on the same lathe. */
@@ -330,17 +254,6 @@ export class Library {
     }
   }
 
-  private polished = -1000;
-
-  /** Lets everything polished see the room as it is now, though not on every frame of a day that flies by. */
-  polish(): void {
-    const now = performance.now();
-    if (!this.dull || now - this.polished < 200) return;
-    this.dull = false;
-    this.polished = now;
-    this.mirror.look(this.renderer, this.scene);
-  }
-
   /** Sets the time of day. */
   light(light: Light, sun: Sun): void {
     const { sky, lamps, desk, night } = light;
@@ -355,39 +268,16 @@ export class Library {
     this.well.color.setRGB(light.above[0] * 0.75 + 0.02, light.above[1] * 0.6 + 0.014, light.above[2] * 0.42 + 0.01);
     const on = Math.max(...lamps) / 2.6;
     this.bulbs.color.setRGB(0.62, 0.56, 0.46).multiplyScalar(0.25 + 0.75 * sky[1]).lerp(new THREE.Color(2.6, 1.95, 1.15), Math.min(1, on * 1.4));
-    this.halos[0]!.color.setRGB(0.34, 0.2, 0.085).multiplyScalar(Math.min(1, on));
-    this.halos[1]!.color.setRGB(0.2, 0.16, 0.075).multiplyScalar(Math.min(1, desk[0] / 3));
+    this.glow.above.colour.setRGB(0.34, 0.2, 0.085).multiplyScalar(Math.min(1, on));
+    this.glow.desk.colour.setRGB(0.2, 0.16, 0.075).multiplyScalar(Math.min(1, desk[0] / 3));
     this.shades.emissive.setRGB(0.012, 0.2, 0.07).multiplyScalar(desk[0] * 0.5);
     this.inside.emissive.setRGB(...desk).multiplyScalar(0.5);
     this.bulb.color.setRGB(...desk).multiplyScalar(1.6).addScalar(0.2);
-    this.name.emissive.setRGB(0.1, 0.066, 0.024).multiplyScalar(0.5 + night * 1.2);
+    for (const sign of [this.name, ...this.signs]) sign.emissive.setRGB(0.1, 0.066, 0.024).multiplyScalar(0.5 + night * 1.2);
 
-    const flat = Math.cos(sun.height);
-    const to = air.uSun.value.set(Math.sin(sun.from) * flat, Math.sin(sun.height), -Math.cos(sun.from) * flat);
-    const power = Math.max(...light.sun);
-    this.sun.visible = power > 0.001 && to.y > 0.01;
-    this.sun.color.setRGB(...light.sun);
-    this.sun.position.set(OCULUS.x, HALL.top, OCULUS.z).addScaledVector(to, 5);
-    this.sun.target.position.set(OCULUS.x, HALL.top, OCULUS.z);
-    this.sun.shadow.needsUpdate = true;
-    this.beam.set(to, light.sun);
-
-    // Where the middle of the beam lands, as far as the bounce is concerned.
-    const reaches: [number, [number, number, number]][] = [
-      [HALL.top / Math.max(1e-4, to.y), [0, 1, 0]],
-      [to.z > 0 ? (OCULUS.z - HALL.north - 0.7) / to.z : 99, [0, 0, 1]],
-      [to.x > 0 ? (OCULUS.x - HALL.west - 0.7) / to.x : 99, [1, 0, 0]],
-      [to.x < 0 ? (HALL.east - 0.7 - OCULUS.x) / -to.x : 99, [-1, 0, 0]],
-    ];
-    const [far, [fx, fy, fz]] = reaches.reduce((a, b) => (b[0] < a[0] ? b : a));
-    air.uPatch.value.set(OCULUS.x, HALL.top, OCULUS.z).addScaledVector(to, -far).addScaledVector(air.uPatchFace.value.set(fx, fy, fz), 0.4);
-    air.uPatchGlow.value.setRGB(light.sun[0], light.sun[1] * 0.72, light.sun[2] * 0.5).multiplyScalar(0.14 * Math.max(0, to.y) ** 0.5);
-    this.dull = true;
-  }
-
-  /** After the graphics card has forgotten everything. */
-  restore(): void {
-    air.uGrain.value = drawGrain(this.renderer, this.small ? 512 : 1024);
-    this.dull = true;
+    this.stage.shine(light, sun);
+    this.beam.set(this.stage.to, light.sun);
+    // There is always a light on behind the doors.
+    this.beyond.color.setRGB(0.5, 0.33, 0.17).multiplyScalar(0.8 + 0.5 * night);
   }
 }

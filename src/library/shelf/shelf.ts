@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { chapters } from '../../data/profile';
 import { monthName } from '../../lib/market';
 import { HALL, SET_BACK } from '../plan';
-import type { Casa, Place } from '../../casa/casa';
+import type { Casa } from '../../casa/casa';
+import type { Place } from '../../casa/room';
 import { Pane } from '../../casa/pane';
 import { facing } from '../../casa/pose';
 import { Shelf } from './books';
@@ -16,14 +17,14 @@ const el = (tag: string, text: string) => Object.assign(document.createElement(t
 /** Half the picture's height, one metre away: a long lens, so that the spines stand straight. */
 const LENS = 0.27;
 
-export function shelf(casa: Casa): Place {
+export function shelf(casa: Casa, scene: THREE.Scene): Place {
   const root = $('.shelf', document);
   const pane = new Pane(root, () => casa.wake());
   const ledger = $('.months', root);
   const card = $('.card', root);
   const slots = all('.slot', root);
   const books = new Shelf();
-  casa.library.scene.add(books.group);
+  scene.add(books.group);
 
   /* The view -------------------------------------------------------------------------------- */
 

@@ -1,4 +1,6 @@
-import type { Casa, Place } from '../../casa/casa';
+import type * as THREE from 'three';
+import type { Casa } from '../../casa/casa';
+import type { Place } from '../../casa/room';
 import { air } from '../stuff';
 import { Pane } from '../../casa/pane';
 import { SET } from '../plan';
@@ -15,13 +17,13 @@ const LENS = 0.44;
 /** How much of its light a full white screen gives to the room. */
 const SHINE = 5.5;
 
-export function tv(casa: Casa): Place {
+export function tv(casa: Casa, scene: THREE.Scene): Place {
   const root = $('.tv', document);
   const glass = $<HTMLCanvasElement>('.glass', root);
   const remote = $('.remote', root);
   const pane = new Pane(root, () => casa.wake());
   const set = new TelevisionSet(glass);
-  casa.library.scene.add(set.group);
+  scene.add(set.group);
 
   /** In front of it, close enough to touch. Then the page draws the picture, and the room does not have to. */
   const near = () => casa.here === 'tv' && !casa.flying;

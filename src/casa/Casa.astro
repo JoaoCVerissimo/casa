@@ -1,29 +1,23 @@
 ---
 import '@fontsource-variable/eb-garamond';
 import '@fontsource-variable/eb-garamond/wght-italic.css';
-import Book from '../library/book/Book.astro';
-import { links, person } from '../data/profile';
 import Base from '../layouts/Base.astro';
+import Book from '../library/book/Book.astro';
+import Library from '../library/Library.astro';
 import Shelf from '../library/shelf/Shelf.astro';
 import Tv from '../library/tv/Tv.astro';
+import Workshop from '../workshop/Workshop.astro';
 import './style.css';
 
 interface Props {
-  /** The place somebody comes in at. Nothing means the hall. */
-  at?: 'shelf' | 'book' | 'tv';
+  /** The address somebody comes in at, without slashes around it. Nothing means the library. */
+  at?: string;
   title: string;
   description: string;
 }
 const { at = '', title, description } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-
-/** What there is to touch in the hall, in the order it gets its colour. The sentence below is made from this too. */
-const things = [
-  { id: 'shelf', label: 'The shelf', said: 'the bright shelf', line: '#43309a, #1f7fc0, #21a57a, #e6c01c, #ef7d1a, #d3124c' },
-  { id: 'book', label: 'The pop-up book', said: 'the pop-up book on the table', line: '#e2442a, #f5b21b' },
-  { id: 'tv', label: 'The television', said: 'the television', line: '#e8322c 25%, #27b34a 25% 50%, #f0c81e 50% 75%, #2f8fe0 75%' },
-];
-const link = (t: (typeof things)[number], i: number) => ({ class: 'done', 'data-to': t.id, href: `${base}${t.id}/`, style: `--line:${t.line};--i:${i}` });
+const above = at.includes('/') ? `${at.slice(0, at.lastIndexOf('/'))}/` : '';
 ---
 
 <Base title={title} description={description} theme="#2b1a10">
@@ -33,44 +27,14 @@ const link = (t: (typeof things)[number], i: number) => ({ class: 'done', 'data-
 
   <div class="casa" data-at={at} data-here={at} data-base={base}>
     <canvas class="scene" aria-hidden="true"></canvas>
-    <nav aria-label="Way back"><a class="label home" href={base} hidden={!at}>Back to the library</a></nav>
+    <nav aria-label="Way back"><a class="label home" href={`${base}${above}`} hidden={!at}>Back to the {above ? above.slice(0, -1) : 'library'}</a></nav>
 
     <main>
-      <section class:list={['place', 'hall', { here: !at }]} data-title={person.name}>
-        <h1 class="aside">{person.name}</h1>
-        <div class="pan">
-          <div>
-            <div class="stick">
-              {
-                things.map((t) => (
-                  <a class="spot" data-spot={t.id} href={`${base}${t.id}/`} tabindex="-1" aria-hidden="true">
-                    <span class="label">{t.label}</span>
-                  </a>
-                ))
-              }
-              <button type="button" class="spot clock"><span class="label time"></span></button>
-            </div>
-          </div>
-        </div>
-        <div class="lead">
-          <p>{person.line}</p>
-          <p class="said">
-            Three things here are mine so far: {
-              things.map((t, i) => <Fragment>{i > 0 && (i < things.length - 1 ? ', ' : ', and ')}<a {...link(t, i)}>{t.said}</a></Fragment>)
-            }. The other books are still waiting for a title.
-          </p>
-          <nav class="list" aria-label="In the library">
-            {things.map((t, i) => <a {...link(t, i)}>{t.label}</a>)}
-          </nav>
-          <p class="ways">
-            <a href={links.linkedin}>LinkedIn</a>
-            <a href={links.github}>GitHub</a>
-          </p>
-        </div>
-      </section>
+      <Library here={!at} />
       <Shelf here={at === 'shelf'} />
       <Book here={at === 'book'} />
       <Tv here={at === 'tv'} />
+      <Workshop at={at} />
     </main>
   </div>
 

@@ -1,0 +1,63 @@
+import type * as THREE from 'three';
+import type { Sun } from '../lib/sun';
+import type { Light } from './light';
+import type { Vec } from './plan';
+import type { Pose, Stand } from './pose';
+
+/**
+ * How a house is put together. It has rooms, a room has things in it, and some things are places:
+ * you can go there and look at them from close by.
+ *
+ * Everything has an address. The library is the front page, so its things are called `shelf` or `tv`.
+ * Things in other rooms carry the name of their room: `workshop/gold` is at `/workshop/gold/`.
+ */
+
+/** Something you can touch. Touching it leads to whatever has the same address: a place, or a room, if it is a door. */
+export interface Thing {
+  id: string;
+  /** What you touch, in metres. */
+  handle: THREE.Box3;
+  /** Somebody is about to touch it. */
+  reach?(on: boolean): void;
+  /** Moves things along. `share` is how much of the way there the camera is. True means it is not finished. */
+  update?(seconds: number, dt: number, share: number): boolean;
+  /** Draws something of its own on top of the room. */
+  draw?(renderer: THREE.WebGLRenderer, pose: Pose, aspect: number, share: number): void;
+  /** From blank, 0, to all its colours, 1. */
+  print?(t: number): void;
+}
+
+export interface Place extends Thing {
+  root: HTMLElement;
+  /** Where to stand to look at it, in a window of this size. */
+  pose(width: number, height: number): Pose;
+  /** The camera sets out for it. */
+  approach?(): void;
+  /** The camera is there. */
+  arrive?(): void;
+  /** Somebody wants to leave. The camera waits until this is done. */
+  leave?(): Promise<void> | void;
+  /** True when what it draws hides the room completely. */
+  covers?(): boolean;
+  resize?(): void;
+}
+
+export interface Room {
+  /** Its address. The library has none, because that is where the house begins. */
+  id: string;
+  scene: THREE.Scene;
+  /** Where to stand to see all of it. */
+  stand: Stand;
+  things: Thing[];
+  /** How to get in from the library: a point in front of the door, and one behind it. */
+  door?: [front: Vec, behind: Vec];
+  clock?: { box: THREE.Box3; set(hours: number, ticking: boolean): void };
+  /** Sets the time of day. */
+  light(light: Light, sun: Sun): void;
+  /** Right before it is drawn. */
+  polish(): void;
+  /** After the graphics card has forgotten everything. */
+  restore(): void;
+}
+
+export const isPlace = (thing?: Thing): thing is Place => !!thing && 'root' in thing;

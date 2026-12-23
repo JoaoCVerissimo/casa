@@ -1,57 +1,53 @@
 import * as THREE from 'three';
-import { stand, type Library } from '../library/library';
 import { lisbonHours, sunOver } from '../lib/sun';
+import { Hall } from './hall';
 import { lightAt, type Light } from './light';
-import { aim, aside, overlook, travel, type Pose } from './pose';
-
-/** Somewhere to go in the library. */
-export interface Place {
-  /** Its address: `/shelf/` for `shelf`. */
-  id: string;
-  root: HTMLElement;
-  /** Where to stand to look at it, in a window of this size. */
-  pose(width: number, height: number): Pose;
-  /** What you touch in the room to go there, in metres. */
-  handle: THREE.Box3;
-  /** Somebody is about to touch it. */
-  reach?(on: boolean): void;
-  /** The camera sets out for it. */
-  approach?(): void;
-  /** The camera is there. */
-  arrive?(): void;
-  /** Somebody wants to leave. The camera waits until this is done. */
-  leave?(): Promise<void> | void;
-  /** Moves things along. `share` is how much of the way there the camera is. True means it is not finished. */
-  update?(seconds: number, dt: number, share: number): boolean;
-  /** Draws something of its own on top of the room. */
-  draw?(renderer: THREE.WebGLRenderer, pose: Pose, aspect: number, share: number): void;
-  /** True when what it draws hides the room completely. */
-  covers?(): boolean;
-  /** From blank, 0, to all its colours, 1. */
-  print?(t: number): void;
-  resize?(): void;
-}
+import { aim, aside, blend, overlook, travel, type Pose } from './pose';
+import { isPlace, type Place, type Room, type Thing } from './room';
 
 const $ = <T extends HTMLElement>(q: string, root: ParentNode = document) => root.querySelector<T>(q)!;
 const DAY = 86_400_000;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
-/** Runs the library: who is where, what time it is, and when there is something to draw. */
+/** How to build a room. It is only sent for when somebody goes there. */
+export type Rooms = Record<string, () => Promise<{ open(casa: Casa): Promise<Room> }>>;
+
+/** On the way somewhere. */
+interface Flight {
+  from: Pose;
+  to: string;
+  at: number;
+  long: number;
+  shares: Map<string, number>;
+  /** Everything that is in sight on the way. */
+  rooms: Room[];
+  /** Within a room, this stays in view. */
+  eye?: THREE.Vector3;
+  /** From one room to the next, the way through the doors. */
+  path?: THREE.CatmullRomCurve3;
+}
+
+/** Runs the house: who is where, what time it is, and when there is something to draw. */
 export class Casa {
   readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  readonly places = new Map<string, Place>();
+  /** A phone, or something like it. */
+  readonly small = Math.min(screen.width, screen.height) < 620;
   width = innerWidth;
   height = innerHeight;
-  /** Where the visitor is. Empty means the hall. */
+  /** Where the visitor is. Empty means the library. */
   here = '';
+  /** Where the visitor is going. The same, once there. */
+  private heading = '';
+  light!: Light;
+
+  private halls = new Map<string, Hall>();
+  private rooms = new Map<string, Room>();
+  private coming = new Map<string, Promise<Room>>();
+  private things = new Map<string, Thing>();
   private camera = new THREE.PerspectiveCamera();
-  /** True while the camera is on its way somewhere. */
-  get flying(): boolean {
-    return !!this.flight;
-  }
-  private flight: { from: Pose; to: string; eye: THREE.Vector3; at: number; long: number; shares: Map<string, number> } | null = null;
-  /** How much of the way to every place the camera is, from 0 to 1. */
+  private flight: Flight | null = null;
+  /** How much of the way to every thing the camera is, from 0 to 1. */
   private shares = new Map<string, number>();
   private pose!: Pose;
   private leaving = 0;
@@ -61,167 +57,258 @@ export class Casa {
   /** How much of the opening has gone by, in seconds. Null once it is over. */
   private opening: number | null = 0;
   private day: { from: number } | null = null;
-  private lit = 0;
-  private hours = -1;
-  light!: Light;
-
-  private hall = $('.hall');
-  private pan = $('.pan');
-  private lead = $('.lead');
-  private spots = new Map<string, HTMLElement>();
-  private clock = $<HTMLButtonElement>('.clock');
+  /** The moment each room is lit for. */
+  private lit = new Map<Room, number>();
   private home = $<HTMLAnchorElement>('.home');
-  private from: HTMLElement | null = null;
 
   constructor(
     readonly root: HTMLElement,
     readonly renderer: THREE.WebGLRenderer,
-    readonly library: Library,
+    private plans: Rooms,
     private base: string,
-  ) {}
-
-  add(place: Place): void {
-    this.places.set(place.id, place);
-    const spot = $(`[data-spot="${place.id}"]`, this.hall);
-    this.spots.set(place.id, spot);
-    const reach = (on: boolean) => {
-      place.reach?.(on);
-      this.wake();
-    };
-    for (const a of [spot, ...this.hall.querySelectorAll<HTMLElement>(`[data-to="${place.id}"]`)]) {
-      a.addEventListener('pointerenter', () => reach(true));
-      a.addEventListener('pointerleave', () => reach(false));
-      a.addEventListener('focus', () => reach(true));
-      a.addEventListener('blur', () => reach(false));
+  ) {
+    for (const id of Object.keys(plans)) {
+      const hall = new Hall($(`[data-room="${id}"]`), () => this.wake(), (to, on) => this.reach(to, on));
+      hall.clock?.addEventListener('click', () => this.wholeDay());
+      this.halls.set(id, hall);
     }
+  }
+
+  /** True while the camera is on its way somewhere. */
+  get flying(): boolean {
+    return !!this.flight;
+  }
+
+  /* Addresses --------------------------------------------------------------------------------- */
+
+  /** The room something is in. */
+  private roomOf(id: string): string {
+    const first = id.split('/', 1)[0]!;
+    return first in this.plans ? first : '';
+  }
+
+  /** Where you come out when you leave. */
+  private above(id: string): string {
+    return id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : '';
+  }
+
+  private knows(id: string): boolean {
+    return id in this.plans || !!this.halls.get(this.roomOf(id))?.spots.has(id);
+  }
+
+  /** The place an address stands for. */
+  where({ pathname }: { pathname: string } = location): string {
+    const id = pathname.startsWith(this.base) ? pathname.slice(this.base.length).replace(/\/+$/, '') : '';
+    return this.knows(id) ? id : '';
+  }
+
+  private address(id: string): string {
+    return `${this.base}${id ? `${id}/` : ''}`;
+  }
+
+  private place(id: string): Place | undefined {
+    const thing = this.things.get(id);
+    return isPlace(thing) ? thing : undefined;
+  }
+
+  private rootOf(id: string): HTMLElement {
+    return this.place(id)?.root ?? this.halls.get(this.roomOf(id))!.root;
+  }
+
+  private shareOf(id: string): number {
+    return this.here === id || this.here.startsWith(`${id}/`) ? 1 : 0;
+  }
+
+  /* Rooms ------------------------------------------------------------------------------------- */
+
+  /** Builds a room, the first time somebody needs it. */
+  enter(id: string): Promise<Room> {
+    const waiting = this.coming.get(id);
+    if (waiting) return waiting;
+    const coming = this.plans[id]!()
+      .then((plan) => plan.open(this))
+      .then(async (room) => {
+        this.rooms.set(id, room);
+        for (const thing of room.things) this.things.set(thing.id, thing);
+        this.measure(room);
+        this.tellTime([room]);
+        // Everything is made ready before it is seen, so that walking in does not stutter.
+        await this.renderer.compileAsync(room.scene, this.camera);
+        return room;
+      });
+    this.coming.set(id, coming);
+    coming.catch(() => this.coming.delete(id));
+    return coming;
+  }
+
+  private reach(id: string, on: boolean): void {
+    this.things.get(id)?.reach?.(on);
+    if (on && this.roomOf(id) === id) void this.enter(id).catch(() => undefined);
+    this.wake();
+  }
+
+  /** The rooms that can be seen at the moment. */
+  private get seen(): Room[] {
+    return this.flight?.rooms ?? [this.rooms.get(this.roomOf(this.here))!];
   }
 
   /* Coming in ------------------------------------------------------------------------------- */
 
-  start(at: string): void {
-    this.tellTime();
-    this.resize();
-    this.here = this.places.has(at) ? at : '';
-    this.pose = this.view(this.here);
+  async start(at: string): Promise<void> {
+    this.here = this.heading = this.knows(at) ? at : '';
     if (this.still || this.here) this.opening = Infinity;
-    this.places.get(this.here)?.approach?.();
+    this.fit();
+    const first = this.roomOf(this.here);
+    await this.enter(first);
+    this.resize();
+    this.pose = this.view(this.here);
+    this.place(this.here)?.approach?.();
+    this.pose = this.view(this.here);
     this.paint(0);
     this.settle(true);
     this.root.classList.add('ready');
 
     addEventListener('resize', () => this.resize());
     addEventListener('popstate', () => void this.go(this.where(), false));
-    this.pan.addEventListener('scroll', () => this.wake(), { passive: true });
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || this.still) return;
       this.look.tx = (e.clientX / this.width) * 2 - 1;
       this.look.ty = (e.clientY / this.height) * 2 - 1;
-      if (!this.here) this.wake();
+      if (!this.place(this.here)) this.wake();
     });
     document.addEventListener('click', (e) => {
       const a = (e.target as Element).closest('a');
-      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.origin !== location.origin) return;
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.origin !== location.origin || a.target || a.hasAttribute('download')) return;
       const to = this.where(a);
-      if (a.pathname !== this.base && !this.places.has(to)) return;
+      if (a.pathname.replace(/\/+$/, '') !== this.address(to).replace(/\/+$/, '')) return;
       if (to === this.here && !this.flight) return;
       e.preventDefault();
-      this.from = a;
       void this.go(to, true, a.hash);
     });
     addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && this.here && !document.querySelector('dialog[open]')) void this.go('', true);
+      if (e.key === 'Escape' && !e.defaultPrevented && this.here && !document.querySelector('dialog[open]')) void this.go(this.above(this.here), true);
     });
-    this.clock.addEventListener('click', () => this.wholeDay());
     document.addEventListener('visibilitychange', () => !document.hidden && this.wake());
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
-      this.lit = 0;
-      this.library.restore();
+      this.lit.clear();
+      for (const room of this.rooms.values()) room.restore();
       this.wake();
     });
     // The clock ticks, and with it the light.
-    setInterval(() => !document.hidden && !this.places.get(this.here)?.covers?.() && this.wake(), 1000);
+    setInterval(() => !document.hidden && !this.place(this.here)?.covers?.() && this.wake(), 1000);
     this.wake();
-  }
-
-  /** The place an address stands for. */
-  where({ pathname }: { pathname: string } = location): string {
-    const id = pathname.startsWith(this.base) ? pathname.slice(this.base.length).replace(/\/.*$/, '') : '';
-    return this.places.has(id) ? id : '';
   }
 
   /** Walks somewhere. */
   async go(to: string, remember = true, hash = ''): Promise<void> {
-    if (to === (this.flight?.to ?? this.here)) return;
-    if (remember) history.pushState(null, '', `${this.base}${to ? `${to}/` : ''}${hash}`);
+    if (to === this.heading) return;
+    this.heading = to;
+    if (remember) history.pushState(null, '', `${this.address(to)}${hash}`);
     const turn = ++this.leaving;
-    const old = this.places.get(this.here);
-    this.rootOf(this.here).inert = true;
-    this.rootOf(this.here).classList.remove('here');
+    // Changed their mind before they set out.
+    if (to === this.here && !this.flight) return this.settle();
+    const from = this.here;
+    const [a, b] = [this.roomOf(from), this.roomOf(to)];
+    const old = this.place(from);
+    this.rootOf(from).inert = true;
+    this.rootOf(from).classList.remove('here');
     this.home.hidden = true;
-    if (!this.flight) {
-      this.wake();
-      await old?.leave?.();
+    this.root.dataset.walking = '';
+    const coming = this.enter(b);
+    // Somebody opens the door while the room behind it gets ready.
+    if (a !== b) this.things.get(b || a)?.reach?.(true);
+    this.wake();
+    if (!this.flight) await old?.leave?.();
+    let room: Room;
+    try {
+      room = await coming;
+    } catch {
+      // No connection, perhaps. A fresh start either works or says what is wrong.
+      location.assign(`${this.address(to)}${hash}`);
+      return;
     }
     if (turn !== this.leaving) return;
-    for (const p of this.places.values()) p.reach?.(false);
-    this.places.get(to)?.approach?.();
+    for (const t of this.things.values()) t.reach?.(false);
+    this.place(to)?.approach?.();
     if (this.opening !== null) this.opening = Infinity;
-    const away = this.pose.at.distanceTo(this.view(to).at);
-    const eye = (this.places.get(to) ?? old)!.handle.getCenter(new THREE.Vector3());
-    this.flight = { from: this.pose, to, eye, at: performance.now(), long: this.still ? 0 : 900 + Math.min(1100, away * 52), shares: new Map(this.shares) };
+    if (!to.includes('/') && this.above(from) === to) this.show(from);
+    const goal = this.view(to);
+    this.flight = { from: this.pose, to, at: performance.now(), long: 0, shares: new Map(this.shares), rooms: [room] };
+    if (a === b) {
+      this.flight.eye = (this.place(to) ?? old ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
+      this.flight.long = 900 + Math.min(1100, this.pose.at.distanceTo(goal.at) * 52);
+    } else {
+      // Out of one door and in through the other. The library is in between.
+      const out = this.rooms.get(a)!;
+      const stops = [...(out.door ? [out.door[1], out.door[0]] : []), ...(room.door ?? [])];
+      this.flight.path = new THREE.CatmullRomCurve3([this.pose.at, ...stops.map((p) => new THREE.Vector3(...p)), goal.at], false, 'centripetal');
+      this.flight.long = 1100 + Math.min(2200, this.flight.path.getLength() * 82);
+      const library = this.rooms.get('');
+      this.flight.rooms = [...new Set([library, out, room])].filter((r) => !!r);
+    }
+    if (this.still) this.flight.long = 0;
     this.here = to;
-    this.root.dataset.walking = '';
     this.wake();
   }
 
-  private rootOf(id: string): HTMLElement {
-    return this.places.get(id)?.root ?? this.hall;
+  /** Has the hall look at something, so that it is there when you step back from it. */
+  private show(id: string): void {
+    const room = this.rooms.get(this.roomOf(id))!;
+    const thing = this.things.get(id);
+    if (thing) this.halls.get(room.id)!.show(thing.handle.getCenter(new THREE.Vector3()).x, room.stand, this.width, this.height);
   }
+
+  private last = '';
 
   /** Everything that happens once you stand somewhere. */
   private settle(first = false): void {
-    const place = this.places.get(this.here);
+    const place = this.place(this.here);
     const root = this.rootOf(this.here);
-    for (const id of ['', ...this.places.keys()]) {
-      this.rootOf(id).inert = id !== this.here;
-      this.rootOf(id).classList.toggle('here', id === this.here);
+    for (const r of new Set([...[...this.halls.values()].map((h) => h.root), ...[...this.things.values()].filter(isPlace).map((p) => p.root)])) {
+      r.inert = r !== root;
+      r.classList.toggle('here', r === root);
     }
+    const above = this.above(this.here);
     this.home.hidden = !this.here;
+    this.home.href = this.address(above);
+    this.home.textContent = `Back to ${this.halls.get(above)?.root.dataset.name ?? ''}`;
     this.root.dataset.here = this.here;
     delete this.root.dataset.walking;
     document.title = root.dataset.title!;
     if (!first) {
-      const next = this.here ? $('[tabindex="-1"]', root) : this.from && this.hall.contains(this.from) ? this.from : null;
-      next?.focus({ preventScroll: true });
+      // Whoever steps back finds the link they came by.
+      const back = [...root.querySelectorAll<HTMLElement>(`[data-to="${this.last}"]`)].find((a) => a.offsetParent);
+      (place ? $('[tabindex="-1"]', root) : (back ?? root.querySelector<HTMLElement>('h2[tabindex="-1"]')))?.focus({ preventScroll: true });
     }
+    this.last = this.here;
     place?.arrive?.();
   }
 
   /* Where to look from ----------------------------------------------------------------------- */
 
-  private low = 0;
-
   private view(id: string): Pose {
-    const place = this.places.get(id);
+    const place = this.place(id);
     if (place) return place.pose(this.width, this.height);
-    const most = this.pan.scrollWidth - this.pan.clientWidth;
-    const walk = most > 0 ? (this.pan.scrollLeft / most) * 2 - 1 : 0;
-    return overlook(stand, this.height, this.low, walk * aside(stand, this.width, this.height, this.low) + this.look.x * 0.32, -this.look.y * 0.14);
+    const { stand } = this.rooms.get(this.roomOf(id))!;
+    const hall = this.halls.get(this.roomOf(id))!;
+    return overlook(stand, this.height, hall.low, hall.walk * aside(stand, this.width, this.height, hall.low) + this.look.x * 0.32, -this.look.y * 0.14);
   }
 
-  resize(): void {
+  private fit(): void {
     this.width = innerWidth;
     this.height = innerHeight;
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     this.renderer.setSize(this.width, this.height, false);
-    // The words at the bottom take what they need. On a wide window most of the floor is theirs already.
-    this.low = this.width < 760 ? this.lead.offsetHeight : Math.max(110, this.lead.offsetHeight * 0.72);
-    const walk = aside(stand, this.width, this.height, this.low);
-    const inner = this.pan.firstElementChild as HTMLElement;
-    const middle = !inner.style.width;
-    inner.style.width = walk > 0.3 ? `${Math.round(this.width + walk * 62)}px` : '100%';
-    if (middle) this.pan.scrollLeft = (this.pan.scrollWidth - this.pan.clientWidth) / 2;
-    for (const p of this.places.values()) p.resize?.();
+  }
+
+  private measure(room: Room): void {
+    this.halls.get(room.id)!.resize(room.stand, this.width, this.height);
+    for (const t of room.things) if (isPlace(t)) t.resize?.();
+  }
+
+  resize(): void {
+    this.fit();
+    for (const room of this.rooms.values()) this.measure(room);
     this.wake();
   }
 
@@ -246,25 +333,25 @@ export class Casa {
     this.wake();
   }
 
-  private tellTime(): boolean {
+  private tellTime(rooms: Room[]): boolean {
     const now = this.now();
     const date = new Date(now);
     const hours = lisbonHours(date);
-    if (hours !== this.hours) {
-      this.library.clock.set(this.day ? hours : Math.floor(hours * 3600) / 3600, !this.day && !this.still);
-      this.hours = hours;
-    }
-    if (Math.abs(now - this.lit) > 15_000) {
-      this.lit = now;
-      const sun = sunOver(date);
-      this.light = lightAt(sun);
-      this.library.light(this.light, sun);
-    }
     const said = `It is ${date.toLocaleTimeString('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })} in Lisbon`;
-    if (!this.day && this.clock.dataset.time !== said) {
-      this.clock.dataset.time = said;
-      this.clock.setAttribute('aria-label', `${said}. Show a whole day`);
-      $('.time', this.clock).textContent = said;
+    for (const room of rooms) {
+      room.clock?.set(this.day ? hours : Math.floor(hours * 3600) / 3600, !this.day && !this.still);
+      if (Math.abs(now - (this.lit.get(room) ?? 0)) > 15_000) {
+        this.lit.set(room, now);
+        const sun = sunOver(date);
+        this.light = lightAt(sun);
+        room.light(this.light, sun);
+      }
+      const clock = this.halls.get(room.id)?.clock;
+      if (clock && !this.day && clock.dataset.time !== said) {
+        clock.dataset.time = said;
+        clock.setAttribute('aria-label', `${said}. Show a whole day`);
+        $('.time', clock).textContent = said;
+      }
     }
     return !!this.day;
   }
@@ -272,7 +359,7 @@ export class Casa {
   /* Drawing ---------------------------------------------------------------------------------- */
 
   wake(): void {
-    if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+    if (!this.frame && this.pose) this.frame = requestAnimationFrame(this.tick);
   }
 
   private tick = (t: number): void => {
@@ -286,23 +373,26 @@ export class Casa {
 
   private paint(dt: number): boolean {
     const time = performance.now();
-    let busy = this.tellTime();
+    const rooms = this.seen;
+    let busy = this.tellTime(rooms);
+    const place = this.place(this.here);
 
     // A shy version of moving your head.
     const near = Math.abs(this.look.tx - this.look.x) + Math.abs(this.look.ty - this.look.y);
-    if (near > 0.002 && !this.here) {
+    if (near > 0.002 && !place) {
       const k = 1 - Math.exp(-dt * 3.2);
       this.look.x += (this.look.tx - this.look.x) * k;
       this.look.y += (this.look.ty - this.look.y) * k;
       busy = true;
     }
 
+    const things = rooms.flatMap((r) => r.things);
     // Colour comes in from the left, one thing after the other.
     if (this.opening !== null) {
       this.opening += dt;
-      const over = this.opening > 0.5 + this.places.size * 0.55 + 1.6;
-      let k = 0;
-      for (const p of this.places.values()) p.print?.(over ? 1 : clamp((this.opening - 0.5 - k++ * 0.55) / 1.6));
+      const coloured = things.filter((t) => t.print);
+      const over = this.opening > 0.5 + coloured.length * 0.55 + 1.6;
+      coloured.forEach((t, k) => t.print!(over ? 1 : clamp((this.opening! - 0.5 - k * 0.55) / 1.6)));
       if (over) this.opening = null;
       busy = true;
     }
@@ -311,60 +401,48 @@ export class Casa {
     let landed = false;
     const goal = this.view(this.here);
     if (this.flight) {
-      const { from, eye, at, long } = this.flight;
+      const { from, eye, path, at, long } = this.flight;
       const t = long ? clamp((time - at) / long) : 1;
       share = ease(t);
-      this.pose = travel(from, goal, eye, this.width / this.height, share);
+      if (path) this.pose = { ...blend(from, goal, share), at: path.getPointAt(share) };
+      else this.pose = eye ? travel(from, goal, eye, this.width / this.height, share) : blend(from, goal, share);
       landed = t >= 1;
+      if (landed) this.pose = goal;
       busy = true;
     } else this.pose = goal;
 
-    for (const [id, p] of this.places) {
+    for (const thing of things) {
+      const { id } = thing;
+      const goes = this.shareOf(id);
       const was = this.flight?.shares.get(id) ?? 0;
-      const now = this.flight ? was + ((id === this.here ? 1 : 0) - was) * share : id === this.here ? 1 : 0;
+      const now = this.flight ? was + (goes - was) * share : goes;
       this.shares.set(id, now);
-      if (p.update?.(time / 1000, dt, now)) busy = true;
+      if (thing.update?.(time / 1000, dt, now)) busy = true;
     }
 
     const { renderer, camera } = this;
     const aspect = this.width / this.height;
-    const place = this.places.get(this.here);
     renderer.toneMappingExposure = this.pose.exposure;
     if (this.flight || !place?.covers?.()) {
-      this.library.polish();
+      for (const room of rooms) room.polish();
       aim(camera, this.pose, aspect);
-      renderer.render(this.library.scene, camera);
+      rooms.forEach((room, i) => {
+        renderer.autoClear = i === 0;
+        renderer.render(room.scene, camera);
+      });
+      renderer.autoClear = true;
     }
     // From a place you only see that place. From the hall, or on the way, you see everything.
-    for (const p of this.places.values()) if (p === place || !place || this.flight) p.draw?.(renderer, this.pose, aspect, this.shares.get(p.id)!);
+    for (const t of things) if (t === place || !place || this.flight) t.draw?.(renderer, this.pose, aspect, this.shares.get(t.id)!);
 
-    if (!this.here) this.point();
+    if (!place) {
+      const room = this.rooms.get(this.roomOf(this.here))!;
+      this.halls.get(room.id)!.point(room, camera, this.width, this.height);
+    }
     if (landed) {
       this.flight = null;
       this.settle();
     }
     return busy;
-  }
-
-  /* The things you can touch ------------------------------------------------------------------ */
-
-  private corner = new THREE.Vector3();
-
-  /** Keeps the links on top of what they stand for. */
-  private point(): void {
-    const put = (el: HTMLElement, box: THREE.Box3) => {
-      let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-      for (let i = 0; i < 8; i++) {
-        this.corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(this.camera);
-        const x = ((this.corner.x + 1) / 2) * this.width;
-        const y = ((1 - this.corner.y) / 2) * this.height;
-        [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
-      }
-      el.style.transform = `translate(${((left + right) / 2).toFixed(1)}px, ${((top + bottom) / 2).toFixed(1)}px)`;
-      el.style.setProperty('--w', `${(right - left).toFixed(1)}px`);
-      el.style.setProperty('--h', `${(bottom - top).toFixed(1)}px`);
-    };
-    for (const [id, el] of this.spots) put(el, this.places.get(id)!.handle);
-    put(this.clock, this.library.clock.box);
   }
 }

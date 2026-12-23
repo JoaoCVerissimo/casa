@@ -36,8 +36,8 @@ export function skinOn(skin: Skin, tone = 1): { tint: number[]; skin: number[] }
 /** One side of a box: `at` says where a corner finds its light, `shade` how much of it, `deep` how far in it is. */
 export type Quad = (b: Box, side: Side, at: (s: number, t: number) => [number, number], shade: number, deep?: number) => void;
 
-/** All the boxes in a plan as one piece of geometry, except the tags in `without`. `more` can add sides of its own. */
-export function shell(plan: Plan, without: string[] = [], more?: (quad: Quad) => void): THREE.BufferGeometry {
+/** All the boxes in a plan as one piece of geometry, or only those with some tags. `more` can add sides of its own. */
+export function shell(plan: Plan, only: (tag?: string) => boolean = () => true, more?: (quad: Quad) => void): THREE.BufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
   const sheet: number[] = [];
@@ -79,7 +79,7 @@ export function shell(plan: Plan, without: string[] = [], more?: (quad: Quad) =>
   };
 
   plan.boxes.forEach((b, i) => {
-    if (b.ghost || (b.tag && without.includes(b.tag))) return;
+    if (b.ghost || !only(b.tag)) return;
     for (const side of b.sides) quad(b, side, (s, t) => sheetAt(plan, i, side, s, t), 1);
     for (const side of b.dim) {
       const front = b.sides[0]!;
@@ -163,12 +163,16 @@ export function carved(plan: Plan, only: (tag?: string) => boolean = () => true)
   );
 }
 
-/** Gives flat, level geometry its light, from the top or the bottom of one box in the plan. */
-export function litBy(plan: Plan, i: number, side: 'y' | 'Y', shade: number, g: THREE.BufferGeometry): THREE.BufferGeometry {
+/** Gives something flat its light, from the side of a box that it lies on. The box has to stand straight. */
+export function litBy(plan: Plan, i: number, side: Side, shade: number, g: THREE.BufferGeometry): THREE.BufferGeometry {
   const { at, size, skin } = plan.boxes[i]!;
   const p = g.attributes.position!;
+  const [across, up] = AXES[side];
   const lit: number[] = [];
-  for (let k = 0; k < p.count; k++) lit.push(...sheetAt(plan, i, side, (p.getX(k) - at[0]) / size[0] + 0.5, (p.getZ(k) - at[2]) / size[2] + 0.5));
+  for (let k = 0; k < p.count; k++) {
+    const there = [p.getX(k), p.getY(k), p.getZ(k)];
+    lit.push(...sheetAt(plan, i, side, (there[across]! - at[across]!) / size[across]! + 0.5, (there[up]! - at[up]!) / size[up]! + 0.5));
+  }
   g.setAttribute('sheet', new THREE.Float32BufferAttribute(lit, 2));
   g.setAttribute('cave', new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(shade), 1));
   return dress(g, skin, 0);

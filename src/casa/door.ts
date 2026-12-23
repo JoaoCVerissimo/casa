@@ -1,17 +1,16 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import type { Make } from './material';
 import { dress, together } from './shell';
 import { ball, turned } from './shapes';
 import { SKINS, type SkinName } from './skins';
-
-type Made = (options: { lit: number[][] }) => THREE.Material;
 
 /** A panelled door in its frame. It opens away from the room it belongs to, and hangs on one side. */
 export class Door {
   readonly group = new THREE.Group();
 
   /** `x` is the middle of the opening, `z` where the leaf hangs, and `hinge` the side it hangs on. */
-  constructor(made: Made, lit: number[][], { x, z, wide, high, hinge }: { x: number; z: number; wide: number; high: number; hinge: 1 | -1 }) {
+  constructor(made: Make, lit: number[][], { x, z, wide, high, hinge }: { x: number; z: number; wide: number; high: number; hinge: 1 | -1 }) {
     const w = wide - 0.012;
     const h = high - 0.012;
     const parts: THREE.BufferGeometry[] = [];

@@ -1,16 +1,9 @@
 import * as THREE from 'three';
-import { book } from '../library/book/book';
-import { Library } from '../library/library';
-import sheetUrl from '../library/light.webp?url';
-import { taken } from '../library/shelf/layout';
-import { shelf } from '../library/shelf/shelf';
-import { tv } from '../library/tv/tv';
-import { Casa } from './casa';
-import { sheetFrom } from './shell';
+import { Casa, type Rooms } from './casa';
 
 const root = document.querySelector<HTMLElement>('.casa')!;
 
-/** The room needs WebGL. Without it, what is left is a page to read, which is fine too. */
+/** The house needs WebGL. Without it, what is left is a page to read, which is fine too. */
 function renderer(): THREE.WebGLRenderer | null {
   try {
     const it = new THREE.WebGLRenderer({
@@ -21,23 +14,18 @@ function renderer(): THREE.WebGLRenderer | null {
     it.shadowMap.enabled = true;
     it.shadowMap.type = THREE.PCFShadowMap;
     it.toneMapping = THREE.NeutralToneMapping;
-    it.autoClear = true;
     return it;
   } catch {
     return null;
   }
 }
 
-async function open(): Promise<void> {
-  const gl = renderer();
-  if (!gl) return document.documentElement.classList.remove('live');
-  const [sheet] = await Promise.all([
-    sheetFrom(sheetUrl),
-    ...['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"', '800 30px "Archivo Variable"'].map((f) => document.fonts.load(f, 'João')),
-  ]);
-  const library = new Library(gl, sheet, taken, Math.min(screen.width, screen.height) < 620);
-  const casa = new Casa(root, gl, library, root.dataset.base!);
-  for (const place of [shelf, book, tv]) casa.add(place(casa));
-  casa.start(root.dataset.at!);
-}
-void open();
+/** The rooms there are. Nobody downloads one before they are about to walk in. */
+const rooms: Rooms = {
+  '': () => import('../library/room'),
+  workshop: () => import('../workshop/room'),
+};
+
+const gl = renderer();
+if (gl) void new Casa(root, gl, rooms, root.dataset.base!).start(root.dataset.at!);
+else document.documentElement.classList.remove('live');

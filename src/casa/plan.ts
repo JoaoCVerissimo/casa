@@ -67,6 +67,12 @@ export type Source = { power?: number } & (
   | { kind: 'globe'; at: Vec }
 );
 
+/** A hole the sun comes through: a round or a square one in the roof, or a window in the wall to the west or the east. */
+export type Opening =
+  | { kind: 'round'; at: Vec; r: number }
+  | { kind: 'flat'; at: Vec; wide: number; deep: number }
+  | { kind: 'window'; at: Vec; wide: number; high: number };
+
 /** One of the six values the sheet keeps for every point: which light, and whether it is on its way for the first time. */
 export type Channel = [light: number, part: 'all' | 'direct' | 'bounced'];
 export const CHANNELS = 6;
@@ -99,8 +105,8 @@ export interface Walls {
 /** What a room needs besides the things in it. */
 export interface Fittings {
   walls: Walls;
-  /** Whether daylight comes through the roof at this point. */
-  open(x: number, z: number): boolean;
+  /** Boxes with holes in them, like the roof, by their tag: whether there is nothing at this point. */
+  holes: Record<string, (at: Vec) => boolean>;
   /** Kinds of light that can be brighter or darker on their own. The first is the sky. */
   lights: Source[][];
   /** What the sheet keeps of them. Six at the most. */
@@ -121,7 +127,7 @@ export class Plan {
   row = 0;
   high = 0;
   walls!: Walls;
-  open!: Fittings['open'];
+  holes!: Fittings['holes'];
   lights!: Source[][];
   channels!: Channel[];
   probes!: Fittings['probes'];

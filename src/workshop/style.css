@@ -1,0 +1,73 @@
+/* The tools' names, at the bottom of the workshop. */
+@media (min-width: 761px) {
+  [data-room='workshop'] .lead {
+    grid-template-columns: minmax(0, 18.5em) minmax(0, 1fr);
+  }
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 30px;
+  align-content: end;
+  align-items: end;
+  max-width: 34em;
+}
+
+/* A sheet of paper with a tool on it, next to the tool itself ----------------------------------- */
+
+.live .tool {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.sheet {
+  --line: #b89a6a;
+  width: min(600px, 47vw);
+  margin: 0 0 0 auto;
+  padding: 34px 38px 40px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 9px var(--paper),
+    inset 0 0 0 10px var(--line),
+    0 24px 50px -18px rgb(0 0 0 / 0.75);
+  color: var(--ink);
+  font-size: 20px;
+  pointer-events: auto;
+
+  h2 {
+    margin: 0;
+    font-size: 42px;
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    line-height: 1.05;
+  }
+  .what {
+    margin: 8px 0 0;
+    max-width: 30em;
+    text-wrap: pretty;
+  }
+}
+.live .sheet {
+  margin: 28px 28px 28px auto;
+}
+.wide .sheet {
+  width: min(1040px, 66vw);
+}
+@media (max-width: 920px) {
+  .live .sheet,
+  .sheet {
+    width: auto;
+    margin: 42dvh 0 0;
+    min-height: 58dvh;
+    padding: 28px 24px 44px;
+  }
+  .sheet h2 {
+    font-size: 36px;
+  }
+}
+html:not(.live) .sheet {
+  width: auto;
+  max-width: 760px;
+  margin: 20px auto;
+}

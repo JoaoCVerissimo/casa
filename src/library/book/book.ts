@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Casa, Place } from '../../casa/casa';
+import type { Casa } from '../../casa/casa';
+import type { Place } from '../../casa/room';
 import { aim, type Pose } from '../../casa/pose';
 import { air, probe } from '../stuff';
 import { HALL, LAMP, OCULUS, SPOT, TABLE } from '../plan';

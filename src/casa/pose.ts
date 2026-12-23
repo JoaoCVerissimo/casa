@@ -107,12 +107,16 @@ export function aside(stand: Stand, width: number, height: number, low: number):
   return Math.max(0, stand.half - (width / 2 / framed(stand, height, low).focal) * stand.far);
 }
 
-/** The view straight onto a flat thing: `middle` ends up at a point in the window, at so many pixels per metre. */
-export function facing(middle: THREE.Vector3, turn: number, scale: number, lens: number, width: number, height: number, x = width / 2, y = height / 2): Pose {
+/**
+ * The view onto something from close by: `middle` ends up at a point in the window, at so many pixels
+ * per metre. `nod` is how far down you look, in radians. Flat things are best looked at straight.
+ */
+export function facing(middle: THREE.Vector3, turn: number, scale: number, lens: number, width: number, height: number, x = width / 2, y = height / 2, nod = 0): Pose {
   const away = height / 2 / lens / scale;
+  const way = new THREE.Quaternion().setFromEuler(new THREE.Euler(-nod, turn, 0, 'YXZ'));
   return {
-    at: new THREE.Vector3(0, 0, away).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).add(middle),
-    turn: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn),
+    at: new THREE.Vector3(0, 0, away).applyQuaternion(way).add(middle),
+    turn: way,
     lens,
     shift: [(x / width) * 2 - 1, 1 - (y / height) * 2],
     exposure: 1,

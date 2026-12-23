@@ -1,6 +1,7 @@
 /** The plan of the library. See `src/casa/plan.ts` for how plans work. Run `pnpm bake library` after changing it. */
 import * as THREE from 'three';
-import { Plan, type Side, type Source, type Vec } from '../casa/plan.ts';
+import { DOOR, DOORS, WALL } from '../casa/house.ts';
+import { Plan, type Opening, type Side, type Source, type Vec } from '../casa/plan.ts';
 import { ball, bent, cushion, ring, rod, sawn, turned } from '../casa/shapes.ts';
 
 export const plan = new Plan('walnut');
@@ -9,10 +10,12 @@ const part = plan.part.bind(plan);
 const piece = plan.piece.bind(plan);
 type Some = Parameters<typeof box>[2];
 
-export const HALL = { west: -8, east: 8, north: -9, south: 9, top: 8.9 } as const;
+export const HALL = { west: -8, east: 8, north: WALL.front, south: 9, top: 8.9 } as const;
 
 /** The skylight. The sun over Lisbon comes in through it, past an iron frame with this many spokes. */
 export const OCULUS = { x: 0, z: 1.6, r: 2.3, spokes: 12, ring: 1.2, bar: 0.035 } as const;
+
+export const OPENINGS: Opening[] = [{ kind: 'round', at: [OCULUS.x, HALL.top, OCULUS.z], r: OCULUS.r }];
 
 export const LEVELS = 3;
 export const LEVEL = 2.85;
@@ -23,9 +26,6 @@ export const SHELF = { foot: 0.1, pitch: 0.4, board: 0.03, count: 6, deep: 0.34,
 /** The posts between bookcases: half as wide as this, and this far out. */
 export const POST = { half: 0.08, out: 0.055 } as const;
 
-/** The ways out, in the north wall: the middle of each opening. */
-export const DOORS = { workshop: -3.2, gym: 3.2 } as const;
-export const DOOR = { wide: 0.92, high: 2.06, frame: 0.13, deep: 0.62 } as const;
 
 /* Walls and their shelves --------------------------------------------------------------------- */
 
@@ -495,7 +495,7 @@ const screen: Source = {
 
 plan.finish({
   walls: HALL,
-  open: (x, z) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2,
+  holes: { roof: ([x, , z]) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2 },
   lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] })), [screen]],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [3, 'all'], [1, 'bounced']],
   probes: {
