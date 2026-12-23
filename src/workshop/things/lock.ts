@@ -143,10 +143,7 @@ export function lock(): Gadget<LockNews> {
       }
       const moving = [swing.step(dt), spin.step(dt)].some(Boolean);
       dial.rotation.z = spin.at + ticks;
-      if (moving) {
-        door.rotation.y = swing.at;
-        it.stir?.();
-      }
+      if (moving) door.rotation.y = swing.at;
       return running || moving;
     },
   };

@@ -72,7 +72,7 @@ export function crop(): Gadget<CropNews> {
   lift.goal = lift.at = 0.44;
   const set = (t: number) => (arm.rotation.x = -t);
   set(lift.at);
-  const it: Gadget<CropNews> = {
+  return {
     group,
     look: { at: [0, 0.09, 0], wide: 0.68, high: 0.44, nod: 0.62 },
     reach: (on) => (lift.goal = on ? 0.62 : 0.44),
@@ -87,10 +87,8 @@ export function crop(): Gadget<CropNews> {
         const t = run.at;
         const down = running ? (t < 0.32 ? ease(t / 0.32) : t < 0.5 ? 1 - bump(t, 0.32, 0.5) * 0.05 : 1 - ease((t - 0.5) / 0.5)) : 0;
         set(lift.at * (1 - down) - down * 0.02);
-        it.stir?.();
       }
       return running || moving;
     },
   };
-  return it;
 }

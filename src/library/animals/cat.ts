@@ -401,26 +401,20 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
 
   const handle = new Box3();
   const redraw = new Box3();
-  const shadow = new Vector3();
+  const corner = new Vector3();
   let story: Story | null = null;
-  let lies = false;
+  let shades = false;
 
   function wear(body: Body): void {
     it.wear(body, flick);
     floor.light(lit, at.x, at.z);
     it.dark = casa.light.night;
     it.bounds(handle);
-    redraw.copy(handle).expandByScalar(0.16);
-    redraw.min.y = Math.min(redraw.min.y, 0);
-    // In the sun it has a shadow that moves along, and leaves one last time when it walks out of it.
-    const sunny = stage.sunny(at, 0.5);
-    if (sunny || lies) {
-      stage.stir(false);
-      const { to } = stage;
-      shadow.set(-to.x, 0, -to.z).multiplyScalar(Math.min(3, handle.max.y / Math.max(0.05, to.y)));
-      redraw.expandByPoint(handle.min.clone().add(shadow).setY(0)).expandByPoint(handle.max.clone().add(shadow).setY(0));
-    }
-    lies = sunny;
+    // The floor is a bit darker around it, as far as this ball goes.
+    const { x, y, z, w } = it.shade.value.at(-1)!;
+    redraw.copy(handle).expandByScalar(0.06);
+    redraw.expandByPoint(corner.set(x - w, Math.min(0, y - w), z - w)).expandByPoint(corner.set(x + w, y, z + w));
+    shades = stage.cast(handle, redraw, shades);
   }
 
   return {

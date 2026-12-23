@@ -186,7 +186,8 @@ export function follow(hear: (currency: Currency, tick: Tick) => void, connected
   const start = () => {
     if (over) return;
     socket = new WebSocket('wss://ws-feed.exchange.coinbase.com');
-    socket.onopen = () => socket!.send(JSON.stringify({ type: 'subscribe', product_ids: currencies.map((c) => `BTC-${c}`), channels: ['ticker'] }));
+    // Whoever hangs up before anybody has answered gets a complaint from the browser. So this waits until then.
+    socket.onopen = () => (over ? socket!.close() : socket!.send(JSON.stringify({ type: 'subscribe', product_ids: currencies.map((c) => `BTC-${c}`), channels: ['ticker'] })));
     socket.onmessage = ({ data }) => {
       const it = JSON.parse(String(data)) as { type: string; product_id: string; price: string; open_24h: string; low_24h: string; high_24h: string };
       if (it.type !== 'ticker') return;
@@ -212,7 +213,7 @@ export function follow(hear: (currency: Currency, tick: Tick) => void, connected
     over = true;
     clearInterval(poll);
     clearTimeout(next);
-    socket?.close();
+    if (socket?.readyState !== WebSocket.CONNECTING) socket?.close();
   };
 }
 

@@ -18,7 +18,7 @@ import { EASY } from './sheets/people';
 const BEHIND = new Set<Muscle>(['triceps', 'back', 'rear', 'lower', 'glutes', 'hamstrings', 'calves']);
 /** How long the coach goes on when nobody touches anything, in seconds. All of that takes battery. */
 const PATIENCE = { hall: 14, sheet: 60 };
-const around = (at: { x: number; y: number; wide: number; high: number; z: number }) => new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(at.wide, at.high, 0));
+const frame = (at: { x: number; y: number; wide: number; high: number; z: number }) => new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(at.wide, at.high, 0));
 
 /** The three places in the gym. The coach is busy in two of them. */
 export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board): Place[] {
@@ -37,10 +37,17 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
   let seen = -Infinity;
   let until = performance.now() + PATIENCE.hall * 1000;
   let doing = '';
+  /** The coach, everything that changes because of it, and whether it stands in the sun. */
+  const [body, part] = [new THREE.Box3(), new THREE.Box3()];
+  let shades = false;
+  /** Whether the camera walks around it. */
+  let around = false;
 
   const awake = (seconds: number) => {
     until = Math.max(until, performance.now() + seconds * 1000);
-    casa.wake();
+    // Where nothing moves, somebody has just put everything where it belongs.
+    if (casa.still) casa.wake();
+    else casa.next();
   };
   const rest = () => {
     doing = '';
@@ -154,10 +161,12 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
     slower.addEventListener('click', () => {
       slow = !slow;
       show();
+      awake(PATIENCE.sheet);
     });
     halt.addEventListener('click', () => {
       halted = !halted;
       show();
+      awake(PATIENCE.sheet);
     });
   }
   /** There is a pair of switches in every place, and they all say the same. */
@@ -167,11 +176,11 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
       slower!.setAttribute('aria-pressed', String(slow));
       halt!.setAttribute('aria-pressed', String(halted));
     }
-    awake(PATIENCE.sheet);
   };
   show();
 
   rest();
+  if (casa.still) finish();
   const workout = place('workout', mat.handle, {
     reach: (on) => {
       if (!on || casa.still || casa.here !== 'gym') return;
@@ -203,19 +212,25 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
       coach.speed = slow && !training ? 0.45 : 1;
       mat.swaying &&= plays;
       const { busy, moved } = coach.update(dt);
-      if (moved) stage.stir(false);
-      return mat.update(dt) || busy;
+      mat.around(part);
+      if (moved) shades = stage.cast(coach.figure.bounds(body), part, shades);
+      // From its own sheets the camera walks around the coach. From anywhere else it stands still, and only the coach moves.
+      const turns = (mat.update(dt) || (busy && mat.swaying)) && (casa.here === 'gym/workout' || casa.here === 'gym/exercises');
+      const turned = around;
+      around = turns;
+      // Where the camera has stopped, there is one last picture of everything.
+      return turns || turned || (busy && part);
     },
   });
   // From the chart on the wall to the coach, because that is who shows it.
-  const exercises = place('exercises', around(CHART), { middle: () => new THREE.Vector3(MAT.x, MAT.high + 0.95, MAT.z) });
-  const diary = place('diary', around(BOARD), {
+  const exercises = place('exercises', frame(CHART), { middle: () => new THREE.Vector3(MAT.x, MAT.high + 0.95, MAT.z) });
+  const diary = place('diary', frame(BOARD), {
     pose: (width, height) => {
       const { x, y, w, h } = free.get('diary')!;
       const scale = Math.min((w * 0.84) / (BOARD.wide + 0.1), (h * 0.6) / BOARD.high);
       return facing(new THREE.Vector3(BOARD.x, BOARD.y, BOARD.z), 0, scale, 0.3, width, height, x + w / 2, y + h * (casa.stacked ? 0.54 : 0.42));
     },
-    update: (_, dt) => board.update(dt),
+    update: (_, dt) => board.update(dt) && frame(BOARD),
   });
   board.still = casa.still;
   return [workout, exercises, diary];

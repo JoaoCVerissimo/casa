@@ -110,6 +110,15 @@ export class Mat {
     return { at: eye, turn: turnTo, lens: height / 2 / focal, shift: [((free.x + free.w / 2) / width) * 2 - 1, 1 - ((free.y + free.h / 2) / height) * 2], exposure: 1 };
   }
 
+  /** All that looks different when the coach moves: the mat, everything on it, and the floor around the coach, which is a bit darker. */
+  around(into: THREE.Box3): THREE.Box3 {
+    const { x, y, z, w } = this.coach.figure.shade.value.at(-1)!;
+    const far = Math.sqrt(Math.max(0, w * w - y * y));
+    into.min.set(MAT.x - MAT.half, 0, MAT.z - MAT.half);
+    into.max.set(MAT.x + MAT.half, 2.4, MAT.z + MAT.half);
+    return into.expandByPoint(new THREE.Vector3(x - far, 0, z - far)).expandByPoint(new THREE.Vector3(x + far, 0, z + far));
+  }
+
   /** What there is to touch: a box around somebody who stands there. */
   get handle(): THREE.Box3 {
     const middle = new THREE.Vector3(MAT.x, MAT.high + 0.9, MAT.z);

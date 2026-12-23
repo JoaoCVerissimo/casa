@@ -31,6 +31,8 @@ export function book(casa: Casa): Place {
   const camera = new THREE.PerspectiveCamera();
   let here = 0;
   let open = false;
+  /** When it was last drawn, in seconds. */
+  let drawn = 0;
 
   /** It is paper in its own light, so it has shaders of its own as well. */
   const shaders = new Shaders(casa.renderer, pop.world, camera);
@@ -150,6 +152,9 @@ export function book(casa: Casa): Place {
       while (!casa.still && pop.shown > 0.3) await new Promise(requestAnimationFrame);
     },
     update(seconds, dt, share) {
+      // A page can stay open for an hour. While nobody does anything, every other picture is enough.
+      if (open && casa.quiet > 20 && pop.rests && seconds - drawn < 0.026) return 0.012;
+      drawn = seconds;
       settle();
       pop.lean = 1 - smooth(0.12, 0.8, share);
       pop.share = smooth(0.55, 1, share);

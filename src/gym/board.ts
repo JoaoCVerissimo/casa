@@ -76,7 +76,7 @@ export class Board {
   /** True while some of them are still falling. */
   update(dt: number): boolean {
     if (this.cells.every((c) => !c.next.length)) return false;
-    if (this.wait > 0 && !this.training) {
+    if (this.wait > 0 && !this.training && !this.still) {
       this.wait -= dt;
       return true;
     }

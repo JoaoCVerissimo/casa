@@ -165,6 +165,29 @@ export class Stage {
     });
   }
 
+  /**
+   * For whatever moves on its own. Where the sun gets to it, its shadow moves along: this works that out again, and makes
+   * `part` larger by where it falls. True when there is one. It has to be asked one last time after that, for the
+   * moment it is gone.
+   */
+  cast(box: THREE.Box3, part: THREE.Box3, was: boolean): boolean {
+    const { to } = this;
+    const middle = box.getCenter(new THREE.Vector3());
+    const lies = this.sunny(middle, box.max.distanceTo(middle) + 0.2);
+    if (!lies && !was) return false;
+    this.stir(false);
+    if (!this.up) return lies;
+    const { west, east, north, south } = this.plan.walls;
+    const [x, z] = [to.x || -1e-9, to.z || -1e-9];
+    for (let i = 0; i < 8; i++) {
+      const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      // Down to the floor, or to a wall, if that comes first.
+      const far = Math.min(p.y / to.y, (p.x - (x > 0 ? west : east)) / x, (p.z - (z > 0 ? north : south)) / z);
+      part.expandByPoint(p.addScaledVector(to, -Math.max(0, far)));
+    }
+    return lies;
+  }
+
   /** Something that throws a shadow has moved, or the light has changed. What is polished only cares about large things. */
   stir(large = true): void {
     if (this.up) this.sun.shadow.needsUpdate = true;

@@ -519,8 +519,8 @@ export class Casa {
     this.next();
   }
 
-  /** Has another look at whatever moves on its own. */
-  private next(): void {
+  /** Has another look at whatever moves on its own. Only what has moved gets drawn again. */
+  next(): void {
     if (!this.frame && this.pose) this.frame = requestAnimationFrame(this.tick);
   }
 

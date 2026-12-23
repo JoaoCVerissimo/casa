@@ -146,6 +146,7 @@ const RODS: [Part, number, Part, number, r: number][] = [
 ];
 /** And some more for the things it uses. */
 export const SPARE = 4;
+const point = new THREE.Vector3();
 
 interface Piece {
   mesh: THREE.Mesh;
@@ -162,7 +163,7 @@ const Z = new THREE.Vector3(0, 0, 1);
 export class Figure {
   readonly group = new THREE.Group();
   /** For `Made.shade`: everything around it is a bit darker where it stands. */
-  readonly shade = { value: Array.from({ length: (RODS.length + SPARE) * 2 + 1 }, () => new THREE.Vector4()) };
+  readonly shade = { value: Array.from({ length: (RODS.length + SPARE) * 2 + 1 }, () => new THREE.Vector4(0, 0, 0, 0)) };
   /** Where it is now. */
   body!: Body;
   private pieces = new Map<Part | 'tipsL' | 'tipsR', Piece>();
@@ -231,7 +232,6 @@ export class Figure {
       mesh.position.copy(pointOn(fingers, 0, -TIPS, 0));
       mesh.quaternion.copy(fingers.turn).multiply(new THREE.Quaternion().setFromAxisAngle(Z, -s * bend * 0.95));
     }
-    const { value } = this.shade;
     const world = (part: Part, i: number) => {
       const [x, y, z] = BULK[part][i]!;
       return pointOn(body[part], x, y, z).add(this.where);
@@ -242,11 +242,6 @@ export class Figure {
       if (a !== b) end.lerp(world(a, a.startsWith('foot') ? 2 : 1), Math.min(1, body[a].turn.angleTo(body[b].turn) / 0.5));
       this.rod(k, world(a, i), end, r);
     });
-    const middle = body.belly.at.clone().add(this.where);
-    // Big enough for all of it, and a bit more.
-    let far = 0;
-    for (const { x, y, z, w } of value.slice(0, -1)) if (w > 0) far = Math.max(far, Math.hypot(x - middle.x, y - middle.y, z - middle.z));
-    value.at(-1)!.set(middle.x, middle.y, middle.z, far + 0.8);
   }
 
   private rod(k: number, a: THREE.Vector3, b: THREE.Vector3, r: number): void {
@@ -255,13 +250,31 @@ export class Figure {
     value[k * 2 + 1]!.set(b.x, b.y, b.z, a.distanceTo(b));
   }
 
-  /** Things keep light away too. Measured the way the figure is. */
+  /** Things keep light away too. Measured the way the figure is, which has to be in its place by now. */
   spare(rods: readonly (readonly [a: THREE.Vector3, b: THREE.Vector3, r: number])[]): void {
     for (let k = 0; k < SPARE; k++) {
       const it = rods[k];
       if (it) this.rod(RODS.length + k, it[0].clone().add(this.where), it[1].clone().add(this.where), it[2]);
       else this.shade.value[(RODS.length + k) * 2]!.w = 0;
     }
+    // One ball that is big enough for all of them, and a bit more.
+    const middle = this.body.belly.at.clone().add(this.where);
+    let far = 0;
+    for (const end of this.ends()) far = Math.max(far, end.distanceTo(middle));
+    this.shade.value.at(-1)!.set(middle.x, middle.y, middle.z, far + 0.8);
+  }
+
+  /** Both ends of every rod there is. */
+  private *ends(): Generator<THREE.Vector3> {
+    const { value } = this.shade;
+    for (let i = 0; i < value.length - 1; i += 2) if (value[i]!.w > 0) for (const { x, y, z } of [value[i]!, value[i + 1]!]) yield point.set(x, y, z);
+  }
+
+  /** How much room it takes, with whatever is in its hands. */
+  bounds(into: THREE.Box3): THREE.Box3 {
+    into.makeEmpty();
+    for (const end of this.ends()) into.expandByPoint(end);
+    return into.expandByScalar(0.18);
   }
 
   /** Which muscles work, and how hard: 1 for those it is about, less for those that help. */

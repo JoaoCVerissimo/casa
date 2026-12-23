@@ -64,7 +64,7 @@ export function hide(): Gadget<HideNews> {
   const open = new Spring(26, 7);
   const run = new Run(2.4);
   let way: 'in' | 'out' = 'in';
-  const it: Gadget<HideNews> = {
+  return {
     group,
     look: { at: [0, Y - 0.01, 0.06], wide: 0.86, high: 0.7, nod: 0.02 },
     reach: (on) => (open.goal = on ? 0.42 : 0),
@@ -79,10 +79,7 @@ export function hide(): Gadget<HideNews> {
       const running = run.step(dt);
       if (running) open.goal = run.at < 0.62 ? 1.35 : 0;
       const moving = open.step(dt);
-      if (moving) {
-        door.rotation.y = -open.at;
-        it.stir?.();
-      }
+      if (moving) door.rotation.y = -open.at;
       sheet.visible = running && run.at > 0.1 && run.at < 0.66;
       if (sheet.visible) {
         const t = ease(Math.min(1, Math.max(0, (run.at - 0.14) / 0.42)));
@@ -93,7 +90,4 @@ export function hide(): Gadget<HideNews> {
       return running || moving;
     },
   };
-  // A door that hangs on the left opens towards the visitor.
-  door.rotation.y = 0;
-  return it;
 }

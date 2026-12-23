@@ -115,6 +115,8 @@ void main() {
     },
     update(seconds, dt, near) {
       swing.goal = awake ? 0.2 + 0.24 * Math.sin(seconds * 1.7) : near > 0.5 ? -0.02 : 0.1;
+      // Nobody has moved it so far.
+      if (!ready) swing.at = swing.goal;
       const moving = swing.step(dt);
       if (moving || !ready) place();
       ready = true;

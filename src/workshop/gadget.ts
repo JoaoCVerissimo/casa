@@ -24,8 +24,6 @@ export interface Gadget<News = never> {
   hear?(news: News): void;
   /** Moves things along. `near` is how much of the way to it the camera is. True means it is not finished. */
   update?(seconds: number, dt: number, near: number): boolean;
-  /** Something that throws a shadow in the sun has moved. The room sets this. */
-  stir?: () => void;
 }
 
 export const GOLD: Skin = { colour: '#e0aa3e', grain: 'mottled', depth: 0.05, gloss: 0.94, metal: true };
@@ -36,7 +34,7 @@ export const enamel = (colour: string, gloss = 0.62): Skin => ({ colour, grain: 
 export const glass = (at: Probe): THREE.Material =>
   made({ skin: { colour: '#0b0f0e', grain: 'mottled', depth: 0, gloss: 0.97 }, lit: probe(at), more: { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false } });
 
-/** Anything that swings, and comes to rest where it should. */
+/** Anything that swings, and comes to rest where it should. Without any pull it is a wheel, which stops wherever it is. */
 export class Spring {
   at = 0;
   speed = 0;
@@ -54,8 +52,8 @@ export class Spring {
       this.speed += ((this.goal - this.at) * this.stiff - this.speed * this.rub) * h;
       this.at += this.speed * h;
     }
-    if (Math.abs(this.goal - this.at) < 2e-4 && Math.abs(this.speed) < 2e-3) {
-      this.at = this.goal;
+    if ((!this.stiff || Math.abs(this.goal - this.at) < 2e-4) && Math.abs(this.speed) < 2e-3) {
+      if (this.stiff) this.at = this.goal;
       this.speed = 0;
       return false;
     }

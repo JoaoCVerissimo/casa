@@ -21,7 +21,7 @@ export async function open(casa: Casa): Promise<Room> {
   const { stage, clock } = gym;
   // There is more to come, but the graphics card can already begin.
   await stage.begin();
-  const board = new Board(() => casa.wake());
+  const board = new Board(() => casa.next());
   stage.scene.add(mat.coach.figure.group, board.mesh);
   return {
     id: 'gym',

@@ -347,14 +347,7 @@ export function owl(casa: Casa, stage: Stage, lit: Probe, it: OwlBody, friends: 
       it.bounds(handle);
       redraw.copy(handle).expandByScalar(0.12);
       // Through the beam of the sun it takes its shadow along.
-      const sunny = stage.sunny(me.middle, 0.7);
-      if (sunny || shades) {
-        stage.stir(false);
-        const { to } = stage;
-        const long = Math.min(12, handle.max.y / Math.max(0.05, to.y));
-        for (const p of [handle.min, handle.max]) redraw.expandByPoint(p.clone().addScaledVector(to, -long).setY(0));
-      }
-      shades = sunny;
+      shades = stage.cast(handle, redraw, shades);
       return redraw;
     },
   };

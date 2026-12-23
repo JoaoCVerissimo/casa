@@ -679,6 +679,11 @@ export class PopUp {
     };
   }
 
+  /** True while no page turns. */
+  get rests(): boolean {
+    return this.shown === this.target;
+  }
+
   /** Moves everything along. True means it has not come to rest. `live` is for when somebody is reading. */
   update(time: number, dt: number, live: boolean): boolean {
     const goal = !live && this.peek ? 0.24 : this.target;
