@@ -43,6 +43,8 @@ const page = await (await browser.newContext({ deviceScaleFactor: 1, reducedMoti
 page.on('pageerror', (e) => {
   throw e;
 });
+/** They only get written down at the end. The dev site starts over as soon as there is a new file, and that would be the end of this page. */
+const done = new Map<string, Buffer>();
 for (const name of rooms) {
   const id = name === 'library' ? '' : name;
   // From somewhere else, so that nothing in there has moved yet.
@@ -67,12 +69,14 @@ for (const name of rooms) {
         const { take } = (await import(/* @vite-ignore */ '/src/casa/postcard.ts' as string)) as typeof import('../src/casa/postcard.ts');
         return take((window as unknown as { casa: Casa }).casa, id, degrees, frame, wide);
       }, [id, degrees, frame, pixels * 2] as const);
-      const { size } = await sharp(Buffer.from(url.split(',')[1]!, 'base64')).resize({ width: pixels, kernel: 'lanczos3' }).avif({ quality: 36, effort: 6 }).toFile(`${out}${name}-${kind}-${i}.avif`);
-      console.log(`${name}, ${kind}, sun at ${degrees}°: ${Math.round(size / 1024)} KB`);
+      const picture = await sharp(Buffer.from(url.split(',')[1]!, 'base64')).resize({ width: pixels, kernel: 'lanczos3' }).avif({ quality: 36, effort: 6 }).toBuffer();
+      done.set(`${name}-${kind}-${i}.avif`, picture);
+      console.log(`${name}, ${kind}, sun at ${degrees}°: ${Math.round(picture.length / 1024)} KB`);
     }
   }
   frames[name] = entry;
 }
-writeFileSync(FRAMES, `${JSON.stringify(frames, null, 2)}\n`);
 await browser.close();
+for (const [file, picture] of done) writeFileSync(`${out}${file}`, picture);
+writeFileSync(FRAMES, `${JSON.stringify(frames, null, 2)}\n`);
 if (own) process.kill(-own.pid!);
