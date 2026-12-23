@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { armchair, from } from '../casa/furniture.ts';
 import { DOOR, DOORS, WALL } from '../casa/house.ts';
+import { arched, band, joinery } from '../casa/joinery.ts';
 import { Plan, type Opening, type Source, type Vec } from '../casa/plan.ts';
-import { ball, bent, cushion, inward, ring, rod, sawn, turned } from '../casa/shapes.ts';
+import { ball, bent, cushion, inward, rod, sawn, turned } from '../casa/shapes.ts';
 import type { Skin } from '../casa/skins.ts';
 import { dice } from '../lib/dice.ts';
 import { PIVOT, PLATTER, REST } from './player/groove.ts';
@@ -37,25 +38,14 @@ const RUBBER: Skin = { colour: '#171313', grain: 'mottled', depth: 0.1, gloss: 0
 export const X = DOORS.music.x;
 export const ROOM = { west: X - 4.9, east: X + 4.9, north: -22.4, south: WALL.back, top: 4.7 } as const;
 const { west, east, north, south, top } = ROOM;
+const { along, cornice, curtain, doors, knob, knobs, panelled } = joinery(plan, ROOM);
+export { knobs };
 
 /** Three tall windows in the west, for the evening. */
 export const WINDOW = { half: 0.62, sill: 0.52, top: 3.3, deep: 0.34, apart: 2.7 } as const;
 export const WINDOWS = [-19.5, -16.8, -14.1] as const;
 const inWindow = (z: number, y: number) => WINDOWS.some((c) => Math.abs(z - c) < WINDOW.half) && y > WINDOW.sill && y < WINDOW.top;
 export const OPENINGS: Opening[] = [{ kind: 'window', at: [west, (WINDOW.sill + WINDOW.top) / 2, WINDOWS[1]], wide: WINDOW.half * 2, high: WINDOW.top - WINDOW.sill, many: 3, apart: WINDOW.apart }];
-
-/** Part of a circle over something `half` as wide to each side, so much higher in the middle than at its ends. */
-const arched = (half: number, spring: number, rise: number) => {
-  const r = (half ** 2 + rise ** 2) / (2 * rise);
-  const y = spring + rise - r;
-  return { half, spring, r, y, bend: Math.asin(half / r), at: (dx: number) => y + Math.sqrt(Math.max(0, r ** 2 - dx ** 2)) };
-};
-const arc = (r: number, bend: number, steps: number): [number, number][] => Array.from({ length: steps + 1 }, (_, i) => {
-  const a = bend * (1 - (2 * i) / steps);
-  return [Math.sin(a) * r, Math.cos(a) * r];
-});
-/** A band that follows a circle, as wide as `wide`. */
-const band = (r: number, wide: number, bend: number, deep: number, steps: number, bevel = 0) => sawn([...arc(r, bend, steps), ...arc(r - wide, bend, steps).reverse()], deep, bevel);
 
 /** Shelves for records along the wall in the north, with an alcove in the middle. */
 export const SHELVES = { from: 1.86, to: 4.9, deep: 0.42, foot: 0.62, pitch: 0.365, rows: 7, bays: 4, shows: 3 } as const;
@@ -100,38 +90,9 @@ for (const z of BEAMS) {
     }
   }
 }
-// Where the walls meet the ceiling.
-for (const [out, high] of [[0.09, 0.2], [0.17, 0.09]] as const) {
-  const y = top - high;
-  box([west, y, north], [east, top, north + out], { sides: 'yZ', fine: 4, skin: 'dark' });
-  box([west, y, north], [west + out, top, south], { sides: 'yX', fine: 4, skin: 'dark' });
-  box([east - out, y, north], [east, top, south], { sides: 'xy', fine: 4, skin: 'dark' });
-  box([west, y, south - out], [east, top, south], { sides: 'yz', fine: 3, skin: 'dark' });
-}
+cornice();
 
-/** Panelling up to the height of a chair, on three sides. */
-const RAIL = 0.98;
-/** One piece of it along a wall. `lies` takes a box measured along the wall and out from it to where it is. */
-const panelled = (a: number, b: number, lies: (from: Vec, to: Vec, facing: string, some: Partial<Some>) => void) => {
-  lies([a, 0, 0], [b, RAIL, 0.022], 'F', { fine: 4, along: 1 });
-  lies([a, 0, 0], [b, 0.17, 0.045], 'FY', { fine: 4, skin: 'dark' });
-  lies([a, RAIL, 0], [b, RAIL + 0.045, 0.07], 'FyY', { fine: 5, skin: 'dark' });
-  lies([a, RAIL - 0.055, 0], [b, RAIL, 0.04], 'Fy', { fine: 4, skin: 'dark' });
-  const many = Math.max(1, Math.round((b - a) / 0.62));
-  const wide = (b - a) / many;
-  for (let i = 0; i < many; i++) {
-    const [c, d] = [a + i * wide + 0.07, a + (i + 1) * wide - 0.07];
-    lies([c, 0.25, 0], [d, RAIL - 0.13, 0.034], 'FABY', { fine: 5, skin: 'dark', along: 1 });
-    lies([c + 0.05, 0.3, 0], [d - 0.05, RAIL - 0.18, 0.046], 'FABY', { fine: 5, skin: 'panel', along: 1 });
-  }
-};
-/** Which sides of a box those are, for each of the walls: in front, and to both ends of it. */
-const along = (wall: 'west' | 'east' | 'south') => (p: Vec, q: Vec, facing: string, some: Partial<Some>) => {
-  const names = { west: ['X', 'z', 'Z'], east: ['x', 'z', 'Z'], south: ['z', 'x', 'X'] }[wall];
-  const sides = facing.replace('F', names[0]!).replace('A', names[1]!).replace('B', names[2]!);
-  const put = ([s, y, out]: Vec): Vec => (wall === 'west' ? [west + out, y, s] : wall === 'east' ? [east - out, y, s] : [s, y, south - out]);
-  box(put(p), put(q), { sides, ...some });
-};
+// Panelling up to the height of a chair, on three sides.
 {
   const { half } = WINDOW;
   const edges = [north, ...[...WINDOWS].flatMap((c) => [c - half - 0.12, c + half + 0.12]), south];
@@ -147,25 +108,6 @@ const along = (wall: 'west' | 'east' | 'south') => (p: Vec, q: Vec, facing: stri
 
 /* The windows in the west --------------------------------------------------------------------- */
 
-/** Heavy cloth on a rod, tied back in the middle. It hangs from `at`, falls `high`, and spreads along z, to where `way` says. */
-const curtain = (at: Vec, wide: number, high: number, way: 1 | -1) => {
-  const [folds, down] = [7, 14];
-  const g = new THREE.PlaneGeometry(1, 1, folds * 6, down);
-  const p = g.attributes.position!;
-  for (let i = 0; i < p.count; i++) {
-    const [u, v] = [p.getX(i) + 0.5, 0.5 - p.getY(i)];
-    // Tied back to the wall at two thirds of the way down, and wider again below that.
-    const tie = Math.exp(-(((v - 0.62) / 0.16) ** 2));
-    const spread = 1 - 0.54 * tie - 0.1 * Math.max(0, v - 0.75);
-    const deep = 0.036 * (0.55 + 0.6 * v) * (1 - 0.45 * tie);
-    p.setXYZ(i, 0.055 + Math.sin(u * folds * Math.PI * 2 + v * 0.7) * deep + 0.03 * tie, -v * high, way * u * wide * spread);
-  }
-  if (way > 0) g.index!.array.forEach((_, i, all) => i % 3 === 0 && ([all[i], all[i + 1]] = [all[i + 1]!, all[i]!]));
-  g.computeVertexNormals();
-  piece(g, at, { skin: VELVET });
-  // The cord that ties it.
-  piece(ring(0.1, 0.009, 24, 6).rotateX(Math.PI / 2).scale(0.72, 1, 1.42).rotateX(way * 0.16).translate(0.09, -high * 0.62, way * 0.13), at, { skin: 'brass' });
-};
 for (const c of WINDOWS) {
   const { half, sill, top: high, deep } = WINDOW;
   const out = west - deep;
@@ -195,26 +137,12 @@ for (const c of WINDOWS) {
   for (const k of [-1, 1]) {
     piece(ball(0.032, 12, 9), [west + 0.16, rail, c + k * (half + 0.64)], { skin: 'brass' });
     piece(rod([0, 0, 0], [0.16, 0, 0], 0.01, 6), [west, rail, c + k * (half + 0.3)], { skin: 'brass', along: 0 });
-    curtain([west + 0.105, rail - 0.02, c + k * (half + 0.56)], 0.56, rail - 0.05, -k as 1 | -1);
+    curtain([west + 0.105, rail - 0.02, c + k * (half + 0.56)], 0.56, rail - 0.05, -k as 1 | -1, VELVET);
     box([west + 0.135, 0.05, c + k * (half + 0.14)], [west + 0.18, rail - 0.05, c + k * (half + 0.5)], { sides: '', ghost: true, skin: VELVET });
   }
 }
 
 /* The wall in the north ------------------------------------------------------------------------ */
-
-/** Small brass knobs, and where they find their light. */
-export const knobs: { at: Vec; spot: number }[] = [];
-const knob = (at: Vec) => knobs.push({ at, spot: plan.spot([at[0], at[1], at[2] + 0.02], [0, 0, 1]) });
-
-/** Two doors next to each other, or a drawer, in front of a cabinet. */
-const doors = (a: number, b: number, low: number, high: number, z: number, some: Partial<Some> = {}) => {
-  const m = (a + b) / 2;
-  for (const [c, d, k] of [[a + 0.012, m - 0.004, 1], [m + 0.004, b - 0.012, -1]] as const) {
-    box([c, low, z], [d, high, z + 0.018], { sides: 'xXyYZ', fine: 6, along: 1, ...some });
-    box([c + 0.055, low + 0.06, z + 0.018], [d - 0.055, high - 0.06, z + 0.027], { sides: 'xXyYZ', fine: 6, skin: 'panel', along: 1 });
-    knob([k > 0 ? d - 0.028 : c + 0.028, (low + high) / 2, z + 0.018]);
-  }
-};
 
 /** Records shown from the front, the way a shop does it: where the lower edge of each of them stands. They lean back. */
 export const SHOWN: { at: Vec; spot: number }[] = [];
