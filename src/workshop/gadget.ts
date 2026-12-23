@@ -88,20 +88,21 @@ export const bump = (t: number, from: number, to: number): number => (t <= from 
 /** A picture that lies around in the workshop. It can be swapped for one of the visitor's own. */
 export class Picture {
   readonly map: THREE.CanvasTexture;
-  private canvas = document.createElement('canvas');
+  private pen: CanvasRenderingContext2D;
 
   constructor(private wide = 1024, private high = 768, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void = landscape) {
-    this.canvas.width = wide;
-    this.canvas.height = high;
-    draw(this.canvas.getContext('2d')!, wide, high);
-    this.map = new THREE.CanvasTexture(this.canvas);
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+    // Nobody reads it. But this keeps the graphics card out of it, which would need a moment to learn how to write.
+    this.pen = canvas.getContext('2d', { willReadFrequently: true })!;
+    draw(this.pen, wide, high);
+    this.map = new THREE.CanvasTexture(canvas);
     this.map.colorSpace = THREE.SRGBColorSpace;
     this.map.anisotropy = 8;
   }
 
   /** Puts another picture in its place, as large as it goes. */
   show(it: CanvasImageSource, w: number, h: number, paper = '#efe4cb'): void {
-    const g = this.canvas.getContext('2d')!;
+    const { pen: g } = this;
     g.fillStyle = paper;
     g.fillRect(0, 0, this.wide, this.high);
     const s = Math.min(this.wide / w, this.high / h);
@@ -110,7 +111,7 @@ export class Picture {
   }
 
   draw(how: (g: CanvasRenderingContext2D, w: number, h: number) => void): void {
-    how(this.canvas.getContext('2d')!, this.wide, this.high);
+    how(this.pen, this.wide, this.high);
     this.map.needsUpdate = true;
   }
 }

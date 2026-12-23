@@ -2,6 +2,7 @@
 import { choice, fill, h, key, unique, type Kid } from '../../casa/dom';
 import type { Desk, Hand } from '../../casa/desk';
 import { keep } from '../../casa/keep';
+import { loudspeakers } from '../../casa/loud';
 import type { News } from '../desk';
 import { due, entries, lastOf, load, listen, thisWeek, write, type Entry } from '../training/diary';
 import { exercise, MUSCLE_NAMES, ZONES, type Id, type Zone } from '../training/exercises';
@@ -31,6 +32,7 @@ interface Kept {
 }
 
 export function mount({ body, tell }: Desk<News>): Hand {
+  loudspeakers();
   const kept = keep<Kept>('wish', { minutes: 30, dumbbells: true, impact: true, swaps: {}, weights: {} }, 'gym');
   let zone = due(entries());
   /** Somebody has chosen it, so it does not change by itself anymore. */

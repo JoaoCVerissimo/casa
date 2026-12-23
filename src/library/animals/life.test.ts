@@ -1,4 +1,4 @@
-import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3, Vector4 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Casa } from '../../casa/casa';
 import { aim, overlook } from '../../casa/pose';
@@ -39,7 +39,7 @@ function house(width: number, height: number, sun: Vector3 | null = null) {
     },
     pointing: () => null as Vector3 | null,
   };
-  const stage = { sunny: (p: Vector3) => !!sun && Math.hypot(p.x - sun.x, p.z - sun.z) < 1.4, stir: () => {}, to: new Vector3(0.2, 0.9, 0.3) };
+  const stage = { sunny: (p: Vector3) => !!sun && Math.hypot(p.x - sun.x, p.z - sun.z) < 1.4, cast: () => false };
   return { casa, stage };
 }
 
@@ -55,7 +55,7 @@ function live(seed: number, seconds: number, { casa, stage }: ReturnType<typeof 
   const friends: Friends = { owl: null, flying: false, cat: null };
   let body!: Body;
   let bird!: Owl;
-  const catBody = { face: new Vector3(), dark: 0, bounds: (b: Box3) => b.setFromPoints(body.paws), wear(next: Body) { body = next; this.face.copy(next.head); } };
+  const catBody = { face: new Vector3(), dark: 0, shade: { value: [new Vector4(0, 0, 0, 0.7)] }, bounds: (b: Box3) => b.setFromPoints(body.paws), wear(next: Body) { body = next; this.face.copy(next.head); } };
   const owlBody = { face: new Vector3(), bounds: (b: Box3) => b.setFromPoints([bird.middle]), wear(next: Owl) { bird = { ...next, middle: next.middle.clone() }; this.face.copy(next.middle); this.face.y += 0.12; } };
   const [ground, high] = [new Probe(probe('ground 21')), new Probe(probe('perch sign'))];
   const things = [

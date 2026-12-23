@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
 import { Probe } from '../../casa/probe';
 import { facing } from '../../casa/pose';
+import { loudspeakers } from '../../casa/loud';
 import type { Place } from '../../casa/room';
 import { pickUp, putDown } from '../desk';
 import type { Music } from '../music';
@@ -48,6 +49,8 @@ export function player(casa: Casa, { stage }: Music): Place {
   hands(casa, root.querySelector<HTMLElement>('.touch')!, deck, table, pose);
   label(casa, deck, root.dataset.player!);
   casa.walks.push((to, long) => deck.far(to.split('/')[0]!, long));
+  // Nobody comes here for the silence.
+  casa.spare(loudspeakers);
   deck.far(casa.here.split('/')[0]!, 0);
 
   return {

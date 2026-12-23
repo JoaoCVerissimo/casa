@@ -24,8 +24,6 @@ export function place(casa: Casa, stage: Stage, tool: Tool & { id: ToolId }): Pl
   let fresh = false;
   listen(tool.id, (news) => {
     gadget.hear?.(news);
-    // Whoever asked for less movement sees how it ends.
-    if (casa.still) for (let i = 0; i < 400 && gadget.update?.(performance.now() / 1000 + i * 0.03, 0.03, 1); i++);
     fresh = true;
     casa.next();
     return !casa.still;
@@ -63,6 +61,8 @@ export function place(casa: Casa, stage: Stage, tool: Tool & { id: ToolId }): Pl
     update(seconds, dt, share) {
       const moves = gadget.update?.(seconds, dt, share) || fresh;
       fresh = false;
+      // Whoever asked for less movement only sees how it ends.
+      if (moves && casa.still) for (let i = 1; i < 400 && gadget.update?.(seconds + i * 0.03, 0.03, share); i++);
       return moves && around();
     },
   };
