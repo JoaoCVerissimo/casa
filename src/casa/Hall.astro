@@ -1,5 +1,8 @@
 ---
-/** A room as the page sees it: something to touch on top of every thing in it, and a few words at the bottom. */
+/**
+ * A room as the page sees it: something to touch on top of every thing in it. A room can have a few words
+ * and links at the bottom as well. Without them, the things themselves are the links.
+ */
 interface Props {
   /** Its address, without slashes. */
   room: string;
@@ -8,20 +11,23 @@ interface Props {
   /** What the browser calls the page. */
   title: string;
   here: boolean;
-  things: readonly { id: string; label: string }[];
+  /** `out` is for what leads out of the house. */
+  things: readonly { id: string; label: string; out?: string }[];
 }
 const { room, name, title, here, things } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const words = Astro.slots.has('default');
+const quiet = words ? { tabindex: '-1', 'aria-hidden': 'true' as const } : {};
 ---
 
-<section class:list={['place', 'hall', { here }]} data-room={room} data-name={name} data-title={title}>
+<section class:list={['place', 'hall', { here, bare: !words }]} data-room={room} data-name={name} data-title={title}>
   <slot name="name" />
   <div class="pan">
     <div>
       <div class="stick">
         {
           things.map((t) => (
-            <a class="spot" data-spot={t.id} href={`${base}${t.id}/`} tabindex="-1" aria-hidden="true">
+            <a class="spot" data-spot={t.id} href={t.out ?? `${base}${t.id}/`} {...(t.out && { target: '_blank', rel: 'noopener' })} {...quiet}>
               <span class="label">{t.label}</span>
             </a>
           ))
@@ -30,5 +36,5 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       </div>
     </div>
   </div>
-  <div class="lead"><slot /></div>
+  {words && <div class="lead"><slot /></div>}
 </section>

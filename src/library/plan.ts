@@ -1,6 +1,6 @@
 /** The plan of the library. See `src/casa/plan.ts` for how plans work. Run `pnpm bake library` after changing it. */
 import * as THREE from 'three';
-import { DOOR, DOORS, WALL } from '../casa/house.ts';
+import { DOOR, DOORS, STOREY, WALL } from '../casa/house.ts';
 import { Plan, type Opening, type Side, type Source, type Vec } from '../casa/plan.ts';
 import { ball, bent, cushion, ring, rod, sawn, turned } from '../casa/shapes.ts';
 
@@ -18,7 +18,7 @@ export const OCULUS = { x: 0, z: 1.6, r: 2.3, spokes: 12, ring: 1.2, bar: 0.035 
 export const OPENINGS: Opening[] = [{ kind: 'round', at: [OCULUS.x, HALL.top, OCULUS.z], r: OCULUS.r }];
 
 export const LEVELS = 3;
-export const LEVEL = 2.85;
+export const LEVEL = STOREY;
 /** Galleries: how far they reach into the room, how thick their floor is, how high their railing. */
 export const GALLERY = { deep: 1.25, thick: 0.2, edge: 0.95 } as const;
 /** A bookcase: the height of its foot, the distance between boards, and so on. */
@@ -97,7 +97,7 @@ for (const wall of walls) {
     const head = base + SHELF.foot + SHELF.count * SHELF.pitch;
     const special = wall.id === 'north' && level === NICHE.level;
     const around = DOOR.wide / 2 + DOOR.frame;
-    const doors: Span[] = special ? Object.values(DOORS).map((x) => [x - HALL.west - around, x - HALL.west + around]) : [];
+    const doors = wall.id === 'north' ? Object.values(DOORS).filter(({ y }) => Math.round(y / LEVEL) === level).map(({ x }): Span => [x - HALL.west - around, x - HALL.west + around]) : [];
 
     // Posts at every bay, and a thin upright in the middle of each.
     const posts: Span[] = Array.from({ length: wall.bays + 1 }, (_, i) => [Math.max(0, i * bay - POST.half), Math.min(length, i * bay + POST.half)]);
@@ -148,31 +148,30 @@ for (const wall of walls) {
 
 /* The doorways -------------------------------------------------------------------------------- */
 
-for (const x of Object.values(DOORS)) {
-  const [w, h, f] = [DOOR.wide / 2, DOOR.high, DOOR.frame];
+for (const [id, { x, y }] of Object.entries(DOORS)) {
+  const [w, h, f] = [DOOR.wide / 2, y + DOOR.high, DOOR.frame];
   const z = HALL.north;
   const back = z - DOOR.deep;
   for (const side of [-1, 1]) {
     // The lining of the opening, and a post on either side of it.
-    box([x + side * w, 0, back], [x + side * (w + 0.03), h, z], { sides: side < 0 ? 'X' : 'x', fine: 5 });
-    box([x + side * w, 0, z - 0.3], [x + side * (w + f), h + 0.02, z + 0.06], { sides: 'xXZ', fine: 5 });
-    box([x + side * (w + 0.03), 0.3, z], [x + side * (w + f - 0.03), h - 0.12, z + 0.072], { sides: 'xXZ', skin: 'panel' });
-    box([x + side * (w - 0.012), 0, z], [x + side * (w + f + 0.012), 0.22, z + 0.082], { sides: 'xXZY', fine: 5 });
+    box([x + side * w, y, back], [x + side * (w + 0.03), h, z], { sides: side < 0 ? 'X' : 'x', fine: 5 });
+    box([x + side * w, y, z - 0.3], [x + side * (w + f), h + 0.02, z + 0.06], { sides: 'xXZ', fine: 5 });
+    box([x + side * (w + 0.03), y + 0.3, z], [x + side * (w + f - 0.03), h - 0.12, z + 0.072], { sides: 'xXZ', skin: 'panel' });
+    box([x + side * (w - 0.012), y, z], [x + side * (w + f + 0.012), y + 0.22, z + 0.082], { sides: 'xXZY', fine: 5 });
   }
   box([x - w, h, back], [x + w, h + 0.03, z], { sides: 'y', fine: 5 });
   box([x - w - f, h, z - 0.3], [x + w + f, h + 0.1, z + 0.07], { sides: 'xXZy', fine: 5 });
-  box([x - w - f, h + 0.1, z - 0.3], [x + w + f, h + 0.3, z + 0.055], { sides: 'xXZ', fine: 5, skin: 'dark', tag: x < 0 ? 'sign left' : 'sign right' });
+  box([x - w - f, h + 0.1, z - 0.3], [x + w + f, h + 0.3, z + 0.055], { sides: 'xXZ', fine: 5, skin: 'dark', tag: `sign ${id}` });
   box([x - w - f - 0.05, h + 0.3, z - 0.3], [x + w + f + 0.05, h + 0.35, z + 0.12], { sides: 'xXZyY', fine: 4 });
   box([x - w - f - 0.02, h + 0.35, z - 0.3], [x + w + f + 0.02, h + 0.44, z + 0.03], { sides: 'xXZ', fine: 4 });
-  box([x - w, -0.05, back], [x + w, 0.006, z + 0.02], { sides: 'YZ', fine: 6, skin: 'oak' });
+  box([x - w, y - 0.05, back], [x + w, y + 0.006, z + 0.02], { sides: 'YZ', fine: 6, skin: 'oak' });
 }
 
 /* Galleries ----------------------------------------------------------------------------------- */
 
 /** Where the west gallery opens for the stairs. */
 export const LANDING = { north: -5.2, south: -4.2, east: -5.55 } as const;
-/** The part of the first gallery that carries a name, and of the second that carries the clock. */
-export const TRIBUNE = { half: 3.95, low: 2.56, high: 3.84, out: 0.09 } as const;
+/** The part of the second gallery that carries the clock. */
 export const CLOCK = { half: 0.66, y: LEVEL * 2 + 0.47, r: 0.4, out: 0.09 } as const;
 
 const inner = { west: HALL.west + GALLERY.deep, east: HALL.east - GALLERY.deep, north: HALL.north + GALLERY.deep };
@@ -209,7 +208,7 @@ for (let level = 1; level < LEVELS; level++) {
     run(from, to, y - 0.03, y + 0.02, -0.08, 0.05, { sides: `${out}yY`, fine: 3 });
 
     const middle = wall.length / 2;
-    const solid = wall.id !== 'north' ? 0 : level === 1 ? TRIBUNE.half : CLOCK.half;
+    const solid = wall.id === 'north' && level === 2 ? CLOCK.half : 0;
     const taken: Span[] = solid ? [[middle - solid, middle + solid]] : wall.id === 'west' && level === 1 ? [[HALL.south - LANDING.south, HALL.south - LANDING.north]] : [];
     const bay = wall.length / wall.bays;
     for (const [a, b] of left(from, to, taken)) {
@@ -233,9 +232,9 @@ for (let level = 1; level < LEVELS; level++) {
       });
     }
     if (solid) {
-      const { low, high, out: far } = level === 1 ? TRIBUNE : { low: CLOCK.y - 0.62, high: CLOCK.y + 0.56, out: CLOCK.out };
+      const [low, high, far] = [CLOCK.y - 0.62, CLOCK.y + 0.56, CLOCK.out];
       const [a, b] = [middle - solid, middle + solid];
-      run(a, b, low, high, -0.09, far - 0.03, { sides: `${out}${ends}yY`, fine: 6, skin: 'dark', along: 0, tag: level === 1 ? 'name' : 'dial' });
+      run(a, b, low, high, -0.09, far - 0.03, { sides: `${out}${ends}yY`, fine: 6, skin: 'dark', along: 0 });
       // A frame around it, in two steps.
       const frame = (more: number, wide: number, front: number, skin: Some['skin']) => {
         run(a + more, b - more, low + more, low + more + wide, 0, front, { sides: `${out}yY`, fine: 4, skin });
@@ -256,6 +255,39 @@ for (let level = 1; level < LEVELS; level++) {
       const turn = { north: 0, west: Math.PI / 2, east: -Math.PI / 2 }[wall.id];
       piece(sawn(outline, 0.11, 0.012).rotateY(-Math.PI / 2).rotateY(turn), wall.at(s, under - 0.48, 0.03), { along: wall.id === 'north' ? 2 : 0 });
     }
+  }
+}
+
+/* The name of the place ------------------------------------------------------------------------ */
+
+/** A sign off a police box, on the railing of the first gallery: how far it reaches to each side, its middle, and its height. */
+export const SIGN = { half: 1.43, y: LEVEL + 0.46, high: 0.6, rim: 0.085, z: inner.north + 0.012 } as const;
+/** The lamp that belongs on top of one. */
+export const BEACON = { x: 0, y: LEVEL + GALLERY.edge, z: inner.north - 0.045, r: 0.062, high: 0.15 } as const;
+{
+  const { half, y, z, rim } = SIGN;
+  const [low, high] = [y - SIGN.high / 2, y + SIGN.high / 2];
+  const blue: Some = { sides: 'xXyYZ', fine: 7, skin: 'blue' };
+  box([-half, low, z], [half, high, z + 0.05], { ...blue, sides: 'xXyY' });
+  // A frame in two steps, and a small roof over it.
+  for (const [a, b, out] of [[0, rim, 0.105], [rim - 0.004, rim + 0.022, 0.08]] as const) {
+    box([-half + a, low + a, z], [half - a, low + b, z + out], { ...blue, along: 0 });
+    box([-half + a, high - b, z], [half - a, high - a, z + out], { ...blue, along: 0 });
+    for (const s of [-1, 1]) box([s * (half - a), low + b, z], [s * (half - b), high - b, z + out], { ...blue, sides: 'xXZ', along: 1 });
+  }
+  box([-half - 0.03, high, z - 0.02], [half + 0.03, high + 0.035, z + 0.14], blue);
+  box([-half - 0.012, low - 0.025, z], [half + 0.012, low, z + 0.12], blue);
+  box([-half + rim, low + rim, z], [half - rim, high - rim, z + 0.056], { sides: 'Z', fine: 6, skin: 'glass', tag: 'name' });
+}
+{
+  const { x, y, z, r, high } = BEACON;
+  const at: Vec = [x, y, z];
+  piece(turned([[r + 0.05, 0], [r + 0.052, 0.012], [r + 0.03, 0.022], [r + 0.022, 0.05], [r + 0.03, 0.056], [r + 0.03, 0.068], [0, 0.068]], 28), at, { skin: 'blue' });
+  piece(turned([[r + 0.026, 0], [r + 0.03, 0.01], [r + 0.012, 0.026], [r * 0.6, 0.05], [0.02, 0.064], [0.016, 0.078], [0, 0.084]], 28), [x, y + 0.068 + high, z], { skin: 'blue' });
+  // Four bars keep the glass in its place.
+  for (const a of [0.25, 0.75, 1.25, 1.75].map((k) => k * Math.PI)) {
+    const [c, s] = [Math.cos(a) * (r + 0.014), Math.sin(a) * (r + 0.014)];
+    piece(rod([c, 0.06, s], [c, 0.075 + high, s], 0.006, 6), at, { skin: 'blue' });
   }
 }
 
@@ -299,34 +331,39 @@ const STEPS = 15;
 const TREAD = 0.3;
 const rise = LEVEL / STEPS;
 const [west, east] = [inner.west, LANDING.east];
+/** A rail on either side: the middle of each. The one to the west keeps clear of the gallery it goes up to. */
+const HANDS = [west + 0.1, east - 0.06] as const;
 for (let i = 0; i < STEPS; i++) {
   const from = LANDING.south + (STEPS - i) * TREAD;
   const up = (i + 1) * rise;
   box([west, 0, from - TREAD], [east, up - 0.03, from], { sides: 'XZ', fine: 4, along: 1 });
-  box([west, up - 0.03, from - TREAD], [east + 0.025, up, from + 0.025], { sides: 'XyYZ', fine: 6 });
+  // The lowest one ends behind the post in front of it.
+  box([west, up - 0.03, from - TREAD], [east + (i ? 0.025 : -0.006), up, from + 0.025], { sides: 'XyYZ', fine: 6 });
   // The runner goes up the front of a step, and over it.
   box([west + 0.2, up - rise, from], [east - 0.2, up - 0.004, from + 0.012], { sides: 'xXZ', fine: 6, skin: 'carpet' });
   box([west + 0.2, up, from - TREAD], [east - 0.2, up + 0.01, from + 0.034], { sides: 'xXYZ', fine: 6, skin: 'carpet' });
   piece(rod([west + 0.17, up + 0.014, from - TREAD + 0.016], [east - 0.17, up + 0.014, from - TREAD + 0.016], 0.007, 6), [0, 0, 0], { skin: 'brass', along: 0 });
   for (const k of [0.25, 0.75]) {
     const z = from - TREAD * k;
-    const at: Vec = [east - 0.06, up, z];
-    balusters.push({ at, spot: plan.spot([east, up + 0.45, z], [1, 0, 0]) });
-    box([east - 0.076, up, z - 0.016], [east - 0.044, up + 0.8, z + 0.016], { sides: '', ghost: true });
+    for (const x of HANDS) {
+      balusters.push({ at: [x, up, z], spot: plan.spot([x + 0.06, up + 0.45, z], [1, 0, 0]) });
+      box([x - 0.016, up, z - 0.016], [x + 0.016, up + 0.8, z + 0.016], { sides: '', ghost: true });
+    }
   }
 }
 const foot = LANDING.south + STEPS * TREAD;
 box([west, LEVEL - GALLERY.thick, LANDING.north], [east, LEVEL, LANDING.south], { sides: 'XyYzZ', fine: 4 });
 box([west + 0.2, LEVEL, LANDING.north + 0.1], [east - 0.2, LEVEL + 0.01, LANDING.south], { sides: 'Y', fine: 5, skin: 'carpet' });
-newel([east - 0.06, 0, foot + 0.09], 1.14);
-newel([east - 0.06, LEVEL, LANDING.south - 0.06], GALLERY.edge + 0.04);
+for (const x of HANDS) {
+  newel([x, 0, foot + 0.09], 1.14);
+  newel([x, LEVEL, LANDING.south - 0.06], GALLERY.edge + 0.04);
+}
 newel([east - 0.06, LEVEL, LANDING.north + 0.06], GALLERY.edge + 0.04);
 {
-  // The handrail follows the steps.
+  // The handrails follow the steps.
   const long = Math.hypot(STEPS * TREAD, LEVEL);
   const slope = Math.atan2(LEVEL, STEPS * TREAD);
-  const rail = new THREE.BoxGeometry(0.085, 0.055, long, 1, 1, 24).rotateX(slope);
-  piece(rail, [east - 0.06, LEVEL / 2 + 0.94 + rise / 2, (foot + LANDING.south) / 2], { along: 2 });
+  for (const x of HANDS) piece(new THREE.BoxGeometry(0.085, 0.055, long, 1, 1, 24).rotateX(slope), [x, LEVEL / 2 + 0.94 + rise / 2, (foot + LANDING.south) / 2], { along: 2 });
 }
 for (const [a, b, turned_] of [[[east - 0.1, LANDING.north], [east - 0.02, LANDING.south], 'xXyY'], [[west, LANDING.north + 0.02], [east, LANDING.north + 0.1], 'zZyY']] as const) {
   box([a[0], LEVEL + GALLERY.edge - 0.06, a[1]], [b[0], LEVEL + GALLERY.edge, b[1]], { sides: turned_, fine: 4 });
@@ -392,9 +429,10 @@ export const SET = { x: 5.75, z: -6.55, turn: -0.5, stand: 0.52, wide: 1.06, hig
   put([0, SET.stand + SET.high / 2 + 0.03, 0], [SET.wide, SET.high, SET.deep], { sides: 'xXYzZ', ghost: true, white: 0.2 });
 }
 
-/** The armchair, for whoever stays longer. */
+/** The armchair, for whoever stays longer. `seat` is how high the cushion is, and how far the middle of it is towards the front. */
+export const ARMCHAIR = { x: 3.72, z: -5.35, turn: 0.62, seat: 0.48, deep: 0.05 } as const;
 {
-  const [x, z, turn] = [3.72, -5.35, 0.62];
+  const { x, z, turn } = ARMCHAIR;
   const at = (dx: number, y: number, dz: number): Vec => [x + dx * Math.cos(turn) + dz * Math.sin(turn), y, z - dx * Math.sin(turn) + dz * Math.cos(turn)];
   const put = (shape: THREE.BufferGeometry, dx: number, y: number, dz: number) => piece(shape, at(dx, y, dz), { skin: 'oxblood', turn });
   put(cushion(0.74, 0.2, 0.72, 0.05, 4), 0, 0.24, 0.02);
@@ -493,18 +531,50 @@ const screen: Source = {
   across: [cos * SET.wide * 0.86, 0, -sin * SET.wide * 0.86], up: [0, SET.high * 0.74, 0],
 };
 
+/** Where an owl can sit: right under its feet, and which way it faces from there. 0 is towards the visitor. */
+const railing = LEVEL + GALLERY.edge;
+export const PERCHES: { id: string; at: Vec; turn: number }[] = [
+  { id: 'sign', at: [0.98, railing, inner.north - 0.045], turn: 0 },
+  { id: 'clock', at: [0, CLOCK.y + 0.615, inner.north + CLOCK.out / 2], turn: 0 },
+  { id: 'gallery', at: [inner.east + 0.045, railing, -4.6], turn: -Math.PI / 2 + 0.3 },
+  { id: 'lamp', at: [LAMPS[1].x, LAMPS[1].y + 0.075, LAMPS[1].z + 0.03], turn: 0.2 },
+  { id: 'stairs', at: [HANDS[1], 1.298, foot + 0.09], turn: 0.5 },
+  { id: 'armchair', at: [ARMCHAIR.x - 0.375 * Math.sin(ARMCHAIR.turn), 1.065, ARMCHAIR.z - 0.375 * Math.cos(ARMCHAIR.turn)], turn: ARMCHAIR.turn - 0.3 },
+  { id: 'globe', at: [GLOBE.x, GLOBE.y + GLOBE.r + 0.037, GLOBE.z], turn: 0.3 },
+];
+
+/** Low above the floor, where a cat is: so many columns from the west and rows from the north, and how far apart they are. */
+export const GROUND = { x: -5.2, z: -8.2, y: 0.3, across: 2.48, down: 2.52, columns: 6, rows: 6 } as const;
+/** The nearest place to `at` that has a bit of room around it. */
+const clear = ([x, y, z]: Vec): Vec => {
+  const free = (a: number, b: number) => !plan.boxes.some(({ at, size, turn }) => {
+    if (at[1] - size[1] / 2 > 1 || at[1] + size[1] / 2 < 0.02) return false;
+    const [dx, dz] = [a - at[0], b - at[2]];
+    const [s, c] = [Math.sin(turn), Math.cos(turn)];
+    return Math.abs(dx * c - dz * s) < size[0] / 2 + 0.25 && Math.abs(dx * s + dz * c) < size[2] / 2 + 0.25;
+  });
+  for (let i = 0; i < 400; i++) {
+    const [far, a] = [0.06 * Math.sqrt(i), i * 2.4];
+    if (free(x + far * Math.cos(a), z + far * Math.sin(a))) return [x + far * Math.cos(a), y, z + far * Math.sin(a)];
+  }
+  throw new Error(`There is no room at ${x}, ${z}`);
+};
+
 plan.finish({
   walls: HALL,
   holes: { roof: ([x, , z]) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2 },
   lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] })), [screen]],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [3, 'all'], [1, 'bounced']],
   probes: {
+    ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]): [string, Vec] => [id, [x, y + 1.1, HALL.north + 0.35]])),
     set: [SET.x - 0.35, SET.stand + 0.5, SET.z + 0.75],
     lamp: [LAMP.x, LAMP.y - 0.1, LAMP.z + 0.35],
     book: [SPOT.x, TABLE.top + 0.34, SPOT.z + 0.3],
     clock: [0, CLOCK.y, inner.north + 0.35],
     globe: [GLOBE.x, GLOBE.y + 0.1, GLOBE.z + 0.4],
-    left: [DOORS.workshop, 1.1, HALL.north + 0.35],
-    right: [DOORS.gym, 1.1, HALL.north + 0.35],
+    air: [0.4, 4.2, -3.4],
+    ...Object.fromEntries(PERCHES.map(({ id, at: [x, y, z], turn }): [string, Vec] => [`perch ${id}`, [x + 0.2 * Math.sin(turn), y + 0.2, z + 0.2 * Math.cos(turn)]])),
+    ...Object.fromEntries(Array.from({ length: GROUND.columns * GROUND.rows }, (_, i): [string, Vec] =>
+      [`ground ${i}`, clear([GROUND.x + (i % GROUND.columns) * GROUND.across, GROUND.y, GROUND.z + Math.floor(i / GROUND.columns) * GROUND.down])])),
   },
 });

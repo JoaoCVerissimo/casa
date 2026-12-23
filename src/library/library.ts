@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Clock } from '../casa/clock';
 import { Door } from '../casa/door';
 import { gilded, Glow } from '../casa/glow';
-import { DOOR, DOORS } from '../casa/house';
+import { DOOR, DOORS, type DoorId } from '../casa/house';
 import type { Light } from '../casa/light';
 import type { Stand } from '../casa/pose';
 import type { Thing } from '../casa/room';
@@ -10,12 +10,12 @@ import { Stage } from '../casa/stage';
 import type { Box } from '../casa/plan';
 import { ball, turned } from '../casa/shapes';
 import { carved, decal, lettering, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
-import { person } from '../data/profile';
 import type { Sun } from '../lib/sun';
 import { earth } from './earth';
 import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, plan, REACH, rows, TABLE } from './plan';
 import { rug } from './rug';
 import { bookShape, oldBooks, type Taken } from './shelving';
+import { Sign } from './sign';
 import { air, made, probe } from './stuff';
 
 /** The room itself, and the back of every shelf, seen wherever a book is missing. That is the darkest place there is. */
@@ -37,6 +37,7 @@ export const stand: Stand = {
   down: EYE / (BACK - LANDING.south - 4.5),
   far: BACK - HALL.north,
   half: HALL.east + 0.2,
+  least: 4.6,
 };
 
 const boxOf = (tag: string) => plan.boxes.findIndex((b) => b.tag === tag);
@@ -99,9 +100,9 @@ export class Library {
   readonly clock = new Clock(made, probe('clock'), CLOCK.r, [0, CLOCK.y, HALL.north + GALLERY.deep + CLOCK.out - 0.028]);
   /** The ways out, which can be touched like anything else. */
   readonly doors: Thing[];
+  readonly sign: Sign;
   private above = new THREE.MeshBasicMaterial();
   private well = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
-  private name: THREE.MeshLambertMaterial;
   private bulbs = new THREE.MeshBasicMaterial();
   private glow: Record<'above' | 'desk', Glow>;
   private shades: THREE.MeshLambertMaterial;
@@ -184,29 +185,24 @@ export class Library {
     this.globe.position.set(GLOBE.x, GLOBE.y, GLOBE.z);
     this.globe.rotation.set(0.32, -1.5, 0.18);
 
-    // A name in gold leaf, and the time above it.
-    const board = plan.boxes[boxOf('name')]!;
-    const [w, h] = [7.5, 1.02];
-    this.name = made({ map: gilded(4096, Math.round((4096 * h) / w), person.name, 416, 10), more: { transparent: true, depthWrite: false } });
-    const share = [(1 - w / board.size[0]) / 2, (1 - h / board.size[1]) / 2] as const;
-    scene.add(new THREE.Mesh(decal(plan, boxOf('name'), 'Z', [share[0], share[1], 1 - share[0], 1 - share[1]], 0.002), this.name));
+    this.sign = new Sign(scene, 'TARDIS');
     scene.add(this.clock.group);
 
-    this.doors = [this.door('workshop', -1, 'left'), this.door('gym', 1, 'right')];
+    this.doors = [this.door('workshop', -1), this.door('gym', 1), this.door('music', -1)];
   }
 
   /** A door that stands ajar, with light behind it. It opens for whoever reaches for it, and lets them through. */
-  private door(id: keyof typeof DOORS, hinge: 1 | -1, at: 'left' | 'right'): Thing {
-    const x = DOORS[id];
-    const leaf = new Door(made, probe(at), { x, z: HALL.north - 0.06, wide: DOOR.wide, high: DOOR.high, hinge });
+  private door(id: DoorId, hinge: 1 | -1): Thing {
+    const { x, y } = DOORS[id];
+    const leaf = new Door(made, probe(id), { x, y, z: HALL.north - 0.06, wide: DOOR.wide, high: DOOR.high, hinge });
     const behind = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.wide, DOOR.high), this.beyond);
-    behind.position.set(x, DOOR.high / 2, HALL.north - DOOR.deep);
-    const sign = decal(plan, boxOf(`sign ${at}`), 'Z', [0, 0, 1, 1], 0.002);
-    const name = made({ map: gilded(1416, 240, id === 'gym' ? 'GYM' : 'WORKSHOP', 182, 16, false), more: { transparent: true, depthWrite: false } });
+    behind.position.set(x, y + DOOR.high / 2, HALL.north - DOOR.deep);
+    const sign = decal(plan, boxOf(`sign ${id}`), 'Z', [0, 0, 1, 1], 0.002);
+    const name = made({ map: gilded(1416, 240, id.toUpperCase(), 182, 16), more: { transparent: true, depthWrite: false } });
     this.signs.push(name);
     // What gets through falls onto the floor, on the side where the door has no hinges.
     const patch = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.2).translate(-0.2, -1.1, 0).rotateX(-Math.PI / 2), this.spill);
-    patch.position.set(x - (hinge * DOOR.wide) / 2, 0.009, HALL.north - 0.2);
+    patch.position.set(x - (hinge * DOOR.wide) / 2, y + 0.009, HALL.north - 0.2);
     this.scene.add(leaf.group, behind, patch, new THREE.Mesh(sign, name));
     const ajar = 0.34;
     let reached = false;
@@ -217,7 +213,7 @@ export class Library {
     open(ajar);
     return {
       id,
-      handle: new THREE.Box3(new THREE.Vector3(x - DOOR.wide / 2, 0.02, HALL.north), new THREE.Vector3(x + DOOR.wide / 2, DOOR.high, HALL.north)),
+      handle: new THREE.Box3(new THREE.Vector3(x - DOOR.wide / 2, y + 0.02, HALL.north), new THREE.Vector3(x + DOOR.wide / 2, y + DOOR.high, HALL.north)),
       reach: (on) => (reached = on),
       update: (_, dt, share, beyond) => {
         // Whoever holds it open, or is on the way through, sees the room itself.
@@ -281,7 +277,8 @@ export class Library {
     this.shades.emissive.setRGB(0.012, 0.2, 0.07).multiplyScalar(desk[0] * 0.5);
     this.inside.emissive.setRGB(...desk).multiplyScalar(0.5);
     this.bulb.color.setRGB(...desk).multiplyScalar(1.6).addScalar(0.2);
-    for (const sign of [this.name, ...this.signs]) sign.emissive.setRGB(0.1, 0.066, 0.024).multiplyScalar(0.5 + night * 1.2);
+    this.sign.light(night);
+    for (const sign of this.signs) sign.emissive.setRGB(0.1, 0.066, 0.024).multiplyScalar(0.5 + night * 1.2);
 
     this.stage.shine(light, sun);
     this.beam.set(this.stage.to, light.sun);

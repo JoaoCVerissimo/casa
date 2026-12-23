@@ -3,6 +3,7 @@ import { lisbonHours, sunOver } from '../lib/sun';
 import { Hall } from './hall';
 import { lightAt, type Light } from './light';
 import { aim, aside, blend, overlook, travel, type Pose } from './pose';
+import { join, outline, roomy, type Rect } from './rect';
 import { isPlace, type Place, type Room, type Thing } from './room';
 
 const $ = <T extends HTMLElement>(q: string, root: ParentNode = document) => root.querySelector<T>(q)!;
@@ -60,6 +61,10 @@ export class Casa {
   private pose!: Pose;
   private leaving = 0;
   private frame = 0;
+  /** Everything has to be drawn again, not only what moves. */
+  private stale = true;
+  /** Where in the window each thing that moves on its own was drawn last. */
+  private drawn = new Map<string, Rect>();
   private before = 0;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
   /** The room whose door somebody holds open, and until when, in case they let go of it. */
@@ -98,6 +103,10 @@ export class Casa {
   get passing(): boolean {
     return !!this.flight?.path;
   }
+  /** True while a whole day goes by. */
+  get hurrying(): boolean {
+    return !!this.day;
+  }
 
   /* Addresses --------------------------------------------------------------------------------- */
 
@@ -113,7 +122,9 @@ export class Casa {
   }
 
   private knows(id: string): boolean {
-    return id in this.plans || !!this.halls.get(this.roomOf(id))?.spots.has(id);
+    const spot = this.halls.get(this.roomOf(id))?.spots.get(id);
+    // What leads out of the house has no place in it.
+    return id in this.plans || (!!spot && !spot.hasAttribute('target'));
   }
 
   /** The place an address stands for. */
@@ -227,7 +238,7 @@ export class Casa {
       this.wake();
     });
     // The clock ticks, and with it the light.
-    setInterval(() => !document.hidden && !this.place(this.here)?.covers?.() && this.wake(), 1000);
+    setInterval(() => !document.hidden && !this.place(this.here)?.covers?.() && this.next(), 1000);
     this.wake();
   }
 
@@ -313,7 +324,7 @@ export class Casa {
     document.title = root.dataset.title!;
     if (!first) {
       // Whoever steps back finds the link they came by.
-      const back = [...root.querySelectorAll<HTMLElement>(`[data-to="${this.last}"]`)].find((a) => a.offsetParent);
+      const back = [...root.querySelectorAll<HTMLElement>(`[data-to="${this.last}"], [data-spot="${this.last}"]:not([aria-hidden])`)].find((a) => a.offsetParent);
       (place ? $('[tabindex="-1"]', root) : (back ?? root.querySelector<HTMLElement>('h2[tabindex="-1"]')))?.focus({ preventScroll: true });
     }
     this.last = this.here;
@@ -327,7 +338,7 @@ export class Casa {
     if (place) return place.pose(this.width, this.height);
     const { stand } = this.rooms.get(this.roomOf(id))!;
     const hall = this.halls.get(this.roomOf(id))!;
-    return overlook(stand, this.height, hall.low, hall.walk * aside(stand, this.width, this.height, hall.low) + this.look.x * 0.32, -this.look.y * 0.14);
+    return overlook(stand, this.width, this.height, hall.low, hall.walk * aside(stand, this.width, this.height, hall.low) + this.look.x * 0.32, -this.look.y * 0.14);
   }
 
   private fit(): void {
@@ -369,7 +380,9 @@ export class Casa {
     this.wake();
   }
 
+  /** Sets the clocks and the light. True means that the light has changed. */
   private tellTime(rooms: Room[]): boolean {
+    let changed = false;
     const now = this.now();
     const date = new Date(now);
     const hours = lisbonHours(date);
@@ -381,6 +394,7 @@ export class Casa {
         const sun = sunOver(date);
         this.light = lightAt(sun);
         room.light(this.light, sun);
+        changed = true;
       }
       const clock = this.halls.get(room.id)?.clock;
       if (clock && !this.day && clock.dataset.time !== said) {
@@ -389,30 +403,57 @@ export class Casa {
         $('.time', clock).textContent = said;
       }
     }
-    return !!this.day;
+    return changed;
   }
 
   /* Drawing ---------------------------------------------------------------------------------- */
 
+  /** Something has changed, so everything gets drawn again. */
   wake(): void {
+    this.stale = true;
+    this.next();
+  }
+
+  /** Has another look at whatever moves on its own. */
+  private next(): void {
     if (!this.frame && this.pose) this.frame = requestAnimationFrame(this.tick);
+  }
+
+  /** The parts of the window that have to be drawn again. Null is all of it. */
+  private partsOf(moved: Map<string, THREE.Box3>, all: boolean): (Rect | null)[] {
+    const parts: Rect[] = [];
+    for (const [id, box] of moved) {
+      const now = outline(box, this.camera, this.width, this.height);
+      const before = this.drawn.get(id);
+      if (now) this.drawn.set(id, now);
+      else if (!box.isEmpty()) this.drawn.delete(id);
+      // Where it was has to be drawn as well as where it is.
+      const part = box.isEmpty() ? null : join(now, before);
+      if (part) parts.push(part);
+    }
+    return all ? [null] : roomy(parts, this.width * this.height);
   }
 
   private tick = (t: number): void => {
     this.frame = 0;
     if (document.hidden) return;
-    if (this.pace && this.before && !this.flight && t - this.before < this.pace - 4) return this.wake();
+    if (this.pace && this.before && !this.flight && t - this.before < this.pace - 4) return this.next();
     const dt = Math.min(0.05, this.before ? (t - this.before) / 1000 : 0.016);
     const busy = this.paint(dt);
     this.before = busy ? t : 0;
-    if (busy) this.wake();
+    if (busy) this.next();
   };
 
+  /** Draws the next picture. True means that there is another one to come. */
   private paint(dt: number): boolean {
     const time = performance.now();
     const rooms = this.seen;
-    let busy = this.tellTime(rooms);
     const place = this.place(this.here);
+    // A day that flies by changes everything, and so does whoever opens a door.
+    let busy = !!this.day || rooms.length > 1;
+    let all = this.stale || busy;
+    this.stale = false;
+    if (this.tellTime(rooms)) all = true;
 
     // A shy version of moving your head.
     const near = Math.abs(this.look.tx - this.look.x) + Math.abs(this.look.ty - this.look.y);
@@ -420,7 +461,7 @@ export class Casa {
       const k = 1 - Math.exp(-dt * 3.2);
       this.look.x += (this.look.tx - this.look.x) * k;
       this.look.y += (this.look.ty - this.look.y) * k;
-      busy = true;
+      busy = all = true;
     }
 
     const things = rooms.flatMap((r) => r.things);
@@ -431,9 +472,11 @@ export class Casa {
       const over = this.opening > 0.5 + coloured.length * 0.55 + 1.6;
       coloured.forEach((t, k) => t.print!(over ? 1 : clamp((this.opening! - 0.5 - k * 0.55) / 1.6)));
       if (over) this.opening = null;
-      busy = true;
+      busy = all = true;
     }
 
+    /** What moves on its own, and the box it does it in. */
+    const moved = new Map<string, THREE.Box3>();
     let share = 1;
     let landed = false;
     const goal = this.view(this.here);
@@ -448,7 +491,7 @@ export class Casa {
       else this.pose = eye ? travel(from, goal, eye, this.width / this.height, share) : blend(from, goal, share);
       landed = t >= 1;
       if (landed) this.pose = goal;
-      busy = true;
+      busy = all = true;
     } else this.pose = goal;
 
     for (const thing of things) {
@@ -457,23 +500,37 @@ export class Casa {
       const was = this.flight?.shares.get(id) ?? 0;
       const now = this.flight ? was + (goes - was) * share : goes;
       this.shares.set(id, now);
-      if (thing.update?.(time / 1000, dt, now, rooms.some((r) => r.id === id))) busy = true;
+      const more = thing.update?.(time / 1000, dt, now, rooms.some((r) => r.id === id));
+      if (more === true) busy = all = true;
+      else if (more) {
+        // What nobody can see does not keep anybody waiting.
+        busy ||= !place?.covers?.();
+        moved.set(id, more);
+      }
     }
 
     const { renderer, camera } = this;
     const aspect = this.width / this.height;
+    aim(camera, this.pose, aspect);
+    const { clock } = rooms[0]!;
+    if (clock && !this.still) moved.set('clock', clock.box);
+    const parts = this.partsOf(moved, all);
     renderer.toneMappingExposure = this.pose.exposure;
-    if (this.flight || !place?.covers?.()) {
-      for (const room of rooms) room.stage.polish();
-      aim(camera, this.pose, aspect);
-      rooms.forEach((room, i) => {
-        renderer.autoClear = i === 0;
-        renderer.render(room.stage.scene, camera);
-      });
-      renderer.autoClear = true;
+    for (const room of rooms) room.stage.polish();
+    for (const part of parts) {
+      if (part) renderer.setScissor(part.x, this.height - part.y - part.h, part.w, part.h);
+      renderer.setScissorTest(!!part);
+      if (this.flight || !place?.covers?.()) {
+        rooms.forEach((room, i) => {
+          renderer.autoClear = i === 0;
+          renderer.render(room.stage.scene, camera);
+        });
+        renderer.autoClear = true;
+      }
+      // From a place you only see that place. From the hall, or on the way, you see everything.
+      for (const t of things) if (t === place || !place || this.flight) t.draw?.(renderer, this.pose, aspect, this.shares.get(t.id)!);
     }
-    // From a place you only see that place. From the hall, or on the way, you see everything.
-    for (const t of things) if (t === place || !place || this.flight) t.draw?.(renderer, this.pose, aspect, this.shares.get(t.id)!);
+    renderer.setScissorTest(false);
 
     if (!place) {
       const room = this.rooms.get(this.roomOf(this.here))!;

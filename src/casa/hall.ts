@@ -4,18 +4,18 @@ import type { Room } from './room';
 
 const $ = <T extends HTMLElement>(q: string, root: ParentNode) => root.querySelector<T>(q)!;
 
-/** The page's side of a room: words at the bottom, and a link on top of everything that can be touched. */
+/** The page's side of a room: a link on top of everything that can be touched, and sometimes words at the bottom. */
 export class Hall {
   readonly spots = new Map<string, HTMLElement>();
   readonly clock: HTMLButtonElement | null;
   /** How much of the window belongs to the words, in pixels. */
   low = 0;
   private pan: HTMLElement;
-  private lead: HTMLElement;
+  private lead: HTMLElement | null;
 
   constructor(readonly root: HTMLElement, moved: () => void, reach: (id: string, on: boolean) => void) {
     this.pan = $('.pan', root);
-    this.lead = $('.lead', root);
+    this.lead = root.querySelector('.lead');
     this.clock = root.querySelector('.clock');
     this.pan.addEventListener('scroll', moved, { passive: true });
     for (const spot of root.querySelectorAll<HTMLElement>('[data-spot]')) this.spots.set(spot.dataset.spot!, spot);
@@ -23,7 +23,8 @@ export class Hall {
       const id = a.dataset.spot ?? a.dataset.to!;
       a.addEventListener('pointerenter', () => reach(id, true));
       a.addEventListener('pointerleave', () => reach(id, false));
-      a.addEventListener('focus', () => reach(id, true));
+      // Whoever steps back with a mouse ends up on a link as well, but is not reaching for anything.
+      a.addEventListener('focus', () => a.matches(':focus-visible') && reach(id, true));
       a.addEventListener('blur', () => reach(id, false));
     }
   }
@@ -36,8 +37,8 @@ export class Hall {
 
   resize(stand: Stand, width: number, height: number): void {
     // The words at the bottom take what they need. On a wide window most of the floor is theirs already.
-    const across = getComputedStyle(this.lead).gridTemplateColumns.split(' ').length > 1;
-    this.low = across ? Math.max(110, this.lead.offsetHeight * 0.72) : this.lead.offsetHeight;
+    const across = !!this.lead && getComputedStyle(this.lead).gridTemplateColumns.split(' ').length > 1;
+    this.low = !this.lead ? 0 : across ? Math.max(110, this.lead.offsetHeight * 0.72) : this.lead.offsetHeight;
     const walk = aside(stand, width, height, this.low);
     const inner = this.pan.firstElementChild as HTMLElement;
     const middle = !inner.style.width;

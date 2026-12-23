@@ -10,6 +10,8 @@ function renderer(): THREE.WebGLRenderer | null {
       canvas: root.querySelector<HTMLCanvasElement>('.scene')!,
       antialias: true,
       powerPreference: 'high-performance',
+      // Most of the time only something small moves. Then the rest of the picture stays the way it is.
+      preserveDrawingBuffer: true,
     });
     it.shadowMap.enabled = true;
     it.shadowMap.type = THREE.PCFShadowMap;

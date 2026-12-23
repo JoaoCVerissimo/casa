@@ -9,8 +9,8 @@ import { SKINS, type SkinName } from './skins';
 export class Door {
   readonly group = new THREE.Group();
 
-  /** `x` is the middle of the opening, `z` where the leaf hangs, and `hinge` the side it hangs on. */
-  constructor(made: Make, lit: number[][], { x, z, wide, high, hinge }: { x: number; z: number; wide: number; high: number; hinge: 1 | -1 }) {
+  /** `x` is the middle of the opening, `y` the floor, `z` where the leaf hangs, and `hinge` the side it hangs on. */
+  constructor(made: Make, lit: number[][], { x, y = 0, z, wide, high, hinge }: { x: number; y?: number; z: number; wide: number; high: number; hinge: 1 | -1 }) {
     const w = wide - 0.012;
     const h = high - 0.012;
     const parts: THREE.BufferGeometry[] = [];
@@ -37,14 +37,14 @@ export class Door {
       const knob = turned([[0.034, 0], [0.034, 0.004], [0.012, 0.008], [0.01, 0.026], [0.026, 0.038], [0.03, 0.05], [0.022, 0.062], [0, 0.066]], 20).rotateX((side * Math.PI) / 2);
       parts.push(dress(knob.translate(w - 0.055, 0.96, side * 0.022), SKINS.brass));
     }
-    for (const y of [0.25, 1.05, h - 0.25]) parts.push(dress(new THREE.CylinderGeometry(0.009, 0.009, 0.11, 10).translate(-0.004, y, 0.022), SKINS.brass), dress(ball(0.011, 8, 6).translate(-0.004, y + 0.06, 0.022), SKINS.brass));
+    for (const up of [0.25, 1.05, h - 0.25]) parts.push(dress(new THREE.CylinderGeometry(0.009, 0.009, 0.11, 10).translate(-0.004, up, 0.022), SKINS.brass), dress(ball(0.011, 8, 6).translate(-0.004, up + 0.06, 0.022), SKINS.brass));
     const leaf = new THREE.Mesh(together(parts, [['position', 3], ['normal', 3], ['tint', 3], ['skin', 4], ['grain', 2]]), made({ lit }));
     if (hinge > 0) {
       // The same door, the other way around.
       leaf.rotation.y = Math.PI;
     }
     leaf.castShadow = leaf.receiveShadow = true;
-    this.group.position.set(x + (hinge * wide) / 2 - hinge * 0.006, 0.008, z);
+    this.group.position.set(x + (hinge * wide) / 2 - hinge * 0.006, y + 0.008, z);
     this.group.add(leaf);
     this.hinge = hinge;
   }

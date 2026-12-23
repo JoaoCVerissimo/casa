@@ -12,7 +12,7 @@ type Some = Parameters<typeof box>[2];
 const ALL = 'xXyYzZ';
 
 /** The middle of the room is right behind its door. */
-export const X = DOORS.workshop;
+export const X = DOORS.workshop.x;
 export const ROOM = { west: X - 5, east: X + 5, north: -22.2, south: WALL.back, top: 5.3 } as const;
 
 /** The roof light: long and narrow, over the way down the middle. */

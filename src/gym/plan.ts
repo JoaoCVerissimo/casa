@@ -22,7 +22,7 @@ const MATTED: Skin = { colour: '#343e2c', grain: 'leather', depth: 0.4, gloss: 0
 const ROPE: Skin = { colour: '#bfa06c', grain: 'leather', depth: 0.6, gloss: 0 };
 
 /** The middle of the room is right behind its door. */
-export const X = DOORS.gym;
+export const X = DOORS.gym.x;
 export const ROOM = { west: X - 5.5, east: X + 5.5, north: -23.2, south: WALL.back, top: 6.3 } as const;
 const { west, east, north, south, top } = ROOM;
 const middle = (north + south) / 2;

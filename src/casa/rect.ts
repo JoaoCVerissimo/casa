@@ -1,0 +1,55 @@
+import * as THREE from 'three';
+
+/** A part of the window, in pixels from the top left. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const corner = new THREE.Vector3();
+
+/** Where a box ends up in the window, with a small margin. Null when it is outside, or empty. */
+export function outline(box: THREE.Box3, camera: THREE.Camera, width: number, height: number, margin = 3): Rect | null {
+  if (box.isEmpty()) return null;
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < 8; i++) {
+    corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(camera.matrixWorldInverse);
+    // Something next to you or behind you could be anywhere in the window.
+    if (corner.z > -0.05) return { x: 0, y: 0, w: width, h: height };
+    corner.applyMatrix4(camera.projectionMatrix);
+    const [x, y] = [((corner.x + 1) / 2) * width, ((1 - corner.y) / 2) * height];
+    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+  }
+  const [x, y] = [Math.max(0, Math.floor(left) - margin), Math.max(0, Math.floor(top) - margin)];
+  const [w, h] = [Math.min(width, Math.ceil(right) + margin) - x, Math.min(height, Math.ceil(bottom) + margin) - y];
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+
+/** The smallest one around both. */
+export function join(a: Rect | null | undefined, b: Rect | null | undefined): Rect | null {
+  if (!a || !b) return a ?? b ?? null;
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
+
+const size = (r: Rect) => r.w * r.h;
+
+/**
+ * Every part costs a look at the whole room, however small it is. So those that nearly touch become one,
+ * and if all of them together take up most of the window, it is one large one. Null stands for that.
+ */
+export function roomy(parts: Rect[], window: number): (Rect | null)[] {
+  const some = [...parts];
+  for (let i = 0; i < some.length; i++) {
+    for (let k = i + 1; k < some.length; k++) {
+      const both = join(some[i], some[k])!;
+      if (size(both) > (size(some[i]!) + size(some[k]!)) * 1.25 + window * 0.02) continue;
+      some[i] = both;
+      some.splice(k, 1);
+      k = i;
+    }
+  }
+  return some.reduce((sum, r) => sum + size(r), 0) > window * 0.55 ? [null] : some;
+}

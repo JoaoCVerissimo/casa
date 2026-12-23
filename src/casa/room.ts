@@ -22,9 +22,10 @@ export interface Thing {
   reach?(on: boolean): void;
   /**
    * Moves things along. `share` is how much of the way there the camera is, and `beyond` tells a door
-   * that the room behind it can be seen. True means it is not finished.
+   * that the room behind it can be seen. True means it is not finished. A box means that as well, but
+   * nothing outside of it has changed, so only that part gets drawn again. It can be an empty one.
    */
-  update?(seconds: number, dt: number, share: number, beyond: boolean): boolean;
+  update?(seconds: number, dt: number, share: number, beyond: boolean): boolean | THREE.Box3;
   /** Draws something of its own on top of the room. */
   draw?(renderer: THREE.WebGLRenderer, pose: Pose, aspect: number, share: number): void;
   /** From blank, 0, to all its colours, 1. */

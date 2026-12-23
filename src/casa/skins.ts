@@ -29,6 +29,9 @@ export const SKINS = {
   paper: { colour: '#ece0c4', grain: 'mottled', depth: 0.05, gloss: 0 },
   oxblood: { colour: '#692a22', grain: 'leather', depth: 0.34, gloss: 0.4 },
   green: { colour: '#2f4a3a', grain: 'leather', depth: 0.3, gloss: 0.3 },
+  /** The blue of a police box, and the black glass of the sign on top of it. */
+  blue: { colour: '#24538f', grain: 'straight', depth: 0.16, gloss: 0.42 },
+  glass: { colour: '#0d0c0d', grain: 'mottled', depth: 0.04, gloss: 0.6 },
   brass: { colour: '#cda55c', grain: 'mottled', depth: 0.1, gloss: 0.86, metal: true },
   iron: { colour: '#4a4440', grain: 'mottled', depth: 0.22, gloss: 0.5, metal: true },
   steel: { colour: '#b9b6b0', grain: 'mottled', depth: 0.08, gloss: 0.8, metal: true },

@@ -78,21 +78,25 @@ export interface Stand {
   /** How far the far wall is, and how much there is to see to each side of the middle. */
   far: number;
   half: number;
+  /** So much of that wall is in the picture to each side, even in a window that is narrow. */
+  least?: number;
 }
 
-/** Pixels per metre at one metre away, and where the horizon is, for a window `height` high of which the words take `low`. */
-function framed({ up, down }: Stand, height: number, low: number): { focal: number; horizon: number } {
+/** Pixels per metre at one metre away, and where the horizon is, for a window of which the words take `low`. */
+export function framed({ up, down, far, least }: Stand, width: number, height: number, low: number): { focal: number; horizon: number } {
   const high = Math.max(260, height - low);
-  const focal = (high * 0.97) / (up + down);
-  return { focal, horizon: high * 0.03 + focal * up };
+  const focal = Math.min((high * 0.97) / (up + down), least ? ((width / 2) * far) / least : Infinity);
+  // A narrow window steps back for that, and most of what it gains is floor.
+  const spare = high * 0.97 - focal * (up + down);
+  return { focal, horizon: high * 0.03 + focal * up + spare * 0.3 };
 }
 
 /**
  * The view of a whole room. `low` is how much of the picture belongs to the words at the bottom.
  * `across` and `up` are small steps away from the middle, in metres.
  */
-export function overlook(stand: Stand, height: number, low: number, across = 0, up = 0): Pose {
-  const { focal, horizon } = framed(stand, height, low);
+export function overlook(stand: Stand, width: number, height: number, low: number, across = 0, up = 0): Pose {
+  const { focal, horizon } = framed(stand, width, height, low);
   return {
     at: new THREE.Vector3(stand.x + across, stand.eye + up, stand.z),
     turn: new THREE.Quaternion(),
@@ -104,7 +108,7 @@ export function overlook(stand: Stand, height: number, low: number, across = 0, 
 
 /** How far you can walk to each side before there is nothing more to see, in metres. */
 export function aside(stand: Stand, width: number, height: number, low: number): number {
-  return Math.max(0, stand.half - (width / 2 / framed(stand, height, low).focal) * stand.far);
+  return Math.max(0, stand.half - (width / 2 / framed(stand, width, height, low).focal) * stand.far);
 }
 
 /**

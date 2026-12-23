@@ -192,6 +192,14 @@ a:hover {
     opacity: 1;
     translate: -50% 0;
   }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::before {
+    outline: 3px solid var(--gold);
+    outline-offset: 1px;
+    border-radius: 4px;
+  }
 }
 .clock {
   width: 0;
@@ -202,12 +210,7 @@ a:hover {
   font: inherit;
   cursor: pointer;
 
-  &:focus-visible {
-    outline: none;
-  }
   &:focus-visible::before {
-    outline: 3px solid var(--gold);
-    outline-offset: 1px;
     border-radius: 50%;
   }
 }
