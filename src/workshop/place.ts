@@ -5,6 +5,7 @@ import { facing } from '../casa/pose';
 import type { Place } from '../casa/room';
 import type { Stage } from '../casa/stage';
 import type { Gadget } from './gadget';
+import { listen, pickUp, putDown } from './desk';
 import { SPOTS } from './plan';
 import { things } from './things';
 import type { Tool, ToolId } from './tools';
@@ -19,6 +20,14 @@ export function place(casa: Casa, stage: Stage, tool: Tool & { id: ToolId }): Pl
   gadget.group.rotation.y = turn;
   stage.scene.add(gadget.group);
   gadget.group.updateMatrixWorld(true);
+
+  listen(tool.id, (news) => {
+    gadget.hear?.(news);
+    // Whoever asked for less movement sees how it ends.
+    if (casa.still) for (let i = 0; i < 400 && gadget.update?.(performance.now() / 1000 + i * 0.03, 0.03, 1); i++);
+    casa.wake();
+    return !casa.still;
+  });
 
   const { look } = gadget;
   const middle = new THREE.Vector3(...look.at).applyMatrix4(gadget.group.matrixWorld);
@@ -37,7 +46,9 @@ export function place(casa: Casa, stage: Stage, tool: Tool & { id: ToolId }): Pl
       const scale = Math.min((free.w * 0.8) / look.wide, (free.h * (beside ? 0.62 : 0.74)) / look.high);
       return facing(middle, turn + (look.turn ?? 0), scale, 0.3, width, height, free.w / 2, beside ? free.h * 0.52 : free.h * 0.56, look.nod ?? 0.16);
     },
-    reach: (on) => gadget.reach?.(on),
+    approach: () => void pickUp(tool.id),
+    leave: () => putDown(tool.id),
+    reach: (on) => void (casa.still || gadget.reach?.(on)),
     update: (seconds, dt, share) => gadget.update?.(seconds, dt, share) ?? false,
   };
 }

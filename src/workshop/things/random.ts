@@ -37,7 +37,7 @@ export function random(): Gadget<RandomNews> {
   for (const s of [-1, 1]) wires.add(new THREE.CylinderGeometry(0.026, 0.026, 0.008, 24).rotateZ(Math.PI / 2).translate(s * (R - 0.004), 0, 0), 'brass').add(rod([s * R, 0, 0], [s * 0.21, 0, 0], 0.006, 10), 'brass');
   // The crank.
   wires.add(rod([0.216, 0, 0], [0.216, -0.075, 0], 0.006, 10), 'brass').add(ball(0.01, 12, 8).translate(0.216, 0, 0), 'brass').add(rod([0.216, -0.075, 0], [0.232, -0.075, 0], 0.005, 10), 'brass');
-  wires.add(turned([[0.009, 0], [0.014, 0.012], [0.012, 0.03], [0.015, 0.044], [0, 0.05]], 16).rotateZ(-Math.PI / 2).translate(0.23, -0.075, 0), 'oxblood');
+  wires.add(turned([[0.008, 0], [0.0105, 0.004], [0.0125, 0.01], [0.0128, 0.016], [0.0118, 0.024], [0.0112, 0.03], [0.0118, 0.036], [0.0136, 0.042], [0.0142, 0.047], [0.013, 0.052], [0.009, 0.0552], [0, 0.0562]], 28).rotateZ(-Math.PI / 2).translate(0.23, -0.075, 0), 'oxblood');
   cage.add(wires.mesh(skin));
   group.add(cage);
 

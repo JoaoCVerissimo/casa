@@ -148,7 +148,7 @@ void main() {
   vec4 at = texture2D(uMap, vUv);
   vec3 sky = mix(uLow, uAbove, smoothstep(.3, .86, vUv.y));
   // Everything far away has the colour of the air in front of it.
-  vec3 made = at.b < .4 ? mix(vec3(1.5, 1.32, 1.05), vec3(.5, .42, .36), at.b * 2.5) : at.b < .75 ? vec3(.62, .66, .42) : vec3(1.35, .56, .32);
+  vec3 made = at.b < .4 ? mix(vec3(1.5, 1.32, 1.05), vec3(.5, .42, .36), at.b * 2.5) : at.b < .75 ? vec3(.62, .66, .42) : vec3(1.34, .62, .28);
   // The next house over throws its shadow on the one behind it.
   vec3 c = mix(uWalls * made * (.5 + .5 * at.r), sky, at.r > .98 ? 1. : pow(at.r, 1.35) * .86);
   c += vec3(1.5, .82, .32) * at.g * uNight;
