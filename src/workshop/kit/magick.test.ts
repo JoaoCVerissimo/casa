@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { convert, cut, pixels, preview, roundOff, start, strip, type Cut, type KindId, type Raw, type Wish } from './magick';
+import { checked, convert, cut, frames, pixels, preview, roundOff, start, strip, type Cut, type KindId, type Raw, type Wish } from './magick';
 import { profileName, srgb } from './profile';
 
 const WIDE = 120;
@@ -39,6 +39,25 @@ describe('ImageMagick', () => {
         if (before.profile) expect(profileName(after.profile!), to).toBe(profileName(before.profile));
       }
     }
+  });
+  it('looks again, to be sure', async () => {
+    // Two colours only need one bit, and that must not confuse anybody.
+    const two = await sharp({ create: { width: 40, height: 20, channels: 3, background: '#285aa0' } }).composite([{ input: { create: { width: 10, height: 10, channels: 3, background: '#ffd34d' } }, left: 3, top: 5 }]).gif().toBuffer();
+    for (const [source, kind] of [[png, 'png'], [clear, 'png'], [two, 'gif']] as const) {
+      expect(pixels(raw(source, kind)).data.length).toBe(kind === 'gif' ? 40 * 20 * 4 : WIDE * HIGH * 4);
+      for (const to of ['png', 'webp', 'avif', 'jxl', 'tiff'] as const) if (!(kind === 'gif' && (to === 'webp' || to === 'tiff'))) expect(checked(raw(source, kind), exact(to)).same, `${kind} ${to}`).toBe(true);
+    }
+    expect(checked(raw(png, 'png'), exact('bmp')).same).toBe(true);
+    expect(checked(raw(png, 'png'), exact('jpeg')).same).toBeNull();
+    expect(checked(raw(png, 'png'), { to: 'webp', exact: false, quality: 80 }).same).toBeNull();
+  });
+  it('takes a moving picture apart', async () => {
+    const reel = await sharp(Buffer.concat([0, 90, 180].map((v) => Buffer.alloc(30 * 20 * 3, v))), { raw: { width: 30, height: 60, channels: 3, pageHeight: 20 } }).gif({ delay: [200, 10, 500] }).toBuffer();
+    const it = frames(raw(reel, 'gif'));
+    expect([it.width, it.height, it.frames.length]).toEqual([30, 20, 3]);
+    // Browsers play what is too short for them slower.
+    expect(it.frames.map((f) => f.seconds)).toEqual([0.2, 0.1, 0.5]);
+    expect(it.frames.map((f) => f.data[0]!)).toEqual([0, 90, 180]);
   });
   it('comes close when it cannot', () => {
     const before = pixels(raw(png, 'png')).data;

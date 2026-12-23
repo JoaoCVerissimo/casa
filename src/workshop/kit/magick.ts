@@ -62,6 +62,12 @@ function toStandard(it: IMagickImage): void {
   it.removeProfile('icc');
 }
 
+/** Its pixels, with one byte for every colour. A picture of few colours would rather use less than that. */
+function rgba<T>(it: IMagickImage, then: (data: Uint8Array) => T): T {
+  it.depth = 8;
+  return it.write('RGBA', then);
+}
+
 export interface Plain {
   width: number;
   height: number;
@@ -76,7 +82,7 @@ export function pixels(raw: Raw): Plain {
   toRgb(it);
   // A copy, because its memory moves as soon as there is more to do.
   const profile = it.getColorProfile()?.data.slice() ?? null;
-  const out = { width: it.width, height: it.height, data: it.write('RGBA', (d) => new Uint8Array(d)), profile };
+  const out = { width: it.width, height: it.height, data: rgba(it, (d) => new Uint8Array(d)), profile };
   it.dispose();
   return out;
 }
@@ -185,6 +191,50 @@ export function convert(raw: Raw, wish: Wish): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/** Formats that can hold every pixel exactly as it is. */
+export const EXACT: readonly KindId[] = ['png', 'webp', 'avif', 'jxl', 'tiff', 'bmp'];
+
+/** Converts a picture, and then opens the new one, to see whether every pixel is still the same. */
+export function checked(raw: Raw, wish: Wish): { data: Uint8Array<ArrayBuffer>; same: boolean | null } {
+  const data = convert(raw, wish);
+  const moves = MANY.includes(raw.kind) && MANY.includes(wish.to);
+  if (!wish.exact || wish.most || !EXACT.includes(wish.to) || moves) return { data, same: null };
+  const before = pixels(raw).data;
+  const it = open({ bytes: data, kind: wish.to, name: '' });
+  toRgb(it);
+  const same = rgba(it, (now) => {
+    if (now.length !== before.length) return false;
+    // What is under something nobody can see does not count.
+    for (let i = 0; i < now.length; i += 4) if (now[i + 3] !== before[i + 3] || (now[i + 3] && (now[i] !== before[i] || now[i + 1] !== before[i + 1] || now[i + 2] !== before[i + 2]))) return false;
+    return true;
+  });
+  it.dispose();
+  return { data, same };
+}
+
+/** Pictures that move: each of them whole, and how long it stays. */
+export interface Moving {
+  width: number;
+  height: number;
+  frames: { data: Uint8Array<ArrayBuffer>; seconds: number }[];
+}
+export function frames(raw: Raw): Moving {
+  const all = MagickImageCollection.create();
+  all.read(raw.bytes, settings(raw));
+  all.coalesce();
+  const out: Moving = { width: all[0]!.width, height: all[0]!.height, frames: [] };
+  for (const it of all) {
+    toStandard(it);
+    it.backgroundColor = new MagickColor(255, 255, 255);
+    it.alpha(AlphaAction.Remove);
+    // Browsers take a tenth of a second for anything they find too short.
+    const ticks = it.animationDelay / (it.animationTicksPerSecond || 100);
+    out.frames.push({ data: rgba(it, (d) => new Uint8Array(d)), seconds: ticks <= 0.01 ? 0.1 : ticks });
+  }
+  all.dispose();
+  return out;
+}
+
 /** The same picture without its notes. For formats that have to be packed again. */
 export function strip(raw: Raw): Uint8Array<ArrayBuffer> {
   const all = MagickImageCollection.create();
@@ -254,7 +304,7 @@ export function cut(raw: Raw, plan: Cut, wish: Wish): Uint8Array<ArrayBuffer> {
   }
   toRgb(it);
   const { width, height } = it;
-  const data = it.write('RGBA', (d) => new Uint8Array(d));
+  const data = rgba(it, (d) => new Uint8Array(d));
   const [profile, exif] = ['icc', 'exif'].map((name) => it.getProfile(name)?.data.slice());
   it.dispose();
   roundOff(data, width, height);
