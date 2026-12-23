@@ -29,6 +29,10 @@ export function aim(camera: THREE.PerspectiveCamera, pose: Pose, aspect: number,
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
+/** Whether both show exactly the same. */
+export const alike = (a: Pose, b: Pose): boolean =>
+  a.at.equals(b.at) && a.turn.equals(b.turn) && a.lens === b.lens && a.shift[0] === b.shift[0] && a.shift[1] === b.shift[1] && a.exposure === b.exposure;
+
 export function blend(a: Pose, b: Pose, t: number): Pose {
   return {
     at: a.at.clone().lerp(b.at, t),

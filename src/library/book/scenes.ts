@@ -26,10 +26,6 @@ export interface Piece {
 
 export interface Scene {
   id: string;
-  /** The table, which is also the page background. */
-  table: string;
-  /** Text on the table. */
-  ink: string;
   sun: { color: string; power: number; from: [number, number, number] };
   fill: { sky: string; ground: string; power: number };
   /** How much the print shines by itself, for scenes with lights on. */
@@ -82,8 +78,6 @@ const shoe = (x: number, y: number, body: string, stripe: string) =>
 
 const shop: Scene = {
   id: 'shop',
-  table: '#f6bf3f',
-  ink: c.ink,
   sun: day,
   fill: open,
   left: rect(0, 0, 420, 500, '#a8c66c') + each(9, (i) => line(`M-20 ${20 + i * 34}C120 ${-10 + i * 40} 260 ${50 + i * 30} 440 ${10 + i * 40}`, '#94b559', 9)) + path('M0 330C160 300 300 360 420 330V500H0Z', c.sand),
@@ -146,8 +140,6 @@ const books = (x: number, y: number) =>
 
 const tomar: Scene = {
   id: 'tomar',
-  table: '#7fb56d',
-  ink: '#12231a',
   sun: { ...day, from: [5, 7, 7] },
   fill: open,
   left: rect(0, 0, 420, 500, '#5d9a5b') + each(26, (i) => { const r = dice(i + 5); return ellipse(r() * 420, r() * 300, 26 + r() * 30, 9, '#6fab64'); }) + path('M0 330C140 300 270 350 420 322V420C260 440 130 402 0 426Z', '#4fb0c6') + line('M30 360C90 348 130 366 190 356M230 384C290 374 330 388 390 376M60 396C100 390 130 400 170 394', '#bfe6ee', 5) + path('M0 426C130 402 260 440 420 420V500H0Z', c.sand),
@@ -195,8 +187,6 @@ const tomar: Scene = {
 
 const rowing: Scene = {
   id: 'rowing',
-  table: '#17758a',
-  ink: '#ffffff',
   sun: { color: '#fff1d6', power: 2.5, from: [-5, 7, 7] },
   fill: { sky: '#ffffff', ground: '#bfe3ea', power: 1.75 },
   left: rect(0, 0, 420, 500, '#1f8aa0') + each(17, (i) => line(`M${-20 + (i % 3) * 30} ${20 + i * 29}q26 -14 52 0t52 0t52 0t52 0t52 0t52 0t52 0t52 0`, i % 2 ? '#2f9db2' : '#1a7a90', 6)),
@@ -239,8 +229,6 @@ const lollipops = (row: (typeof neurons)[number]) =>
 const grey = '#c9cddd';
 const paper: Scene = {
   id: 'paper',
-  table: '#262451',
-  ink: '#ffffff',
   sun: { color: '#e9e6ff', power: 2.7, from: [-4, 7, 8] },
   fill: { sky: '#cfd0ff', ground: '#4a3f86', power: 1.5 },
   left: rect(0, 0, 420, 500, '#1b1b44') + each(150, (i) => { const r = dice(i + 3); return rect(18 + (i % 15) * 26, 18 + Math.floor(i / 15) * 34, 6 + r() * 14, 7, r() > 0.94 ? c.tomato : r() > 0.7 ? '#63d2c1' : '#3a3b78', { rx: 3 }); }),
@@ -271,8 +259,6 @@ const person = (x: number, h: number, body: string, skin: string, extra = '') =>
 
 const platform: Scene = {
   id: 'platform',
-  table: '#f29a8b',
-  ink: '#2a1230',
   sun: { color: '#ffe7d0', power: 2.6, from: [-6, 6, 7] },
   fill: { sky: '#fff2ee', ground: '#f3b7a4', power: 1.6 },
   left: rect(0, 0, 420, 500, '#e07f78') + each(4, (i) => rect(0, 70 + i * 104, 420, 22, '#f7c3b4')) + each(4, (i) => rect(50 + i * 106, 0, 18, 500, '#f7c3b4')) + each(18, (i) => rect(12 + i * 24, 392, 12, 4, '#e07f78')),
@@ -337,8 +323,6 @@ const dancer = (x: number, s: number, dress: string, skin: string, hair: string,
 
 const stage: Scene = {
   id: 'stage',
-  table: '#8d1c30',
-  ink: '#ffffff',
   sun: { color: '#ffd9a8', power: 1.35, from: [-3, 7, 8] },
   fill: { sky: '#ffd9cf', ground: '#6b1526', power: 1.25 },
   left: rect(0, 0, 420, 500, '#6e1224') + rect(0, 0, 420, 372, '#c98a4b') + each(13, (i) => rect(0, i * 29, 420, 3, '#ad7139')) + each(24, (i) => rect(((i * 97) % 400), Math.floor(i / 2) * 29, 3, 29, '#ad7139')) + rect(0, 366, 420, 9, c.sun),
@@ -392,8 +376,6 @@ const hanger = (x: number) => {
 
 const now: Scene = {
   id: 'now',
-  table: '#1a2752',
-  ink: '#ffffff',
   sun: { color: '#cfdaff', power: 1.7, from: [4.5, 7, 6] },
   fill: { sky: '#aebcff', ground: '#3a4c94', power: 1.4 },
   glow: 0.42,
@@ -439,8 +421,6 @@ const scale = 262 / Math.max(...recent.map((k) => k.high));
 
 const bench: Scene = {
   id: 'bench',
-  table: '#1f6a57',
-  ink: '#ffffff',
   sun: { color: '#ffe6b8', power: 2.6, from: [5.5, 6, 7] },
   fill: { sky: '#e9fff4', ground: '#1b4a3f', power: 1.45 },
   left: rect(0, 0, 420, 500, '#2e8a70') + each(15, (i) => rect(i * 30, 0, 1.6, 500, '#6fc0a5') + rect(0, i * 36, 420, 1.6, '#6fc0a5')) + line('M60 470L330 200', '#bfe9d8', 3) + rect(20, 20, 380, 460, 'none', { stroke: '#bfe9d8', 'stroke-width': 4 }),
@@ -488,8 +468,6 @@ const white = '#ffffff';
 const fold = (d: string) => line(d, '#c9cfdc', 3, { 'stroke-dasharray': '9 9' });
 const next: Scene = {
   id: 'next',
-  table: '#dde4ef',
-  ink: '#1b2140',
   sun: { color: '#ffffff', power: 2.35, from: [-7, 5.4, 4.6] },
   fill: { sky: '#ffffff', ground: '#cbd5e8', power: 1.4 },
   left: rect(0, 0, 420, 500, white) + fold('M40 40H380M40 120H380M40 200H380M40 280H380'),
@@ -503,11 +481,10 @@ const next: Scene = {
   ],
 };
 
-/** What a chapter gets until somebody draws it: everything cut out and nothing coloured in, on a table of its own. */
-const undrawn = (c: Chapter, i: number): Scene => ({
+/** What a chapter gets until somebody draws it: everything cut out, and nothing coloured in. */
+const undrawn = (c: Chapter): Scene => ({
   ...next,
   id: c.id,
-  table: ['#cfe3d6', '#efe0c4', '#d5d9ee', '#f0d5cd'][i % 4]!,
   print: { left: c.from.slice(0, 4), right: c.title, ink: '#1b2140' },
 });
 
@@ -527,15 +504,13 @@ export interface Spread {
 
 /** The book, in reading order: every chapter in the profile, then what I make after hours, then the blank page. */
 export const spreads: Spread[] = [
-  ...chapters.map((c, i) => ({ id: c.id, mark: years(c), scene: drawn.get(c.id) ?? undrawn(c, i) })),
+  ...chapters.map((c) => ({ id: c.id, mark: years(c), scene: drawn.get(c.id) ?? undrawn(c) })),
   { id: 'bench', mark: 'After hours', scene: bench },
   { id: 'next', mark: 'Next', scene: next },
 ];
 
 /** Front of the book: 420 by 500, printed like a page. */
 export const cover = {
-  table: '#8fcbe0',
-  ink: '#1d1a2b',
   cloth: c.tomato,
   art:
     rect(0, 0, 420, 500, c.tomato) + rect(0, 0, 26, 500, '#c93a20') + rect(44, 22, 356, 456, 'none', { stroke: '#ffd49a', 'stroke-width': 4 }) +

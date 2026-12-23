@@ -18,7 +18,7 @@ declare global {
     /** When something has changed, for whoever wants to compare. */
     seen: number[];
     /** What the graphics card had to do so far, see `thrift.spec.ts`. The area is in windows. */
-    asked: { draws: number; shaders: number; area: number };
+    asked: { draws: number; shaders: number; area: number; pictures: number };
     /** When there was something to see, and when it was alive, in milliseconds. See `speed.spec.ts` for these three. */
     took: { seen: number; alive: number };
     /** Stops counting pictures, and says how long there was between them, the shortest first. */

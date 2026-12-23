@@ -14,7 +14,7 @@ const called = (id: string) => id || 'library';
 /** Counts what the page asks the graphics card for. */
 async function count(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const all = (window.asked = { draws: 0, shaders: 0, area: 0 });
+    const all = (window.asked = { draws: 0, shaders: 0, area: 0, pictures: 0 });
     const gl = WebGL2RenderingContext.prototype;
     let [cut, box, screen] = [false, 1, true];
     const { enable, disable, scissor, bindFramebuffer, linkProgram } = gl;
@@ -43,7 +43,7 @@ async function count(page: Page): Promise<void> {
     const drawn = () => {
       all.draws++;
       if (!screen) return;
-      if (!most) requestAnimationFrame(() => ((all.area += most), (most = 0)));
+      if (!most) requestAnimationFrame(() => (all.pictures++, (all.area += most), (most = 0)));
       most = Math.max(most, cut ? Math.min(1, box) : 1);
     };
     for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) {
@@ -67,12 +67,12 @@ const go = async (page: Page, id: string) => {
   await page.evaluate((id) => window.casa.go(id), id);
   await land(page, id);
 };
-/** What the graphics card had to do in the next seconds: how many windows a second it filled, and how many things it drew. */
-async function busy(page: Page, seconds: number): Promise<{ windows: number; draws: number }> {
+/** What the graphics card had to do in the next seconds: how many windows a second it filled, how many things it drew, and in how many pictures. */
+async function busy(page: Page, seconds: number): Promise<{ windows: number; draws: number; pictures: number }> {
   const [a, from] = [await asked(page), Date.now()];
   await page.waitForTimeout(seconds * 1000);
   const [b, long] = [await asked(page), (Date.now() - from) / 1000];
-  return { windows: (b.area - a.area) / long, draws: b.draws - a.draws };
+  return { windows: (b.area - a.area) / long, draws: b.draws - a.draws, pictures: b.pictures - a.pictures };
 }
 
 /**
@@ -151,11 +151,25 @@ test.describe('only what moves is drawn again', () => {
       expect((await busy(page, 2)).windows).toBeLessThan(0.5);
     });
 
+  test('but the room behind an open book is only a picture of it', async ({ visit, page }) => {
+    await count(page);
+    await visit('');
+    await page.evaluate(() => window.casa.wholeDay());
+    const { draws, pictures } = await busy(page, 2);
+    await visit('book');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(3000);
+    const open = await busy(page, 3);
+    expect(open.pictures, 'the pages move').toBeGreaterThan(20);
+    expect(open.draws / open.pictures).toBeLessThan((draws / pictures) * 0.4);
+  });
+
   /** And whatever is not drawn again has to be what would have been there. */
-  for (const room of ROOMS)
+  for (const room of [...ROOMS, 'book'] as const)
     test(`without leaving anything behind: ${called(room)}`, async ({ visit, page }) => {
       test.slow();
       await visit(room);
+      if (room === 'book') await page.keyboard.press('ArrowRight');
       // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
       if (!room) {
         await go(page, 'tv');

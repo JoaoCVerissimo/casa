@@ -1,14 +1,13 @@
 import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
 import type { Place } from '../../casa/room';
-import { Bright } from '../../casa/bright';
 import { aim, type Pose } from '../../casa/pose';
 import { exposed, PRINT } from '../../casa/screen';
 import { Shaders } from '../../casa/shaders';
 import { air, probe } from '../stuff';
 import { HALL, LAMP, OCULUS, SPOT, TABLE } from '../plan';
-import { PopUp, SIZE } from './popup';
-import { cover, spreads } from './scenes';
+import { AJAR, PopUp, SIZE } from './popup';
+import { spreads } from './scenes';
 
 const $ = <T extends HTMLElement>(q: string, root: ParentNode) => root.querySelector<T>(q)!;
 const all = <T extends HTMLElement>(q: string, root: ParentNode) => [...root.querySelectorAll<T>(q)];
@@ -19,6 +18,10 @@ const smooth = (a: number, b: number, x: number) => {
 
 /** Metres in one unit of the book, which makes it a big one: 54 by 66 centimetres. */
 const SCALE = 0.125;
+/** Every page has a light of its own. So much of it is in there, and the rest is the light of the room. */
+const PAGE = 0.6;
+/** How bright its paper gets at the most, where 1 is as bright as a screen can be. */
+const WHITE = 0.96;
 const lies = new THREE.Vector3(SPOT.x, TABLE.top, SPOT.z);
 
 export function book(casa: Casa): Place {
@@ -27,8 +30,9 @@ export function book(casa: Casa): Place {
   const words = all('.words', root);
   const marks = all('.marks a', root);
   const ids = ['', ...spreads.map((s) => s.id)];
-  const inks = [cover.ink, ...spreads.map((s) => s.scene.ink)];
-  const pop = new PopUp(casa.still, Math.min(screen.width, screen.height) < 620, casa.renderer.capabilities.getMaxAnisotropy());
+  const pop = new PopUp(casa.still, casa.small, casa.renderer.capabilities.getMaxAnisotropy(), {
+    wide: TABLE.long / SCALE, deep: TABLE.wide / SCALE, x: (TABLE.x - SPOT.x) / SCALE, z: (TABLE.z - SPOT.z) / SCALE,
+  });
   const camera = new THREE.PerspectiveCamera();
   let here = 0;
   let open = false;
@@ -51,7 +55,6 @@ export function book(casa: Casa): Place {
     if (now === here && root.dataset.page) return;
     here = now;
     root.dataset.page = String(now);
-    root.style.setProperty('--on', inks[now]!);
     marks.forEach((m, i) => (i + 1 === now ? m.setAttribute('aria-current', 'step') : m.removeAttribute('aria-current')));
     if (open) history.replaceState(history.state, '', `${location.pathname}${location.search}${now ? `#${ids[now]}` : ''}`);
   }
@@ -73,7 +76,7 @@ export function book(casa: Casa): Place {
   });
   addEventListener('popstate', () => open && casa.where() === 'book' && turn(Math.max(0, ids.indexOf(location.hash.slice(1)))));
   addEventListener('pointermove', (e) => {
-    if (open && e.pointerType === 'mouse') pop.point((e.clientX / casa.width) * 2 - 1, (e.clientY / casa.height) * 2 - 1);
+    if (open && !casa.still && e.pointerType === 'mouse') pop.point((e.clientX / casa.width) * 2 - 1, (e.clientY / casa.height) * 2 - 1);
   });
 
   /* The light it lies in ---------------------------------------------------------------------- */
@@ -102,35 +105,36 @@ export function book(casa: Casa): Place {
     room.from.set(-2.5, 9, 6).lerp(lamp, night);
     // Around noon in summer the sun gets as far as the table.
     const to = air.uSun.value;
-    if (to.y < 0.05 || !sun[0]) return;
-    const far = (HALL.top - TABLE.top) / to.y;
-    const off = Math.hypot(SPOT.x + to.x * far - OCULUS.x, SPOT.z + to.z * far - OCULUS.z);
-    const lit = 1 - smooth(OCULUS.r - 0.35, OCULUS.r + 0.35, off);
-    room.sun.lerp(some.setRGB(...sun), lit);
-    room.from.lerp(to.clone().multiplyScalar(11), lit);
+    if (to.y > 0.05 && sun[0]) {
+      const far = (HALL.top - TABLE.top) / to.y;
+      const off = Math.hypot(SPOT.x + to.x * far - OCULUS.x, SPOT.z + to.z * far - OCULUS.z);
+      const lit = 1 - smooth(OCULUS.r - 0.35, OCULUS.r + 0.35, off);
+      room.sun.lerp(some.setRGB(...sun), lit);
+      room.from.lerp(to.clone().multiplyScalar(11), lit);
+    }
+    // White paper under a skylight is too bright to read. Eyes get used to that, so here nothing gets brighter than white.
+    const flat = (room.sky.r + (room.sun.r * room.from.y) / room.from.length()) / Math.PI;
+    for (const light of [room.sky, room.ground, room.sun]) light.multiplyScalar(Math.min(1, WHITE / flat));
   }
-
-  /* The table takes the colour of the page ----------------------------------------------------- */
-
-  const paint = new THREE.Scene();
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 160).rotateX(-Math.PI / 2), new Bright({ depthTest: false, depthWrite: false }));
-  paint.add(pool);
-  const flat = new Shaders(casa.renderer, paint, camera);
 
   /** From where the book is to where the room is. */
   const inBook = ({ at, ...pose }: Pose): Pose => ({ ...pose, at: at.clone().sub(lies).divideScalar(SCALE) });
   const inRoom = ({ at, ...pose }: Pose): Pose => ({ ...pose, at: at.clone().multiplyScalar(SCALE).add(lies) });
 
-  const wide = (SIZE.wide / 2) * SCALE;
-  const edge = SPOT.z + (SIZE.deep / 2) * SCALE;
+  /** Half of what it takes on the table, across and deep. It does not lie straight. */
+  const [wide, deep] = [[SIZE.wide, SIZE.deep], [SIZE.deep, SIZE.wide]].map(([a, b]) => (a! * Math.cos(SIZE.askew) + b! * Math.sin(SIZE.askew)) * 0.5 * SCALE) as [number, number];
+  const handle = new THREE.Box3(new THREE.Vector3(-wide, 0, -deep), new THREE.Vector3(wide, SIZE.high * SCALE, deep)).translate(lies);
+  /** Where something changes when the cover goes up a little, and when a page gets turned. Shadows are part of that. */
+  const lifted = handle.clone().expandByVector(new THREE.Vector3(0.12, 0.26, 0.12));
+  const { open: { side, far, near, high } } = SIZE;
+  const spread = new THREE.Box3(new THREE.Vector3(-side, 0, far), new THREE.Vector3(side, high, near));
+  spread.min.multiplyScalar(SCALE).add(lies);
+  spread.max.multiplyScalar(SCALE).add(lies);
   return {
     id: 'book',
     root,
-    handle: new THREE.Box3(
-      new THREE.Vector3(SPOT.x - wide, TABLE.top, edge - Math.cos(SIZE.lean) * SIZE.deep * SCALE),
-      new THREE.Vector3(SPOT.x + wide, TABLE.top + Math.sin(SIZE.lean) * SIZE.deep * SCALE, edge),
-    ),
-    pose: (width, height) => inRoom(pop.view(width, height, performance.now() / 1000)),
+    handle,
+    pose: (width, height) => inRoom(pop.view(width, height)),
     reach(on) {
       pop.peek = on;
       if (on) void pop.prepare(1);
@@ -157,31 +161,18 @@ export function book(casa: Casa): Place {
       if (open && casa.quiet > 20 && pop.rests && seconds - drawn < 0.026) return 0.012;
       drawn = seconds;
       settle();
-      pop.lean = 1 - smooth(0.12, 0.8, share);
-      pop.share = smooth(0.55, 1, share);
-      return pop.update(seconds, dt, open) || (open && !casa.still) || (pop.peek && !share);
+      pop.share = PAGE * smooth(0.3, 1, share);
+      const turns = pop.update(seconds, dt, open);
+      if (!turns && !(open && !casa.still)) return false;
+      return open || pop.shown > AJAR ? spread : lifted;
     },
-    ready: () => pop.start().then(() => shaders.send()).then(() => flat.send()),
-    draw(renderer, pose, aspect, share) {
-      const flood = smooth(0.5, 1, share);
+    ready: () => pop.start().then(() => shaders.send()),
+    draw(renderer, pose, aspect) {
       renderer.autoClear = false;
       aim(camera, inBook(pose), aspect, 1 / SCALE);
-      exposed(renderer, PRINT, () => {
-        if (share >= 1) {
-          renderer.setClearColor(some.copy(pop.now.table).convertLinearToSRGB());
-          renderer.clear();
-        } else if (flood > 0) {
-          // It starts under the book, and ends up being everything there is.
-          pool.scale.setScalar(2.4 * (44 / 2.4) ** flood);
-          pool.material.color.copy(pop.now.table);
-          renderer.render(paint, camera);
-          renderer.clearDepth();
-        }
-        renderer.render(pop.world, camera);
-      });
+      exposed(renderer, PRINT, () => renderer.render(pop.world, camera));
       renderer.autoClear = true;
     },
-    covers: () => open,
     resize() {
       const low = casa.height < 520 && casa.width > casa.height;
       root.classList.toggle('low', low);

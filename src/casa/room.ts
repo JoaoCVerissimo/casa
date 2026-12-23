@@ -10,7 +10,7 @@ import type { Stage } from './stage';
  * you can go there and look at them from close by.
  *
  * Everything has an address. The library is the front page, so its things are called `shelf` or `tv`.
- * Things in other rooms carry the name of their room: `workshop/gold` is at `/workshop/gold/`.
+ * Things in other rooms carry the name of their room: `workshop/crop` is at `/workshop/crop/`.
  */
 
 /** Something you can touch. Touching it leads to whatever has the same address: a place, or a room, if it is a door. */
@@ -29,7 +29,10 @@ export interface Thing {
   update?(seconds: number, dt: number, share: number, beyond: boolean): boolean | number | THREE.Box3;
   /** Gets ready whatever it draws by itself, before anybody sees the room. */
   ready?(): Promise<void>;
-  /** Draws something of its own on top of the room. */
+  /**
+   * Draws something of its own in front of the room. While somebody stands there, the room behind it is a picture,
+   * until something in there changes. So nothing of the room may be in front of it.
+   */
   draw?(renderer: THREE.WebGLRenderer, pose: Pose, aspect: number, share: number): void;
 }
 
@@ -45,8 +48,6 @@ export interface Place extends Thing {
   arrive?(): void;
   /** Somebody wants to leave. The camera waits until this is done. */
   leave?(): Promise<void> | void;
-  /** True when what it draws hides the room completely. */
-  covers?(): boolean;
   resize?(): void;
 }
 

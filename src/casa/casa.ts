@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { lisbonHours, sunOver } from '../lib/sun';
 import { dated } from '../lib/written';
+import { Backdrop } from './backdrop';
 import { Hall } from './hall';
 import { Hints } from './hints';
 import { lightAt, type Light } from './light';
-import { aim, aside, blend, overlook, travel, type Pose } from './pose';
+import { aim, alike, aside, blend, overlook, travel, type Pose } from './pose';
 import { join, outline, roomy, type Rect } from './rect';
 import { isPlace, type Place, type Room, type Thing } from './room';
 import { Sharp } from './sharp';
@@ -82,6 +83,8 @@ export class Casa {
   /** How many dots there are to every pixel of the page right now. */
   private dots = 0;
   private sharp!: Sharp;
+  /** The room, behind somebody who draws in front of it. */
+  private backdrop: Backdrop;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
   /** Where the mouse is, if there is one, in pixels. */
   private mouse: [x: number, y: number] | null = null;
@@ -105,6 +108,7 @@ export class Casa {
     private base: string,
   ) {
     root.classList.add('open');
+    this.backdrop = new Backdrop(renderer);
     for (const id of Object.keys(plans)) {
       const hall = new Hall($(`[data-room="${id}"]`), () => this.wake(), (to, on) => this.reach(to, on));
       hall.clock?.addEventListener('click', () => this.wholeDay());
@@ -319,7 +323,7 @@ export class Casa {
         this.waited = 0;
         this.chores.shift()?.();
       }
-      if (!this.place(this.here)?.covers?.()) this.next();
+      this.next();
     }, 1000);
     this.wake();
   }
@@ -475,7 +479,8 @@ export class Casa {
   /** Set for testing: `?at=2026-06-21T12:00`. */
   private frozen = Date.parse(new URLSearchParams(location.search).get('at') ?? '');
 
-  private now(): number {
+  /** What time it is in here. That may be another one than outside, see `wholeDay`. */
+  now(): number {
     const real = Number.isNaN(this.frozen) ? Date.now() : this.frozen;
     if (!this.day) return real;
     const t = clamp((performance.now() - this.day.from) / 17_000);
@@ -592,9 +597,13 @@ export class Casa {
       landed = t >= 1;
       if (landed) this.pose = goal;
       busy = all = true;
-    } else this.pose = goal;
+    } else {
+      // Whoever reads may move their head, or turn to something of another size.
+      if (!alike(this.pose, goal)) all = true;
+      this.pose = goal;
+    }
 
-    const { renderer } = this;
+    const { renderer, backdrop } = this;
     for (const room of rooms) {
       this.aimed(room);
       for (const thing of room.things) {
@@ -619,30 +628,41 @@ export class Casa {
     const some: Rect[] = [];
     const ticks = clock && !this.still && this.partOf('clock', clock.box);
     if (ticks) some.push(ticks);
-    for (const part of moved.values()) {
-      if (part) some.push(part);
-      // Whoever cannot be seen does not keep anybody waiting.
-      if (!this.flight && place?.covers?.()) continue;
+    /** Somebody who draws in front of the room, and the part of the window that only they have moved in. */
+    const front = !this.flight && place?.draw ? place.id : null;
+    let own: Rect | null = null;
+    for (const [id, part] of moved) {
+      if (id === front) own = part;
+      else if (part) some.push(part);
       if (part) busy = true;
       else soon = Math.min(soon, 0.04);
     }
-    const parts = all ? [null] : roomy(some, this.width * this.height);
+    // As soon as the camera rests, the room gets drawn one last time. From then on, a picture of it will do.
+    const rests = front !== null && !all;
+    if (!rests) backdrop.good = false;
+    if (front === null) backdrop.free();
+    const whole = all || (rests && !backdrop.good);
+    const parts = whole ? [null] : roomy(some, this.width * this.height);
     this.calm = !all;
     renderer.toneMappingExposure = this.pose.exposure;
     for (const room of rooms) room.stage.polish();
-    for (const part of parts) {
+    const cut = (part: Rect | null, room: () => void) => {
       if (part) renderer.setScissor(part.x, this.height - part.y - part.h, part.w, part.h);
       renderer.setScissorTest(!!part);
-      if (this.flight || !place?.covers?.()) {
+      room();
+      // From a place you only see that place. From the hall, or on the way, you see everything.
+      for (const room of rooms) for (const t of room.things) if (t === place || !place || this.flight) t.draw?.(renderer, this.within(room), this.width / this.height, this.shares.get(t.id)!);
+    };
+    for (const part of parts)
+      cut(part, () => {
         rooms.forEach((room, i) => {
           renderer.autoClear = i === 0;
           renderer.render(room.stage.scene, this.aimed(room));
         });
         renderer.autoClear = true;
-      }
-      // From a place you only see that place. From the hall, or on the way, you see everything.
-      for (const room of rooms) for (const t of room.things) if (t === place || !place || this.flight) t.draw?.(renderer, this.within(room), this.width / this.height, this.shares.get(t.id)!);
-    }
+        if (rests) backdrop.keep();
+      });
+    if (own && !whole) cut(own, () => backdrop.show());
     renderer.setScissorTest(false);
 
     if (!place) {

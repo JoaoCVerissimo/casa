@@ -16,39 +16,38 @@ const SHEET = 0.038 * Math.min(1, 10 / N);
 const SPINE_Y = 0.17;
 /** The edge of the cover, which sticks out a little. */
 const OVER = 0.13;
-/** How far it leans back on its stand, in radians, and how deep the stand is. */
-const LEAN = 1.06;
-const STAND = 4.3;
+/** Nobody puts a book down perfectly straight. Whoever opens it turns it towards themselves. In radians. */
+const ASKEW = 0.2;
 
-export const SIZE = { wide: PAGE_W + OVER, deep: PAGE_D + OVER * 2, lean: LEAN } as const;
+/** Closed, and how much room it takes once it is open, with everything that stands up in it and the shadows of that. */
+export const SIZE = { wide: PAGE_W + OVER, deep: PAGE_D + OVER * 2, high: N * SHEET + BOARD * 1.5, askew: ASKEW, open: { side: 6.4, far: -4.6, near: 3.2, high: 5.4 } } as const;
+/** How far the cover goes up for somebody who is about to open it. 1 is all the way. */
+export const AJAR = 0.24;
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (x: number) => x * x * (3 - 2 * x);
 const ramp = (a: number, b: number, x: number) => smooth(clamp((x - a) / (b - a)));
 
-/** The light on the book, and the colour of what it lies on. Colours are as strong as they need to be. */
+/** The light on the book. Colours are as strong as they need to be. */
 export interface Mood {
   sun: THREE.Color;
   from: THREE.Vector3;
   sky: THREE.Color;
   ground: THREE.Color;
-  table: THREE.Color;
 }
-export const mood = (): Mood => ({ sun: new THREE.Color(), from: new THREE.Vector3(0, 7, 4), sky: new THREE.Color(), ground: new THREE.Color(), table: new THREE.Color() });
+export const mood = (): Mood => ({ sun: new THREE.Color(), from: new THREE.Vector3(0, 7, 4), sky: new THREE.Color(), ground: new THREE.Color() });
 
-const moods: Mood[] = [cover, ...spreads.map((s) => s.scene)].map((s, i) => {
-  const { sun, fill } = i ? spreads[i - 1]!.scene : spreads[0]!.scene;
+const moods: Mood[] = [spreads[0]!, ...spreads].map(({ scene: { sun, fill } }) => {
   return {
     sun: new THREE.Color(sun.color).multiplyScalar(sun.power),
     from: new THREE.Vector3(...sun.from),
     sky: new THREE.Color(fill.sky).multiplyScalar(fill.power),
     ground: new THREE.Color(fill.ground).multiplyScalar(fill.power),
-    table: new THREE.Color(s.table),
   };
 });
 function blend(out: Mood, a: Mood, b: Mood, t: number): Mood {
-  for (const k of ['sun', 'sky', 'ground', 'table'] as const) out[k].copy(a[k]).lerp(b[k], t);
+  for (const k of ['sun', 'sky', 'ground'] as const) out[k].copy(a[k]).lerp(b[k], t);
   out.from.copy(a.from).lerp(b.from, t);
   return out;
 }
@@ -132,8 +131,6 @@ export class PopUp {
   readonly room = mood();
   /** 0 is the light of the room, 1 is the light of the page. */
   share = 0;
-  /** 1 leans on its stand, 0 lies flat on the table. */
-  lean = 1;
   /** Ajar: somebody is about to open it. */
   peek = false;
   readonly now = mood();
@@ -143,8 +140,6 @@ export class PopUp {
   private lamps: ReturnType<typeof lamps>;
   private rest = new THREE.Group();
   private book = new THREE.Group();
-  private stand: THREE.Mesh;
-  private lip: THREE.Mesh;
   private boards: { hinge: THREE.Group; front: THREE.Mesh; back: THREE.Mesh }[] = [];
   private spine: THREE.Mesh;
   private cloth: Paper;
@@ -153,16 +148,20 @@ export class PopUp {
   private target = 0;
   shown = 0;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
+  /** When its shadow was worked out last. */
+  private second = -1;
   private scale: number;
   private phone = false;
   /** How many pixels at the bottom belong to the words, for the cover and then every spread. */
   private lifts: number[] = [0];
   private side = 0;
 
+  /** `table` is how large the table is, and where its middle is from here, in the units of the book. */
   constructor(
     private still: boolean,
     small: boolean,
     private anisotropy: number,
+    table: { wide: number; deep: number; x: number; z: number },
   ) {
     this.scale = small ? 1.15 : 1.9;
     this.sun.castShadow = true;
@@ -170,35 +169,20 @@ export class PopUp {
     this.sun.shadow.radius = 5;
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.autoUpdate = false;
     Object.assign(this.sun.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 30 });
     this.lamps = lamps(this.sun);
     this.cloth = this.paper(cover.cloth);
-    // It leans on its near edge, so that is where it turns.
-    const edge = SIZE.deep / 2;
-    this.rest.position.z = edge;
-    this.book.position.z = -edge;
     this.rest.add(this.book);
+    // Open, its covers slope down a little, and their edges must not sink into the table.
+    this.rest.position.y = 0.024;
     this.world.add(this.sun, this.sun.target, this.rest);
 
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new Paper(this.lamps, { bare: true, opacity: 0.26, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-    table.rotation.x = -Math.PI / 2;
-    table.position.y = 0.004;
-    table.receiveShadow = true;
-    this.world.add(table);
-
-    // The stand is a wedge of walnut, as high as the book needs it. Flat, there is nothing left of it.
-    const wood = this.paper('#6b4830');
-    const wedge = new THREE.BufferGeometry();
-    const w = 1.5;
-    const corners = [[-w, 0, 0], [-w, 0, -1], [-w, 1, -1], [w, 0, 0], [w, 0, -1], [w, 1, -1]] as const;
-    const faces = [[0, 2, 1], [3, 4, 5], [1, 2, 5], [1, 5, 4], [0, 3, 5], [0, 5, 2]] as const;
-    wedge.setAttribute('position', new THREE.Float32BufferAttribute(faces.flatMap((f) => f.flatMap((i) => [...corners[i]!])), 3));
-    wedge.computeVertexNormals();
-    this.stand = new THREE.Mesh(wedge, wood);
-    this.stand.position.z = edge;
-    this.lip = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 0.09).translate(0, 0.5, 0), wood);
-    this.lip.position.z = edge + 0.1;
-    this.world.add(solid(this.stand), solid(this.lip));
+    // The table is part of the room. In here it is only a place for shadows to fall on.
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(table.wide, table.deep).rotateX(-Math.PI / 2), new Paper(this.lamps, { bare: true, opacity: 0.42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    top.position.set(table.x, 0.004, table.z);
+    top.receiveShadow = true;
+    this.world.add(top);
 
     // Boards: 0 is the front cover, N the back cover, and spread k lives between k-1 and k.
     const sheet = this.paper('#f4efe4');
@@ -614,6 +598,7 @@ export class PopUp {
     this.spine.scale.y = mix(height, 0.02, opened);
     this.spine.position.set(-0.03, mix(height / 2, SPINE_Y - BOARD, opened), 0);
     this.book.position.x = (-PAGE_W / 2) * (1 - opened);
+    this.rest.rotation.y = ASKEW * (1 - opened);
 
     const s = new THREE.Vector3(0, 0, -1);
     const X = new THREE.Vector3();
@@ -652,19 +637,18 @@ export class PopUp {
   }
 
   /** Where to stand to see it, in the units of the book. */
-  view(width: number, height: number, time: number): Pose {
+  view(width: number, height: number): Pose {
     const p = this.shown;
     const fov = THREE.MathUtils.degToRad(13);
     const opened = ramp(0, 1, p);
     // Shut, it lies at an angle, and the corners need the room.
     const across = mix(6.5, PAGE_W * 2 + 0.7, opened);
-    const tall = mix(5.2, 5.75, opened);
+    const tall = mix(5.6, 6.15, opened);
     const lift = mix(this.lifts[Math.floor(p)]!, this.lifts[Math.ceil(p)]!, smooth(p - Math.floor(p)));
     const free = Math.max(0.3, (height - lift - (this.phone ? 40 : 0)) / height);
     const room = width - this.side;
     const distance = Math.max(across / 2 / (Math.tan(fov) * (room / height)), tall / 2 / (Math.tan(fov) * free)) + 1.6;
-    const idle = this.still ? 0 : Math.sin(time * 0.35) * 0.02;
-    const turn = mix(-0.32, 0, opened) + this.look.x * 0.13 + idle;
+    const turn = this.look.x * 0.13;
     const rise = mix(0.98, 0.56, opened) + this.look.y * 0.06;
     const aim = mix(0.1, 1.05, opened);
     const at = new THREE.Vector3(Math.sin(turn) * Math.cos(rise), Math.sin(rise), Math.cos(turn) * Math.cos(rise)).multiplyScalar(distance);
@@ -673,7 +657,7 @@ export class PopUp {
       at,
       turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(-rise, turn, 0, 'YXZ')),
       lens: Math.tan(fov),
-      shift: [room / width - 1, (lift - (this.side ? 0 : this.phone ? 40 : 88)) / height],
+      shift: [room / width - 1, (lift - (this.side ? 0 : this.phone ? 40 : 124)) / height],
       exposure: 1,
     };
   }
@@ -683,28 +667,32 @@ export class PopUp {
     return this.shown === this.target;
   }
 
-  /** Moves everything along. True means it has not come to rest. `live` is for when somebody is reading. */
+  /** Moves everything along. True means that it has not come to rest. `live` is for when somebody is reading. */
   update(time: number, dt: number, live: boolean): boolean {
-    const goal = !live && this.peek ? 0.24 : this.target;
+    const goal = !live && this.peek ? AJAR : this.target;
     const before = this.shown;
     this.shown = this.still ? goal : before + (goal - before) * (1 - Math.exp(-dt * 6.5));
     if (Math.abs(goal - this.shown) < 0.0005) this.shown = goal;
-    this.look.x += (this.look.tx - this.look.x) * (1 - Math.exp(-dt * 4));
-    this.look.y += (this.look.ty - this.look.y) * (1 - Math.exp(-dt * 4));
+    const { look } = this;
+    const moved = Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) > 0.002;
+    if (moved) {
+      look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 4));
+      look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 4));
+    }
 
     if (live) {
       const here = Math.round(this.shown);
       for (const k of [here, here + 1, here - 1]) void this.build(k);
     }
-    const lean = this.lean * LEAN;
-    this.rest.rotation.x = lean;
-    this.stand.visible = this.lip.visible = lean > 0.01;
-    this.stand.scale.set(1, Math.max(0.001, STAND * Math.sin(lean)), Math.max(0.001, STAND * Math.cos(lean)));
-    this.lip.scale.y = Math.max(0.001, 0.42 * this.lean);
     this.light();
     this.pose(this.shown, time);
     this.lamps.uSun.value.copy(this.sun.position).normalize();
-    return this.shown !== before;
+    const turns = this.shown !== before;
+    // Its shadow changes when something moves, and otherwise as slowly as the light does.
+    const second = Math.floor(time);
+    if (turns || (live && !this.still) || second !== this.second) this.sun.shadow.needsUpdate = true;
+    this.second = second;
+    return moved || turns;
   }
 
   private light(): void {
@@ -717,6 +705,5 @@ export class PopUp {
     uAbove.value.copy(sky);
     uBelow.value.copy(ground);
     uSpotlight.value.setScalar(0);
-    this.now.table.copy(page.table);
   }
 }
