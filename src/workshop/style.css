@@ -77,6 +77,11 @@
   form {
     display: contents;
   }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
   [hidden] {
     display: none !important;
   }
@@ -288,6 +293,179 @@ html:not(.live) .sheet {
     }
   }
 
+  /* A place in an album, with nothing in it yet. */
+  .drop {
+    --corner: 27px;
+    --in: 11px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    align-items: center;
+    justify-content: center;
+    min-height: 210px;
+    padding: 34px 30px;
+    background: #e9d8b2;
+    box-shadow: inset 0 1px 5px rgb(84 54 18 / 0.3);
+    text-align: center;
+    text-wrap: balance;
+    cursor: pointer;
+    transition: background 0.25s;
+
+    /* Four leather corners hold the picture. */
+    &::before {
+      --one: var(--leather) 0 39%, #b98f4d 39% 43%, var(--leather) 43% 50%, transparent 50.6%;
+      position: absolute;
+      inset: var(--in);
+      background:
+        linear-gradient(135deg, var(--one)) 0 0 / var(--corner) var(--corner),
+        linear-gradient(225deg, var(--one)) 100% 0 / var(--corner) var(--corner),
+        linear-gradient(315deg, var(--one)) 100% 100% / var(--corner) var(--corner),
+        linear-gradient(45deg, var(--one)) 0 100% / var(--corner) var(--corner);
+      background-repeat: no-repeat;
+      transition: inset 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+      content: '';
+      pointer-events: none;
+    }
+    &:hover::before {
+      inset: calc(var(--in) - 3px);
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    &:hover .key {
+      --leather: #653d25;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid #a3461c;
+      outline-offset: 2px;
+    }
+    .source {
+      max-width: 27em;
+    }
+  }
+  .slim {
+    min-height: 0;
+    padding: 13px 20px 15px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    --corner: 15px;
+    --in: 5px;
+
+    .key {
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: #b08d57;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+  }
+
+  .next {
+    flex-wrap: nowrap;
+    align-items: stretch;
+
+    .slim {
+      flex: 1;
+    }
+  }
+
+  /* Pictures in a row. */
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+
+    li {
+      width: 92px;
+    }
+    img {
+      display: block;
+      width: 92px;
+      height: 74px;
+      background: #e9d8b2;
+      object-fit: contain;
+    }
+    li > div {
+      display: flex;
+      justify-content: space-between;
+    }
+    button {
+      flex: 1;
+      padding: 1px 0 4px;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    button:hover:enabled {
+      background: rgb(120 80 30 / 0.16);
+    }
+    button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+
+  /* Pages, the way they will come out of the press. */
+  .pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: end;
+  }
+  .page {
+    position: relative;
+    flex: none;
+    width: min(100%, calc(230px * var(--wide)));
+    aspect-ratio: var(--wide);
+    background: #fffdf8;
+    box-shadow: 0 1px 2px rgb(60 35 5 / 0.35), 0 9px 18px -7px rgb(60 35 5 / 0.5);
+
+    img {
+      position: absolute;
+      object-fit: fill;
+    }
+    &:not(:only-of-type) {
+      width: calc(150px * var(--wide));
+    }
+  }
+
+  /* What came out. */
+  .done-with {
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 0 15px;
+    border-block: 1px solid var(--line);
+
+    p {
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    strong {
+      display: block;
+      font-weight: 400;
+    }
+    small {
+      display: block;
+    }
+  }
+
   /* Prices. */
   .hero {
     font-size: 68px;
@@ -487,6 +665,19 @@ html:not(.live) .sheet {
     dd {
       margin: 2px 0 0;
     }
+  }
+}
+/* Somebody is holding files over the page. */
+.dropping .drop {
+  background: #f0dca6;
+
+  &::before {
+    inset: calc(var(--in) - 5px);
+  }
+}
+@media (hover: none) {
+  .sheet .by-mouse {
+    display: none;
   }
 }
 @media (max-width: 560px) {

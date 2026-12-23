@@ -22,7 +22,7 @@ export const tools = [
   { id: 'bitcoin', name: 'Bitcoin', text: 'What it costs right now, trade by trade.' },
   { id: 'cycles', name: 'Bitcoin cycles', text: 'The price next to its realized, balanced and terminal price, since the beginning.', wide: true },
   { id: 'random', name: 'Random number', text: 'Pick two numbers. The drum picks one in between.' },
-  { id: 'pdf', name: 'Picture to PDF', text: 'One picture becomes one page.' },
+  { id: 'pdf', name: 'Picture to PDF', text: 'A picture becomes a page. A few of them can share one.' },
   { id: 'crop', name: 'Crop', text: 'Cut a picture to size.', wide: true },
   { id: 'convert', name: 'Converter', text: 'Pictures and videos, from any format into another. It says so when something would get lost.' },
   { id: 'metadata', name: 'Metadata', text: 'Everything a picture knows about itself, and a clean copy without it.' },

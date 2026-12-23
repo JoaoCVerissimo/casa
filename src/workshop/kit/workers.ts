@@ -1,0 +1,7 @@
+import { Crew } from './crew';
+import type { MagickJobs } from './magick.worker';
+import type { OwnJobs } from './own.worker';
+
+/** Reads and writes nearly every kind of picture. Five megabytes, sent for when somebody needs them. */
+export const magick = new Crew<MagickJobs>(() => new Worker(new URL('./magick.worker.ts', import.meta.url), { type: 'module' }));
+export const own = new Crew<OwnJobs>(() => new Worker(new URL('./own.worker.ts', import.meta.url), { type: 'module' }));
