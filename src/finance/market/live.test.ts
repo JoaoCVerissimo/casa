@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EVERY, Live, type Quote } from './live';
+import { Refusal } from './prices';
+
+beforeEach(() => void vi.useFakeTimers({ now: Date.parse('2026-12-23T15:00:00Z') }));
+afterEach(() => void vi.useRealTimers());
+
+const is = (price: number): Quote => ({ price, open: price, low: price, high: price });
+
+/** A page that can be hidden, and somebody who answers. */
+function stage(answer: (contract: string, n: number) => Quote | Error = () => is(100)) {
+  const asked: string[] = [];
+  let see = () => undefined as void;
+  const page = { hidden: false, addEventListener: (_: string, hear: () => void) => void (see = hear) };
+  const live = new Live(async (contract) => {
+    asked.push(contract);
+    const it = answer(contract, asked.length);
+    if (it instanceof Error) throw it;
+    return it;
+  }, page as unknown as Document);
+  const after = async (seconds: number) => {
+    asked.length = 0;
+    await vi.advanceTimersByTimeAsync(seconds * 1000);
+    return [...asked];
+  };
+  return { live, asked, after, hide: (on: boolean) => ((page.hidden = on), see()) };
+}
+
+describe('live prices', () => {
+  it('ask right away, and then every so often', async () => {
+    const { live, after } = stage((_, n) => is(n));
+    let heard = 0;
+    live.hear(() => heard++);
+    live.want('board', ['A', 'B']);
+    expect(await after(1)).toEqual([]);
+    expect([live.quotes.get('A')!.price, live.quotes.get('B')!.price, heard, live.on]).toEqual([1, 2, 1, true]);
+    expect(await after(EVERY)).toEqual(['A', 'B']);
+    expect(await after(EVERY * 4)).toHaveLength(8);
+    expect(heard).toBe(6);
+  });
+
+  it('ask once for what two of them want', async () => {
+    const { live, after } = stage();
+    live.want('board', ['A', 'B']);
+    live.want('sheet', ['B']);
+    await after(1);
+    expect(await after(EVERY)).toEqual(['A', 'B']);
+  });
+
+  it('do not ask for everything again when somebody wants one more', async () => {
+    const { live, asked, after } = stage();
+    live.want('board', ['A', 'B']);
+    await after(2);
+    live.want('sheet', ['C']);
+    expect(asked).toEqual(['C']);
+    expect(await after(EVERY - 3)).toEqual([]);
+    // From then on all three of them come together.
+    expect(new Set(await after(EVERY + 1))).toEqual(new Set(['A', 'B', 'C']));
+  });
+
+  it('do not forget somebody who asks while the others are on their way', async () => {
+    const { live, asked, after } = stage();
+    live.want('board', ['A']);
+    live.want('sheet', ['B']);
+    await after(0.1);
+    expect(asked).toEqual(['B']);
+    expect(live.quotes.has('B')).toBe(true);
+  });
+
+  it('stop when nobody wants to know any more', async () => {
+    const { live, after } = stage();
+    live.want('board', ['A']);
+    await after(1);
+    live.want('board', []);
+    expect(await after(EVERY * 10)).toEqual([]);
+  });
+
+  it('stop while nobody can see the page, and catch up afterwards', async () => {
+    const { live, after, hide, asked } = stage();
+    live.want('board', ['A']);
+    await after(1);
+    hide(true);
+    expect(await after(EVERY * 10)).toEqual([]);
+    hide(false);
+    expect(asked).toEqual(['A']);
+    expect(await after(EVERY)).toEqual(['A']);
+  });
+
+  it('keep the last price when nobody answers, and say so', async () => {
+    let down = false;
+    const { live, after } = stage(() => (down ? new TypeError('Failed to fetch') : is(7)));
+    live.want('board', ['A']);
+    await after(1);
+    down = true;
+    await after(EVERY);
+    expect([live.on, live.quotes.get('A')!.price]).toEqual([false, 7]);
+    down = false;
+    await after(EVERY);
+    expect(live.on).toBe(true);
+  });
+
+  it('leave somebody alone who has had enough', async () => {
+    const { live, after } = stage(() => new Refusal('Somebody', 429));
+    live.want('board', ['A']);
+    await after(1);
+    expect(await after(58)).toEqual([]);
+    expect(await after(3)).toEqual(['A']);
+    expect(await after(115)).toEqual([]);
+    expect(await after(10)).toEqual(['A']);
+  });
+
+  it('do not ask any more often because somebody keeps saying what they want', async () => {
+    const { live, asked, after } = stage(() => new TypeError('Failed to fetch'));
+    live.want('board', ['A']);
+    await after(1);
+    asked.length = 0;
+    for (let i = 0; i < EVERY - 3; i++) {
+      live.want('board', ['A']);
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(asked).toEqual([]);
+  });
+
+  it('forget a contract that has ended', async () => {
+    const { live, after } = stage((c) => (c === 'OLD' ? new Refusal('Somebody', 400) : is(3)));
+    live.want('board', ['A', 'OLD']);
+    await after(1);
+    expect(live.on).toBe(true);
+    expect(await after(EVERY)).toEqual(['A']);
+  });
+});
