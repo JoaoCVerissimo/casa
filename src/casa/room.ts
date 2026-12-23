@@ -31,6 +31,8 @@ export interface Place extends Thing {
   root: HTMLElement;
   /** Where to stand to look at it, in a window of this size. */
   pose(width: number, height: number): Pose;
+  /** What stays in sight on the way there and back, if it is not the handle. */
+  middle?(): THREE.Vector3;
   /** The camera sets out for it. */
   approach?(): void;
   /** The camera is there. */

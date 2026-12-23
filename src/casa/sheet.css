@@ -82,15 +82,22 @@
   width: min(1040px, 66vw);
 }
 @media (max-width: 920px) {
+  .live .sheet {
+    margin: 12px 12px 12px auto;
+    padding: 28px 26px 34px;
+  }
+  .sheet h2 {
+    font-size: 36px;
+  }
+}
+/* No room next to it, so it goes underneath. `casa.stacked` says the same. */
+@media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
   .live .sheet,
   .sheet {
     width: auto;
     margin: 42dvh 0 0;
     min-height: 58dvh;
     padding: 28px 24px 44px;
-  }
-  .sheet h2 {
-    font-size: 36px;
   }
 }
 html:not(.live) .sheet {

@@ -27,9 +27,10 @@ const rooms: Rooms = {
   gym: () => import('../gym/room'),
 };
 
-/** A tool does not have to wait for the room around it. */
-const [room, tool] = root.dataset.at!.split('/');
-if (room === 'workshop' && tool) void import('../workshop/desk').then(({ pickUp }) => pickUp(tool as Parameters<typeof pickUp>[0]));
+/** What is on a sheet of paper does not have to wait for the room around it. */
+const [room, sheet] = root.dataset.at!.split('/');
+if (room === 'workshop' && sheet) void import('../workshop/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 
 const gl = renderer();
 if (gl) void new Casa(root, gl, rooms, root.dataset.base!).start(root.dataset.at!);

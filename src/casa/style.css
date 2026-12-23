@@ -131,6 +131,14 @@ a:hover {
 .home:hover {
   text-decoration: underline;
 }
+@media (max-width: 760px) {
+  .home {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    padding: 8px 13px 9px;
+    font-size: 18px;
+  }
+}
 .home[hidden] {
   display: none;
 }

@@ -20,8 +20,10 @@ interface Flight {
   at: number;
   long: number;
   shares: Map<string, number>;
-  /** Everything that is in sight on the way. */
-  rooms: Room[];
+  /** Everything that is in sight on the way: on the first half of it, and on the second. */
+  rooms: [Room[], Room[]];
+  /** How much of it is done. */
+  share: number;
   /** Within a room, this stays in view. */
   eye?: THREE.Vector3;
   /** From one room to the next, the way through the doors. */
@@ -33,6 +35,10 @@ export class Casa {
   readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** A phone, or something like it. */
   readonly small = Math.min(screen.width, screen.height) < 620;
+  /** The least time between two pictures, in milliseconds. Whoever moves for half an hour goes easy on the battery with it. */
+  pace = 0;
+  /** A window without enough room for a sheet next to something, so it goes underneath. The same line is in `sheet.css`. */
+  private narrow = matchMedia('(max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait)');
   width = innerWidth;
   height = innerHeight;
   /** Where the visitor is. Empty means the library. */
@@ -72,6 +78,10 @@ export class Casa {
       hall.clock?.addEventListener('click', () => this.wholeDay());
       this.halls.set(id, hall);
     }
+  }
+
+  get stacked(): boolean {
+    return this.narrow.matches;
   }
 
   /** True while the camera is on its way somewhere. */
@@ -149,7 +159,8 @@ export class Casa {
 
   /** The rooms that can be seen at the moment. */
   private get seen(): Room[] {
-    return this.flight?.rooms ?? [this.rooms.get(this.roomOf(this.here))!];
+    if (this.flight) return this.flight.rooms[this.flight.share < 0.5 ? 0 : 1];
+    return [this.rooms.get(this.roomOf(this.here))!];
   }
 
   /* Coming in ------------------------------------------------------------------------------- */
@@ -233,9 +244,10 @@ export class Casa {
     if (this.opening !== null) this.opening = Infinity;
     if (!to.includes('/') && this.above(from) === to) this.show(from);
     const goal = this.view(to);
-    this.flight = { from: this.pose, to, at: performance.now(), long: 0, shares: new Map(this.shares), rooms: [room] };
+    this.flight = { from: this.pose, to, at: performance.now(), long: 0, shares: new Map(this.shares), rooms: [[room], [room]], share: 0 };
     if (a === b) {
-      this.flight.eye = (this.place(to) ?? old ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
+      const what = this.place(to) ?? old;
+      this.flight.eye = what?.middle?.() ?? (what ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
       this.flight.long = 900 + Math.min(1100, this.pose.at.distanceTo(goal.at) * 52);
     } else {
       // Out of one door and in through the other. The library is in between.
@@ -243,8 +255,9 @@ export class Casa {
       const stops = [...(out.door ? [out.door[1], out.door[0]] : []), ...(room.door ?? [])];
       this.flight.path = new THREE.CatmullRomCurve3([this.pose.at, ...stops.map((p) => new THREE.Vector3(...p)), goal.at], false, 'centripetal');
       this.flight.long = 1100 + Math.min(2200, this.flight.path.getLength() * 82);
+      // The rooms next to it take the same space, so there is never more than one of them.
       const library = this.rooms.get('');
-      this.flight.rooms = [...new Set([library, out, room])].filter((r) => !!r);
+      this.flight.rooms = [out, room].map((next) => [...new Set([library, next])].filter((r) => !!r)) as [Room[], Room[]];
     }
     if (this.still) this.flight.long = 0;
     this.here = to;
@@ -365,6 +378,7 @@ export class Casa {
   private tick = (t: number): void => {
     this.frame = 0;
     if (document.hidden) return;
+    if (this.pace && this.before && !this.flight && t - this.before < this.pace - 4) return this.wake();
     const dt = Math.min(0.05, this.before ? (t - this.before) / 1000 : 0.016);
     const busy = this.paint(dt);
     this.before = busy ? t : 0;
@@ -403,7 +417,7 @@ export class Casa {
     if (this.flight) {
       const { from, eye, path, at, long } = this.flight;
       const t = long ? clamp((time - at) / long) : 1;
-      share = ease(t);
+      share = this.flight.share = ease(t);
       if (path) this.pose = { ...blend(from, goal, share), at: path.getPointAt(share) };
       else this.pose = eye ? travel(from, goal, eye, this.width / this.height, share) : blend(from, goal, share);
       landed = t >= 1;

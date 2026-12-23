@@ -41,7 +41,7 @@ export function place(casa: Casa, stage: Stage, tool: Tool & { id: ToolId }): Pl
     pose(width, height) {
       const sheet = root.querySelector<HTMLElement>('.sheet')!;
       // The sheet takes the right side of a wide window, and the bottom of a narrow one.
-      const beside = width > 920;
+      const beside = !casa.stacked;
       const free = beside ? { w: width - sheet.offsetWidth - 28, h: height } : { w: width, h: height * 0.42 };
       const scale = Math.min((free.w * 0.8) / look.wide, (free.h * (beside ? 0.62 : 0.74)) / look.high);
       return facing(middle, turn + (look.turn ?? 0), scale, 0.3, width, height, free.w / 2, beside ? free.h * 0.52 : free.h * 0.56, look.nod ?? 0.16);

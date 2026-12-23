@@ -12,6 +12,7 @@ import { Stage } from '../casa/stage';
 import { View } from '../casa/view';
 import { dice } from '../lib/dice';
 import type { Sun } from '../lib/sun';
+import { anatomy } from './chart';
 import { archAt, BAYS, CLOCK, FAN, GLOBE, LAMPS, MAPLE, MAT, OPENINGS, plan, ROOM, VAULT, WINDOW, X } from './plan';
 import { air, made, probe } from './stuff';
 
@@ -48,6 +49,7 @@ export class Gym {
     this.walls();
     this.floor(shade);
 
+    solid(new THREE.Mesh(decal(plan, boxOf('chart'), 'Z', [0, 0, 1, 1], 0), made({ map: anatomy() })));
     scene.add(this.view.mesh, ...this.shafts.map((s) => s.mesh), this.clock.group);
     const door = new Door(made, probe('door'), { x: X, z: ROOM.south + 0.03, wide: DOOR.wide, high: DOOR.high, hinge: 1 });
     scene.add(door.group);

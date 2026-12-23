@@ -43,6 +43,7 @@ export class Mat {
   /** Shows an exercise, and walks to where it is best looked at from. */
   show(task: Task, at?: number): void {
     this.coach.give(task, at);
+    this.swaying = true;
     this.aim();
   }
 

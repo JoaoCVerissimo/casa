@@ -16,6 +16,8 @@ export interface Pen {
   closePath(): void;
   fill(): void;
   stroke(): void;
+  /** Told what comes next, for whoever wants to know: a muscle, or something else. */
+  mark?(muscle?: Muscle): void;
 }
 
 /** Where it is looked at from: `turn` degrees around it, 0 from the front and 90 from its left, and `nod` degrees from above. */
@@ -74,7 +76,7 @@ export function draw(pen: Pen, body: Body, look: Look, work: Partial<Record<Musc
   const [right, up, near] = axes(look);
   const dot = (p: Vector3 | Vec, a: Vec) => (Array.isArray(p) ? p[0] * a[0] + p[1] * a[1] + p[2] * a[2] : p.x * a[0] + p.y * a[1] + p.z * a[2]);
   const flat = (p: Vector3 | Vec, r = 0): [number, number, number] => [look.x + dot(p, right) * look.scale, look.y - dot(p, up) * look.scale, r * look.scale];
-  const list: { depth: number; outline: P2[]; ink: string; bare?: boolean }[] = [];
+  const list: { depth: number; outline: P2[]; ink: string; muscle?: Muscle }[] = [];
   const depthOf = (part: Part) => BULK[part].reduce((sum, [x, y, z]) => sum + dot(pointOn(body[part], x, y, z), near), 0) / BULK[part].length;
   // Which arm and which leg are the ones on the far side.
   const far = (['upper', 'thigh'] as const).map((limb) => {
@@ -93,7 +95,7 @@ export function draw(pen: Pen, body: Body, look: Look, work: Partial<Record<Musc
         const ends = [from, to].map(([x, y, z, r]) => ({ at: pointOn(body[part], x * s, y, z), r }));
         // On the near side it is painted on top of its part, and on the far side underneath.
         const aside = dot(new Vector3(((from[0] + to[0]) / 2) * s, 0, (from[2] + to[2]) / 2).applyQuaternion(body[part].turn), near);
-        list.push({ depth: depthOf(part) + (aside > -0.013 ? 0.0005 : -0.0005), outline: hull(ends.map((b) => flat(b.at, b.r))), ink: share > 0.6 ? inks.work : inks.help, bare: true });
+        list.push({ depth: depthOf(part) + (aside > -0.013 ? 0.0005 : -0.0005), outline: hull(ends.map((b) => flat(b.at, b.r))), ink: share > 0.6 ? inks.work : inks.help, muscle: name });
       }
     }
   }
@@ -136,11 +138,12 @@ export function draw(pen: Pen, body: Body, look: Look, work: Partial<Record<Musc
   pen.lineJoin = 'round';
   pen.strokeStyle = inks.paper;
   pen.lineWidth = Math.max(1, look.scale * 0.014);
-  for (const { outline, ink, bare } of list) {
+  for (const { outline, ink, muscle } of list) {
+    pen.mark?.(muscle);
     pen.beginPath();
     outline.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
     pen.closePath();
-    if (!bare) pen.stroke();
+    if (!muscle) pen.stroke();
     pen.fillStyle = ink;
     pen.fill();
   }

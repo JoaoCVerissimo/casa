@@ -135,3 +135,11 @@ export function extentOf(move: Move): Extent {
   }
   return { low, high };
 }
+
+const rooms = new WeakMap<Move, Extent>();
+/** The same, worked out once. */
+export function roomFor(move: Move): Extent {
+  let it = rooms.get(move);
+  if (!it) rooms.set(move, (it = extentOf(move)));
+  return it;
+}

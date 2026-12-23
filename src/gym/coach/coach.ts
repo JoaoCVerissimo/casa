@@ -3,7 +3,7 @@ import type { Make } from '../../casa/material';
 import type { Vec } from '../../casa/plan';
 import { BULK, mix, mirrored, moved, PARTS, pointOn, solve, type Body, type Muscle } from './body';
 import { Figure } from './figure';
-import { extentOf, lengthOf, poseAt, type Extent, type Move } from './move';
+import { lengthOf, poseAt, roomFor, type Extent, type Move } from './move';
 import { Things } from './things';
 
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -105,12 +105,4 @@ export class Coach {
   get times(): number {
     return Math.floor(this.time / Math.max(0.1, lengthOf(this.task.move)));
   }
-}
-
-const rooms = new WeakMap<Move, Extent>();
-/** The same as `extentOf`, worked out once. */
-export function roomFor(move: Move): Extent {
-  let it = rooms.get(move);
-  if (!it) rooms.set(move, (it = extentOf(move)));
-  return it;
 }
