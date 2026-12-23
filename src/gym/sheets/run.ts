@@ -73,6 +73,8 @@ export class Run {
   private worked = new Set<number>();
   private ran = 0;
   private last = 0;
+  /** When somebody last set it going. */
+  private since = 0;
   /** The step it is in, and the one that is on the sheet. */
   private step = 0;
   private shown = -1;
@@ -128,7 +130,7 @@ export class Run {
     this.keys.hidden = false;
     sound.open();
     training.on = true;
-    this.last = now();
+    this.last = this.since = now();
     this.planned = clock.at;
     clock.start();
     this.pause.textContent = 'Pause';
@@ -205,7 +207,7 @@ export class Run {
     this.show();
     // Right after the number has changed. In the beginning it waits until there is something to hear.
     const next = (clock.left % 1 || 1) * 1000 + 6;
-    this.timer = window.setTimeout(this.beat, !sound.awake && this.ran < 1.5 ? Math.min(90, next) : next);
+    this.timer = window.setTimeout(this.beat, !sound.awake && now() - this.since < 1.5 ? Math.min(60, next) : next);
   };
 
   private show(): void {

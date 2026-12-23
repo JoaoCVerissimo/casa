@@ -140,12 +140,20 @@ test.describe('a workout', () => {
     await expect(gym.locator('.again')).toBeHidden();
   });
 
-  test('ticks once a second, and says something else when it is time to rest', { tag: '@heard' }, async ({ visit, page }) => {
+  // The first tick is due while the loudspeakers are still waking up, or soon after that.
+  for (const [where, far, before] of [['', 0, 7.4], [', also in headphones that are far away', 0.24, 7.9]] as const) test(`ticks once a second, and says something else when it is time to rest${where}`, { tag: '@heard' }, async ({ visit, page }) => {
     const wish: Wish = { zone: 'push', minutes: 10, dumbbells: true, impact: true };
     await listen(page);
-    // Seven seconds before the first rest after some work.
+    // A browser only knows how far away they are once something has got there.
+    if (far) await page.addInitScript((far) => {
+      AudioContext.prototype.getOutputTimestamp = function () {
+        return this.currentTime > far ? { contextTime: this.currentTime - far, performanceTime: performance.now() } : { contextTime: 0, performanceTime: 0 };
+      };
+      Object.defineProperty(AudioContext.prototype, 'outputLatency', { get(this: AudioContext) { return this.currentTime > far ? far : 0; } });
+    }, far);
+    // A bit more than seven seconds before the first rest after some work.
     const rest = (p: Plan) => p.steps.findIndex((s, i) => s.phase === 'rest' && p.steps[i - 1]!.phase === 'work');
-    await halfway(page, wish, (p) => begins(p, rest(p)) - 7.4);
+    await halfway(page, wish, (p) => begins(p, rest(p)) - before);
     await visit('gym/workout/');
     const heard = await hear(page, 10.4, async () => {
       await sheet(page, 'workout').getByRole('button', { name: 'Go on' }).click();

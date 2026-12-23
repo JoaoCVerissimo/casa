@@ -64,9 +64,15 @@ export class Sound {
     void this.air.resume().catch(() => undefined);
   }
 
-  /** Whether time goes by for it. It says so a moment before that is true, and what is planned in that moment comes too late. Phones put it to sleep. */
+  /**
+   * Whether time goes by for it, and it knows how long the way to somebody's ears is. It says that it runs a moment before that is
+   * true, and what is planned in that moment comes too late. Phones put it to sleep.
+   */
   get awake(): boolean {
-    return this.air?.state === 'running' && this.air.currentTime > this.stood;
+    const { air, stood } = this;
+    if (air?.state !== 'running' || air.currentTime <= stood) return false;
+    // It knows as soon as something has got there. Some never say.
+    return (air.getOutputTimestamp?.().contextTime ?? 0) > stood || air.currentTime > stood + 0.35;
   }
 
   /** How long it takes from here to somebody's ears, in seconds. Headphones without a wire need the longest. */
@@ -83,7 +89,7 @@ export class Sound {
     if (!air || after < -0.05) return;
     const wait = after - this.behind;
     // A tick in the wrong place is worse than none.
-    if (wait < -0.05 && (cue === 'tick' || cue === 'soon')) return;
+    if (wait < -0.008 && (cue === 'tick' || cue === 'soon')) return;
     const at = air.currentTime + Math.max(0.005, wait);
     if (cue === 'tick') this.tap(at, 2350, 0.05, 0.014);
     else if (cue === 'soon') this.tap(at, 1320, 0.17, 0.034);
