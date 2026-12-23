@@ -2,7 +2,8 @@ import {
   AlphaAction, ColorProfile, ColorSpace, CompressionMethod, DistortMethod, DistortSettings, initializeImageMagick, MagickColor, MagickGeometry, MagickImage, MagickImageCollection, MagickReadSettings,
   type IMagickImage, type MagickFormat,
 } from '@imagemagick/magick-wasm';
-import { ending, KINDS, type Kind } from './kind';
+import { dropPreview } from './clean';
+import { ending, KINDS } from './kind';
 import { srgb } from './profile';
 
 /** Everything ImageMagick does for the workshop. It takes megabytes and seconds, so this only runs in a worker. */
@@ -202,8 +203,20 @@ export interface Cut {
   round: boolean;
 }
 
+/** Notes that may hold a small picture of everything, before anything was cut off. */
+function forget(it: IMagickImage): void {
+  const exif = it.getProfile('exif')?.data.slice();
+  if (exif) {
+    it.removeProfile('exif');
+    const rest = dropPreview(exif);
+    if (rest.length) it.setProfile('exif', rest);
+  }
+  for (const name of ['xmp', '8bim', 'iptc', 'mpf']) if (it.hasProfile(name)) it.removeProfile(name);
+}
+
 export function cut(raw: Raw, plan: Cut, wish: Wish): Uint8Array<ArrayBuffer> {
   const it = open(raw);
+  forget(it);
   if (plan.mirror) it.flop();
   if (plan.turns % 4) it.rotate((plan.turns % 4) * 90);
   it.resetPage();
@@ -227,13 +240,14 @@ export function cut(raw: Raw, plan: Cut, wish: Wish): Uint8Array<ArrayBuffer> {
   toRgb(it);
   const { width, height } = it;
   const data = it.write('RGBA', (d) => new Uint8Array(d));
-  const profile = it.getColorProfile()?.data.slice();
+  const [profile, exif] = ['icc', 'exif'].map((name) => it.getProfile(name)?.data.slice());
   it.dispose();
   roundOff(data, width, height);
   const how = new MagickReadSettings({ format: 'RGBA', width, height });
   how.depth = 8;
   const piece = MagickImage.create(data, how);
   if (profile) piece.setProfile('icc', profile);
+  if (exif) piece.setProfile('exif', exif);
   dress(piece, wish);
   const out = piece.write(FORMAT[wish.to]!, (d) => new Uint8Array(d));
   piece.dispose();

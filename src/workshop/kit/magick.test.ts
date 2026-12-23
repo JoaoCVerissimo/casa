@@ -112,6 +112,31 @@ describe('cutting', () => {
     expect([alpha(0, 0), alpha(200, 200), alpha(200, 1), alpha(399, 399)]).toEqual([0, 255, 255, 0]);
     expect((await sharp(out).metadata()).icc).toBeTruthy();
   });
+  it('does not give away what was cut off', async () => {
+    // A block of notes with a small preview in it, the way cameras write them.
+    const thumb = await from(3).resize(16).jpeg().toBuffer();
+    const b = new Uint8Array(6 + 8 + 2 + 12 + 4 + 2 + 24 + 4 + thumb.length);
+    b.set([0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8]);
+    const v = new DataView(b.buffer, 6);
+    const entry = (at: number, tag: number, type: number, value: number) => (v.setUint16(at, tag), v.setUint16(at + 2, type), v.setUint32(at + 4, 1), type === 3 ? v.setUint16(at + 8, value) : v.setUint32(at + 8, value));
+    v.setUint16(8, 1);
+    entry(10, 0x0112, 3, 1);
+    v.setUint32(22, 26);
+    v.setUint16(26, 2);
+    entry(28, 0x0201, 4, 56);
+    entry(40, 0x0202, 4, thumb.length);
+    b.set(thumb, 6 + 56);
+    const jpeg = new Uint8Array(await sharp(png).jpeg().toBuffer());
+    const both = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, (b.length + 2) >> 8, (b.length + 2) & 255, ...b, ...jpeg.subarray(2)]);
+    const holds = (x: Uint8Array) => Buffer.from(x).includes(thumb);
+    expect(holds(both)).toBe(true);
+    expect((await sharp(both).metadata()).exif).toBeTruthy();
+    for (const round of [false, true]) {
+      const out = cut(raw(both, 'jpeg'), plan({ w: 60, h: 40, round }), { to: 'jpeg', exact: false, quality: 95 });
+      expect(holds(out)).toBe(false);
+      expect((await sharp(out).metadata()).exif).toBeTruthy();
+    }
+  });
   it('has a soft edge', () => {
     const it = new Uint8Array(100 * 60 * 4).fill(255);
     roundOff(it, 100, 60);

@@ -110,5 +110,37 @@ export function cleanHeif(b: Uint8Array): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/**
+ * Cameras put a small preview of the whole picture into their notes. After cutting something off, that
+ * preview would still show it. This takes the preview out, and leaves the notes alone.
+ */
+export function dropPreview(exif: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = join([exif]);
+  const from = String.fromCharCode(...out.subarray(0, 6)) === 'Exif\0\0' ? 6 : 0;
+  const v = new DataView(out.buffer, from);
+  try {
+    const little = v.getUint16(0) === 0x4949;
+    const first = v.getUint32(4, little);
+    const link = first + 2 + v.getUint16(first, little) * 12;
+    const second = v.getUint32(link, little);
+    if (!second) return out;
+    let [at, size] = [0, 0];
+    const n = v.getUint16(second, little);
+    for (let i = 0; i < n; i++) {
+      const entry = second + 2 + i * 12;
+      const tag = v.getUint16(entry, little);
+      if (tag === 0x0201) at = v.getUint32(entry + 8, little);
+      if (tag === 0x0202) size = v.getUint32(entry + 8, little);
+    }
+    if (at && size) out.fill(0, from + at, from + at + size);
+    out.fill(0, from + second, from + second + 2 + n * 12 + 4);
+    v.setUint32(link, 0, little);
+  } catch {
+    // Not written the way it should be. Then nobody will find the preview either, but better safe than sorry.
+    return new Uint8Array(0);
+  }
+  return out;
+}
+
 /** The kinds of pictures that can be cleaned without touching a single pixel. */
 export const CLEANERS: Record<string, (b: Uint8Array) => Uint8Array<ArrayBuffer>> = { jpeg: cleanJpeg, png: cleanPng, webp: cleanWebp, heic: cleanHeif, avif: cleanHeif };

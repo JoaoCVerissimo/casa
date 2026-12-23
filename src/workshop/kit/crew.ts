@@ -19,6 +19,13 @@ export class Crew<J extends Jobs> {
   /** They go home after a while without work, and take their memory with them. */
   constructor(private hire: () => Worker, private patience = 60_000) {}
 
+  /** Asks them to come in, because there will be work soon. */
+  warm(): void {
+    clearTimeout(this.home);
+    this.worker ??= this.start();
+    this.home = window.setTimeout(() => this.stop(), this.patience);
+  }
+
   do<K extends keyof J & string>(job: K, args: Parameters<J[K]>, report?: (share: number) => void): Promise<Awaited<ReturnType<J[K]>>> {
     clearTimeout(this.home);
     this.worker ??= this.start();
