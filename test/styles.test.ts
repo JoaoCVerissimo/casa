@@ -55,6 +55,19 @@ describe('the looks of a room', () => {
     });
   }
 
+  /**
+   * What the house says about a name counts in every room. The bar that shows how far a tool is once ended up in the
+   * corner of the window, because the house had a `.bar` as well.
+   */
+  it('do not give a name of the house to something else', () => {
+    const named = (css: string) => new Set([...css.replace(/\/\*.*?\*\//gs, '').matchAll(/([^{};]+)\{/g)].flatMap(([, rule]) => [...rule!.matchAll(/\.([a-z][\w-]*)/gi)].map((m) => m[1]!)));
+    const house = named(readFileSync(`${src}casa/style.css`, 'utf8'));
+    // These mean the same everywhere, or the house only means its own: `.casa.open`, `.spot.over`.
+    for (const name of ['live', 'place', 'here', 'scroll', 'open', 'over', 'corner']) house.delete(name);
+    const twice = sheets.filter((f) => !f.startsWith('casa/')).flatMap((f) => [...named(readFileSync(src + f, 'utf8'))].filter((name) => house.has(name)).map((name) => `${f}: .${name}`));
+    expect(twice).toEqual([]);
+  });
+
   it('do not share the name of an animation', () => {
     const all = sheets.flatMap((f) => outside(readFileSync(src + f, 'utf8')).frames);
     expect(all.filter((name, i) => all.indexOf(name) !== i)).toEqual([]);

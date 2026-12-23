@@ -12,7 +12,7 @@ export function label(casa: Casa, deck: Deck, player: string): void {
   const way = h('a', { href: player }, disc, title);
   const stop = h('button', { type: 'button', onclick: () => (deck.playing ? deck.stop() : deck.play()) });
   const it = h('div', { class: 'label playing', role: 'group', 'aria-label': 'Now playing', hidden: true }, way, stop);
-  casa.root.querySelector('.bar')!.append(it);
+  casa.root.querySelector('.corner')!.append(it);
 
   deck.listen(() => {
     const { on } = deck;

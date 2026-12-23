@@ -151,7 +151,7 @@ a:hover {
   white-space: nowrap;
 }
 /* What stays in the corner wherever you are: the way back, and whatever a room wants to add to it. */
-.bar {
+.corner {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
   left: max(20px, env(safe-area-inset-left));
@@ -170,7 +170,7 @@ a:hover {
   text-decoration: underline;
 }
 @media (max-width: 760px) {
-  .bar {
+  .corner {
     top: max(10px, env(safe-area-inset-top));
     left: max(12px, env(safe-area-inset-left));
     gap: 8px;
@@ -181,7 +181,7 @@ a:hover {
     }
   }
 }
-.bar [hidden] {
+.corner [hidden] {
   display: none;
 }
 
@@ -343,7 +343,7 @@ html:not(.live) {
   .place:not(.here) {
     display: none;
   }
-  .bar {
+  .corner {
     position: static;
     margin: 20px 20px 0;
   }

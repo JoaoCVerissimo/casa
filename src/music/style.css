@@ -16,7 +16,7 @@ html:not(.live) [data-music] .touch {
 }
 
 /* What is on, for the rest of the house. */
-.bar .playing {
+.corner .playing {
   display: flex;
   gap: 14px;
   align-items: baseline;
@@ -71,7 +71,7 @@ html:not(.live) [data-music] .touch {
   display: none !important;
 }
 @media (max-width: 920px) {
-  .bar .playing {
+  .corner .playing {
     gap: 6px;
     padding-right: 7px;
 
@@ -81,7 +81,7 @@ html:not(.live) [data-music] .touch {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar .playing i {
+  .corner .playing i {
     animation: none;
   }
 }

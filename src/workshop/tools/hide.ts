@@ -39,9 +39,12 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
   let data: Uint8Array | null = null;
   /** The numbers behind the picture. They are only needed for hiding something in them. */
   let px: Promise<Pixels> | null = null;
-  let solid = 0;
+  /** How many of the pixels can carry something. */
+  let solid: Promise<number> | null = null;
   let later: Later = [];
   let round = 0;
+  /** True while something is being hidden. Once is enough. */
+  let busy = false;
 
   const note = h('p', { 'aria-live': 'polite' });
   const zone = drop('Choose a picture', { accept: PICTURES, many: false, take, more: 'Something may be hidden in it already. I will have a look.' });
@@ -87,7 +90,7 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
       if (mine !== round) return close(it);
       if (pic) close(pic);
       for (const f of later.splice(0)) f();
-      [pic, data, px, solid] = [it, all, null, 0];
+      [pic, data, px, solid] = [it, all, null, null];
       fill(note);
       fill(out);
       fill(doors);
@@ -171,6 +174,9 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
     return magick.do('pixels', [await raw(file, kind)]);
   }
 
+  /** It takes a moment to find out, and by then somebody may have pressed Hide already. So whoever needs it waits for it. */
+  const enough = () => (solid ??= (px ??= pixels()).then((it) => own.do('solid', [it.data])));
+
   const size = () => items.reduce((sum, f) => sum + f.size + f.name.length * 3 + 110, 22);
 
   function show(): void {
@@ -184,26 +190,25 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
   async function weigh(): Promise<void> {
     fill(way, WAYS[my.where]);
     fill(wrong);
-    go.disabled = false;
+    go.disabled = busy;
     const mine = round;
     if (!pic || !items.length || my.where === 'behind') return fill(meter);
-    if (!solid) {
-      fill(meter, h('small', null, 'Measuring how much fits…'));
-      try {
-        const it = await (px ??= pixels());
-        solid = await own.do('solid', [it.data]);
-      } catch (e) {
-        if (mine === round) fill(meter, h('p', { class: 'problem' }, told(e)));
-        return;
-      }
+    if (!solid) fill(meter, h('small', null, 'Measuring how much fits…'));
+    let free: number;
+    try {
+      free = await enough();
+    } catch (e) {
+      if (mine === round) fill(meter, h('p', { class: 'problem' }, told(e)));
+      return;
     }
     if (mine !== round || my.where !== 'pixels') return;
     const need = size();
-    const most = room(solid, 4);
-    const bits = [1, 2, 3, 4].find((b) => need <= room(solid, b));
+    const most = room(free, 4);
+    const bits = [1, 2, 3, 4].find((b) => need <= room(free, b));
+    const share = (need / most) * 100;
     const says: Kid = !bits ? `That is too much. About ${bytes(most)} fit into the pixels of this one. Put it behind the picture, or take a larger picture.` : bits < 3 ? 'Nobody is going to see a difference.' : 'It gets full. Somebody may notice a little grain in a clear sky.';
-    fill(meter, h('div', { class: 'ends' }, h('small', null, `${bytes(need)} of ${bytes(most)}`), h('small', null, `${Math.max(1, Math.round((need / most) * 100))}% full`)), h('progress', { max: 1, value: Math.min(1, need / most) }), h('small', { class: bits ? '' : 'problem' }, says));
-    go.disabled = !bits;
+    fill(meter, h('div', { class: 'ends' }, h('small', null, `${bytes(need)} of ${bytes(most)}`), h('small', null, share < 1 ? 'less than 1% full' : `${Math.round(share)}% full`)), h('progress', { max: 1, value: Math.min(1, need / most) }), h('small', { class: bits ? '' : 'problem' }, says));
+    go.disabled = busy || !bits;
   }
 
   async function hide(): Promise<void> {
@@ -217,7 +222,7 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
     if (!items.length) return;
     fill(out);
     fill(wrong);
-    go.disabled = true;
+    go.disabled = busy = true;
     try {
       progress.go(password.value ? 'Making a key out of the password…' : 'Packing…');
       const names: string[] = [];
@@ -237,8 +242,9 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
         made = await own.do('behind', [data!.subarray(0, end ?? data!.length), zip]);
         name = fresh(it.file.name, [it.file.name]);
       } else {
-        const plain = await (px ??= pixels());
-        const bits = [1, 2, 3, 4].find((b) => zip.length <= room(solid, b));
+        const free = await enough();
+        const plain = await px!;
+        const bits = [1, 2, 3, 4].find((b) => zip.length <= room(free, b));
         if (!bits) throw new Plainly('That does not fit into this picture.');
         made = await own.do('tuck', [plain.data, plain.width, plain.height, plain.profile, zip, bits]);
         name = `${stem(it.file.name)}${ending(it.file.name) === 'png' ? ' 2' : ''}.png`;
@@ -253,7 +259,7 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
       fill(wrong, told(e));
     }
     progress.stop();
-    go.disabled = false;
+    go.disabled = busy = false;
   }
 
   fill(body, zone, note, meet, doors, work, progress.el, out, other);

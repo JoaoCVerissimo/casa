@@ -482,6 +482,24 @@ test.describe('hiding files in a picture', () => {
     await expect(it.locator('.found')).toContainText('The key is under the mat.', { timeout: 20_000 });
   });
 
+  /** It takes a moment to find out how much fits into a large photo. */
+  test('does not mind if somebody is quicker than that', async ({ visit }) => {
+    const page = await visit('workshop/hide/');
+    const it = tool(page, 'hide');
+    await give(page, 'hide', await picture('large.jpg', painted(3600, 2400)));
+    await inside(page, 'large.jpg');
+    const [made] = await saves(page, async () => {
+      await it.locator('form .drop input').setInputFiles([secret]);
+      const go = it.getByRole('button', { name: 'Hide', exact: true });
+      await go.click();
+      // By then it knows how much fits. That is no reason to start again.
+      await expect(it.locator('.gauge')).toContainText('less than 1% full');
+      if (await it.getByRole('status').filter({ hasText: 'Hiding it' }).isVisible()) await expect(go).toBeDisabled({ timeout: 1 });
+    });
+    expect(made!.name).toBe('large.png');
+    await expect(it.locator('.problem:visible')).toHaveCount(0);
+  });
+
   test('says when it is too much', async ({ visit }) => {
     const page = await visit('workshop/hide/');
     const it = tool(page, 'hide');
@@ -529,6 +547,23 @@ test.describe('locking files', () => {
     const other = new Decrypter();
     other.addPassphrase(word);
     expect(Buffer.from(await other.decrypt(new Uint8Array(locked!.data)))).toEqual(file.buffer);
+  });
+
+  /** Making a key out of a password takes a second or two on purpose. */
+  test('says how far it is, right where somebody is looking', async ({ visit }) => {
+    const page = await visit('workshop/lock/');
+    const it = tool(page, 'lock');
+    await give(page, 'lock', text('note.txt', 'Nothing much.'));
+    await it.getByRole('button', { name: 'Think of one' }).click();
+    const done = saves(page, press(page, 'lock', 'Lock'));
+    const says = it.getByRole('status').filter({ hasText: 'Making a key' });
+    await expect(says).toBeVisible();
+    const [sheet, bar, go] = await Promise.all([it.locator('.sheet'), says, it.getByRole('button', { name: 'Lock', exact: true })].map(async (el) => (await el.boundingBox())!));
+    expect(bar!.x).toBeGreaterThan(sheet!.x);
+    expect(bar!.x + bar!.width).toBeLessThan(sheet!.x + sheet!.width);
+    expect(bar!.y, 'it should be below the button').toBeGreaterThan(go!.y);
+    await done;
+    await expect(says).toBeHidden();
   });
 
   test('can keep the names to itself', async ({ visit }) => {
