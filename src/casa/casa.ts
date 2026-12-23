@@ -7,6 +7,7 @@ import { lightAt, type Light } from './light';
 import { aim, aside, blend, overlook, travel, type Pose } from './pose';
 import { join, outline, roomy, type Rect } from './rect';
 import { isPlace, type Place, type Room, type Thing } from './room';
+import { Sharp } from './sharp';
 
 const $ = <T extends HTMLElement>(q: string, root: ParentNode = document) => root.querySelector<T>(q)!;
 const DAY = 86_400_000;
@@ -78,6 +79,9 @@ export class Casa {
   /** Where in the window each thing that moves on its own was drawn last. */
   private drawn = new Map<string, Rect>();
   private before = 0;
+  /** How many dots there are to every pixel of the page right now. */
+  private dots = 0;
+  private sharp!: Sharp;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
   /** Where the mouse is, if there is one, in pixels. */
   private mouse: [x: number, y: number] | null = null;
@@ -444,11 +448,13 @@ export class Casa {
   }
 
   private fit(): void {
-    const size = [innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)] as const;
+    // Two dots to a pixel are plenty, and so are as many of them as a 4K screen has.
+    const size = [innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1, Math.sqrt((3840 * 2160) / (innerWidth * innerHeight)))] as const;
     // Even the same size again would mean a new, empty picture.
     if (size.join() === this.size) return;
     this.size = size.join();
-    [this.width, this.height] = size;
+    [this.width, this.height, this.dots] = size;
+    this.sharp = new Sharp(this.dots);
     this.renderer.setDrawingBufferSize(...size);
   }
   private size = '';
@@ -540,6 +546,7 @@ export class Casa {
     const least = Math.max(this.pace, this.calm && !this.stale ? 1000 / 60 : 0);
     if (least && this.before && !this.flight && t - this.before < least - 4) return this.next();
     const dt = Math.min(0.05, this.before ? (t - this.before) / 1000 : 0.016);
+    if (this.before && this.flight) this.sharp.took(t - this.before);
     clearTimeout(this.later);
     const soon = this.paint(dt);
     this.before = soon === 0 ? t : 0;
@@ -602,6 +609,10 @@ export class Casa {
         else if (more) moved.set(id, this.partOf(id, more));
       }
     }
+
+    // Whoever has arrived wants to see everything as sharp as it gets.
+    const dots = this.sharp.dots(!!this.flight && !landed);
+    if (dots !== this.dots) renderer.setDrawingBufferSize(this.width, this.height, (this.dots = dots));
 
     const { clock } = rooms[0]!;
     this.aimed(rooms[0]!);

@@ -221,6 +221,36 @@ test.describe('every shader is ready before somebody moves', () => {
     });
 });
 
+/** A flight is the only time when every picture is a new one. On some computers that is too much, see `sharp.ts`. */
+test('when pictures keep coming late, they are coarser on the way, and sharp again at the end of it', async ({ visit, page }) => {
+  await page.addInitScript(() => {
+    // A graphics card that needs 60 milliseconds for all of it, and less when there is less to draw.
+    const next = window.requestAnimationFrame;
+    window.requestAnimationFrame = (then) =>
+      next(() => {
+        const wide = document.querySelector<HTMLCanvasElement>('.scene')!.width / (innerWidth * devicePixelRatio);
+        setTimeout(() => then(performance.now()), 60 * wide ** 2);
+      });
+  });
+  await visit('');
+  const wide = () => page.locator('.scene').evaluate((it: HTMLCanvasElement) => it.width);
+  const full = await wide();
+  const least = await page.evaluate(async () => {
+    const { casa } = window;
+    const scene = document.querySelector<HTMLCanvasElement>('.scene')!;
+    await casa.go('gym');
+    let least = scene.width;
+    while (casa.flying) {
+      least = Math.min(least, scene.width);
+      await new Promise((done) => setTimeout(done, 20));
+    }
+    return least;
+  });
+  expect(least).toBeLessThan(full * 0.8);
+  await land(page, 'gym');
+  expect(await wide()).toBe(full);
+});
+
 test.describe('nothing stays behind when somebody has left', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
   test('neither on the graphics card nor on the page', async ({ visit, page }) => {

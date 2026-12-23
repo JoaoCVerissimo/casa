@@ -145,6 +145,22 @@ test.describe('moves smoothly', () => {
       check('after that, ms a picture', again, SMOOTH);
     });
 
+  test.describe('on a screen as large as they get', () => {
+    test.use({ viewport: { width: 2560, height: 1440 }, deviceScaleFactor: 2 });
+    test('the way to the workshop and back', async ({ visit, page }) => {
+      await visit('');
+      await wait(page, 4);
+      // This is where it finds out how much the graphics card can take.
+      await go(page, 'workshop');
+      await go(page, '');
+      const back = await best(FIRST, () => pictures(page, async () => {
+        await go(page, 'workshop');
+        await go(page, '');
+      }));
+      check('after that, ms a picture', back, FIRST);
+    });
+  });
+
   test('a whole day', async ({ visit, page }) => {
     await visit('');
     await wait(page, 3);
