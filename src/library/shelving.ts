@@ -75,7 +75,7 @@ export function shareOf(row: Row, from: number, to: number, high: number): [numb
   return [it[0] + it[2] * begin, it[1], ((west ? from - to : to - from) / long) * it[2], it[3] * Math.min(1, high / row.clear)];
 }
 
-/** So many numbers for every book, the way the graphics card wants to have them. `book` is a seed, a label, gold, and how high it is: see BINDING in `material.ts`. */
+/** So many numbers for every book, the way the graphics card wants to have them. `book` is a seed, a label, gold, and how high it is: see `BOUND` in `lit.ts`. */
 const EACH = { matrix: 16, share: 4, colour: 3, book: 4 } as const;
 /** A lot of books, one after the other. */
 export type Lot = Record<keyof typeof EACH, Float32Array> & { many: number };

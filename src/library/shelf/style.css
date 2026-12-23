@@ -289,11 +289,24 @@
     position: absolute;
     inset: 0;
     backface-visibility: hidden;
-    background: var(--c);
+    background: radial-gradient(110% 80% at 42% 28%, rgb(255 236 200 / 0.12), transparent 64%), var(--c);
     color: var(--k);
   }
+  /* Two lines of gold, pressed into the leather. */
+  .front::after,
+  .back::after {
+    position: absolute;
+    inset: 16px;
+    border: 4px double currentColor;
+    opacity: 0.55;
+    content: '';
+    pointer-events: none;
+  }
+  .front::after {
+    left: 38px;
+  }
   .front {
-    padding: 26% 11% 0;
+    padding: 26% 11% 0 14%;
   }
   .front::before {
     position: absolute;
@@ -325,7 +338,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 40px 0 0;
+    padding: 48px 0 20px;
     overflow: hidden;
     box-shadow: inset -34px 0 34px -34px rgb(0 0 0 / 0.5);
     transform: rotateY(180deg);

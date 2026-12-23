@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { ALL_FORMATS, BufferSource, Input } from 'mediabunny';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { contrast } from '../../../test/contrast';
 import type { Written } from './index';
 
 /**
@@ -12,16 +13,6 @@ import type { Written } from './index';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const folders = readdirSync(here, { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name);
 const MB = 1024 * 1024;
-
-/** How bright a colour is, the way screens see it, and how well one can be read on another. */
-const light = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-};
-const contrast = (a: string, b: string) => {
-  const [x, y] = [light(a), light(b)].sort((p, q) => q - p);
-  return (x! + 0.05) / (y! + 0.05);
-};
 
 describe('the records', () => {
   it('has the one that lies on the player at first', async () => {

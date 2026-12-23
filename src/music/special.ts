@@ -26,7 +26,7 @@ const ALSO: Also = {
   // No record is perfectly flat, and that is how you can see it turn.
   vWarp = mat3(modelMatrix) * vec3(.007, 0., .002);
   // How far down between two others, and how open it is there. If there are many, every one of them brings its own.
-  vShut = vec2(${SLEEVE.toFixed(4)} - position.y, uOpen < 0. ? ink : uOpen);`,
+  vShut = vec2(${SLEEVE.toFixed(4)} - position.y, uOpen < 0. ? each : uOpen);`,
   helps: /* glsl */ `
 uniform int uSpecial;
 uniform sampler2D uGroove;
@@ -120,7 +120,7 @@ export const grooved = (lit: Around | Probe, uGroove: { value: THREE.Texture | n
 
 /**
  * Card in a crate: the further down between two others, the darker. `open` is 1 for one with nothing in front
- * of it. Without it, every copy of the card has its own, in `ink`.
+ * of it. Without it, every copy of the card has its own, in `each`.
  */
 export const card = (lit: Probe, some: Made, open?: { value: number }): Stuff => special('card', { ...some, lit }, open ? { uOpen: open } : {});
 

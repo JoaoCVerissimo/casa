@@ -3,11 +3,14 @@ import { Bright } from '../casa/bright';
 import type { Thing } from '../casa/room';
 import { Glow } from '../casa/glow';
 import { decal, lettering } from '../casa/shell';
+import type { Stuff } from '../casa/material';
 import { BEACON, plan } from './plan';
+import { made } from './stuff';
 
 /**
- * The name of the place, off the top of a police box: white letters on black glass with a light behind
- * them, and a lamp that flashes whenever time does not pass the way it should.
+ * The name of the place, in the letters of a police box and in its blue. The rest of it has been in this
+ * library for a while: gold leaf, walnut, and a brass lantern that glows up whenever time does not pass the
+ * way it should.
  */
 
 /** Letters of one even stroke. Every one is as high as 1, has its foot at 0, and says how wide it is. */
@@ -21,13 +24,14 @@ const LETTERS: Record<string, [wide: number, path: string]> = {
   S: [0.66, 'M.575 .8C.52 .885 .43 .915 .335 .915C.18 .915 .095 .83 .095 .725C.095 .6 .2 .555 .34 .51C.5 .46 .59 .39 .59 .27C.59 .15 .48 .085 .335 .085C.21 .085 .1 .13 .04 .215'],
 };
 
-/** Writes a word in them, across the middle of a picture. `cap` is how high the letters are, and `apart` the space in between, in heights. */
+/** Writes a word in them, in gold leaf, across the middle of a picture. `cap` is how high the letters are, and `apart` the space in between, in heights. */
 function police(word: string, wide: number, high: number, cap: number, apart: number): THREE.CanvasTexture {
   return lettering(wide, high, (g) => {
     const all = [...word].map((l) => LETTERS[l]!);
-    const write = () => {
+    const write = (paint: string | CanvasGradient, dx = 0, dy = 0) => {
       g.save();
-      g.translate((wide - (all.reduce((sum, [w]) => sum + w, 0) + apart * (all.length - 1)) * cap) / 2, (high + cap) / 2);
+      g.strokeStyle = paint;
+      g.translate((wide - (all.reduce((sum, [w]) => sum + w, 0) + apart * (all.length - 1)) * cap) / 2 + dx * cap, (high + cap) / 2 + dy * cap);
       g.scale(cap, -cap);
       for (const [w, path] of all) {
         g.save();
@@ -43,14 +47,13 @@ function police(word: string, wide: number, high: number, cap: number, apart: nu
     };
     g.lineWidth = STROKE;
     g.miterLimit = 12;
-    g.strokeStyle = '#fff';
-    // The glass spreads the light a little.
-    g.filter = `blur(${cap * 0.13}px)`;
-    g.globalAlpha = 0.5;
-    write();
-    g.filter = 'none';
-    g.globalAlpha = 1;
-    write();
+    // The letters stand out from the board a little: a shadow below them, and light along their upper edge.
+    for (const [far, dark] of [[0.055, 0.22], [0.036, 0.4]] as const) write(`rgb(4 8 16 / ${dark})`, far * 0.5, far);
+    write('#7a4d14', 0.008, 0.016);
+    write('#fff3c4', -0.006, -0.012);
+    const gold = g.createLinearGradient(0, 1, 0, 0);
+    for (const [at, c] of [[0, '#f6d88c'], [0.42, '#e0b159'], [0.56, '#c8933c'], [1, '#ecc572']] as const) gold.addColorStop(at, c);
+    write(gold);
   });
 }
 
@@ -58,9 +61,8 @@ function police(word: string, wide: number, high: number, cap: number, apart: nu
 const FLASH = 1.25;
 
 export class Sign {
-  readonly letters: THREE.Mesh;
+  readonly letters: THREE.Mesh<THREE.BufferGeometry, Stuff>;
   readonly lamp: THREE.Mesh;
-  private paper = new Bright({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   private glass = new Bright();
   private glow: Glow;
   private night = 0;
@@ -73,8 +75,8 @@ export class Sign {
   constructor(scene: THREE.Scene, word: string) {
     const board = plan.boxes.findIndex((b) => b.tag === 'name');
     const [wide, high] = plan.boxes[board]!.size;
-    this.paper.map = police(word, 1536, Math.round((1536 * high) / wide), 172, 0.72);
-    this.letters = new THREE.Mesh(decal(plan, board, 'Z', [0, 0, 1, 1], 0.002), this.paper);
+    const map = police(word, 1536, Math.round((1536 * high) / wide), 172, 0.72);
+    this.letters = new THREE.Mesh(decal(plan, board, 'Z', [0, 0, 1, 1], 0.002), made({ map, mapped: 'both', more: { transparent: true, depthWrite: false } }));
     const { x, y, z, r } = BEACON;
     const middle = y + 0.068 + BEACON.high / 2;
     this.lamp = new THREE.Mesh(new THREE.CylinderGeometry(r, r, BEACON.high, 28, 1, true).translate(x, middle, z), this.glass);
@@ -95,9 +97,10 @@ export class Sign {
   private shine(t: number): void {
     if (Math.abs(t - this.bright) < 0.004) return;
     this.bright = t;
-    this.glass.color.setRGB(0.3 + 1.5 * t, 0.36 + 1.7 * t, 0.46 + 1.9 * t);
-    this.glow.colour.setRGB(0.16, 0.24, 0.4).multiplyScalar(0.12 + 0.1 * this.night + 1.15 * t);
-    this.paper.color.setRGB(1, 0.95, 0.84).multiplyScalar(0.86 + 0.5 * t);
+    this.glass.color.setRGB(0.95, 0.74, 0.44).multiplyScalar(0.5 + 0.35 * this.night + 1.6 * t);
+    this.glow.colour.setRGB(0.42, 0.28, 0.12).multiplyScalar(0.12 + 0.16 * this.night + 0.9 * t);
+    // Gold needs somebody to shine at it. Up here that is mostly the lantern.
+    this.letters.material.emissive.setRGB(1, 0.86, 0.6).multiplyScalar(0.16 + 0.1 * this.night + 0.42 * t);
   }
 
   /** `hurry` says whether a whole day is flying by at the moment. */

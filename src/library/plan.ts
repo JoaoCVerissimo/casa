@@ -265,34 +265,34 @@ for (let level = 1; level < LEVELS; level++) {
 
 /* The name of the place ------------------------------------------------------------------------ */
 
-/** A sign off a police box, on the railing of the first gallery: how far it reaches to each side, its middle, and its height. */
+/** On the railing of the first gallery: how far it reaches to each side, its middle, how high it is, and how wide its frame is. */
 export const SIGN = { half: 1.43, y: LEVEL + 0.46, high: 0.6, rim: 0.085, z: inner.north + 0.012 } as const;
-/** The lamp that belongs on top of one. */
+/** The lantern on top of it. */
 export const BEACON = { x: 0, y: LEVEL + GALLERY.edge, z: inner.north - 0.045, r: 0.062, high: 0.15 } as const;
 {
   const { half, y, z, rim } = SIGN;
   const [low, high] = [y - SIGN.high / 2, y + SIGN.high / 2];
-  const blue: Some = { sides: 'xXyYZ', fine: 7, skin: 'blue' };
-  box([-half, low, z], [half, high, z + 0.05], { ...blue, sides: 'xXyY' });
-  // A frame in two steps, and a small roof over it.
-  for (const [a, b, out] of [[0, rim, 0.105], [rim - 0.004, rim + 0.022, 0.08]] as const) {
-    box([-half + a, low + a, z], [half - a, low + b, z + out], { ...blue, along: 0 });
-    box([-half + a, high - b, z], [half - a, high - a, z + out], { ...blue, along: 0 });
-    for (const s of [-1, 1]) box([s * (half - a), low + b, z], [s * (half - b), high - b, z + out], { ...blue, sides: 'xXZ', along: 1 });
+  const wood: Some = { sides: 'xXyYZ', fine: 7, skin: 'panel' };
+  box([-half, low, z], [half, high, z + 0.05], { ...wood, sides: 'xXyY' });
+  // A frame in two steps, brass on the inside of it, and a small roof on top.
+  for (const [a, b, out, skin] of [[0, rim, 0.105, 'panel'], [rim - 0.004, rim + 0.02, 0.08, 'dark'], [rim + 0.02, rim + 0.031, 0.072, 'brass']] as const) {
+    box([-half + a, low + a, z], [half - a, low + b, z + out], { ...wood, skin, along: 0 });
+    box([-half + a, high - b, z], [half - a, high - a, z + out], { ...wood, skin, along: 0 });
+    for (const s of [-1, 1]) box([s * (half - a), low + b, z], [s * (half - b), high - b, z + out], { ...wood, skin, sides: 'xXZ', along: 1 });
   }
-  box([-half - 0.03, high, z - 0.02], [half + 0.03, high + 0.035, z + 0.14], blue);
-  box([-half - 0.012, low - 0.025, z], [half + 0.012, low, z + 0.12], blue);
-  box([-half + rim, low + rim, z], [half - rim, high - rim, z + 0.056], { sides: 'Z', fine: 6, skin: 'glass', tag: 'name' });
+  box([-half - 0.03, high, z - 0.02], [half + 0.03, high + 0.035, z + 0.14], wood);
+  box([-half - 0.012, low - 0.025, z], [half + 0.012, low, z + 0.12], wood);
+  box([-half + rim, low + rim, z], [half - rim, high - rim, z + 0.056], { sides: 'Z', fine: 6, skin: 'blue', along: 0, tag: 'name' });
 }
 {
   const { x, y, z, r, high } = BEACON;
   const at: Vec = [x, y, z];
-  piece(turned([[r + 0.05, 0], [r + 0.052, 0.012], [r + 0.03, 0.022], [r + 0.022, 0.05], [r + 0.03, 0.056], [r + 0.03, 0.068], [0, 0.068]], 28), at, { skin: 'blue' });
-  piece(turned([[r + 0.026, 0], [r + 0.03, 0.01], [r + 0.012, 0.026], [r * 0.6, 0.05], [0.02, 0.064], [0.016, 0.078], [0, 0.084]], 28), [x, y + 0.068 + high, z], { skin: 'blue' });
+  piece(turned([[r + 0.05, 0], [r + 0.052, 0.012], [r + 0.03, 0.022], [r + 0.022, 0.05], [r + 0.03, 0.056], [r + 0.03, 0.068], [0, 0.068]], 28), at, { skin: 'brass' });
+  piece(turned([[r + 0.026, 0], [r + 0.03, 0.01], [r + 0.012, 0.026], [r * 0.6, 0.05], [0.02, 0.064], [0.016, 0.078], [0, 0.084]], 28), [x, y + 0.068 + high, z], { skin: 'brass' });
   // Four bars keep the glass in its place.
   for (const a of [0.25, 0.75, 1.25, 1.75].map((k) => k * Math.PI)) {
     const [c, s] = [Math.cos(a) * (r + 0.014), Math.sin(a) * (r + 0.014)];
-    piece(rod([c, 0.06, s], [c, 0.075 + high, s], 0.006, 6), at, { skin: 'blue' });
+    piece(rod([c, 0.06, s], [c, 0.075 + high, s], 0.006, 6), at, { skin: 'brass' });
   }
 }
 
@@ -482,6 +482,9 @@ for (const { x, z, y } of LAMPS) {
   for (const side of [-1, 1]) piece(ball(0.011, 10, 8), [x + side * 0.155, y + 0.01, z + 0.03], { skin: 'brass' });
 }
 
+/** A brass light over the niche, the way paintings have one: the middle of its tube, and how far that reaches to each side. */
+export const OVER = { x: HALL.west + (NICHE.from + NICHE.to) / 2, y: SHELF.foot + (NICHE.shelf + 2) * SHELF.pitch + 0.03, z: HALL.north + 0.27, half: 0.72 } as const;
+
 /** Where the pop-up book lies, close enough to the lamp to read. */
 export const SPOT = { x: TABLE.x + 0.12, z: TABLE.z - 0.04 } as const;
 
@@ -559,12 +562,17 @@ const clear = ([x, y, z]: Vec): Vec => {
 plan.finish({
   walls: HALL,
   holes: { roof: ([x, , z]) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2 },
-  lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] })), [screen]],
+  lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], [
+    ...LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] })),
+    // Shining from a little further out than its tube is, it gets down to the books, and not only to the board next to it.
+    { kind: 'strip', power: 3, from: [OVER.x - OVER.half, OVER.y + 0.08, OVER.z + 0.23], along: 0, length: OVER.half * 2, face: [0, -0.6, -0.8] },
+  ], [screen]],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [3, 'all'], [1, 'bounced']],
   probes: () => ({
     ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]): [string, Vec] => [id, [x, y + 1.1, HALL.north + 0.35]])),
     set: [SET.x - 0.35, SET.stand + 0.5, SET.z + 0.75],
     lamp: [LAMP.x, LAMP.y - 0.1, LAMP.z + 0.35],
+    over: [OVER.x, OVER.y - 0.12, OVER.z + 0.2],
     book: [SPOT.x, TABLE.top + 0.34, SPOT.z + 0.3],
     clock: [0, CLOCK.y, inner.north + 0.35],
     globe: [GLOBE.x, GLOBE.y + 0.1, GLOBE.z + 0.4],

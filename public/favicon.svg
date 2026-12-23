@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="4" y="13" width="5" height="15" fill="#2a9d8f"/><rect x="10.500" y="8" width="5" height="20" fill="#f4b41a"/><rect x="17" y="16" width="5" height="12" fill="#e4472b"/><rect x="23.500" y="4" width="5" height="24" fill="#17456b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A door that stands ajar. Everything lies on even numbers, so it stays sharp in a tab, where a pixel is two of these. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="6" /></clipPath>
+  <g clip-path="url(#tile)">
+    <path d="M0 0h32v32H0z" fill="#3b2415" />
+    <path d="M4 32V2h24v30z" fill="#96622f" />
+    <path d="M8 32V6h16v26z" fill="#ffd479" />
+    <path d="M8 6l10-2v28H8z" fill="#1d4875" />
+    <path d="M10 10l5.500-.8V18H10zM10 20h5.500v8.800L10 28z" fill="#4a80b4" />
+    <path d="M16 18h2v2h-2z" fill="#ffd479" />
+  </g>
+</svg>

@@ -1,46 +1,29 @@
 import * as THREE from 'three';
 import { solid } from '../../casa/shadow';
+import { dice } from '../../lib/dice';
 import { bookShape, shareOf } from '../shelving';
 import { made } from '../stuff';
 import { SET_BACK } from '../plan';
 import { arrange, chart, months, reading, type Order, type Standing } from './layout';
-import { books as read, volumes } from './volumes';
+import { books as read, GOLD, volumes } from './volumes';
 
 const FACE = '"EB Garamond Variable", Garamond, serif';
-const PAGES = '#fbf5e6';
+const PAGES = '#dcc99c';
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
-/** A row of books that are drawn together: their covers, and the pages inside them. */
+/** Books that are drawn together. The covers and the pages inside them may be two things, but they always go together. */
 class Set {
-  readonly group = new THREE.Group();
-  readonly ink: THREE.InstancedBufferAttribute;
   private sheet: THREE.InstancedBufferAttribute;
-  private covers: THREE.InstancedMesh;
-  private pages: THREE.InstancedMesh;
 
-  constructor(readonly count: number, bulge: number, cover: THREE.Material, extra: (g: THREE.BufferGeometry) => void) {
-    this.sheet = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
-    this.ink = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(1), 1);
-    const shape = (only: 'cover' | 'pages') => {
-      const g = bookShape(6, bulge, only);
-      g.setAttribute('sheet', this.sheet);
-      g.setAttribute('ink', this.ink);
-      return g;
-    };
-    const outside = shape('cover');
-    extra(outside);
-    this.covers = new THREE.InstancedMesh(outside, cover, count);
-    this.pages = new THREE.InstancedMesh(shape('pages'), made({ colour: PAGES, ink: true, lit: 'books' }), count);
-    for (const m of [this.covers, this.pages]) {
-      m.frustumCulled = false;
-      this.group.add(solid(m));
+  constructor(private parts: THREE.InstancedMesh[]) {
+    this.sheet = new THREE.InstancedBufferAttribute(new Float32Array(parts[0]!.count * 4), 4);
+    for (const it of parts) {
+      it.geometry.setAttribute('sheet', this.sheet);
+      it.frustumCulled = false;
+      solid(it);
     }
-  }
-
-  colour(i: number, c: THREE.ColorRepresentation): void {
-    this.covers.setColorAt(i, new THREE.Color(c));
   }
 
   /** Stands a book somewhere, pulled out and lifted by so many metres. */
@@ -48,27 +31,135 @@ class Set {
     const at = s.row.wall.at(s.along + s.wide / 2, s.row.foot + up, -SET_BACK + out);
     const k = hidden ? 0 : 1;
     m.compose(p.set(...at), still, size.set(s.wide * k, s.high * k, s.deep * k));
-    this.covers.setMatrixAt(i, m);
-    this.pages.setMatrixAt(i, m);
+    for (const it of this.parts) {
+      it.setMatrixAt(i, m);
+      it.instanceMatrix.needsUpdate = true;
+    }
     this.sheet.setXYZW(i, ...shareOf(s.row, s.along, s.along + s.wide, s.high));
-    this.covers.instanceMatrix.needsUpdate = this.pages.instanceMatrix.needsUpdate = this.sheet.needsUpdate = true;
+    this.sheet.needsUpdate = true;
   }
 }
 const m = new THREE.Matrix4();
 const p = new THREE.Vector3();
 const size = new THREE.Vector3();
 const still = new THREE.Quaternion();
+const colour = new THREE.Color();
+
+/** What is left of a colour that has faded. */
+const PAPER = new THREE.Color(0.62, 0.5, 0.33);
+/** The months have been out in the light for longer than the volumes, so their leather is lighter. It makes the chart stand out from across the room. */
+const WORN = 1.28;
+
+/** The months are bound the way the old books around them are. All of them have as many bands, so the gold on them follows the chart. */
+function monthly(): THREE.InstancedMesh {
+  const shape = bookShape(6, 0.02);
+  const random = dice(2019);
+  // Five parts and no label, and no gold where there is no space for it.
+  shape.setAttribute('book', new THREE.InstancedBufferAttribute(new Float32Array(months.flatMap(({ high }) => [0.39, random(), high > 0.2 ? 1 : high > 0.1 ? 0.5 : 0, high])), 4));
+  return new THREE.InstancedMesh(shape, made({ bound: true }), months.length);
+}
+
+/** Leather has pores, and no two spots of it are quite as dark. */
+function pores(): HTMLCanvasElement {
+  const it = document.createElement('canvas');
+  it.width = it.height = 192;
+  const g = it.getContext('2d')!;
+  const random = dice(7);
+  for (let i = 0; i < 2600; i++) {
+    const [x, y, r] = [random() * 192, random() * 192, 0.5 + random() * 1.5];
+    g.fillStyle = random() < 0.55 ? `rgb(0 0 0 / ${0.05 + random() * 0.12})` : `rgb(255 226 184 / ${0.02 + random() * 0.05})`;
+    g.fillRect(x, y, r * 1.7, r);
+  }
+  return it;
+}
+
+/** What a bookbinder does to a spine: a raised band above the title and one below, and gold on both sides of them. Everything is in millimetres. */
+const HEAD = 17;
+const FOOT = 45;
+interface Spine {
+  colour: string;
+  ink: string;
+  title: string;
+  /** A year at the bottom, and who wrote it, after the title. */
+  foot: string;
+  by: string;
+}
+function bind(g: CanvasRenderingContext2D, { colour, ink, title, foot, by }: Spine, [x, y, w, h]: readonly [number, number, number, number], em: number, leather: CanvasPattern): void {
+  const leaf = ink === GOLD;
+  g.fillStyle = colour;
+  g.fillRect(x - 2, y - 2, w + 4, h + 4);
+  if (leaf) {
+    g.fillStyle = leather;
+    g.fillRect(x - 2, y - 2, w + 4, h + 4);
+    /** Something from one side to the other, lighter or darker from top to bottom. */
+    const across = (from: number, to: number, ...stops: [number, string][]) => {
+      const fade = g.createLinearGradient(0, y + from * em, 0, y + to * em);
+      for (const [at, c] of stops) fade.addColorStop(at, c);
+      g.fillStyle = fade;
+      g.fillRect(x - 2, y + from * em, w + 4, (to - from) * em);
+    };
+    const high = h / em;
+    // Hands and dust have been at both ends of it.
+    across(0, 9, [0, 'rgb(255 224 176 / .2)'], [1, 'rgb(255 224 176 / 0)']);
+    across(high - 9, high, [0, 'rgb(0 0 0 / 0)'], [1, 'rgb(0 0 0 / .24)']);
+    for (const at of [HEAD, high - FOOT]) {
+      across(at - 2.6, at + 2.6, [0, 'rgb(255 232 196 / .1)'], [0.25, 'rgb(255 232 196 / .34)'], [0.6, 'rgb(0 0 0 / 0)'], [1, 'rgb(0 0 0 / .3)']);
+      across(at + 2.6, at + 6.4, [0, 'rgb(0 0 0 / .42)'], [1, 'rgb(0 0 0 / 0)']);
+    }
+    // Gold is brightest where the spine comes closest.
+    const gold = g.createLinearGradient(x, 0, x + w, 0);
+    for (const [at, c] of [[0.05, '#7d5a1e'], [0.32, '#d8ae57'], [0.47, '#f8e3ab'], [0.62, '#d8ae57'], [0.95, '#7d5a1e']] as const) gold.addColorStop(at, c);
+    g.fillStyle = gold;
+    for (const at of [4.4, 6.8, HEAD + 7.2, high - FOOT - 5, high - FOOT + 7.2, high - 6.8, high - 4.4]) g.fillRect(x + w * 0.05, y + at * em, w * 0.9, 1.1 * em);
+  }
+  /** Letters that have been pressed into it, and filled. */
+  const press = (text: string, at: number, up: number) => {
+    if (leaf) {
+      g.fillStyle = 'rgb(0 0 0 / .5)';
+      g.fillText(text, at, up + 1.1 * em);
+    }
+    g.fillStyle = ink;
+    g.fillText(text, at, up);
+  };
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  if (foot) {
+    const px = Math.min(23 * em, w * 0.42);
+    g.font = `500 ${px}px ${FACE}`;
+    press(foot, x + w / 2, y + h - (FOOT / 2 - 1.5) * em + px * 0.31);
+  }
+  const [above, below] = leaf ? [HEAD + 12, FOOT + 9] : [18, 18];
+  const room = h - (above + below) * em;
+  let px = Math.min(34 * em, w * 0.6);
+  const [upright, slanted] = [() => `500 ${px}px ${FACE}`, () => `italic 400 ${px * 0.82}px ${FACE}`];
+  const author = by ? `  ${by}` : '';
+  g.font = upright();
+  let full = g.measureText(title).width;
+  g.font = slanted();
+  full += author ? g.measureText(author).width : 0;
+  if (full > room) px *= room / full;
+  g.save();
+  g.translate(x + w / 2, y + above * em);
+  g.rotate(-Math.PI / 2);
+  g.textAlign = 'right';
+  g.font = slanted();
+  const last = author ? g.measureText(author).width : 0;
+  if (author) press(author, 0, px * 0.29);
+  g.font = upright();
+  press(title, -last, px * 0.29);
+  g.restore();
+}
 
 /** Prints every spine on one sheet, and says which part of it belongs to whom. */
 function print(): { map: THREE.CanvasTexture; tiles: number[] } {
   const spines = [
-    ...volumes.map((v, i) => ({ ...arrange('date').standing[i]!, colour: v.colour, ink: v.ink, title: v.spine, foot: v.from.slice(0, 4), by: '' })),
-    ...reading.map((s, i) => ({ ...s, colour: '#e6d7ba', ink: '#14110f', title: read[i]!.title, foot: '', by: read[i]!.author })),
+    ...volumes.map((v, i) => ({ ...arrange('date').standing[i]!, colour: v.colour, ink: GOLD, title: v.spine, foot: v.from.slice(0, 4), by: '' })),
+    ...reading.map((s, i) => ({ ...s, colour: '#e0cfa6', ink: '#23160d', title: read[i]!.title, foot: '', by: read[i]!.author })),
   ];
   const wide = 2048;
   let scale = 1500;
   let high = 0;
-  let spots: { x: number; y: number; w: number; h: number }[] = [];
+  let spots: (readonly [x: number, y: number, w: number, h: number])[] = [];
   for (;;) {
     let x = 0;
     let y = 0;
@@ -81,7 +172,7 @@ function print(): { map: THREE.CanvasTexture; tiles: number[] } {
         y += row + 4;
         row = 0;
       }
-      const spot = { x: x + 2, y: y + 2, w, h };
+      const spot = [x + 2, y + 2, w, h] as const;
       x += w + 4;
       row = Math.max(row, h);
       return spot;
@@ -94,45 +185,12 @@ function print(): { map: THREE.CanvasTexture; tiles: number[] } {
   canvas.width = wide;
   canvas.height = high;
   const g = canvas.getContext('2d')!;
-  spines.forEach((s, i) => {
-    const { x, y, w, h } = spots[i]!;
-    const em = scale / 1000; // pixels per millimetre
-    g.fillStyle = s.colour;
-    g.fillRect(x - 2, y - 2, w + 4, h + 4);
-    g.fillStyle = s.ink;
-    g.textAlign = 'center';
-    g.textBaseline = 'alphabetic';
-    if (s.foot) {
-      g.font = `500 ${Math.min(24 * em, w * 0.42)}px ${FACE}`;
-      g.fillText(s.foot, x + w / 2, y + h - 14 * em);
-    }
-    const room = h - (s.foot ? 62 : 36) * em;
-    let px = Math.min(34 * em, w * 0.6);
-    g.font = `500 ${px}px ${FACE}`;
-    const by = s.by ? `  ${s.by}` : '';
-    const width = () => {
-      g.font = `500 ${px}px ${FACE}`;
-      const title = g.measureText(s.title).width;
-      g.font = `italic 400 ${px * 0.82}px ${FACE}`;
-      return title + (by ? g.measureText(by).width : 0);
-    };
-    const full = width();
-    if (full > room) px *= room / full;
-    g.save();
-    g.translate(x + w / 2, y + 18 * em);
-    g.rotate(-Math.PI / 2);
-    g.textAlign = 'right';
-    g.font = `italic 400 ${px * 0.82}px ${FACE}`;
-    const last = by ? g.measureText(by).width : 0;
-    if (by) g.fillText(by, 0, px * 0.29);
-    g.font = `500 ${px}px ${FACE}`;
-    g.fillText(s.title, -last, px * 0.29);
-    g.restore();
-  });
+  const leather = g.createPattern(pores(), 'repeat')!;
+  spines.forEach((s, i) => bind(g, s, spots[i]!, scale / 1000, leather));
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  return { map, tiles: spots.flatMap(({ x, y, w, h }) => [x / wide, 1 - (y + h) / high, w / wide, h / high]) };
+  return { map, tiles: spots.flatMap(([x, y, w, h]) => [x / wide, 1 - (y + h) / high, w / wide, h / high]) };
 }
 
 const LIFT = 0.045;
@@ -142,6 +200,7 @@ export class Shelf {
   readonly group = new THREE.Group();
   private row: Set;
   private pile: Set;
+  private spines: THREE.InstancedMesh;
   private now = arrange('date');
   private from: Standing[] = this.now.standing;
   /** Time since the books began to change places, in seconds. */
@@ -158,12 +217,15 @@ export class Shelf {
   private restless = true;
 
   constructor() {
-    this.row = new Set(months.length, 0.02, made({ colour: '#ffffff', ink: true, lit: 'books' }), () => undefined);
-    months.forEach((k, i) => this.row.colour(i, k.colour));
+    this.spines = monthly();
+    this.row = new Set([this.spines]);
+    const many = volumes.length + reading.length;
     const { map, tiles } = print();
-    this.pile = new Set(volumes.length + reading.length, 0.035, made({ map, ink: true, tiles: true, lit: 'books' }), (g) =>
-      g.setAttribute('tile', new THREE.InstancedBufferAttribute(new Float32Array(tiles), 4)));
-    this.group.add(this.row.group, this.pile.group);
+    const covers = new THREE.InstancedMesh(bookShape(6, 0.035, 'cover'), made({ map, tiles: true, lit: 'books', skin: { colour: '#ffffff', grain: 'leather', depth: 0, gloss: 0.34 } }), many);
+    covers.geometry.setAttribute('tile', new THREE.InstancedBufferAttribute(new Float32Array(tiles), 4));
+    const pages = new THREE.InstancedMesh(bookShape(1, 0.035, 'pages'), made({ colour: PAGES, lit: 'books' }), many);
+    this.pile = new Set([covers, pages]);
+    this.group.add(this.spines, covers, pages);
     const all = months.length + volumes.length + reading.length;
     this.pull = new Float32Array(all);
     this.goal = new Float32Array(all);
@@ -257,10 +319,10 @@ export class Shelf {
       const wide = this.wides[i]! * unit;
       const out = ease(this.pull, this.goal, i, 14);
       this.row.put(i, { row: chart.row, along: u, wide: wide - 0.0012, high: k.high, deep: 0.21 }, out, 0);
-      this.row.ink.setX(i, ease(this.pale, this.paleGoal, i, 10));
+      this.spines.setColorAt(i, colour.set(k.colour).multiplyScalar(WORN).lerp(PAPER, 1 - ease(this.pale, this.paleGoal, i, 10)));
       u += wide;
     });
-    this.row.ink.needsUpdate = true;
+    this.spines.instanceColor!.needsUpdate = true;
 
     const flying = this.since < 0.8 + volumes.length * 0.014;
     busy ||= flying;

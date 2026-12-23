@@ -1,28 +1,19 @@
 import { chapters, links, projects, reading, writing } from '../../data/profile';
 import { candles } from '../../lib/market';
 
-/** The whole spectrum, violet to pink, the way a shelf of edition suhrkamp runs. */
-const SPECTRUM = [
-  '#5a3a8f', '#4349a5', '#2c66b4', '#1b88bd', '#159a9c', '#2f9e62', '#78ad3c', '#c4bd2f',
-  '#f1c425', '#f5a01d', '#ef7625', '#e04c30', '#cd2b47', '#c42a74',
+/** Leather in the order of the rainbow, from ink blue to wine. The lamps in here make it look warmer and stronger than it is. */
+const LEATHER = [
+  '#2b3650', '#29455a', '#2a4f51', '#2f4f3c', '#465133', '#5f5631', '#725630', '#7a4a2d', '#783b28', '#722f25', '#6b2924', '#5f2523',
 ].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+/** What is printed on it: gold leaf. */
+export const GOLD = '#f2d798';
 
-/** A colour from the spectrum, 0 to 1. */
+/** The leather for something that far along the way, from 0 to 1. */
 export function shade(t: number): string {
-  const at = Math.min(0.9999, Math.max(0, t)) * (SPECTRUM.length - 1);
+  const at = Math.min(0.9999, Math.max(0, t)) * (LEATHER.length - 1);
   const i = Math.floor(at);
-  const mix = SPECTRUM[i]!.map((c, k) => Math.round(c + (SPECTRUM[i + 1]![k]! - c) * (at - i)));
+  const mix = LEATHER[i]!.map((c, k) => Math.round(c + (LEATHER[i + 1]![k]! - c) * (at - i)));
   return `#${mix.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** White, unless the colour is too light for it. In the shade of a shelf, black disappears first. */
-export function ink(colour: string): string {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(colour.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return 1.05 / (light + 0.05) < 3.2 ? '#14110f' : '#ffffff';
 }
 
 export interface Volume {
@@ -41,8 +32,8 @@ export interface Volume {
   link?: { href: string; label: string };
   width: number;
   height: number;
+  /** Its leather. */
   colour: string;
-  ink: string;
 }
 
 export const SUBJECTS = ['The path', 'Writing', 'Money', 'AI', 'Systems', 'Learning', 'Tools'] as const;
@@ -63,7 +54,7 @@ const span = (from: string, to: string) => {
   return Math.max(1, n(to) - n(from) + 1);
 };
 
-const drafts: Omit<Volume, 'colour' | 'ink'>[] = [
+const drafts: Omit<Volume, 'colour'>[] = [
   ...chapters.map((c) => {
     const to = c.to ?? newest;
     const months = span(c.from, to);
@@ -118,10 +109,7 @@ const drafts: Omit<Volume, 'colour' | 'ink'>[] = [
 
 export const volumes: Volume[] = drafts
   .sort((a, b) => a.from.localeCompare(b.from))
-  .map((v, i, list) => {
-    const colour = shade(i / (list.length - 1));
-    return { ...v, colour, ink: ink(colour) };
-  });
+  .map((v, i, list) => ({ ...v, colour: shade(i / (list.length - 1)) }));
 
 /** João's own reading. The row only exists once there is something true to put on it. */
 export const books = reading.map((b) => ({ ...b, height: Math.round(340 + wobble(b.title, 60)) }));

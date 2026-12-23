@@ -107,8 +107,6 @@ export interface Made {
   spines?: boolean;
   /** Books nobody has written yet: every copy has a `book`, see `BOUND` in `lit.ts`. They are always `lit` like books. */
   bound?: boolean;
-  /** Books with a colour of their own. Each copy has an `ink`: how strong that is, from old paper, 0, to 1. */
-  ink?: boolean;
   /** Each copy has a `tile`, its own part of the picture. */
   tiles?: boolean;
   /** Lit by itself, for lampshades and letters. */
@@ -143,7 +141,7 @@ export type Make = (options?: Made) => Stuff;
 export function materials(plan: Plan, openings: Opening[], even: readonly number[]): { air: Air; made: Make } {
   const air = airOf(even, plan, openings);
 
-  function made({ skin: whole, colour: c, map, mapped = 'look', tinted, lit = 'sheet', parquet, bricks, spines, boards, shade, bound, ink, tiles, emissive, also, uniforms, more }: Made = {}): Stuff {
+  function made({ skin: whole, colour: c, map, mapped = 'look', tinted, lit = 'sheet', parquet, bricks, spines, boards, shade, bound, tiles, emissive, also, uniforms, more }: Made = {}): Stuff {
     const one = whole ? skinOf(whole) : null;
     const probe = Array.isArray(lit) ? new Probe(lit) : lit instanceof Probe ? lit : null;
     // Things in more than one skin carry it in their corners.
@@ -153,7 +151,7 @@ export function materials(plan: Plan, openings: Opening[], even: readonly number
     const rods = shade ? (shade.value.length - 1) / 2 : 0;
     if (rods > RODS) throw new Error(`Nobody can have more than ${RODS} arms and legs.`);
 
-    if ((pattern || bound) && (map || ink || probe || more)) throw new Error('Whatever is drawn board by board has no picture on it, and it stays where it is.');
+    if ((pattern || bound) && (map || probe || more)) throw new Error('Whatever is drawn board by board has no picture on it, and it stays where it is.');
 
     const it = new Stuff(bound ? 'bound' : pattern ? 'pattern' : 'plain', {
       ...air,
@@ -161,7 +159,6 @@ export function materials(plan: Plan, openings: Opening[], even: readonly number
       uOwn: { value: tinted ? 1 : own ? 2 : 0 },
       uSkin: { value: new THREE.Vector4(GRAINS.indexOf(kind.grain as 'leather'), kind.depth, kind.gloss, kind.metal ? 1 : 0) },
       uTiled: { value: !!tiles },
-      uInked: { value: !!ink },
       uRods: { value: rods },
       ...(probe && { uProbe: probe }),
       // The shader wants all of them, no matter how many there are.

@@ -11,25 +11,25 @@ import { Probe } from '../casa/probe';
 import type { Thing } from '../casa/room';
 import { Stage } from '../casa/stage';
 import type { Box } from '../casa/plan';
-import { ball, inward, turned } from '../casa/shapes';
+import { ball, bent, inward, rod, turned } from '../casa/shapes';
 import { carved, decal, lettering, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
 import type { Sun } from '../lib/sun';
 import { earth } from './earth';
 import { Cat } from './animals/cat-body';
 import { OwlBody } from './animals/owl-body';
-import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, plan, REACH, rows, RUG } from './plan';
+import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, OVER, plan, REACH, rows, RUG } from './plan';
 import { rug } from './rug';
 import { bookShape, oldBooks, type Taken } from './shelving';
 import { Sign } from './sign';
 import { air, made, probe } from './stuff';
 
-/** The room itself, and the back of every shelf, seen wherever a book is missing. That is the darkest place there is. */
+/** The room itself, and the back of every shelf, seen wherever a book is missing. That is the darkest place there is, also in the niche, or its books would not stand out. */
 const walls = () => shell(plan, (tag) => tag !== 'floor', (quad) => {
   for (const r of rows) {
     const b = plan.boxes[r.box]!;
     const { axis, sign } = lookOf(r.wall.out);
     quad({ ...b, size: b.size.map((d, k) => (k === 1 ? r.clear : d)) as Box['size'], at: [b.at[0], r.foot + r.clear / 2, b.at[2]] },
-      r.wall.out, (s, t) => sheetAt(plan, r.box, r.wall.out, s, t), r.clear > 0.5 ? 0.8 : 0.4, -sign * (b.size[axis]! / 2 - 0.002));
+      r.wall.out, (s, t) => sheetAt(plan, r.box, r.wall.out, s, t), r.clear > 0.5 ? 0.46 : 0.4, -sign * (b.size[axis]! / 2 - 0.002));
   }
 });
 
@@ -182,6 +182,8 @@ export class Library {
       this.glow.desk.add([x, y - 0.06, z + 0.03], 0.9);
     }
 
+    this.scene.add(this.over());
+
     // The globes of the chandeliers.
     const globes = CHANDELIERS.flatMap(({ x, y, z }) => Array.from({ length: ARMS }, (_, i) => {
       const a = ((i + 0.5) / ARMS) * Math.PI * 2;
@@ -245,6 +247,26 @@ export class Library {
     const m = new THREE.Matrix4();
     balusters.forEach(({ at }, i) => posts.setMatrixAt(i, m.makeTranslation(...at)));
     posts.frustumCulled = false;
+  }
+
+  /** The light over the niche: a tube on two bent arms. */
+  private over(): THREE.Group {
+    const { x, y, z, half } = OVER;
+    const it = new THREE.Group();
+    const back = z - HALL.north;
+    const arms = [-1, 1].flatMap((s) => [
+      bent([[0, -0.045, -back], [0, 0.02, -back + 0.035], [0, 0.085, -back + 0.13], [0, 0.075, -0.05], [0, 0.012, 0]], 0.0065, 18, 7).translate(s * half * 0.62, 0, 0),
+      turned([[0, 0.012], [0.012, 0.011], [0.021, 0.004], [0.023, 0]], 16).rotateX(Math.PI / 2).translate(s * half * 0.62, -0.045, -back),
+    ]);
+    const ends = [-1, 1].map((s) => ball(0.0275, 14, 10).scale(0.6, 1, 1).translate(s * half, 0, 0));
+    const tube = rod([-half, 0, 0], [half, 0, 0], 0.026, 16, 0.026, 1);
+    const metal = together([tube, ...ends, ...arms].map((g) => (g.index ? g.toNonIndexed() : g)), [['position', 3], ['normal', 3]]);
+    it.add(this.stage.solid(new THREE.Mesh(metal, made({ skin: 'brass', lit: probe('over') }))));
+    // It is open below, towards the books.
+    it.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.0145, half * 1.92, 4, 10).rotateZ(Math.PI / 2).translate(0, -0.0155, -0.008), this.bulb));
+    it.position.set(x, y, z);
+    for (const k of [-0.8, -0.4, 0, 0.4, 0.8]) this.glow.desk.add([x + k * half, y - 0.03, z], 0.5);
+    return it;
   }
 
   private shelve(taken: Taken[]): void {

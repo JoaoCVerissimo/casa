@@ -100,7 +100,7 @@ export class Crate {
       return { item: -1, cover, mesh, open, wears: '' };
     });
     const copies = shape.clone();
-    copies.setAttribute('ink', (this.open = new THREE.InstancedBufferAttribute(new Float32Array(ROOM + 1), 1)));
+    copies.setAttribute('each', (this.open = new THREE.InstancedBufferAttribute(new Float32Array(ROOM + 1), 1)));
     this.rest = solid(new THREE.InstancedMesh(copies, card(lit, { colour: '#ffffff' }), ROOM + 1));
     this.rest.frustumCulled = false;
     this.rest.setColorAt(0, new THREE.Color(BROWN[0]));

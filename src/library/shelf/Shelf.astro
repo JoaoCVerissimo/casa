@@ -2,7 +2,7 @@
 import { person } from '../../data/profile';
 import { candles, last, monthName, peak } from '../../lib/market';
 import { chart, region, wide } from './layout';
-import { books, volumes } from './volumes';
+import { books, GOLD, volumes } from './volumes';
 import './style.css';
 
 interface Props {
@@ -61,7 +61,7 @@ const quiet = chart.along + wide * (candles.findIndex((c) => c.month === '2023-0
                   id={v.id}
                   data-from={v.from}
                   data-bars={bars(v.from, v.to)}
-                  style={`--c:${v.colour};--k:${v.ink}`}
+                  style={`--c:${v.colour};--k:${GOLD}`}
                 >
                   <button type="button" class="spine" aria-haspopup="dialog">{v.spine}</button>
                   <article>

@@ -68,8 +68,10 @@ out vec4 vBook, vAt;
 in vec3 tint;
 in vec4 skin, tile;
 in vec2 uv, grain;
-in float cave, point, ink;
-out vec4 vSkin, vB;
+// And a number of its own for each copy, for whatever a material adds to this.
+in float cave, point, each;
+out vec4 vSkin;
+out vec3 vB;
 out vec2 vPlace;
 #endif
 #ifndef SIMPLE
@@ -114,14 +116,14 @@ void main() {
   // Things in more than one skin carry it in their corners.
   vSkin = uOwn > 1 ? skin : uSkin;
   vPlace = uOwn > 1 ? grain : abs(normal.y) > .5 ? position.xz : abs(normal.x) > .5 ? position.yz : position.yx;
-  vB = vec4(0., 0., 0., ink);
+  vB = vec3(0.);
   if (uLit == SHEET) vA.w = cave;
   else if (uLit == BOOKS) vA = shelved(vA);
   else if (uLit != PROBE) {
     int i = int(point + .5);
     ivec2 lies = ivec2(i % ${SHEET}, uRow.x + i / ${SHEET});
     vA.rgb = texelFetch(uSheet, lies, 0).rgb;
-    vB.rgb = texelFetch(uSheet, lies + ivec2(0, uRow.y), 0).rgb;
+    vB = texelFetch(uSheet, lies + ivec2(0, uRow.y), 0).rgb;
     if (uLit == COPY) vA.w = .72 + .28 * dot(normalize(normal), vec3(0., .3, .95));
   }
 #endif
@@ -326,11 +328,12 @@ uniform float uEven[${CHANNELS}], uArea, uClear;
 uniform mat4 uHole[${HOLES}];
 uniform vec4 uSize[${HOLES}], uShade[${RODS * 2 + 1}];
 uniform int uHoles, uRods, uLit, uMapped;
-uniform bool uInked, uBoth;
+uniform bool uBoth;
 in vec3 vWorld, vFace, vTint;
 in vec4 vA;
 #ifndef BOUND
-in vec4 vSkin, vB;
+in vec4 vSkin;
+in vec3 vB;
 in vec2 vPlace;
 #endif
 #ifndef SIMPLE
@@ -392,8 +395,6 @@ void main() {
   // Dark grain is not only darker but also redder.
   paint *= pow(vec3(max(.05, 1. + (line - .5) * 1.7 * skin.y)), vec3(.92, 1.05, 1.2));
 #ifndef SIMPLE
-  // A colour that is not all there leaves old paper behind.
-  if (uInked) paint = mix(vec3(.62, .5, .33), paint, vB.w);
 #endif
   vec3 shine = mix(vec3(.04), paint, skin.w);
   paint *= 1. - skin.w * .86;
@@ -412,7 +413,7 @@ void main() {
 #endif
 #ifndef BOUND
   // At the very edge of something, what lies between two corners can end up below nothing.
-  if (uLit == CORNERS || uLit == COPY) settled = colours(max(vA.rgb, 0.), max(vB.rgb, 0.));
+  if (uLit == CORNERS || uLit == COPY) settled = colours(max(vA.rgb, 0.), max(vB, 0.));
   else
 #endif
   settled = colours(textureLod(uSheet, vA.xy, 0.).rgb, textureLod(uSheet, vA.xy + vec2(0., .5), 0.).rgb);
