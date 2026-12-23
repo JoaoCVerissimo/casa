@@ -1,0 +1,579 @@
+import type { Page } from '@playwright/test';
+import { readZip } from '../../src/workshop/kit/zip';
+import { kindOf } from '../../src/workshop/kit/kind';
+import { apart, film, kept, looks, painted, picture, pixels, text, tone, type Given } from './files';
+import { expect, land, saves, test, touch } from './kit';
+import { everybody } from './market';
+
+const tool = (page: Page, id: string) => page.locator(`[data-tool=${id}]`);
+/** Gives a tool some files, through whatever asks for them at the moment. */
+const give = (page: Page, id: string, ...files: Given[]) => tool(page, id).locator('.drop:visible input').first().setInputFiles(files);
+const press = (page: Page, id: string, name: string | RegExp) => () => tool(page, id).getByRole('button', { name, exact: true }).click();
+const unzip = async (data: Buffer) => Promise.all((await readZip(new Blob([new Uint8Array(data)]))).map(async (e) => ({ name: e.name, data: Buffer.from(await (await e.blob()).arrayBuffer()) })));
+
+test.describe('the workshop', () => {
+  test('has a thing on the bench for every tool', async ({ visit }) => {
+    const page = await visit('workshop/', { answers: everybody });
+    const ids = await page.locator('[data-room=workshop] [data-spot^="workshop/"]').evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.spot!));
+    expect(ids.length).toBeGreaterThanOrEqual(10);
+    // Going to each of them takes a while. A few are enough, there is a test for the pages of all of them.
+    for (const id of [ids[0]!, ids.at(-1)!]) {
+      await touch(page, id);
+      await land(page, id);
+      await page.keyboard.press('Escape');
+      await land(page, 'workshop');
+    }
+  });
+});
+
+test.describe('random numbers', () => {
+  test('come out of the drum', async ({ visit }) => {
+    const page = await visit('workshop/random/');
+    const it = tool(page, 'random');
+    await it.getByLabel('From').fill('7');
+    await it.getByLabel('To', { exact: true }).fill('9');
+    await it.getByRole('button', { name: 'Draw' }).click();
+    // The ball has to roll out first.
+    await expect(it.locator('.drawn')).toHaveText('…');
+    await expect(it.locator('.drawn')).toHaveText(/^\s*[789]\s*$/);
+    await it.getByRole('button', { name: 'Dice' }).click();
+    await expect(it.locator('.drawn')).toHaveText(/^\s*[1-6]\s*$/);
+    await expect(it).toContainText(/Before: [789]/);
+  });
+
+  test('lie between the two, both ends included', async ({ visit, page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit('workshop/random/');
+    const it = tool(page, 'random');
+    const drawn = async () => (await it.locator('.drawn span').allTextContents()).map((t) => Number(t.replace('−', '-')));
+    const draw = async (from: string, to: string, many: string) => {
+      await it.getByLabel('From').fill(from);
+      await it.getByLabel('To', { exact: true }).fill(to);
+      await it.getByLabel('How many').fill(many);
+      await it.getByRole('button', { name: 'Draw' }).click();
+    };
+    await draw('3', '5', '80');
+    // Three numbers cannot be eighty different ones.
+    await expect(it.locator('.drawn .problem')).toHaveText('There are only 3 numbers to choose from.');
+    await it.getByText('No number twice').click();
+    await draw('3', '5', '80');
+    await expect(it.locator('.drawn span')).toHaveCount(80);
+    expect([...new Set(await drawn())].sort()).toEqual([3, 4, 5]);
+    await it.getByText('No number twice').click();
+    await it.getByText('In order').click();
+    await draw('-5', '5', '11');
+    await expect.poll(drawn).toEqual([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]);
+    await draw('0', '1.00', '30');
+    await expect(it.locator('.drawn span')).toHaveCount(30);
+    for (const text of await it.locator('.drawn span').allTextContents()) expect(text).toMatch(/^[01]\.\d\d$/);
+    await draw('zero', '1', '1');
+    await expect(it.locator('.drawn .problem')).toHaveText('One of them is not a number.');
+  });
+});
+
+test.describe('pictures into a PDF', () => {
+  test('puts all of them on one page, exactly as they are', async ({ visit }) => {
+    const page = await visit('workshop/pdf/');
+    const it = tool(page, 'pdf');
+    const photo = await picture('holiday.jpg', painted(320, 200));
+    await give(page, 'pdf', photo, await picture('logo.png', painted(120, 90, true)));
+    await expect(it.locator('.strip li')).toHaveCount(2);
+    await expect(it).toContainText('The pictures go in exactly as they are.');
+    const [file] = await saves(page, press(page, 'pdf', 'Press'));
+    const words = file!.data.toString('latin1');
+    expect(file!.name).toBe('holiday.pdf');
+    expect(words.slice(0, 5)).toBe('%PDF-');
+    expect(words).toContain('/Count 1');
+    expect(file!.data.includes(photo.buffer)).toBe(true);
+    await expect(it.locator('.done-with')).toContainText('one page');
+  });
+
+  test('makes a page for each, in any order, on any paper', async ({ visit }) => {
+    const page = await visit('workshop/pdf/');
+    const it = tool(page, 'pdf');
+    await give(page, 'pdf', await picture('one.jpg', painted(300, 200)), await picture('two.jpg', painted(200, 300)), await picture('three.webp', painted(100, 100)));
+    await expect(it.locator('.strip li')).toHaveCount(3);
+    await it.getByRole('button', { name: 'Later: one.jpg' }).click();
+    await expect(it.locator('.strip img').first()).toHaveAttribute('alt', 'two.jpg');
+    await it.getByRole('button', { name: 'Take it out: three.webp' }).click();
+    await expect(it.locator('.strip li')).toHaveCount(2);
+    await it.getByRole('radio', { name: 'One page each' }).check();
+    await it.getByRole('radio', { name: 'A4' }).check();
+    await it.getByLabel('Name').fill('both/of: them');
+    const [file] = await saves(page, press(page, 'pdf', 'Press'));
+    expect(file!.name).toBe('both of them.pdf');
+    const sheets = [...file!.data.toString('latin1').matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]);
+    // The tall one is first now, and the wide one lies on its side.
+    expect(sheets).toEqual([[595, 842], [842, 595]]);
+  });
+
+  test('can be made smaller', async ({ visit }) => {
+    const page = await visit('workshop/pdf/');
+    const it = tool(page, 'pdf');
+    await give(page, 'pdf', await picture('large.png', painted(2600, 1800)));
+    await expect(it).toContainText('The pictures go in exactly as they are.', { timeout: 20_000 });
+    const [large] = await saves(page, press(page, 'pdf', 'Press'));
+    await it.getByText('Make the file smaller').click();
+    await expect(it).toContainText('The pictures get saved again for that', { timeout: 20_000 });
+    const [small] = await saves(page, press(page, 'pdf', 'Press'));
+    expect(small!.data.length).toBeLessThan(large!.data.length / 2);
+  });
+});
+
+test.describe('cutting a picture', () => {
+  /** What the frame says about itself: how wide, how high, from the left, from the top. */
+  const frame = async (page: Page) => (await tool(page, 'crop').locator('.frame').getAttribute('aria-label'))!.match(/\d+/g)!.map(Number) as [number, number, number, number];
+
+  test('cuts out what is in the frame, to the last pixel', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    const whole = painted(400, 260);
+    const file = await picture('photo.png', whole);
+    await give(page, 'crop', file);
+    await expect(it.locator('.frame')).toBeVisible();
+    expect(await frame(page)).toEqual([400, 260, 0, 0]);
+    // Pull the lower right corner in, and then push the frame somewhere else.
+    const board = (await it.locator('.board').boundingBox())!;
+    const at = (x: number, y: number) => [board.x + board.width * x, board.y + board.height * y] as const;
+    await page.mouse.move(...at(1, 1));
+    await page.mouse.down();
+    await page.mouse.move(...at(0.6, 0.5), { steps: 6 });
+    await page.mouse.up();
+    await page.mouse.move(...at(0.3, 0.3));
+    await page.mouse.down();
+    await page.mouse.move(...at(0.5, 0.6), { steps: 6 });
+    await page.mouse.up();
+    const [w, h, x, y] = await frame(page);
+    expect(Math.abs(w - 240)).toBeLessThan(4);
+    expect(Math.abs(x - 80)).toBeLessThan(4);
+    expect(Math.abs(y - 78)).toBeLessThan(4);
+    const [piece] = await saves(page, press(page, 'crop', 'Cut'));
+    expect(piece!.name).toBe('photo cut.png');
+    expect(await looks(piece!.data)).toMatchObject({ width: w, height: h, format: 'png' });
+    expect(await pixels(piece!.data)).toEqual(await whole.clone().extract({ left: x, top: y, width: w, height: h }).raw().toBuffer());
+  });
+
+  test('turns it and holds it up to a mirror, without losing anything', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    const file = await picture('photo.webp', painted(300, 180));
+    await give(page, 'crop', file);
+    await it.getByRole('button', { name: 'Turn right' }).click();
+    await expect.poll(() => frame(page)).toEqual([180, 300, 0, 0]);
+    await it.getByRole('button', { name: 'Mirror' }).click();
+    // Numbers can be typed as well.
+    await it.getByRole('textbox', { name: 'Width', exact: true }).fill('120');
+    await it.getByRole('textbox', { name: 'Height' }).fill('90');
+    await it.getByRole('textbox', { name: 'Height' }).press('Tab');
+    const [w, h, x, y] = await frame(page);
+    expect([w, h]).toEqual([120, 90]);
+    const [piece] = await saves(page, press(page, 'crop', 'Cut'));
+    const turned = await painted(300, 180).rotate(90).png().toBuffer();
+    const { default: sharp } = await import('sharp');
+    const wanted = await sharp(await sharp(turned).flop().png().toBuffer()).extract({ left: x, top: y, width: w, height: h }).png().toBuffer();
+    expect(await looks(piece!.data)).toMatchObject({ width: 120, height: 90, format: 'webp' });
+    expect(await apart(piece!.data, wanted)).toEqual({ worst: 0, mean: 0 });
+  });
+
+  test('cuts circles and squares, straightens, and makes it smaller', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    await give(page, 'crop', await picture('photo.jpg', painted(400, 260)));
+    await it.getByRole('radio', { name: '1 : 1' }).check();
+    expect((await frame(page)).slice(0, 2)).toEqual([260, 260]);
+    await it.getByText('Round', { exact: true }).click();
+    // Nothing is around a circle, and a JPEG cannot say that.
+    await expect(it.getByRole('radio', { name: 'PNG' })).toBeChecked();
+    await it.locator('.level').fill('5');
+    await expect(it.locator('.ends output')).toHaveText('+5°');
+    const [w] = await frame(page);
+    expect(w).toBeLessThan(260);
+    await it.getByText('Resize it afterwards').click();
+    await it.getByLabel('Final width').fill('64');
+    const [piece] = await saves(page, press(page, 'crop', 'Cut'));
+    expect(await looks(piece!.data)).toMatchObject({ width: 64, height: 64, format: 'png', hasAlpha: true });
+    const { default: sharp } = await import('sharp');
+    const all = await sharp(piece!.data).raw().toBuffer();
+    const clear = (x: number, y: number) => all[(y * 64 + x) * 4 + 3];
+    expect([clear(1, 1), clear(62, 62), clear(32, 32)]).toEqual([0, 0, 255]);
+  });
+
+  test('works with the arrow keys', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    await give(page, 'crop', await picture('photo.png', painted(300, 200)));
+    await it.getByRole('textbox', { name: 'Width', exact: true }).fill('100');
+    await it.getByRole('textbox', { name: 'Width', exact: true }).press('Tab');
+    const [, , x, y] = await frame(page);
+    await it.locator('.frame').focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    expect(await frame(page)).toEqual([100, 200, x + 11, y]);
+    // Tab goes on to the corners, and those can be moved as well.
+    await page.keyboard.press('Tab');
+    await expect(it.getByRole('button', { name: 'Upper left corner' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    expect(await frame(page)).toEqual([99, 199, x + 12, y + 1]);
+  });
+});
+
+test.describe('from one format into another', () => {
+  const said = (page: Page) => tool(page, 'convert').locator('.things').innerText();
+  /** Until it knows what everything is, and what is going to happen to it. */
+  const known = (page: Page) => expect.poll(() => said(page), { timeout: 60_000 }).not.toMatch(/Having a look|only once/);
+  const become = async (page: Page, to: string) => {
+    await tool(page, 'convert').locator('section:visible').getByRole('radio', { name: to, exact: true }).first().check();
+    await known(page);
+  };
+  const convert = async (page: Page) => {
+    const [file] = await saves(page, press(page, 'convert', 'Convert'));
+    return file!;
+  };
+
+  test('keeps every pixel of a picture, where the format can', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    const file = await picture('photo.png', painted(240, 160));
+    await give(page, 'convert', file);
+    await known(page);
+    for (const [to, end, id] of [['WebP', 'webp', 'webp'], ['AVIF', 'avif', 'avif'], ['JPEG XL', 'jxl', 'jxl'], ['TIFF', 'tif', 'tiff'], ['BMP', 'bmp', 'bmp']] as const) {
+      await become(page, to);
+      await expect(it.locator('.things')).toContainText('Nothing gets lost.');
+      const made = await convert(page);
+      expect(made.name, to).toBe(`photo.${end}`);
+      expect(kindOf(new Uint8Array(made.data), made.name).id, to).toBe(id);
+      await expect(it.locator('.done-with')).toContainText('I compared every pixel: all the same');
+      // Whoever does not trust that can compare them once more. Two of them only the site can read here.
+      if (id !== 'jxl' && id !== 'bmp') expect(await apart(made.data, file.buffer), to).toEqual({ worst: 0, mean: 0 });
+    }
+  });
+
+  test('says what a small file costs', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    const file = await picture('photo.png', painted(240, 160));
+    await give(page, 'convert', file);
+    await known(page);
+    await become(page, 'JPEG');
+    await expect(it.locator('.things')).not.toContainText('Nothing gets lost.');
+    const good = await convert(page);
+    expect(await looks(good.data)).toMatchObject({ width: 240, height: 160, format: 'jpeg' });
+    expect((await apart(good.data, file.buffer)).mean).toBeLessThan(2);
+    await it.getByRole('radio', { name: 'Smaller', exact: true }).first().check();
+    await it.getByLabel('Quality').fill('40');
+    await it.getByLabel('Longest side, in pixels').first().fill('120');
+    await known(page);
+    const small = await convert(page);
+    expect(await looks(small.data)).toMatchObject({ width: 120, height: 80, format: 'jpeg' });
+    expect(small.data.length).toBeLessThan(good.data.length / 2);
+  });
+
+  test('opens photos from an iPhone, and makes icons', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    await give(page, 'convert', kept('phone.heic'));
+    await known(page);
+    await become(page, 'PNG');
+    const made = await convert(page);
+    expect(await looks(made.data)).toMatchObject({ width: 120, height: 90, format: 'png' });
+    const { default: sharp } = await import('sharp');
+    const all = await sharp(made.data).removeAlpha().raw().toBuffer();
+    // The sun is where I have painted it.
+    const sun = [...all.subarray((30 * 120 + 84) * 3, (30 * 120 + 84) * 3 + 3)];
+    [250, 190, 60].forEach((v, i) => expect(Math.abs(sun[i]! - v)).toBeLessThan(12));
+    await become(page, 'Icon');
+    const icon = await convert(page);
+    expect(icon.name).toBe('phone.ico');
+    expect([...icon.data.subarray(0, 4)]).toEqual([0, 0, 1, 0]);
+  });
+
+  test('turns a picture that moves into a film', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const { default: sharp } = await import('sharp');
+    const frames = Array.from({ length: 6 }, (_, i) => Buffer.alloc(64 * 48 * 3, i * 45));
+    const moving = await sharp(Buffer.concat(frames), { raw: { width: 64, height: 48 * 6, channels: 3, pageHeight: 48 } }).gif({ delay: Array(6).fill(200), loop: 0 }).toBuffer();
+    await give(page, 'convert', { name: 'moving.gif', mimeType: 'image/gif', buffer: moving });
+    await known(page);
+    await become(page, 'MP4');
+    const made = await convert(page);
+    const it = await film(made.data);
+    expect(it).toMatchObject({ format: 'MP4', video: { codec: 'avc', width: 64, height: 48 }, audio: null });
+    expect(Math.abs(it.seconds - 1.2)).toBeLessThan(0.1);
+  });
+
+  test('moves a film into another box without touching it', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    await give(page, 'convert', kept('film.mp4'));
+    await known(page);
+    await expect(it.locator('.things')).toContainText('160 × 120');
+    await become(page, 'MKV');
+    await expect(it.locator('.things')).toContainText('Nothing gets lost.');
+    const made = await convert(page);
+    expect(made.name).toBe('film.mkv');
+    expect(await film(made.data)).toMatchObject({ format: 'Matroska', video: { codec: 'avc', width: 160, height: 120 }, audio: { codec: 'aac', rate: 44_100 } });
+  });
+
+  test('takes the sound out of a film, and makes a GIF of it', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    await give(page, 'convert', kept('film.mp4'));
+    await known(page);
+    await become(page, 'MP3');
+    const sound = await film((await convert(page)).data);
+    expect(sound).toMatchObject({ format: 'MP3', video: null, audio: { codec: 'mp3' } });
+    expect(Math.abs(sound.seconds - 2)).toBeLessThan(0.15);
+    await become(page, 'GIF');
+    const gif = await looks((await convert(page)).data);
+    expect(gif.format).toBe('gif');
+    // Two seconds at twelve pictures a second.
+    expect(Math.abs(gif.pages - 24)).toBeLessThanOrEqual(2);
+  });
+
+  test('sends for help with old formats', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    await give(page, 'convert', kept('old.avi'));
+    await known(page);
+    await become(page, 'MP4');
+    const made = await film((await convert(page)).data);
+    expect(made).toMatchObject({ format: 'MP4', video: { width: 96, height: 64 } });
+    expect(Math.abs(made.seconds - 1)).toBeLessThan(0.2);
+  });
+
+  test('brings a sound there and back again, as it was', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    const before = tone('note.wav', { hz: [440, 660], seconds: 1.5 });
+    await give(page, 'convert', before);
+    await known(page);
+    await become(page, 'FLAC');
+    const packed = await convert(page);
+    expect(packed.data.length).toBeLessThan(before.buffer.length);
+    await it.getByRole('button', { name: 'Leave note.wav out' }).click();
+    await give(page, 'convert', { name: 'note.flac', mimeType: 'audio/flac', buffer: packed.data });
+    await known(page);
+    await become(page, 'WAV');
+    const after = await convert(page);
+    expect(after.data.includes(before.buffer.subarray(44))).toBe(true);
+  });
+
+  test('does several at once, and packs them together', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    await give(page, 'convert', await picture('one.png', painted(60, 40)), await picture('two.png', painted(40, 60)), text('notes.txt', 'Neither a picture nor a film.'));
+    await expect(it).toContainText('notes.txt is neither a picture nor a film nor a sound, so I left it out.');
+    await known(page);
+    await become(page, 'WebP');
+    await press(page, 'convert', 'Convert')();
+    await expect(it.getByRole('button', { name: 'Save all 2 files as one ZIP' })).toBeVisible();
+    const [zip] = await saves(page, press(page, 'convert', 'Save all 2 files as one ZIP'));
+    const files = await unzip(zip!.data);
+    expect(files.map((f) => f.name)).toEqual(['one.webp', 'two.webp']);
+    expect(await looks(files[1]!.data)).toMatchObject({ width: 40, height: 60, format: 'webp' });
+  });
+});
+
+test.describe('what a picture knows', () => {
+  const note = { IFD0: { Make: 'Casa', Model: 'Test 1', Artist: 'Nobody' }, IFD2: { ISO: '200', DateTimeOriginal: '2026:03:21 15:00:00' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '38/1 42/1 36/1', GPSLongitudeRef: 'W', GPSLongitude: '9/1 8/1 0/1' } };
+
+  test('says everything about it, and where it was taken', async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    const it = tool(page, 'metadata');
+    await give(page, 'metadata', await picture('photo.jpg', painted(300, 200).withExif(note)));
+    await expect(it.locator('.story')).toContainText('Casa Test 1');
+    await expect(it.locator('.story')).toContainText('21 March 2026');
+    // The map only opens when somebody wants it to, and then it knows where.
+    await expect(it.getByRole('link', { name: 'Look at the map' })).toHaveAttribute('href', /^https:\/\/www\.openstreetmap\.org\/\?mlat=38\.710000&mlon=-9\.133333#/);
+    await expect(it.getByRole('row', { name: 'Shape' })).toContainText('3 : 2');
+    await expect(it.getByRole('row', { name: 'Fingerprint' })).toContainText(/([0-9a-f]{8} ){7}[0-9a-f]{8}/);
+    await it.locator('summary', { hasText: 'All of it, as it is written' }).click();
+    await it.getByLabel('Search all of it').fill('artist');
+    await expect(it.locator('.all-of-it tr:visible')).toHaveCount(1);
+    await expect(it.locator('.all-of-it tr:visible')).toContainText('Nobody');
+  });
+
+  test('saves a copy that knows nothing, and looks the same', async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    const it = tool(page, 'metadata');
+    for (const name of ['photo.jpg', 'photo.png', 'photo.webp']) {
+      const file = await picture(name, painted(300, 200).withExif(note));
+      expect((await looks(file.buffer)).exif).toBe(true);
+      await give(page, 'metadata', file);
+      await expect(it.locator('.story')).toContainText('Casa');
+      await expect(it.getByRole('row', { name: 'Name' }).first()).toContainText(name);
+      const [clean] = await saves(page, press(page, 'metadata', 'Save a clean copy'));
+      await expect(it.locator('.done-with')).toContainText('nothing is left');
+      expect(clean!.name).toBe(name.replace('.', ' clean.'));
+      expect((await looks(clean!.data)).exif).toBe(false);
+      expect(clean!.data.includes('Casa')).toBe(false);
+      expect(await apart(clean!.data, file.buffer)).toEqual({ worst: 0, mean: 0 });
+    }
+  });
+
+  test('notices when it is not what it says it is', async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    const it = tool(page, 'metadata');
+    const png = await picture('photo.png', painted(80, 60));
+    await give(page, 'metadata', { ...png, name: 'photo.jpg', buffer: Buffer.concat([png.buffer, Buffer.from('and something else')]) });
+    await expect(it).toContainText('It is called .jpg, but really it is a PNG');
+    await expect(it).toContainText('The picture is over, and then 18 bytes follow.');
+  });
+
+  test('is polite about what it cannot read', async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    await give(page, 'metadata', text('notes.txt', 'No picture at all.'));
+    await expect(tool(page, 'metadata').locator('.problem')).toBeVisible();
+  });
+});
+
+test.describe('hiding files in a picture', () => {
+  const secret = text('secret.txt', 'The key is under the mat.\n');
+  const inside = async (page: Page, name: string) => {
+    const it = tool(page, 'hide');
+    await expect(it.locator('.story')).toContainText(name);
+    await expect(it.locator('.story')).not.toContainText('Having a look');
+  };
+
+  test('puts them into the pixels, where nobody sees them', async ({ visit }) => {
+    const page = await visit('workshop/hide/');
+    const it = tool(page, 'hide');
+    const photo = await picture('photo.jpg', painted(300, 200));
+    await give(page, 'hide', photo);
+    await inside(page, 'photo.jpg');
+    await expect(it.locator('.story')).toContainText('Nothing is hidden in it.');
+    await it.locator('form .drop input').setInputFiles([secret, tone('note.wav', { seconds: 0.05 })]);
+    await expect(it.locator('.gauge')).toContainText('Nobody is going to see a difference.');
+    const [made] = await saves(page, press(page, 'hide', 'Hide'));
+    expect(made!.name).toBe('photo.png');
+    await expect(it.locator('.done-with')).toContainText('I looked again: it is all there');
+    expect(await looks(made!.data)).toMatchObject({ width: 300, height: 200, format: 'png' });
+    expect((await apart(made!.data, photo.buffer)).worst).toBeLessThanOrEqual(3);
+    // And out again.
+    await it.locator('.drop input').last().setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: made!.data });
+    await expect(it.locator('.story')).toContainText('There are 2 files in this picture.');
+    await it.getByRole('button', { name: 'Take them out' }).click();
+    await expect(it.locator('.found li')).toHaveCount(2);
+    await expect(it.locator('.found')).toContainText('The key is under the mat.');
+    const [back] = await saves(page, () => it.locator('.found li', { hasText: 'secret.txt' }).getByRole('button', { name: 'Save' }).click());
+    expect(back!.data).toEqual(secret.buffer);
+  });
+
+  test('puts them behind the picture, with a password', async ({ visit }) => {
+    const page = await visit('workshop/hide/');
+    const it = tool(page, 'hide');
+    const photo = await picture('photo.jpg', painted(200, 120));
+    await give(page, 'hide', photo);
+    await inside(page, 'photo.jpg');
+    await it.locator('form .drop input').setInputFiles([secret]);
+    await it.getByRole('radio', { name: 'Behind the picture' }).check();
+    await it.getByRole('button', { name: 'Think of one' }).click();
+    const word = await it.getByRole('textbox', { name: /^Password/ }).inputValue();
+    expect(word.length).toBeGreaterThan(15);
+    const [made] = await saves(page, press(page, 'hide', 'Hide'));
+    // The picture itself is still the same, to the last byte.
+    expect(made!.data.subarray(0, photo.buffer.length)).toEqual(photo.buffer);
+    expect(made!.data.includes('under the mat')).toBe(false);
+    await it.locator('.drop input').last().setInputFiles({ name: 'back.jpg', mimeType: 'image/jpeg', buffer: made!.data });
+    await expect(it.locator('.story')).toContainText('it has a password');
+    await it.getByRole('textbox', { name: 'Password', exact: true }).fill('open sesame');
+    await page.keyboard.press('Enter');
+    await expect(it.locator('.problem', { hasText: 'not the password' })).toBeVisible({ timeout: 20_000 });
+    await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
+    await page.keyboard.press('Enter');
+    await expect(it.locator('.found')).toContainText('The key is under the mat.', { timeout: 20_000 });
+  });
+
+  test('says when it is too much', async ({ visit }) => {
+    const page = await visit('workshop/hide/');
+    const it = tool(page, 'hide');
+    await give(page, 'hide', await picture('small.png', painted(60, 40)));
+    await inside(page, 'small.png');
+    await it.locator('form .drop input').setInputFiles([tone('long.wav', { seconds: 2 })]);
+    await expect(it.locator('.gauge')).toContainText('That is too much.');
+    await expect(it.getByRole('button', { name: 'Hide', exact: true })).toBeDisabled();
+  });
+});
+
+test.describe('locking files', () => {
+  test('nobody opens it without the password', async ({ visit }) => {
+    const page = await visit('workshop/lock/');
+    const it = tool(page, 'lock');
+    const file = text('diary.txt', 'Dear diary, today I have tested a lock.');
+    const word = 'four small words here';
+    await give(page, 'lock', file);
+    await it.getByRole('button', { name: 'Lock', exact: true }).click();
+    await expect(it.locator('.problem').first()).toHaveText('It needs a password.');
+    await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
+    await it.getByLabel(/^Once more/).fill('four small words hare');
+    await it.getByRole('button', { name: 'Lock', exact: true }).click();
+    await expect(it.locator('.problem').first()).toHaveText('The two passwords are not the same.');
+    await it.getByLabel(/^Once more/).fill(word);
+    const [locked] = await saves(page, press(page, 'lock', 'Lock'));
+    expect(locked!.name).toBe('diary.txt.age');
+    expect(locked!.data.subarray(0, 21).toString()).toBe('age-encryption.org/v1');
+    expect(locked!.data.includes('diary')).toBe(false);
+
+    await it.getByRole('button', { name: 'Something else' }).click();
+    await give(page, 'lock', { name: locked!.name, mimeType: '', buffer: locked!.data });
+    await expect(it).toContainText('diary.txt.age is locked.');
+    await it.getByRole('textbox', { name: 'Password', exact: true }).fill('guess');
+    await it.getByRole('button', { name: 'Open', exact: true }).click();
+    await expect(it.locator('.problem', { hasText: 'not the password' })).toBeVisible({ timeout: 20_000 });
+    await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
+    await page.keyboard.press('Enter');
+    await expect(it.locator('.found')).toContainText('Dear diary', { timeout: 20_000 });
+    const [back] = await saves(page, press(page, 'lock', 'Save'));
+    expect(back!.name).toBe('diary.txt');
+    expect(back!.data).toEqual(file.buffer);
+    // Another program that reads this format agrees with all of it.
+    const { Decrypter } = await import('age-encryption');
+    const other = new Decrypter();
+    other.addPassphrase(word);
+    expect(Buffer.from(await other.decrypt(new Uint8Array(locked!.data)))).toEqual(file.buffer);
+  });
+
+  test('can keep the names to itself', async ({ visit }) => {
+    const page = await visit('workshop/lock/');
+    const it = tool(page, 'lock');
+    const photo = await picture('photo.jpg', painted(120, 80));
+    await give(page, 'lock', photo, tone('note.wav', { seconds: 0.2 }));
+    await it.getByRole('button', { name: 'Think of one' }).click();
+    const word = await it.getByRole('textbox', { name: 'Password', exact: true }).inputValue();
+    await it.getByText('Do not show what it is called either').click();
+    const [locked] = await saves(page, press(page, 'lock', 'Lock'));
+    expect(locked!.name).toBe('locked.age');
+    await it.getByRole('button', { name: 'Something else' }).click();
+    await give(page, 'lock', { name: locked!.name, mimeType: '', buffer: locked!.data });
+    await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
+    await page.keyboard.press('Enter');
+    await expect(it.locator('.found li')).toHaveCount(2, { timeout: 20_000 });
+    const [back] = await saves(page, () => it.locator('.found li', { hasText: 'photo.jpg' }).getByRole('button', { name: 'Save' }).click());
+    expect(back!.data).toEqual(photo.buffer);
+  });
+});
+
+test.describe('bringing a file along', () => {
+  /** Lets go of a file somewhere on the page, or pastes it. */
+  const bring = async (page: Page, how: 'drop' | 'paste', { name, mimeType, buffer }: Given) =>
+    page.evaluate(async ({ how, name, type, data }) => {
+      const carried = new DataTransfer();
+      carried.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }));
+      const at = document.querySelector('canvas')!;
+      if (how === 'paste') return void document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: carried, bubbles: true, cancelable: true }));
+      const say = (what: string) => at.dispatchEvent(new DragEvent(what, { dataTransfer: carried, bubbles: true, cancelable: true }));
+      say('dragenter');
+      if (!document.documentElement.classList.contains('dropping')) throw new Error('Nobody holds their hands out');
+      say('dragover');
+      say('drop');
+    }, { how, name, type: mimeType, data: buffer.toString('base64') });
+
+  test('works anywhere on the page, and by pasting it', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    await expect(it.locator('.drop').first()).toBeVisible();
+    await bring(page, 'drop', await picture('dropped.png', painted(90, 60)));
+    await expect(it.locator('.frame')).toHaveAttribute('aria-label', /^The piece to keep: 90 by 60/);
+    await bring(page, 'paste', await picture('pasted.png', painted(70, 50)));
+    await expect(it.locator('.frame')).toHaveAttribute('aria-label', /^The piece to keep: 70 by 50/);
+    await expect(page.locator('html')).not.toHaveClass(/dropping/);
+  });
+});

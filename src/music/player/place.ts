@@ -26,8 +26,8 @@ export function player(casa: Casa, { stage }: Music): Place {
   const all = new THREE.Box3(new THREE.Vector3(PLAYER.x - PLAYER.wide / 2, PLAYER.y, AMP.z - 0.02), new THREE.Vector3(PLAYER.x + PLAYER.wide / 2, AMP.y + AMP.high, PLAYER.z + PLAYER.deep / 2));
   const flying = new THREE.Box3(new THREE.Vector3(EASEL.x - 0.19, PLAYER.y, AMP.z - 0.02), all.max.clone().add(new THREE.Vector3(0, 0.55, 0)));
   deck.listen(() => casa.wake());
-  // While building, the console can put a record on.
-  if (import.meta.env.DEV) Object.assign(window, { deck });
+  // The console can put a record on as well, and so can the tests.
+  Object.assign(window, { deck });
 
   /** When it was drawn last, in seconds. */
   let before = 0;

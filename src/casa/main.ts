@@ -43,8 +43,8 @@ if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) =>
 const gl = renderer();
 const casa = gl && new Casa(root, gl, rooms, root.dataset.base!);
 if (!casa) document.documentElement.classList.remove('live');
-// While building, the console can walk around as well: `casa.go('gym')`.
-if (import.meta.env.DEV) Object.assign(window, { casa });
+// The console can walk around as well: `casa.go('gym')`. The tests use it to look behind the scenes.
+Object.assign(window, { casa });
 
 /** Opens the house. The page has brought the first room along, see `Casa.astro`. */
 export function begin(open: Open): void {

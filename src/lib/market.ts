@@ -1,4 +1,4 @@
-import raw from '../data/contributions.json';
+import raw from '../data/contributions.json' with { type: 'json' };
 
 /**
  * Turns the real GitHub calendar into a price history.
