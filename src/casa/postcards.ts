@@ -8,8 +8,10 @@ const KINDS = ['wide', 'tall'] as const;
 
 const style = (all: Record<string, number>) => Object.entries(all).map(([name, value]) => `--${name}:${value}`).join(';');
 
+/** All of them of one room, or nothing if it is so new that nobody has taken any. */
 export function postcards(room: string) {
   const name = (room || 'library') as keyof typeof frames;
+  if (!frames[name]) return null;
   const { stand, ...both } = frames[name];
   return {
     /** Where somebody stands, for the sums in `style.css`. */

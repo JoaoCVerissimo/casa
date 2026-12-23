@@ -10,8 +10,8 @@ import { skinOf, type Skin, type SkinName } from './skins.ts';
  * same plan to work out how light settles in it.
  *
  * x runs from west to east, y is up and z comes towards the visitor, who stands in the south and
- * looks north. All rooms of the house share one set of coordinates, so a door in one is a door in
- * the other.
+ * looks north. All rooms of the house share x and z, so a door in one is a door in the other. But
+ * everybody has the floor they stand on at y = 0, upstairs as well: `Room.floor` says how high that is.
  */
 
 export type Vec = [x: number, y: number, z: number];

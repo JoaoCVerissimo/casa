@@ -192,6 +192,32 @@ vec3 bound(vec3 leather, vec3 face, vec4 book, vec2 at, out float gold) {
 }
 `;
 
+/** Records on a shelf, seen from the side: one thin spine after the other, and no two of them quite alike. `s` is how far along the shelf, in metres, and `up` goes from 0 to 1. */
+const SPINES = /* glsl */ `
+vec3 spines(vec3 card, float s, float up, float apart) {
+  const float THICK = .0044;
+  // Whoever filled the shelf put a few of the same kind next to each other.
+  float lot = s / .047, l = floor(lot + .8 * sin(lot * 2.3) * .5);
+  s /= THICK;
+  float k = floor(s), low = k + .6 * (chance(vec2(k, 5.)) - .5), high = k + 1. + .6 * (chance(vec2(k + 1., 5.)) - .5);
+  if (s < low) { k -= 1.; high = low; low = k + .6 * (chance(vec2(k, 5.)) - .5); }
+  else if (s > high) { k += 1.; low = high; high = k + 1. + .6 * (chance(vec2(k + 1., 5.)) - .5); }
+  float near = 1. - clamp(apart / THICK * .55, 0., 1.);
+  float a = chance(vec2(l, 3.)), b = chance(vec2(k, 9.)), pick = b > .74 ? chance(vec2(k, 13.)) : a;
+  vec3 kind = pick < .5 ? card : pick < .68 ? card * vec3(1.5, 1.72, 2.1) : pick < .8 ? card * vec3(.42, .36, .3)
+    : pick < .87 ? vec3(.12, .021, .018) : pick < .93 ? vec3(.025, .05, .058) : vec3(.3, .16, .035);
+  // From further away they melt into bundles, and then into brown.
+  float few = mix(1., .7 + .6 * chance(vec2(floor(k / 3.), 31.)), 1. - clamp(apart / THICK * .22, 0., 1.));
+  vec3 lots = a < .5 ? card : a < .68 ? card * vec3(1.24, 1.32, 1.46) : a < .8 ? card * vec3(.66, .6, .54) : card * vec3(.82, .7, .62);
+  vec3 c = mix(lots * few * .9, kind * (.78 + .44 * chance(vec2(k, 2.))), near);
+  float gap = min(s - low, high - s) * THICK;
+  c *= 1. - .62 * calm(gap, .0005, apart);
+  // A name on some of them, too small to read.
+  float text = step(.42, chance(vec2(k, 21.))) * step(.1, up) * step(up, .1 + .16 * chance(vec2(k, 22.))) * step(.35, chance(vec2(floor(up * 150.), k)));
+  return mix(c, dot(c, vec3(.4)) > .1 ? c * .3 : c * 3. + .1, text * calm(abs(s - (low + high) * .5) * THICK, .0008, apart) * near * .8);
+}
+`;
+
 /** How much light is left next to somebody: every arm and leg is a rod with round ends, and keeps some of it away. */
 const shaded = (rods: number) => /* glsl */ `
 uniform vec4 uShade[${rods * 2 + 1}];
@@ -233,6 +259,8 @@ export interface Made {
   shade?: { value: THREE.Vector4[] };
   /** A wall of bricks. */
   bricks?: boolean;
+  /** A shelf full of records, along x. Whatever faces another way is the front of the first one. */
+  spines?: boolean;
   /** Books nobody has written yet: every copy has a `book`, see BINDING. */
   bound?: boolean;
   /** Books with a colour of their own. Each copy has an `ink`: how strong that is, from old paper, 0, to 1. */
@@ -260,7 +288,7 @@ export function materials(name: string, plan: Plan, openings: Opening[], even: r
   const row = plan.row;
   const high = plan.high;
 
-  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, boards, shade, bound, ink, tiles, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
+  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, spines, boards, shade, bound, ink, tiles, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
     const one = whole ? skinOf(whole) : null;
     const probe = Array.isArray(lit) ? new Probe(lit) : lit instanceof Probe ? lit : null;
     const spot = lit === 'corners' || lit === 'copy';
@@ -284,6 +312,7 @@ varying float vCave;
 ${probe ? '' : spot ? 'varying vec3 vA, vB;' : 'varying vec2 vSheet;'}
 ${own ? 'varying vec3 vTint;\nvarying vec4 vSkin;' : ''}
 ${ink ? 'varying float vInk;' : ''}
+${spines ? 'varying vec2 vShelf;' : ''}
 ${bound ? 'varying vec4 vBook;\nvarying vec2 vAt;\nvarying vec3 vFace;' : ''}`;
       const grain = own ? 'attribute vec3 tint;\nattribute vec4 skin;\nattribute vec2 grain;' : '';
       shader.vertexShader = shader.vertexShader
@@ -313,6 +342,7 @@ ${lit === 'books' ? `vSheet = sheet.xy + sheet.zw * vec2(position.x + .5, positi
 // Light comes from the front, so the round of a spine is darker to the sides, and so is all that is behind it.
 vCave = normal.z > .5 ? 1. - (1. - normal.z) * 1.9 - normal.x * .07 : (normal.y > .5 ? .8 : .55) * (.35 + .65 * (position.z + 1.));` : ''}
 ${ink ? 'vInk = ink;' : ''}
+${spines ? 'vShelf = vec2(normal.x, float((gl_VertexID & 3) > 1));' : ''}
 ${bound ? 'vBook = book; vAt = position.xy; vFace = normal; vGrain = vec2(position.y * book.w + book.x * 9., position.x * .05 + book.y * 7.);' : ''}`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
@@ -320,7 +350,7 @@ ${glsl}
 ${passed.replace(/^varying vec3 vWorld;\n/, '')}
 ${kind ? 'uniform vec4 uSkin;' : ''}
 ${probe ? 'uniform vec3 uProbe[12];' : ''}
-${CALM}${parquet === 'planks' ? PLANKS : parquet === 'strips' ? STRIPS : parquet ? PARQUET : ''}${bricks ? BRICKS : ''}${boards ? boarded(boards) : ''}${shade ? shaded(rods) : ''}${bound ? BINDING : ''}`)
+${CALM}${parquet === 'planks' ? PLANKS : parquet === 'strips' ? STRIPS : parquet ? PARQUET : ''}${bricks ? BRICKS : ''}${spines ? SPINES : ''}${boards ? boarded(boards) : ''}${shade ? shaded(rods) : ''}${bound ? BINDING : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 vec4 made = ${kind ? 'uSkin' : 'vSkin'};
 ${own ? 'diffuseColor.rgb = vTint;' : ''}
@@ -337,6 +367,7 @@ diffuseColor.rgb *= 1. - .55 * max(calm(rim.x, .0011, apart * .5), calm(rim.y, .
 diffuseColor.rgb *= boards(vGrain.y * ${CUT[1].toFixed(2)}, fwidth(vWorld.x) + fwidth(vWorld.y) + fwidth(vWorld.z), board);
 vec4 wood = textureGrad(uGrain, vGrain + vec2(board * 7., board * 3.), dFdx(vGrain), dFdy(vGrain));`
   : 'vec4 wood = texture2D(uGrain, vGrain);'}
+${spines ? 'if (abs(vShelf.x) < .5) diffuseColor.rgb = spines(diffuseColor.rgb, vWorld.x, vShelf.y, fwidth(vWorld.x) + fwidth(vWorld.y) * .2);' : ''}
 ${bricks ? 'diffuseColor.rgb *= brick(vGrain.yx, fwidth(vWorld.x) + fwidth(vWorld.y) + fwidth(vWorld.z));' : ''}
 float line = made.x < .5 ? wood.r : made.x < 1.5 ? wood.g : made.x < 2.5 ? wood.b : wood.a;
 // Dark grain is not only darker but also redder.
@@ -355,7 +386,7 @@ vec3 settled = vec3(0.);
   vec3 a = share.x * uProbe[ix] + share.y * uProbe[iy] + share.z * uProbe[iz];
   vec3 b = share.x * uProbe[ix + 1] + share.y * uProbe[iy + 1] + share.z * uProbe[iz + 1];
   settled = uLight[0] * a.r + uLight[1] * a.g + uLight[2] * a.b + uLight[3] * b.r + uLight[4] * b.g + uLight[5] * b.b;
-}` : spot ? 'vec3 settled = colours(vA, vB);' : 'vec3 settled = colours(texture2D(uSheet, vSheet).rgb, texture2D(uSheet, vSheet + vec2(0., .5)).rgb);'}
+}` : spot ? '// At the very edge of something, what lies between two corners can end up below nothing.\nvec3 settled = colours(max(vA, 0.), max(vB, 0.));' : 'vec3 settled = colours(texture2D(uSheet, vSheet).rgb, texture2D(uSheet, vSheet + vec2(0., .5)).rgb);'}
 settled = (settled + fromPatch(vWorld, facing)) * vCave;
 ${shade ? 'settled *= open(vWorld, facing);' : ''}
 reflectedLight.directDiffuse *= reached;
@@ -371,7 +402,7 @@ if (made.z > .01) {
   reflectedLight.indirectDiffuse += mirrored(vWorld, r, rough) * (shine + (1. - shine) * edge * made.z) * mix(seen, 1., made.w * .3) * mix(made.z, 1., made.w);
 }`);
     };
-    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, boards && `b${boards}`, rods && `s${rods}`, bricks, bound, ink, tiles].map((v) => (v === true ? 1 : typeof v === 'string' ? v : v ? 1 : 0)).join('')}`;
+    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, boards && `b${boards}`, rods && `s${rods}`, bricks, spines, bound, ink, tiles].map((v) => (v === true ? 1 : typeof v === 'string' ? v : v ? 1 : 0)).join('')}`;
     return material;
   }
 

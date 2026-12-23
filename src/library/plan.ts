@@ -1,8 +1,9 @@
 /** The plan of the library. See `src/casa/plan.ts` for how plans work. Run `pnpm bake library` after changing it. */
 import * as THREE from 'three';
+import { armchair } from '../casa/furniture.ts';
 import { DOOR, DOORS, STOREY, WALL } from '../casa/house.ts';
 import { Plan, type Opening, type Side, type Source, type Vec } from '../casa/plan.ts';
-import { ball, bent, copies, cushion, ring, rod, sawn, turned } from '../casa/shapes.ts';
+import { ball, bent, copies, ring, rod, sawn, turned } from '../casa/shapes.ts';
 
 export const plan = new Plan('walnut');
 const box = plan.box.bind(plan);
@@ -440,22 +441,7 @@ export const SET = { x: 5.75, z: -6.55, turn: -0.5, stand: 0.52, wide: 1.06, hig
 
 /** The armchair, for whoever stays longer. `seat` is how high the cushion is, and how far the middle of it is towards the front. */
 export const ARMCHAIR = { x: 3.72, z: -5.35, turn: 0.62, seat: 0.473, deep: 0.05 } as const;
-{
-  const { x, z, turn } = ARMCHAIR;
-  const at = (dx: number, y: number, dz: number): Vec => [x + dx * Math.cos(turn) + dz * Math.sin(turn), y, z - dx * Math.sin(turn) + dz * Math.cos(turn)];
-  const put = (shape: THREE.BufferGeometry, dx: number, y: number, dz: number) => piece(shape, at(dx, y, dz), { skin: 'oxblood', turn });
-  put(cushion(0.74, 0.2, 0.72, 0.05, 4), 0, 0.24, 0.02);
-  put(cushion(0.54, 0.16, 0.6, 0.06, 4), 0, 0.4, 0.07);
-  for (const side of [-1, 1]) {
-    put(cushion(0.13, 0.42, 0.72, 0.05, 4), side * 0.335, 0.37, 0.02);
-    put(new THREE.CylinderGeometry(0.095, 0.095, 0.74, 18, 6).rotateX(Math.PI / 2), side * 0.355, 0.6, 0.03);
-  }
-  put(cushion(0.72, 0.62, 0.17, 0.07, 5).rotateX(-0.12), 0, 0.68, -0.31);
-  put(new THREE.CylinderGeometry(0.085, 0.085, 0.76, 18, 6).rotateZ(Math.PI / 2), 0, 0.98, -0.375);
-  for (const dx of [-0.31, 0.31]) for (const dz of [-0.28, 0.31]) piece(turned([[0.016, 0], [0.03, 0.03], [0.034, 0.1], [0.028, 0.14]], 10), at(dx, 0, dz));
-  part(x, z, turn, [0, 0.36, 0.02], [0.66, 0.36, 0.62], { sides: '', ghost: true });
-  part(x, z, turn, [0, 0.66, -0.32], [0.6, 0.6, 0.1], { sides: '', ghost: true });
-}
+armchair(plan, ARMCHAIR, 'oxblood');
 
 /** A globe on a stand, between the stairs and the shelves. The ball itself turns, so it is not part of the plan. */
 export const GLOBE = { x: -4.55, y: 0.86, z: -6.3, r: 0.24 } as const;

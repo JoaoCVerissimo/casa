@@ -177,3 +177,18 @@ void main() {
     this.paint.uNight.value = night;
   }
 }
+
+/**
+ * For rooms with windows on more than one side: what is outside goes around the room, from the west to the
+ * east. `times` is how often the picture fits into that, so the more it is, the further away everything looks.
+ */
+export function around(times: number, r = 15.5): THREE.BufferGeometry {
+  const high = (Math.PI * r) / times;
+  // There is more sky above it, and more of the street below.
+  const [below, above] = [0.6, 1.4];
+  const g = new THREE.CylinderGeometry(r, r, high * (1 + below + above), 80, 1, true, Math.PI / 2 - 0.5, Math.PI + 1).translate(0, ((above - below) / 2) * high, 0);
+  const uv = g.attributes.uv!;
+  // The middle of the picture is straight ahead.
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 - (uv.getX(i) - 0.5) * ((Math.PI + 1) / (Math.PI * 2)) * times, uv.getY(i) * (1 + below + above) - below);
+  return g;
+}

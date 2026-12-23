@@ -9,7 +9,7 @@ import type { Stand } from '../casa/pose';
 import { Shaft } from '../casa/shaft';
 import { carved, decal, lettering, litBy, shell, slab } from '../casa/shell';
 import { Stage } from '../casa/stage';
-import { View } from '../casa/view';
+import { around, View } from '../casa/view';
 import { dice } from '../lib/dice';
 import type { Sun } from '../lib/sun';
 import { anatomy } from './chart';
@@ -29,7 +29,7 @@ export class Gym {
   readonly stage: Stage;
   readonly scene: THREE.Scene;
   readonly clock = new Clock(made, probe('clock'), CLOCK.r, [CLOCK.x, CLOCK.y, ROOM.north + 0.005]);
-  private view = new View([X, 4.6, BAYS[2]!], outside());
+  private view = new View([X, 4.6, BAYS[2]!], around(5));
   private shafts = [[ROOM.west, ROOM.east], [ROOM.east, ROOM.west]].flatMap(([x, until]) => BAYS.map((z) =>
     new Shaft({ at: [x!, (WINDOW.sill + WINDOW.top) / 2, z], wide: WINDOW.half * 2, high: WINDOW.top - WINDOW.sill, until: until! })));
   /** The door to the library, seen from in here. */
@@ -141,16 +141,6 @@ export class Gym {
     this.stage.shine(light, sun);
     for (const s of this.shafts) s.set(this.stage.to, light.sun);
   }
-}
-
-/** There are windows on three sides, so what is outside goes around the room. */
-function outside(): THREE.BufferGeometry {
-  const [r, times] = [15.5, 5];
-  const g = new THREE.CylinderGeometry(r, r, (Math.PI * r) / times, 80, 1, true, Math.PI / 2 - 0.5, Math.PI + 1);
-  const uv = g.attributes.uv!;
-  // The middle of the picture is straight ahead.
-  for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 - (uv.getX(i) - 0.5) * ((Math.PI + 1) / (Math.PI * 2)) * times);
-  return g;
 }
 
 /** The top of the mat, drawn. */

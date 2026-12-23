@@ -55,10 +55,12 @@ export interface Room {
   id: string;
   /** Its scene, its sun and its mirror. */
   stage: Stage;
+  /** How high above the ground its floor is. In the room itself, everything is measured from there. */
+  floor?: number;
   /** Where to stand to see all of it. */
   stand: Stand;
   things: Thing[];
-  /** How to get in from the library: a point in front of the door, and one behind it. */
+  /** How to get in from the library: a point in front of the door, and one behind it. Those are measured from the ground. */
   door?: [front: Vec, behind: Vec];
   clock?: { box: THREE.Box3; set(hours: number, ticking: boolean): void };
   /** Whoever and whatever moves in here all by itself, and where the floor is darker because of that. A postcard shows the room without them. */

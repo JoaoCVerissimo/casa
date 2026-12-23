@@ -13,6 +13,9 @@ const DAY = 86_400_000;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
+/** The same view from so much higher up. */
+const raised = (pose: Pose, much = 0): Pose => (much ? { ...pose, at: pose.at.clone().setY(pose.at.y + much) } : pose);
+
 /** How to build a room. It is only sent for when somebody goes there. */
 export type Open = (casa: Casa) => Promise<Room>;
 export type Rooms = Record<string, () => Promise<{ open: Open }>>;
@@ -362,6 +365,7 @@ export class Casa {
     if (a === b) {
       const what = this.place(to) ?? old;
       this.flight.eye = what?.middle?.() ?? (what ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
+      if (this.flight.eye) this.flight.eye = this.flight.eye.clone().setY(this.flight.eye.y + (room.floor ?? 0));
       this.flight.long = 900 + Math.min(1100, this.pose.at.distanceTo(goal.at) * 52);
     } else {
       // Out of one door and in through the other. The library is in between.
@@ -413,12 +417,26 @@ export class Casa {
 
   /* Where to look from ----------------------------------------------------------------------- */
 
+  /** Where to stand for an address, measured from the ground. */
   private view(id: string): Pose {
-    const place = this.place(id);
-    if (place) return place.pose(this.width, this.height);
-    const { stand } = this.rooms.get(this.roomOf(id))!;
-    const hall = this.halls.get(this.roomOf(id))!;
-    return overlook(stand, this.width, this.height, hall.low, hall.walk * aside(stand, this.width, this.height, hall.low) + this.look.x * 0.32, -this.look.y * 0.14);
+    const room = this.rooms.get(this.roomOf(id))!;
+    return raised(this.place(id)?.pose(this.width, this.height) ?? this.hallway(room), room.floor);
+  }
+
+  private hallway({ id, stand }: Room): Pose {
+    const { low, walk } = this.halls.get(id)!;
+    return overlook(stand, this.width, this.height, low, walk * aside(stand, this.width, this.height, low) + this.look.x * 0.32, -this.look.y * 0.14);
+  }
+
+  /** Where the visitor is, measured from the floor of a room. */
+  private within({ floor = 0 }: Room): Pose {
+    return raised(this.pose, -floor);
+  }
+
+  /** The camera, as that room needs it. */
+  private aimed(room: Room): THREE.PerspectiveCamera {
+    aim(this.camera, this.within(room), this.width / this.height);
+    return this.camera;
   }
 
   private fit(): void {
@@ -546,9 +564,8 @@ export class Casa {
       busy = all = true;
     }
 
-    const things = rooms.flatMap((r) => r.things);
-    /** What moves on its own, and the box it does it in. */
-    const moved = new Map<string, THREE.Box3>();
+    /** What moves on its own, and the part of the window it does it in. */
+    const moved = new Map<string, Rect | null>();
     let share = 1;
     let landed = false;
     const goal = this.view(this.here);
@@ -566,27 +583,28 @@ export class Casa {
       busy = all = true;
     } else this.pose = goal;
 
-    const { renderer, camera } = this;
-    const aspect = this.width / this.height;
-    aim(camera, this.pose, aspect);
-    for (const thing of things) {
-      const { id } = thing;
-      const goes = this.shareOf(id);
-      const was = this.flight?.shares.get(id) ?? 0;
-      const now = this.flight ? was + (goes - was) * share : goes;
-      this.shares.set(id, now);
-      const more = thing.update?.(time / 1000, dt, now, rooms.some((r) => r.id === id));
-      if (more === true) busy = all = true;
-      else if (typeof more === 'number') soon = Math.min(soon, more);
-      else if (more) moved.set(id, more);
+    const { renderer } = this;
+    for (const room of rooms) {
+      this.aimed(room);
+      for (const thing of room.things) {
+        const { id } = thing;
+        const goes = this.shareOf(id);
+        const was = this.flight?.shares.get(id) ?? 0;
+        const now = this.flight ? was + (goes - was) * share : goes;
+        this.shares.set(id, now);
+        const more = thing.update?.(time / 1000, dt, now, rooms.some((r) => r.id === id));
+        if (more === true) busy = all = true;
+        else if (typeof more === 'number') soon = Math.min(soon, more);
+        else if (more) moved.set(id, this.partOf(id, more));
+      }
     }
 
     const { clock } = rooms[0]!;
+    this.aimed(rooms[0]!);
     const some: Rect[] = [];
     const ticks = clock && !this.still && this.partOf('clock', clock.box);
     if (ticks) some.push(ticks);
-    for (const [id, box] of moved) {
-      const part = this.partOf(id, box);
+    for (const part of moved.values()) {
       if (part) some.push(part);
       // Whoever cannot be seen does not keep anybody waiting.
       if (!this.flight && place?.covers?.()) continue;
@@ -603,18 +621,18 @@ export class Casa {
       if (this.flight || !place?.covers?.()) {
         rooms.forEach((room, i) => {
           renderer.autoClear = i === 0;
-          renderer.render(room.stage.scene, camera);
+          renderer.render(room.stage.scene, this.aimed(room));
         });
         renderer.autoClear = true;
       }
       // From a place you only see that place. From the hall, or on the way, you see everything.
-      for (const t of things) if (t === place || !place || this.flight) t.draw?.(renderer, this.pose, aspect, this.shares.get(t.id)!);
+      for (const room of rooms) for (const t of room.things) if (t === place || !place || this.flight) t.draw?.(renderer, this.within(room), this.width / this.height, this.shares.get(t.id)!);
     }
     renderer.setScissorTest(false);
 
     if (!place) {
       const room = this.rooms.get(this.roomOf(this.here))!;
-      this.halls.get(room.id)!.point(room, camera, this.width, this.height);
+      this.halls.get(room.id)!.point(room, this.aimed(room), this.width, this.height);
     }
     if (landed) {
       this.flight = null;
