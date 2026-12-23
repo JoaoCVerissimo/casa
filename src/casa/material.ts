@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CUT } from './grain';
 import { CHANNELS, SHEET, type Opening, type Plan } from './plan';
 import { GRAINS, skinOf, type Skin, type SkinName } from './skins';
 
@@ -44,16 +45,25 @@ const through = (o: Opening): string => {
     ? [`(${y} - p.y) / uSun.y`, `p.xz + uSun.xz * t - vec2(${x}, ${z})`,
       o.kind === 'round' ? `length(q) - ${o.r.toFixed(3)}` : `max(abs(q.x) - ${(o.wide / 2).toFixed(3)}, abs(q.y) - ${(o.deep / 2).toFixed(3)})`]
     : [`(${x} - p.x) / (abs(uSun.x) < 1e-4 ? 1e-4 : uSun.x)`, `p.zy + uSun.zy * t - vec2(${z}, ${y})`, `max(abs(q.x) - ${(o.wide / 2).toFixed(3)}, abs(q.y) - ${(o.high / 2).toFixed(3)})`];
+  // In a row of windows, only the nearest one matters.
+  const row = o.kind === 'window' && o.many ? `q.x -= ${o.apart!.toFixed(3)} * clamp(floor(q.x / ${o.apart!.toFixed(3)} + .5), ${(-(o.many - 1) / 2).toFixed(1)}, ${((o.many - 1) / 2).toFixed(1)});` : '';
   return `{
     float t = ${t};
     vec2 q = ${q};
+    ${row}
     float soft = .015 + abs(t) * .011;
     if (t > 0.) most = max(most, 1. - smoothstep(-soft, soft, ${outside}));
   }`;
 };
-const areaOf = (o: Opening) => (o.kind === 'round' ? Math.PI * o.r ** 2 : o.wide * (o.kind === 'flat' ? o.deep : o.high));
+const areaOf = (o: Opening) => (o.kind === 'round' ? Math.PI * o.r ** 2 : o.wide * (o.kind === 'flat' ? o.deep : o.high * (o.many ?? 1)));
+/** How much of them the sun can come through at the same time. It is never in the west and in the east at once. */
+const sunny = (openings: Opening[], walls: Plan['walls']): number => {
+  const all = (some: (o: Opening) => boolean) => openings.filter(some).reduce((sum, o) => sum + areaOf(o), 0);
+  const west = (o: Opening) => o.at[0] < (walls.west + walls.east) / 2;
+  return all((o) => o.kind !== 'window') + Math.max(all((o) => o.kind === 'window' && west(o)), all((o) => o.kind === 'window' && !west(o)));
+};
 
-const lightIn = (openings: Opening[]) => /* glsl */ `
+const lightIn = (openings: Opening[], walls: Plan['walls']) => /* glsl */ `
 uniform sampler2D uSheet, uGrain;
 uniform samplerCube uRoom;
 uniform vec3 uEye, uLow, uHigh;
@@ -75,7 +85,7 @@ vec3 fromPatch(vec3 p, vec3 n) {
   vec3 v = uPatch - p;
   float d = dot(v, v);
   v /= sqrt(d);
-  const float A = ${openings.reduce((a, o) => a + areaOf(o), 0).toFixed(2)};
+  const float A = ${sunny(openings, walls).toFixed(2)};
   return uPatchGlow * (.12 + max(0., dot(n, v)) * (.25 + .75 * max(0., -dot(v, uPatchFace)))) * A / (3.1416 * d + A);
 }
 
@@ -119,6 +129,20 @@ vec4 board(vec2 p) {
   p = p.yx / WIDE;
   float row = floor(p.y), x = p.x + chance(vec2(row, 3.)) * LONG;
   return vec4(mod(x, LONG), fract(p.y), row, floor(x / LONG));
+}
+`;
+
+/** A varnished floor for running around on: narrow strips, long and short ones. */
+const STRIPS = PLANKS.replace('LONG = 13., WIDE = .19', 'LONG = 21., WIDE = .068');
+
+/** Narrow boards side by side, with a round edge next to every groove. `s` is how far across them, in metres. */
+const boarded = (wide: number) => /* glsl */ `
+const float BOARD = ${wide.toFixed(4)};
+vec3 boards(float s, float apart, out float which) {
+  float c = s / BOARD, at = fract(c) * BOARD;
+  which = chance(vec2(floor(c), 7.));
+  float groove = calm(min(at, BOARD - at), .0024, apart), bead = calm(abs(at - .0085), .0036, apart), hollow = calm(abs(at - .0145), .0014, apart);
+  return vec3(mix(.84 + .3 * which, .98, clamp(apart / BOARD, 0., 1.)) * (1. - .66 * groove) * (1. + .1 * bead) * (1. - .3 * hollow));
 }
 `;
 
@@ -166,6 +190,28 @@ vec3 bound(vec3 leather, vec3 face, vec4 book, vec2 at, out float gold) {
 }
 `;
 
+/** How much light is left next to somebody: every arm and leg is a rod with round ends, and keeps some of it away. */
+const shaded = (rods: number) => /* glsl */ `
+uniform vec4 uShade[${rods * 2 + 1}];
+float open(vec3 p, vec3 n) {
+  // All of them are inside one big ball.
+  vec3 far = p - uShade[${rods * 2}].xyz;
+  if (dot(far, far) > uShade[${rods * 2}].w * uShade[${rods * 2}].w) return 1.;
+  float left = 1.;
+  for (int i = 0; i < ${rods}; i++) {
+    vec4 a = uShade[i * 2], b = uShade[i * 2 + 1];
+    if (a.w <= 0.) continue;
+    vec3 ba = b.xyz - a.xyz, pa = p - a.xyz;
+    vec3 v = ba * clamp(dot(pa, ba) / max(1e-6, dot(ba, ba)), 0., 1.) - pa;
+    float d = max(length(v), 1e-4), k = min(1., a.w / d);
+    // A ball hides as much as the square of its size, and a long rod as much as its size.
+    left *= 1. - .92 * max(0., dot(n, v) / d) * k * mix(k, 1., b.w / (b.w + 2. * d));
+  }
+  // Several of them together hide more than this, and it thins out towards the edge of the ball.
+  return mix(pow(left, 1.7), 1., smoothstep(.72, 1., length(far) / uShade[${rods * 2}].w));
+}
+`;
+
 export interface Made {
   /** One skin for all of it. Without it, every corner has brought its own. */
   skin?: Skin | SkinName;
@@ -177,8 +223,12 @@ export interface Made {
    * own each, and of many small things each `copy` has one. Things that move bring a probe.
    */
   lit?: 'sheet' | 'corners' | 'copy' | 'books' | number[][];
-  /** A floor of short boards laid herringbone, or of long ones. */
-  parquet?: 'herringbone' | 'planks';
+  /** A floor of short boards laid herringbone, of long ones, or of narrow strips. */
+  parquet?: 'herringbone' | 'planks' | 'strips';
+  /** Boards side by side, this wide in metres. They run along the grain. Only for what brings its own skins. */
+  boards?: number;
+  /** Somebody who moves around in front of it: two ends of a rod each time, with how thick and how long it is, and at last the middle and the size of all of it. */
+  shade?: { value: THREE.Vector4[] };
   /** A wall of bricks. */
   bricks?: boolean;
   /** Books nobody has written yet: every copy has a `book`, see BINDING. */
@@ -203,11 +253,11 @@ export type Make = (options?: Made) => THREE.MeshLambertMaterial;
 
 export function materials(name: string, plan: Plan, openings: Opening[], even: readonly number[]): { air: Air; made: Make } {
   const air = airOf(even, plan);
-  const glsl = lightIn(openings);
+  const glsl = lightIn(openings, plan.walls);
   const row = plan.row;
   const high = plan.high;
 
-  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, bound, ink, tiles, printed, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
+  function made({ skin: whole, colour: c, map, lit = 'sheet', parquet, bricks, boards, shade, bound, ink, tiles, printed, emissive, more }: Made = {}): THREE.MeshLambertMaterial {
     const one = whole ? skinOf(whole) : null;
     const probe = Array.isArray(lit) ? lit : null;
     const spot = lit === 'corners' || lit === 'copy';
@@ -220,7 +270,9 @@ export function materials(name: string, plan: Plan, openings: Opening[], even: r
       ...(probe && { uProbe: { value: probe.flatMap((v) => [new THREE.Vector3(v[0], v[1], v[2]), new THREE.Vector3(v[3], v[4], v[5])]) } }),
       ...(kind && { uSkin: { value: new THREE.Vector4(GRAINS.indexOf(kind.grain as 'leather'), kind.depth, kind.gloss, kind.metal ? 1 : 0) } }),
       ...(printed && { uPrinted: printed }),
+      ...(shade && { uShade: shade }),
     };
+    const rods = shade ? (shade.value.length - 1) / 2 : 0;
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, air, extra);
       const from = lit === 'books' ? 'attribute vec4 sheet;' : spot ? 'attribute float point;' : probe ? '' : 'attribute vec2 sheet;\nattribute float cave;';
@@ -267,7 +319,7 @@ ${passed.replace(/^varying vec3 vWorld;\n/, '')}
 ${kind ? 'uniform vec4 uSkin;' : ''}
 ${probe ? 'uniform vec3 uProbe[12];' : ''}
 ${printed ? 'uniform vec4 uPrinted;' : ''}
-${CALM}${parquet === 'planks' ? PLANKS : parquet ? PARQUET : ''}${bricks ? BRICKS : ''}${bound ? BINDING : ''}`)
+${CALM}${parquet === 'planks' ? PLANKS : parquet === 'strips' ? STRIPS : parquet ? PARQUET : ''}${bricks ? BRICKS : ''}${boards ? boarded(boards) : ''}${shade ? shaded(rods) : ''}${bound ? BINDING : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 vec4 made = ${kind ? 'uSkin' : 'vSkin'};
 ${own ? 'diffuseColor.rgb = vTint;' : ''}
@@ -280,6 +332,9 @@ vec4 wood = texture2D(uGrain, (plank.xy * WIDE + vec2(which * 37., which * 91.))
 diffuseColor.rgb *= mix(.72 + .5 * which, .97, blur);
 vec2 rim = min(plank.xy, vec2(LONG, 1.) - plank.xy) * WIDE;
 diffuseColor.rgb *= 1. - .55 * max(calm(rim.x, .0011, apart * .5), calm(rim.y, .0011, apart * .5));`
+  : boards ? `float board;
+diffuseColor.rgb *= boards(vGrain.y * ${CUT[1].toFixed(2)}, fwidth(vWorld.x) + fwidth(vWorld.y) + fwidth(vWorld.z), board);
+vec4 wood = textureGrad(uGrain, vGrain + vec2(board * 7., board * 3.), dFdx(vGrain), dFdy(vGrain));`
   : 'vec4 wood = texture2D(uGrain, vGrain);'}
 ${bricks ? 'diffuseColor.rgb *= brick(vGrain.yx, fwidth(vWorld.x) + fwidth(vWorld.y) + fwidth(vWorld.z));' : ''}
 float line = made.x < .5 ? wood.r : made.x < 1.5 ? wood.g : made.x < 2.5 ? wood.b : wood.a;
@@ -301,6 +356,7 @@ vec3 settled = vec3(0.);
   settled = uLight[0] * a.r + uLight[1] * a.g + uLight[2] * a.b + uLight[3] * b.r + uLight[4] * b.g + uLight[5] * b.b;
 }` : spot ? 'vec3 settled = colours(vA, vB);' : 'vec3 settled = colours(texture2D(uSheet, vSheet).rgb, texture2D(uSheet, vSheet + vec2(0., .5)).rgb);'}
 settled = (settled + fromPatch(vWorld, facing)) * vCave;
+${shade ? 'settled *= open(vWorld, facing);' : ''}
 reflectedLight.directDiffuse *= sunAt(vWorld);
 reflectedLight.indirectDiffuse += diffuseColor.rgb * settled;
 ${bound ? 'made.z = mix(made.z * .7, .7, gilt); shine = mix(shine, vec3(.62, .38, .11), gilt);' : ''}
@@ -314,7 +370,7 @@ if (made.z > .01) {
   reflectedLight.indirectDiffuse += mirrored(vWorld, r, rough) * (shine + (1. - shine) * edge * made.z) * mix(seen, 1., made.w * .3) * mix(made.z, 1., made.w);
 }`);
     };
-    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, bricks, bound, ink, tiles, printed].map((v) => (v === true ? 1 : typeof v === 'string' ? v : v ? 1 : 0)).join('')}`;
+    material.customProgramCacheKey = () => `made ${name} ${probe ? 'probe' : lit} ${[own, parquet, boards && `b${boards}`, rods && `s${rods}`, bricks, bound, ink, tiles, printed].map((v) => (v === true ? 1 : typeof v === 'string' ? v : v ? 1 : 0)).join('')}`;
     return material;
   }
 

@@ -1,0 +1,15 @@
+---
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+---
+
+<Hall room="gym" name="the gym" title={`The gym, ${person.name}`} here={at === 'gym'} things={[]}>
+  <h2 slot="name" class="aside" tabindex="-1">The gym</h2>
+  <p>Pick what to train and how much time there is. The coach shows every exercise, and keeps the time.</p>
+</Hall>

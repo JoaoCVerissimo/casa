@@ -24,6 +24,7 @@ function renderer(): THREE.WebGLRenderer | null {
 const rooms: Rooms = {
   '': () => import('../library/room'),
   workshop: () => import('../workshop/room'),
+  gym: () => import('../gym/room'),
 };
 
 /** A tool does not have to wait for the room around it. */

@@ -12,7 +12,9 @@ export class Stage {
   readonly to: THREE.Vector3;
   private sun = new THREE.DirectionalLight('#ffffff', 1);
   private mirror: Mirror;
+  /** The middle of what the sun comes in through, and how far it is from there to the last corner of it. */
   private middle = new THREE.Vector3();
+  private reach = 0;
   /** The light has changed since anything polished last looked around. */
   private dull = true;
   private polished = -1000;
@@ -21,7 +23,7 @@ export class Stage {
     readonly renderer: THREE.WebGLRenderer,
     private air: Air,
     private plan: Plan,
-    openings: Opening[],
+    private openings: Opening[],
     { mirror, small, warmth }: {
       /** Where the mirror hangs. */
       mirror: Vec;
@@ -36,18 +38,13 @@ export class Stage {
     air.uGrain.value = drawGrain(renderer, small ? 512 : 1024);
     this.mirror = new Mirror(air, ...mirror);
 
-    // The shadow of the sun only has to cover the beams that come in.
-    const { sun, middle } = this;
-    for (const o of openings) middle.add(new THREE.Vector3(...o.at).divideScalar(openings.length));
-    const reach = Math.max(...openings.map((o) => new THREE.Vector3(...o.at).distanceTo(middle) + (o.kind === 'round' ? o.r : Math.hypot(o.wide, o.kind === 'flat' ? o.deep : o.high) / 2))) + 0.25;
-    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 42 });
+    const { sun } = this;
     sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
     sun.shadow.radius = 2.5;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.012;
     sun.shadow.autoUpdate = false;
     sun.castShadow = true;
-    sun.target.position.copy(middle);
     this.scene.add(sun, sun.target);
   }
 
@@ -61,14 +58,33 @@ export class Stage {
     return it;
   }
 
+  /** The shadow of the sun only has to cover the beams that come in. Windows only let it in from their own side. */
+  private open(): void {
+    const { middle, sun, plan: { walls } } = this;
+    const east = this.to.x > 0;
+    const some = this.openings.filter((o) => o.kind !== 'window' || o.at[0] > (walls.west + walls.east) / 2 === east);
+    middle.set(0, 0, 0);
+    for (const o of some) middle.add(new THREE.Vector3(...o.at).divideScalar(some.length));
+    const size = (o: Opening) => (o.kind === 'round' ? o.r : o.kind === 'flat' ? Math.hypot(o.wide, o.deep) / 2 : Math.hypot(o.wide + ((o.many ?? 1) - 1) * (o.apart ?? 0), o.high) / 2);
+    const reach = Math.max(...some.map((o) => new THREE.Vector3(...o.at).distanceTo(middle) + size(o))) + 0.25;
+    if (reach !== this.reach) {
+      this.reach = reach;
+      Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 42 });
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+    sun.target.position.copy(middle);
+    sun.target.updateMatrixWorld();
+  }
+
   /** Sets the sun, and works out what its patch of light gives back to the room. */
   shine(light: Light, { height, from }: Sun): void {
     const { to, middle, air, sun } = this;
     const flat = Math.cos(height);
     to.set(Math.sin(from) * flat, Math.sin(height), -Math.cos(from) * flat);
+    this.open();
     sun.visible = Math.max(...light.sun) > 0.001 && to.y > 0.01;
     sun.color.setRGB(...light.sun);
-    sun.position.copy(middle).addScaledVector(to, 5);
+    sun.position.copy(middle).addScaledVector(to, Math.max(5, this.reach));
 
     // Where the middle of the beam lands: whatever it gets to first.
     const { west, east, north, south } = this.plan.walls;
@@ -89,10 +105,10 @@ export class Stage {
     this.stir();
   }
 
-  /** Something that throws a shadow has moved, or the light has changed. */
-  stir(): void {
+  /** Something that throws a shadow has moved, or the light has changed. What is polished only cares about large things. */
+  stir(large = true): void {
     this.sun.shadow.needsUpdate = true;
-    this.dull = true;
+    if (large) this.dull = true;
   }
 
   /** Lets everything polished see the room as it is now, though not on every frame of a day that flies by. */

@@ -7,10 +7,10 @@ import { turned } from '../casa/shapes';
 import { Shaft } from '../casa/shaft';
 import { carved, litBy, shell, slab } from '../casa/shell';
 import { Stage } from '../casa/stage';
+import { View } from '../casa/view';
 import type { Sun } from '../lib/sun';
 import { CLOCK, jars, labels, LAMPS, OPENINGS, plan, pulls, ROOF, ROOM, WINDOW, WINDOWS, X } from './plan';
 import { air, made, probe } from './stuff';
-import { View } from './view';
 
 const boxOf = (tag: string) => plan.boxes.findIndex((b) => b.tag === tag);
 
@@ -26,8 +26,8 @@ export class Workshop {
   readonly scene: THREE.Scene;
   readonly clock = new Clock(made, probe('clock'), CLOCK.r, [CLOCK.x, CLOCK.y, ROOM.north + 0.005]);
   private above = new THREE.MeshBasicMaterial();
-  private view = new View();
-  private shaft = new Shaft([ROOF.x, ROOM.top, ROOF.z], ROOF.wide, ROOF.deep);
+  private view = new View([X, 3.4, ROOM.north - 6]);
+  private shaft = new Shaft({ at: [ROOF.x, ROOM.top, ROOF.z], wide: ROOF.wide, high: ROOF.deep });
   private inside = made({ colour: '#f2ead8', lit: probe('lamp'), more: { side: THREE.BackSide } });
   private bulbs = new THREE.MeshBasicMaterial();
   private glow: Glow;

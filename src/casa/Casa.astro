@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/eb-garamond';
 import '@fontsource-variable/eb-garamond/wght-italic.css';
+import Gym from '../gym/Gym.astro';
 import Base from '../layouts/Base.astro';
 import Book from '../library/book/Book.astro';
 import Library from '../library/Library.astro';
@@ -35,6 +36,7 @@ const above = at.includes('/') ? `${at.slice(0, at.lastIndexOf('/'))}/` : '';
       <Book here={at === 'book'} />
       <Tv here={at === 'tv'} />
       <Workshop at={at} />
+      <Gym at={at} />
     </main>
   </div>
 

@@ -67,11 +67,12 @@ export type Source = { power?: number } & (
   | { kind: 'globe'; at: Vec }
 );
 
-/** A hole the sun comes through: a round or a square one in the roof, or a window in the wall to the west or the east. */
+/** A hole the sun comes through: a round or a square one in the roof, or windows in the wall to the west or the east. */
 export type Opening =
   | { kind: 'round'; at: Vec; r: number }
   | { kind: 'flat'; at: Vec; wide: number; deep: number }
-  | { kind: 'window'; at: Vec; wide: number; high: number };
+  /** One window, or a row of an odd number of them. `at` is the middle one, and they are so far `apart`. */
+  | { kind: 'window'; at: Vec; wide: number; high: number; many?: number; apart?: number };
 
 /** One of the six values the sheet keeps for every point: which light, and whether it is on its way for the first time. */
 export type Channel = [light: number, part: 'all' | 'direct' | 'bounced'];

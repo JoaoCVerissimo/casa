@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { Light, Rgb } from '../casa/light';
 import { dice } from '../lib/dice';
 import type { Sun } from '../lib/sun';
-import { ROOM, X } from './plan';
+import type { Light, Rgb } from './light';
+import type { Vec } from './plan';
 
 /** What the sky does right above the roofs, by how many degrees the sun is up. */
 const HORIZON: [height: number, colour: Rgb][] = [[-12, [0.012, 0.022, 0.07]], [-6, [0.17, 0.13, 0.26]], [-2, [0.62, 0.3, 0.26]], [2, [1.05, 0.58, 0.34]], [9, [1.12, 0.88, 0.66]], [22, [0.98, 1.0, 1.02]], [60, [0.86, 1.0, 1.14]]];
@@ -120,13 +120,17 @@ function drawn(): THREE.CanvasTexture {
   row(0.17, 70, [[20, 420, 2.4], [10, 160, 0.2]], [110, 190], [34, 84], 0.16);
   const map = new THREE.CanvasTexture(canvas);
   map.anisotropy = 4;
+  // Whoever looks all around sees it more than once, every other time the other way around.
+  map.wrapS = THREE.MirroredRepeatWrapping;
   return map;
 }
 
-/** Lisbon, seen from the workshop's windows. */
+let picture: THREE.Texture | undefined;
+
+/** Lisbon, the way it looks from the windows in the back of the house. */
 export class View {
   readonly mesh: THREE.Mesh;
-  private at = {
+  private paint = {
     uMap: { value: null as THREE.Texture | null },
     uAbove: { value: new THREE.Color() },
     uLow: { value: new THREE.Color() },
@@ -134,10 +138,12 @@ export class View {
     uNight: { value: 0 },
   };
 
-  constructor() {
-    this.at.uMap.value = drawn();
+  /** What it is painted on, with its middle at `at`. The picture is twice as wide as it is high. */
+  constructor(at: Vec, canvas: THREE.BufferGeometry = new THREE.PlaneGeometry(15, 7.5)) {
+    this.paint.uMap.value = picture ??= drawn();
     const material = new THREE.ShaderMaterial({
-      uniforms: this.at,
+      uniforms: this.paint,
+      side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `
 uniform sampler2D uMap;
@@ -157,8 +163,8 @@ void main() {
   #include <colorspace_fragment>
 }`,
     });
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(15, 7.5), material);
-    this.mesh.position.set(X, 3.75 - 0.35, ROOM.north - 6);
+    this.mesh = new THREE.Mesh(canvas, material);
+    this.mesh.position.set(...at);
   }
 
   light({ above, sky, night }: Light, { height }: Sun): void {
@@ -166,9 +172,9 @@ void main() {
     const next = Math.max(1, Math.min(HORIZON.length - 1, HORIZON.findIndex(([h]) => h > degrees) < 0 ? HORIZON.length - 1 : HORIZON.findIndex(([h]) => h > degrees)));
     const [[low, a], [high, b]] = [HORIZON[next - 1]!, HORIZON[next]!];
     const t = Math.min(1, Math.max(0, (degrees - low) / (high - low)));
-    this.at.uLow.value.setRGB(...(a.map((v, i) => v + (b[i]! - v) * t) as Rgb));
-    this.at.uAbove.value.setRGB(...above);
-    this.at.uWalls.value.setRGB(sky[0] * 0.42 + 0.004, sky[1] * 0.3 + 0.004, sky[2] * 0.22 + 0.006);
-    this.at.uNight.value = night;
+    this.paint.uLow.value.setRGB(...(a.map((v, i) => v + (b[i]! - v) * t) as Rgb));
+    this.paint.uAbove.value.setRGB(...above);
+    this.paint.uWalls.value.setRGB(sky[0] * 0.42 + 0.004, sky[1] * 0.3 + 0.004, sky[2] * 0.22 + 0.006);
+    this.paint.uNight.value = night;
   }
 }
