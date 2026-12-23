@@ -9,6 +9,10 @@ import { BLOCK } from './needle.ts';
 
 /** Seconds that should be there before the needle, and after it, and how long nobody throws them away. */
 const [AHEAD, BEHIND, KEEP] = [40, 4, 24];
+/** How long to wait before asking again for something that did not arrive, in seconds. After the last one it is given up. */
+const AGAIN = [0.5, 1, 2, 4];
+/** Only when there is less than that left, a lost connection is a problem. Until then there is a pause between two tries. */
+const [CLOSE, PAUSE] = [1.5, 2];
 
 /** Where to find the sound of one piece: somewhere on the site, or a file somebody has picked. */
 export type Sound = string | Blob;
@@ -26,7 +30,7 @@ const whole = (x: number) => Math.max(-32768, Math.min(32767, Math.round(x * 327
 async function piecewise(sound: Sound): Promise<Reel | null> {
   if (typeof AudioDecoder === 'undefined') return null;
   const m = await import('mediabunny');
-  const input: Input = new m.Input({ source: typeof sound === 'string' ? new m.UrlSource(sound) : new m.BlobSource(sound), formats: m.ALL_FORMATS });
+  const input: Input = new m.Input({ source: typeof sound === 'string' ? new m.UrlSource(sound, { getRetryDelay: (tries) => AGAIN[tries - 1] ?? null }) : new m.BlobSource(sound), formats: m.ALL_FORMATS });
   const track = await input.getPrimaryAudioTrack().catch(() => null);
   if (!track || !(await track.canDecode())) {
     input.dispose();
@@ -106,6 +110,8 @@ export class Tape {
   private ahead = AHEAD;
   private busy = false;
   private over = false;
+  /** Before that, nobody tries again. */
+  private later = 0;
 
   constructor(
     private side: Side,
@@ -122,7 +128,7 @@ export class Tape {
   follow(at: number, ahead = AHEAD): void {
     this.at = at;
     this.ahead = ahead;
-    if (!this.busy && !this.over) void this.run();
+    if (!this.busy && !this.over && performance.now() >= this.later) void this.run();
   }
 
   close(): void {
@@ -135,7 +141,13 @@ export class Tape {
     try {
       for (let next = this.missing(); next && !this.over; next = this.missing()) await this.read(next.track);
     } catch (why) {
-      if (!this.over) this.sorry(why);
+      // Whatever has failed once is opened again the next time.
+      for (const reel of this.reels.values()) void reel.then((r) => r.close(), () => undefined);
+      this.reels.clear();
+      this.later = performance.now() + PAUSE * 1000;
+      // As long as the needle has something in front of it, there is time for another try.
+      const next = this.missing();
+      if (!this.over && next && next.to > this.at && next.from < this.at + CLOSE) this.sorry(why);
     } finally {
       this.busy = false;
     }

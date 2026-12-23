@@ -1,4 +1,4 @@
-import { GAP, type Side } from './groove.ts';
+import { GAP, LEAD, type Side } from './groove.ts';
 
 /**
  * What the needle hears: the music in the groove, at whatever speed the record goes past, and the dust in it.
@@ -123,12 +123,12 @@ export class Needle {
     this.reels[track]?.blocks.delete(block);
   }
 
-  /** Whether the music at that second is here. Where there is none, nobody has to wait for it. */
+  /** Whether the music at that second is here. Where there is none for a while, nobody has to wait for it. */
   has(at: number): boolean {
     const side = this.side;
     if (!side) return false;
-    // It is not much use to begin and then stop again right away.
-    const i = side.tracks.findIndex(({ from, to }) => at + 0.5 > from && at < to);
+    // Whoever puts the needle down right before a piece wants to hear how it begins.
+    const i = side.tracks.findIndex(({ from, to }) => at + LEAD > from && at < to);
     if (i < 0) return true;
     const { rate, blocks } = this.reels[i]!;
     return blocks.has(Math.floor((Math.max(0, at - side.tracks[i]!.from) * rate) / BLOCK));

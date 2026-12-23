@@ -56,28 +56,43 @@ export async function apart(a: Buffer, b: Buffer): Promise<{ worst: number; mean
   return { worst, mean: sum / p.length };
 }
 
+/** What a piece of music can say about itself: its title, who plays it, what it is from, which one it is there, and from when. */
+type Tags = Partial<Record<'INAM' | 'IART' | 'IPRD' | 'ITRK' | 'ICRD', string>>;
+interface Tone {
+  hz?: number[];
+  seconds?: number;
+  rate?: number;
+  loud?: number;
+  tags?: Tags;
+}
 /** One note, or several after each other, as a WAV. */
-export function tone(name: string, { hz = [440], seconds = 1, rate = 44_100, loud = 0.5 }: { hz?: number[]; seconds?: number; rate?: number; loud?: number } = {}): Given {
+export function tone(name: string, { hz = [440], seconds = 1, rate = 44_100, loud = 0.5, tags = {} }: Tone = {}): Given {
+  const chunk = (id: string, ...parts: (Buffer | string)[]) => {
+    const data = Buffer.concat(parts.map((p) => Buffer.from(p as string)));
+    const head = Buffer.alloc(8);
+    head.write(id, 0);
+    head.writeUInt32LE(data.length, 4);
+    // Everything begins at an even place.
+    return Buffer.concat([head, data, Buffer.alloc(data.length % 2)]);
+  };
+  const format = Buffer.alloc(16);
+  // Plain numbers, one channel, 16 bits.
+  format.writeUInt16LE(1, 0);
+  format.writeUInt16LE(1, 2);
+  format.writeUInt32LE(rate, 4);
+  format.writeUInt32LE(rate * 2, 8);
+  format.writeUInt16LE(2, 12);
+  format.writeUInt16LE(16, 14);
   const many = Math.round(rate * seconds);
-  const data = Buffer.alloc(44 + many * 2);
-  data.write('RIFF', 0);
-  data.writeUInt32LE(36 + many * 2, 4);
-  data.write('WAVEfmt ', 8);
-  data.writeUInt32LE(16, 16);
-  data.writeUInt16LE(1, 20);
-  data.writeUInt16LE(1, 22);
-  data.writeUInt32LE(rate, 24);
-  data.writeUInt32LE(rate * 2, 28);
-  data.writeUInt16LE(2, 32);
-  data.writeUInt16LE(16, 34);
-  data.write('data', 36);
-  data.writeUInt32LE(many * 2, 40);
+  const wave = Buffer.alloc(many * 2);
   let turn = 0;
   for (let i = 0; i < many; i++) {
     turn += (2 * Math.PI * hz[Math.floor((i / many) * hz.length)]!) / rate;
-    data.writeInt16LE(Math.round(Math.sin(turn) * loud * 32_767), 44 + i * 2);
+    wave.writeInt16LE(Math.round(Math.sin(turn) * loud * 32_767), i * 2);
   }
-  return { name, mimeType: 'audio/wav', buffer: data };
+  const says = Object.entries(tags).map(([id, words]) => chunk(id, `${words}\0`));
+  const buffer = chunk('RIFF', 'WAVE', chunk('fmt ', format), ...(says.length ? [chunk('LIST', 'INFO', ...says)] : []), chunk('data', wave));
+  return { name, mimeType: 'audio/wav', buffer };
 }
 
 /** What a film or a sound is made of. */

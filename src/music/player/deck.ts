@@ -321,10 +321,10 @@ export class Deck {
   private lag = 0;
   private sleeping = 0;
 
-  /** Browsers only make a sound once somebody has done something, so this has to happen right then. */
+  /** Browsers only make a sound once somebody has done something, so this has to happen right then, and not before. */
   private open(): void {
-    clearTimeout(this.sleeping);
-    if (this.deaf || this.live) return;
+    this.stir();
+    if (this.deaf || this.live || navigator.userActivation?.hasBeenActive === false) return;
     try {
       this.air ??= this.wire();
     } catch (why) {
@@ -397,6 +397,10 @@ export class Deck {
     if (state.down) this.tape?.follow(state.at);
     // It takes a moment until an order has arrived there. By then the page may think that nothing is going to happen.
     if (!idle(state)) this.run();
+    else if (!this.frame) {
+      this.look();
+      this.tell();
+    }
     // Nobody looks, so there are no pictures to draw. But the record goes on, and has to be turned over.
     if (document.hidden) this.tick(performance.now());
   }
@@ -444,13 +448,24 @@ export class Deck {
     this.after();
     this.exchange(dt);
     this.tell();
-    if (this.busy) return this.run();
+    if (this.busy) {
+      this.stir();
+      return this.run();
+    }
     this.before = 0;
     this.loud = [0, 0];
-    if (document.hidden) return this.sleep();
-    clearTimeout(this.sleeping);
-    this.sleeping = window.setTimeout(() => this.busy || this.sleep(), 2500);
+    // Maybe somebody has just asked for something, and the sound thread has not said so yet. So nobody goes to sleep right away.
+    this.sleeping ||= window.setTimeout(() => {
+      this.sleeping = 0;
+      if (!this.busy) this.sleep();
+    }, 2500);
   };
+
+  /** Not now. */
+  private stir(): void {
+    clearTimeout(this.sleeping);
+    this.sleeping = 0;
+  }
 
   /** Works out how everything is by now, from the last thing the sound thread has said. */
   private look(): void {
