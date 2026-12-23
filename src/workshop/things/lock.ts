@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { ball, cushion, inward, ring, rod, turned } from '../../casa/shapes';
 import { lettering } from '../../casa/shell';
-import { ease, enamel, GOLD, Run, Spring, type Gadget } from '../gadget';
+import { ease, enamel, GOLD, Run, Spring, type Gadget } from '../../casa/gadget';
 import { made, probe } from '../stuff';
 
 /** Something gets locked in, or taken out, or the password was wrong. */

@@ -1,9 +1,9 @@
 import type { Desk, Hand } from '../desk';
-import { Chart } from '../kit/chart';
+import { Chart } from '../../casa/chart';
 import { choice, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
-import { day as date, many, money, short } from '../kit/numbers';
-import { cyclesNow, remember, type Cycles } from '../kit/prices';
+import { day as date, many, money, short } from '../../lib/numbers';
+import { cyclesNow, remember, type Cycles } from '../../finance/market/prices';
 import type { CyclesNews } from '../things/cycles';
 
 const DAY = 86_400_000;
@@ -26,7 +26,7 @@ const table = (it: Cycles, days: number): Table => ({ price: it.price, realized:
 
 /** The copy that comes with the page. It is there right away, but some weeks old. */
 async function copy(): Promise<Table> {
-  const { default: it } = await import('../kit/cycles.json');
+  const { default: it } = await import('../../finance/market/cycles.json');
   return table({ ...it, from: Date.parse(it.from) }, it.days);
 }
 const fresh = remember(60, async () => table(await cyclesNow(), 1));

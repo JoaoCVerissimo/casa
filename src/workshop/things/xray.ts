@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { ball, bent, rod, sawn, turned } from '../../casa/shapes';
-import { Picture, Run, Spring, type Gadget } from '../gadget';
+import { Picture, Run, Spring, type Gadget } from '../../casa/gadget';
 import { made, probe } from '../stuff';
 
 /** What is on the light box. `fresh` is for another picture, and not only another layer of the same one. */

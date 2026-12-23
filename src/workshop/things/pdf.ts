@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { ball, ring, rod, sawn, turned } from '../../casa/shapes';
-import { bump, ease, enamel, GOLD, Picture, Run, Spring, type Gadget } from '../gadget';
+import { bump, ease, enamel, GOLD, Picture, Run, Spring, type Gadget } from '../../casa/gadget';
+import { landscape } from '../landscape';
 import { made, probe } from '../stuff';
 
 /** A picture to lie in the press, or the word to press it. */
@@ -44,7 +45,7 @@ export function pdf(): Gadget<PdfNews> {
   group.add(screw);
 
   // The picture, on a stack of paper.
-  const picture = new Picture();
+  const picture = new Picture(1024, 768, landscape);
   const paper = new Parts().box([-0.135, 0.056, -0.1], [0.135, 0.072, 0.1], 'paper').box([-0.13, 0.072, -0.098], [0.136, 0.0745, 0.1], 'green').mesh(skin);
   const top = new THREE.Mesh(new THREE.PlaneGeometry(0.235, 0.176).rotateX(-Math.PI / 2).translate(0, 0.0752, 0.008), made({ map: picture.map, lit }));
   top.receiveShadow = true;

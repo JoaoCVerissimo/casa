@@ -5,7 +5,7 @@ import {
 import { codecName, GIF, rarely, shrink, SOUNDS, type FilmFacts, type Goal, type How, type Plan, type Track } from './film';
 import { KINDS } from './kind';
 import type { Moving } from './magick';
-import { plain } from './numbers';
+import { plain } from '../../lib/numbers';
 import { Plainly } from './plainly';
 
 /**

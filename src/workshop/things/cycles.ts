@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { ball, rod, turned } from '../../casa/shapes';
-import { glass, Picture, Spring, type Gadget } from '../gadget';
+import { glass, Picture, Spring, type Gadget } from '../../casa/gadget';
 import { made, probe } from '../stuff';
 
 /** The lines to draw onto the drum: a colour, and heights from 0 to 1 from left to right. */
@@ -71,7 +71,7 @@ export function cycles(): Gadget<CyclesNews> {
     group.add(pen);
     return pen;
   });
-  const box = new THREE.Mesh(new THREE.BoxGeometry(w * 2, h - 0.07, d * 2).translate(0, 0.07 + (h - 0.07) / 2, 0), glass('cycles'));
+  const box = new THREE.Mesh(new THREE.BoxGeometry(w * 2, h - 0.07, d * 2).translate(0, 0.07 + (h - 0.07) / 2, 0), glass(made, probe('cycles')));
   box.renderOrder = 2;
   group.add(box);
 

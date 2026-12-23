@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { ball, rod } from '../../casa/shapes';
-import { bump, ease, GOLD, Picture, Run, Spring, type Gadget } from '../gadget';
+import { bump, ease, GOLD, Picture, Run, Spring, type Gadget } from '../../casa/gadget';
+import { landscape } from '../landscape';
 import { made, probe } from '../stuff';
 
 /** The picture on the easel, and whether something goes into it or comes out. */
@@ -50,7 +51,7 @@ export function hide(): Gadget<HideNews> {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const a of [-0.7, 0, 0.7]) frame.add(ball(0.02, 12, 8).scale(1, 0.42, 0.42).rotateZ(Math.atan2(sy, sx) + a).translate(W / 2 + EDGE + sx * (W / 2 + 0.03 - Math.abs(a) * 0.012), sy * (H / 2 + 0.03 - Math.abs(a) * 0.012), 0.037), GOLD);
   frame.box([EDGE - 0.004, -H / 2 - 0.004, 0], [W + EDGE + 0.004, H / 2 + 0.004, 0.012], 'crate');
   door.add(frame.mesh(skin));
-  const picture = new Picture(1240, 930);
+  const picture = new Picture(1240, 930, landscape);
   const canvas = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(W / 2 + EDGE, 0, 0.0125), made({ map: picture.map, lit }));
   canvas.receiveShadow = true;
   door.add(canvas);

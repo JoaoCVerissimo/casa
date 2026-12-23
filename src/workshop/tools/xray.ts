@@ -8,7 +8,7 @@ import { shelf, unpack, type Later } from '../kit/inside';
 import { KINDS, stem } from '../kit/kind';
 import { lightBox } from '../kit/lightbox';
 import { lower } from '../kit/lower';
-import { bytes, many, plain } from '../kit/numbers';
+import { bytes, many, plain } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw, type Opened } from '../kit/picture';
 import { told } from '../kit/plainly';
 import { magick, own } from '../kit/workers';

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { dice } from '../../lib/dice';
 import { Parts } from '../../casa/parts';
 import { ball, rod, turned } from '../../casa/shapes';
-import { bump, ease, Picture, Run, Spring, type Gadget } from '../gadget';
+import { bump, ease, Picture, Run, Spring, type Gadget } from '../../casa/gadget';
 import { made, probe } from '../stuff';
 
 /** The number that came out. */

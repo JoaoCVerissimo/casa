@@ -2,7 +2,7 @@ import type { Desk, Hand } from '../desk';
 import { draw } from '../kit/dice';
 import { copier, field, fill, h, key, tick } from '../../casa/dom';
 import { keep } from '../../casa/keep';
-import { read } from '../kit/numbers';
+import { read } from '../../lib/numbers';
 import type { RandomNews } from '../things/random';
 
 const COMMON: [name: string, from: string, to: string][] = [['Dice', '1', '6'], ['1 to 10', '1', '10'], ['1 to 100', '1', '100'], ['0 to 1', '0', '1.000']];

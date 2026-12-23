@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Bright } from '../../casa/bright';
 import { Parts } from '../../casa/parts';
 import { ball, cushion, rod, turned } from '../../casa/shapes';
-import { enamel, Picture, Spring, type Gadget } from '../gadget';
+import { enamel, Picture, Spring, type Gadget } from '../../casa/gadget';
 import { SCREEN, SPOTS } from '../plan';
 import { air, made, probe } from '../stuff';
 

@@ -1,10 +1,10 @@
 import type { Desk, Hand } from '../desk';
-import { Chart } from '../kit/chart';
+import { Chart } from '../../casa/chart';
 import { choice, field, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { dated } from '../../lib/written';
-import { change, money, plain, price, read, short, type Currency } from '../kit/numbers';
-import { bitcoinPast, chain, cyclesNow, follow, inCurrency, RANGES, remember, type Range, type Series, type Tick } from '../kit/prices';
+import { change, money, plain, price, read, short, type Currency } from '../../lib/numbers';
+import { bitcoinPast, chain, cyclesNow, follow, inCurrency, RANGES, remember, type Range, type Series, type Tick } from '../../finance/market/prices';
 import type { TickerNews } from '../things/bitcoin';
 
 const SATS = 100_000_000;

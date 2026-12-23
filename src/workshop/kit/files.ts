@@ -1,5 +1,5 @@
 import { h, key, type Kid } from '../../casa/dom';
-import { bytes } from './numbers';
+import { bytes } from '../../lib/numbers';
 
 /** Lets the browser save something, the way it saves a download. */
 export function save(blob: Blob, name: string): void {

@@ -11,7 +11,7 @@ import { ending, kindOf, KINDS, stem, type Kind } from '../kit/kind';
 import { AGAIN } from '../kit/again';
 import type { KindId } from '../kit/magick';
 import { everything, know, sections, story, telling, type Known, type Row } from '../kit/notes';
-import { bytes, many, plain } from '../kit/numbers';
+import { bytes, many, plain } from '../../lib/numbers';
 import { close, draw, open, PICTURES, type Opened } from '../kit/picture';
 import { told } from '../kit/plainly';
 import { magick, own } from '../kit/workers';

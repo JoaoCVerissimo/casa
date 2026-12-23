@@ -1,5 +1,5 @@
-import { h, svg } from '../../casa/dom';
-import { dated } from '../../lib/written';
+import { h, svg } from './dom';
+import { dated } from '../lib/written';
 
 /** A line on a chart. Null is where it has nothing to say. */
 export interface Line {

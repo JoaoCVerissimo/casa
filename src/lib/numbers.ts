@@ -1,4 +1,4 @@
-import { dated, numbered } from '../../lib/written';
+import { dated, numbered } from './written';
 
 /**
  * Reads a number the way people write it, and writes it down plainly. 1,234.5 and 1.234,5 and 1 234,5 are

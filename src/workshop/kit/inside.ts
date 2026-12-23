@@ -1,7 +1,7 @@
 import { h, key, type Kid } from '../../casa/dom';
 import { fresh, safe, save } from './files';
 import { look } from './kind';
-import { bytes, many } from './numbers';
+import { bytes, many } from '../../lib/numbers';
 import { close, open, type Opened } from './picture';
 import { readZip, writeZip } from './zip';
 

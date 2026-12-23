@@ -11,7 +11,7 @@ const ask = async (url) => {
   if (!answer.ok) throw new Error(`${new URL(url).host} said ${answer.status}`);
   return answer.json();
 };
-const save = (name, it) => writeFile(new URL(`../src/workshop/kit/${name}.json`, import.meta.url), `${JSON.stringify(it)}\n`);
+const save = (name, it) => writeFile(new URL(`../src/finance/market/${name}.json`, import.meta.url), `${JSON.stringify(it)}\n`);
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
 
 const lines = async (pair) => (await ask(`https://bitview.space/api/series/bulk?series=${pair}&index=day1&format=json`)).map((row) => row.data);

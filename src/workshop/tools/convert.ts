@@ -8,7 +8,7 @@ import { fresh, result, safe, save } from '../kit/files';
 import { keep } from '../../casa/keep';
 import { KINDS, look, stem, type Kind } from '../kit/kind';
 import { EXACT_NAMES, impossible, lost, noted, type PictureGoal, type Wanted } from '../kit/lost';
-import { bytes, many, plain, read } from '../kit/numbers';
+import { bytes, many, plain, read } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw } from '../kit/picture';
 import { Plainly, told } from '../kit/plainly';
 import { films, magick, old } from '../kit/workers';

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { ball, rod, sawn, turned } from '../../casa/shapes';
-import { bump, ease, Picture, Run, Spring, type Gadget } from '../gadget';
+import { bump, ease, Picture, Run, Spring, type Gadget } from '../../casa/gadget';
+import { landscape } from '../landscape';
 import { made, probe } from '../stuff';
 
 /** A picture to lie on the board, or the word to cut it. */
@@ -50,7 +51,7 @@ export function crop(): Gadget<CropNews> {
     }
   });
   const board = new THREE.Mesh(new THREE.PlaneGeometry(W * 2 - 0.07, D * 2 - 0.045).rotateX(-Math.PI / 2).translate(-0.024, 0.0405, 0.012), made({ map: mat.map, lit }));
-  const picture = new Picture();
+  const picture = new Picture(1024, 768, landscape);
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.225).rotateX(-Math.PI / 2).rotateY(0.0).translate(0.03, 0.0414, 0.0), made({ map: picture.map, lit }));
   board.receiveShadow = photo.receiveShadow = true;
   group.add(board, photo);

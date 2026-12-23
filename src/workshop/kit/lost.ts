@@ -1,7 +1,7 @@
 import { riff } from './clean';
 import type { Facts } from './facts';
 import type { Kind } from './kind';
-import { plain } from './numbers';
+import { plain } from '../../lib/numbers';
 
 /** What gets lost when a picture turns into another format. In plain words, and before it happens. */
 

@@ -3,7 +3,8 @@ import { Parts } from '../../casa/parts';
 import { plain } from '../../casa/screen';
 import { casts } from '../../casa/shadow';
 import { ball, bent, ring, rod, turned } from '../../casa/shapes';
-import { glass, Picture, Spring, type Gadget } from '../gadget';
+import { glass, Picture, Spring, type Gadget } from '../../casa/gadget';
+import { landscape } from '../landscape';
 import { air, made, probe } from '../stuff';
 
 /** The picture to look at. */
@@ -32,7 +33,7 @@ export function metadata(): Gadget<MetadataNews> {
   still.add(turned([[0.056, 0], [0.058, 0.008], [0.044, 0.016], [0.016, 0.022], [0.01, 0.03], [0.0085, 0.2], [0.012, 0.206], [0.012, 0.226], [0.004, 0.236]], 28).translate(0.225, 0, -0.06), 'brass');
   group.add(still.mesh(skin));
 
-  const picture = new Picture();
+  const picture = new Picture(1024, 768, landscape);
   const photo = new THREE.Group();
   photo.position.set(-0.02, 0.0645, 0.022);
   photo.rotation.x = -Math.PI / 2 + 0.2;
@@ -82,7 +83,7 @@ void main() {
 }`,
   });
   const disc = new THREE.Mesh(new THREE.CircleGeometry(LENS - 0.002, 48), through);
-  const shine = new THREE.Mesh(new THREE.CircleGeometry(LENS - 0.002, 48).translate(0, 0, 0.0015), glass('metadata'));
+  const shine = new THREE.Mesh(new THREE.CircleGeometry(LENS - 0.002, 48).translate(0, 0, 0.0015), glass(made, probe('metadata')));
   shine.renderOrder = 2;
   lens.add(disc, shine);
 

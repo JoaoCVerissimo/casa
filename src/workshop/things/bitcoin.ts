@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { rod, sawn, turned } from '../../casa/shapes';
-import { enamel, glass, Spring, type Gadget } from '../gadget';
+import { enamel, glass, Spring, type Gadget } from '../../casa/gadget';
 import { made, probe } from '../stuff';
 
 /** What to print next. */
@@ -103,7 +103,7 @@ export function bitcoin(): Gadget<TickerNews> {
   tape.castShadow = tape.receiveShadow = true;
   group.add(tape);
 
-  const dome = new THREE.Mesh(turned([[0.132, 0.062], [0.132, 0.33], [0.126, 0.375], [0.108, 0.415], [0.078, 0.444], [0.04, 0.459], [0.012, 0.462], [0.008, 0.468], [0.016, 0.48], [0.012, 0.492], [0, 0.496]], 56), glass('bitcoin'));
+  const dome = new THREE.Mesh(turned([[0.132, 0.062], [0.132, 0.33], [0.126, 0.375], [0.108, 0.415], [0.078, 0.444], [0.04, 0.459], [0.012, 0.462], [0.008, 0.468], [0.016, 0.48], [0.012, 0.492], [0, 0.496]], 56), glass(made, probe('bitcoin')));
   dome.renderOrder = 2;
   group.add(dome);
 

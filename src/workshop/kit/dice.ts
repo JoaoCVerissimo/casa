@@ -1,4 +1,4 @@
-import { tidy } from './numbers';
+import { tidy } from '../../lib/numbers';
 
 /** A whole number from 0 up to, but not including, `n`. Each of them is exactly as likely as any other. */
 export function below(n: bigint): bigint {

@@ -1,4 +1,4 @@
-import type { Gadget } from '../gadget';
+import type { Gadget } from '../../casa/gadget';
 import type { ToolId } from '../tools';
 import { bitcoin, type TickerNews } from './bitcoin';
 import { convert, type ConvertNews } from './convert';

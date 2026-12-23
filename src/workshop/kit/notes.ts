@@ -1,5 +1,5 @@
 import type { ExpandedTags } from 'exifreader';
-import { bytes, many, plain } from './numbers';
+import { bytes, many, plain } from '../../lib/numbers';
 
 /** Something a picture says about itself. `why` is for people who do not take photos for a living. */
 export interface Row {

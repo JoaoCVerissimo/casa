@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../casa/parts';
 import { ball, rod, sawn, turned } from '../../casa/shapes';
-import { GOLD, SILVER, Spring, type Gadget } from '../gadget';
+import { GOLD, SILVER, Spring, type Gadget } from '../../casa/gadget';
 import { made, probe } from '../stuff';
 
 /** What gold and silver have done since yesterday, in percent. */
