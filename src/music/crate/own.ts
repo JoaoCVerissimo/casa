@@ -1,6 +1,6 @@
 import type { MetadataTags } from 'mediabunny';
 import type { Album, Track } from '../records';
-import { letters, plain } from './cards';
+import { sleeve, type About } from './cards';
 
 /** What one file says about itself. */
 interface Read {
@@ -43,16 +43,15 @@ async function read(file: File): Promise<Read> {
   }
 }
 
-/** A sleeve for somebody who has none. */
-async function drawn(about: Pick<Album, 'title' | 'artist' | 'year'>): Promise<Blob> {
-  await letters(about.title + about.artist);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1000;
-  plain(canvas.getContext('2d')!, 1000, about);
-  return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('No picture'))), 'image/png'));
-}
-
 let last = '';
+/** The address of the picture on the white sleeve. There is only one of those, so whatever was on it before is gone. */
+export async function covered(about: About, picture?: Blob): Promise<string> {
+  const it = picture ?? (await new Promise<Blob>((done, fail) => {
+    void sleeve(about).then((canvas) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('No picture'))), 'image/png'), fail);
+  }));
+  URL.revokeObjectURL(last);
+  return (last = URL.createObjectURL(it));
+}
 
 /** Makes a record out of somebody's own files. They never leave the computer, and the record is gone with the page. */
 export async function press(files: File[]): Promise<{ album: Album | null; wrong: File[] }> {
@@ -75,9 +74,7 @@ export async function press(files: File[]): Promise<{ album: Album | null; wrong
   const year = date && !Number.isNaN(+date) ? String(date.getUTCFullYear()) : '';
   const about = { title, artist, year };
   const picture = tags.flatMap((t) => t.images ?? []).sort((a, b) => Number(b.kind === 'coverFront') - Number(a.kind === 'coverFront'))[0];
-  const cover = picture ? new Blob([picture.data as Uint8Array<ArrayBuffer>], { type: picture.mimeType }) : await drawn(about);
-  URL.revokeObjectURL(last);
-  last = URL.createObjectURL(cover);
+  const cover = await covered(about, picture && new Blob([picture.data as Uint8Array<ArrayBuffer>], { type: picture.mimeType }));
   return {
     wrong,
     album: {
@@ -89,7 +86,7 @@ export async function press(files: File[]): Promise<{ album: Album | null; wrong
       vinyl: '#14110f',
       label: '#f4ebd8',
       ink: '#2b211a',
-      cover: last,
+      cover,
       sides: sided(tracks),
       from: '',
       rights: 'This one is yours. It stays on this computer, and it is gone once you close the page.',

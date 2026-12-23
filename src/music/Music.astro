@@ -4,6 +4,7 @@ import { getImage } from 'astro:assets';
 import sharp from 'sharp';
 import Hall from '../casa/Hall.astro';
 import { person } from '../data/profile';
+import { watch } from '../lib/youtube';
 import { sheets } from './pages';
 import { ALBUMS } from './records';
 import './style.css';
@@ -57,15 +58,15 @@ const albums = await Promise.all(ALBUMS.map(async (album) => {
               {albums.map(({ album, small, edge }) => (
                 <li data-record={album.id} data-edge={edge}>
                   <a href={`${base}music/player/#${album.id}`}>
-                    <img src={small} width="320" height="320" alt="" loading="lazy" decoding="async" />
+                    {small ? <img src={small} width="320" height="320" alt="" loading="lazy" decoding="async" /> : <i class="plain" data-title={album.title} aria-hidden="true" />}
                     <b>{album.title}</b>
                     <span>{album.artist}</span>
                   </a>
                   <noscript>
                     {album.sides.flat().map((track) => (
                       <figure>
-                        <figcaption>{track.title}</figcaption>
-                        <audio controls preload="none" src={String(track.sound)} />
+                        <figcaption>{track.film ? <a href={watch({ id: track.film })}>{track.title}, on YouTube</a> : track.title}</figcaption>
+                        {!track.film && <audio controls preload="none" src={String(track.sound)} />}
                       </figure>
                     ))}
                   </noscript>

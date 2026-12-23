@@ -2,6 +2,7 @@ import type axe from 'axe-core';
 import type { Casa } from '../../src/casa/casa';
 import type { deck } from '../../src/music/player/deck';
 import type { Ear } from './ear';
+import type { Tube } from './youtube';
 
 declare global {
   interface Window {
@@ -12,6 +13,8 @@ declare global {
     deck: typeof deck;
     /** Hears what comes out of the loudspeakers, see `ear.ts`. */
     ear: Ear;
+    /** The made-up YouTube, see `youtube.ts`. */
+    tube: Tube;
     /** When something has changed, for whoever wants to compare. */
     seen: number[];
     /** What the graphics card had to do so far, see `thrift.spec.ts`. The area is in windows. */

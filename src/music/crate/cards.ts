@@ -4,6 +4,8 @@ import type { Album } from '../records';
 /** What is not a cover, but stands in the crate all the same. */
 
 type Draw = CanvasRenderingContext2D;
+/** What is printed on a sleeve. */
+export type About = Pick<Album, 'title' | 'artist' | 'year'>;
 const FONT = '"EB Garamond Variable", Georgia, serif';
 
 /** Has the letters ready, which may not be the ones a room needs anyway. */
@@ -84,7 +86,7 @@ export function white(g: Draw, size: number): void {
 }
 
 /** The sleeve of a record that came without a picture. */
-export function plain(g: Draw, size: number, { title, artist, year }: Pick<Album, 'title' | 'artist' | 'year'>): void {
+function plain(g: Draw, size: number, { title, artist, year }: About): void {
   worn(g, size, '#ece2cc', 11);
   g.scale(size / 1000, size / 1000);
   g.fillStyle = '#2b211a';
@@ -102,6 +104,15 @@ export function plain(g: Draw, size: number, { title, artist, year }: Pick<Album
   g.beginPath();
   g.arc(710, 700, 9, 0, 7);
   g.fill();
+}
+
+/** The same, as a picture. */
+export async function sleeve(about: About, size = 1000): Promise<HTMLCanvasElement> {
+  await letters(about.title + about.artist);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  plain(canvas.getContext('2d')!, size, about);
+  return canvas;
 }
 
 /** A card like the ones in a library. It keeps the place of a record that somebody has taken out. */

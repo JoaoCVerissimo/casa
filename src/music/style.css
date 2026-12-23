@@ -96,9 +96,9 @@ html:not(.live) [data-music] .touch {
   }
 }
 
-/* The record player needs more of the window than words do. */
+/* The record player needs more of the window than words do. A film on it wants to be at least 480 pixels wide. */
 .live [data-music='player'] .sheet {
-  width: min(480px, 40vw);
+  width: min(502px, 40vw);
 }
 @media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
   .live [data-music='player'] .sheet {
@@ -126,6 +126,40 @@ html:not(.live) [data-music] .touch {
     p {
       margin: 0;
       color: var(--soft);
+    }
+    .ways {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 18px;
+      color: inherit;
+    }
+  }
+  /* YouTube's player, up to the line around the sheet. Nothing may ever lie on top of it. */
+  .film {
+    display: grid;
+    min-height: 200px;
+    aspect-ratio: 16 / 9;
+    margin: 0 -27px;
+    background: #17100c;
+    color: #cdb48a;
+
+    &::before {
+      grid-area: 1 / 1;
+      place-self: center;
+      max-width: 17em;
+      text-align: center;
+      text-wrap: balance;
+      content: 'The film comes from YouTube, but not before you press Play.';
+    }
+    &:not(:empty)::before {
+      content: none;
+    }
+    iframe {
+      grid-area: 1 / 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
   }
   .main {
@@ -222,6 +256,10 @@ html:not(.live) [data-music] .touch {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 26px;
+
+    &:not(:has(> :not([hidden]))) {
+      display: none;
+    }
   }
 }
 @container sheet (max-width: 380px) {
@@ -230,6 +268,50 @@ html:not(.live) [data-music] .touch {
 
     .field {
       flex: 1 0 100%;
+    }
+  }
+}
+
+@media (max-width: 920px) {
+  [data-music='player'] .sheet .film {
+    margin-inline: -13px;
+  }
+}
+/* Not even the shadow under the way back. */
+[data-music='player']:has(.film:not([hidden]))::before {
+  display: none !important;
+}
+
+/* A line for a link. */
+[data-music] .sheet {
+  .way {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .paste {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .row {
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+    .field {
+      flex: 1;
+    }
+    .says {
+      margin: 0;
+
+      &:empty {
+        display: none;
+      }
     }
   }
 }
@@ -313,6 +395,9 @@ html:not(.live) [data-music] .touch {
   .busy {
     cursor: progress;
   }
+  .row:not(:has(> :not([hidden]))) {
+    display: none;
+  }
   :is(.says, .none):empty {
     display: none;
   }
@@ -346,7 +431,8 @@ html:not(.live) [data-music] .touch {
       line-height: 1.15;
     }
     img,
-    .white {
+    .white,
+    .plain {
       display: block;
       width: 100%;
       height: auto;
@@ -360,6 +446,19 @@ html:not(.live) [data-music] .touch {
     .white {
       background: radial-gradient(circle, #17120f 1.8%, #f6eedd 2.4% 23%, #17120f 23.8% 26.5%, #ece2cc 27.3%) 0 0 / cover;
     }
+    /* What a sleeve without a picture looks like from far away. */
+    .plain {
+      overflow: hidden;
+      padding: 9%;
+      background: radial-gradient(circle at 71% 70%, #2b211a 0.9%, #ece2cc 1.4% 7%, #2b211a 7.4% 8%, #ece2cc 8.4% 11%, #2b211a 11.4% 12%, #ece2cc 12.4% 15%, #2b211a 15.4% 16%, #ece2cc 16.4%);
+      color: #2b211a;
+      font-size: 21px;
+      font-style: normal;
+
+      &::before {
+        content: attr(data-title);
+      }
+    }
     b {
       display: block;
       font-weight: 600;
@@ -368,10 +467,10 @@ html:not(.live) [data-music] .touch {
       color: var(--soft);
       font-size: 18px;
     }
-    a:hover :is(img, .white) {
+    a:hover :is(img, .white, .plain) {
       translate: 0 -5px;
     }
-    [aria-current] :is(img, .white) {
+    [aria-current] :is(img, .white, .plain) {
       outline: 3px solid var(--leather);
       outline-offset: 3px;
     }
@@ -384,7 +483,7 @@ html:not(.live) [data-music] .touch {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-music='records'] .sheet .covers :is(img, .white) {
+  [data-music='records'] .sheet .covers :is(img, .white, .plain) {
     transition: none;
   }
 }

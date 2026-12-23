@@ -52,6 +52,8 @@ export type Order =
   | { do: 'pitch'; pitch: number }
   /** Motor on, and the needle down at that second. Without one it goes on where it is, or begins at the beginning. */
   | { do: 'play'; at?: number }
+  /** The needle is in the groove, but the music is a little ahead of it, or behind. */
+  | { do: 'at'; at: number }
   | { do: 'lift' }
   | { do: 'lower' }
   /** The arm goes back to where it rests. */
@@ -132,6 +134,9 @@ export class Works {
         s.last = false;
         if (order.at !== undefined || !this.over) this.go(swingAt(radiusAt(this.side, order.at ?? BEGIN)), true);
         else if (!s.down) s.lower = true;
+        break;
+      case 'at':
+        if (s.down) s.at = order.at;
         break;
       case 'lift':
         s.down = s.lower = s.waiting = false;

@@ -76,3 +76,13 @@ Tools, workouts and records have a sheet next to them, and what is on it gets lo
 ## Sound
 
 A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`.
+
+## Films
+
+`Film` in `src/casa/film.ts` is a place where a film from YouTube can be seen. It is YouTube's own player, because nobody else may play them, and [YouTube has rules for it](https://developers.google.com/youtube/terms/required-minimum-functionality): large enough, nothing on top of it, and it only starts where somebody can see it. That is why a film stops when somebody leaves the room, while a record goes on. For the same reason nobody can take just the sound out of it.
+
+Nothing comes from YouTube, and nothing goes there, before somebody has asked for a film. An address with a film in it isn't enough, it only offers the link.
+
+A record that YouTube plays has nothing in its groove. `Pair` in `src/music/player/pair.ts` keeps the needle and the film together, whoever of the two gets moved.
+
+On an address made of numbers, like `127.0.0.1`, YouTube refuses to play most music. On `localhost`, and on a real domain, it plays.

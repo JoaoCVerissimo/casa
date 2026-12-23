@@ -155,7 +155,7 @@ export class Crate {
     const { item, cover } = slot;
     const { album } = stack.items[item]!;
     const out = stack.out(item) && this.going?.item !== item;
-    const wears = album ? `${album.cover} ${out ? 'is out' : this.sharp}` : 'white';
+    const wears = album ? `${album.id} ${album.cover} ${out ? 'is out' : this.sharp}` : 'white';
     if (slot.wears === wears) return;
     slot.wears = wears;
     if (!album) return cover.draw(wears, white);

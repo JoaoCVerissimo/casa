@@ -16,7 +16,7 @@ A record is a folder in `src/music/records/`. The name of the folder is its addr
 ```
 src/music/records/quiet-please/
   record.json
-  cover.webp            square, 600 pixels or more, less than 0.4 MB
+  cover.webp            square, 600 pixels or more, less than 0.4 MB. Your own
   gymnopedie.mp3        mp3, m4a, ogg, opus, flac or wav, less than 20 MB
   prelude-in-c.mp3
 ```
@@ -51,6 +51,21 @@ src/music/records/quiet-please/
 **Which music may be in here.** Your own, music under a licence that allows it, such as [CC BY](https://creativecommons.org/licenses/by/4.0/), and recordings nobody owns any more. An old composition is not enough: the recording has an owner too, and that is usually younger. Say in `rights` which of these it is, and link to where it says so in `source`. Everything else stays on your own computer: whoever wants to hear it can drop the files into the crate, and they stay where they are.
 
 Every version of a file stays in the repo for good, so please don't try out ten versions of an mp3 in ten commits. 128 to 192 kbit/s are plenty.
+
+**Music from YouTube.** A record can also be played by YouTube, and then nothing of it is stored here. Instead of `file`, every piece says which film it is, with the end of its address (`youtube.com/watch?v=…`):
+
+```json
+"sides": [
+  [{ "title": "The Fourth Doctor", "seconds": 47, "youtube": "1fnzcAFy8d8" }]
+]
+```
+
+- Only films that are on the channel of whoever owns the music. Say in `rights` whose channel that is, and link to it in `source`.
+- Either all pieces of a record come from YouTube, or none.
+- It doesn't need a cover, the house draws one. Please don't use the one of the real record, because it belongs to somebody.
+- Try it at `localhost`, not at `127.0.0.1`: YouTube doesn't play most music for an address that is made of numbers. Some films may only be played on YouTube itself, and the player says so then.
+
+`src/music/records/doctor-who/` is one of these.
 
 ## A tool
 

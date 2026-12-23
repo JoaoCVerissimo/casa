@@ -4,6 +4,7 @@ import { pages } from './addresses';
 import { kept, painted, picture, text } from './files';
 import { expect, land, test } from './kit';
 import { everybody } from './market';
+import { youtube } from './youtube';
 
 /**
  * Whoever cannot see well, has the page read to them, or uses nothing but a keyboard should get along here as well.
@@ -47,6 +48,20 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
     test('a page of the book', async ({ visit, page }) => {
       await visit('book/');
       await page.locator('.place.book').getByRole('link', { name: 'Open the book' }).click();
+      await fair(page);
+    });
+
+    test('a film on the record player, and a line for the next one', async ({ visit, page }) => {
+      const { answers } = youtube({ 'a-Song_0001': { title: 'Somebody - A Song', by: 'Somebody', seconds: 200 } });
+      await visit('music/player/', { answers });
+      const sheet = page.locator('[data-music=player]');
+      await sheet.getByRole('button', { name: 'Paste a link from YouTube' }).click();
+      await page.keyboard.type('nothing');
+      await page.keyboard.press('Enter');
+      await fair(page);
+      await sheet.getByLabel('A link from YouTube').fill('https://youtu.be/a-Song_0001');
+      await page.keyboard.press('Enter');
+      await expect(sheet.locator('.on h3')).toHaveText('A Song', { timeout: 15_000 });
       await fair(page);
     });
 

@@ -1,6 +1,7 @@
 import { keep } from '../../casa/keep';
-import { ALBUMS, FIRST, type Album } from '../records';
+import { ALBUMS, filmed, FIRST, type Album } from '../records';
 import { cut, DISC, nearest, reachOf, REST, secondsAt, type Side } from './groove.ts';
+import { Pair, type Screen } from './pair.ts';
 import { Tape } from './tape';
 import { BEGIN, idle, Works, type Order, type State } from './works.ts';
 import type { Answer, Word } from './worklet.ts';
@@ -12,6 +13,8 @@ import thread from './worklet.ts?worker&url';
  *
  * The works run in the thread that makes the sound. The page runs the same works, a few thousandths of a
  * second ahead of the last thing it has heard from there, and by itself as long as there is no sound.
+ *
+ * If the music is a film, the sound is not ours, so that thread has nothing to do. See `pair.ts`.
  */
 
 /** A record that lies on the player, with one side up. */
@@ -57,8 +60,10 @@ export class Deck {
   deaf = false;
 
   private works = new Works();
-  private next: { disc: Disc | null; play: boolean } | null = null;
+  private next: { disc: Disc | null; play: boolean; at?: number } | null = null;
   private play_ = false;
+  /** Where the next record begins, if not at the beginning. */
+  private from: number | undefined;
   private tape: Tape | null = null;
   private listeners = new Set<() => void>();
   private kept = keep('player', { volume: 0.7, dust: true, everywhere: false, end: 'over' as End, album: '', side: 0 }, 'music');
@@ -72,7 +77,7 @@ export class Deck {
       this.works.do({ do: 'rpm', rpm: album.speed });
     }
     // As long as there is no sound, nobody has to wait for the music either, except when it is about to come.
-    this.works.ready = () => (this.live ? !this.last.state.waiting : this.deaf);
+    this.works.ready = () => (this.live ? !this.last.state.waiting : this.deaf || !!this.films);
     document.addEventListener('visibilitychange', () => {
       this.say({ do: 'tell', every: OFTEN[document.hidden ? 'hidden' : 'seen'] });
       if (this.busy) this.run();
@@ -113,6 +118,11 @@ export class Deck {
   /* What somebody can do ---------------------------------------------------------------------- */
 
   do(order: Order): void {
+    if (order.do !== 'rpm' && order.do !== 'pitch') this.pair?.touched();
+    this.act(order);
+  }
+
+  private act(order: Order): void {
     // Nobody can touch what is in the air.
     if (this.change && order.do !== 'rpm' && order.do !== 'pitch' && order.do !== 'start' && order.do !== 'stop') return;
     if (order.do !== 'rpm' && order.do !== 'pitch') this.open();
@@ -128,7 +138,7 @@ export class Deck {
     if (this.next || this.change) {
       if (this.next) this.next.play = true;
       else this.play_ = true;
-      this.open();
+      this.open(filmed(this.on?.album));
       return this.run();
     }
     if (this.problem) this.load();
@@ -148,19 +158,28 @@ export class Deck {
     this.play_ = false;
     if (this.next) this.next.play = false;
     this.do({ do: 'stop' });
+    // A film may go on already while its record is still on the way.
+    if (filmed(this.on?.album)) this.screen?.pause();
   }
 
-  /** Puts a record on. The one that is on the player goes back into its sleeve first. */
-  put(disc: Disc | null, play = false): void {
+  /** Puts a record on. The one that is on the player goes back into its sleeve first. If it plays, it can begin somewhere in the middle. */
+  put(disc: Disc | null, play = false, at?: number): void {
     if (!this.change && !this.next && same(disc, this.disc)) {
-      if (play && !this.playing) this.play();
+      if (play && !this.playing) this.play(at);
       return;
     }
-    this.next = { disc, play };
+    this.pair?.touched();
+    this.swap(disc, play, at);
+    // Browsers only make a sound for whoever has just asked for it, and by the time the other record is on that is long ago.
+    if (disc && play) this.open(filmed(disc.album));
+  }
+
+  private swap(disc: Disc | null, play: boolean, at?: number): void {
+    this.next = { disc, play, at };
     this.play_ = false;
     if (!this.change) {
-      this.do({ do: 'home' });
-      this.do({ do: 'stop' });
+      this.act({ do: 'home' });
+      this.act({ do: 'stop' });
     }
     this.kept.album = disc?.album.id ?? '';
     this.kept.side = disc?.side ?? 0;
@@ -178,6 +197,7 @@ export class Deck {
   }
   set volume(to: number) {
     this.kept.volume = clamp(to, 0, 1);
+    this.screen?.level(this.kept.volume ** 2);
     this.level();
     this.tell(true);
   }
@@ -211,12 +231,70 @@ export class Deck {
     this.tell(true);
   }
 
+  /* Films ------------------------------------------------------------------------------------- */
+
+  private screen: Screen | null = null;
+  private pair: Pair | null = null;
+  /** The names of the films on the side that is on the platter, if that is what its music is. */
+  private films: string[] | null = null;
+
+  /** From now on there is something to show films on. */
+  project(screen: Screen): void {
+    this.screen = screen;
+    this.pair = new Pair(screen, (order) => this.act(order));
+    screen.level(this.kept.volume ** 2);
+    this.run();
+  }
+
+  /** Somebody has started the film itself, and not the record. */
+  started(): void {
+    if (this.next || this.change) {
+      if (!filmed(this.on?.album)) return;
+      this.pair!.lead();
+      if (this.next) this.next.play = true;
+      else this.play_ = true;
+    } else if (this.films) this.pair!.started(this.state, this.side!, this.films);
+    this.run();
+  }
+
+  /** Or stopped it. */
+  stopped(): void {
+    this.play_ = false;
+    if (this.next) this.next.play = false;
+    this.pair?.stopped();
+  }
+
+  /** Another film plays by itself. It gets a record of its own, and the needle hurries after it. */
+  follow(disc: Disc): void {
+    this.pair!.lead();
+    this.swap(disc, true);
+  }
+
+  /** There is more to say about the record that is on than anybody knew when it was put there. */
+  correct(from: Album, to: Album): void {
+    if (this.next?.disc?.album === from) this.next.disc = { ...this.next.disc, album: to };
+    for (const end of ['from', 'to'] as const) {
+      const disc = this.change?.[end];
+      if (disc?.album === from) this.change![end] = { ...disc, album: to };
+    }
+    if (this.disc?.album === from) {
+      this.disc = { ...this.disc, album: to };
+      // The film may be longer than it seemed. Then the groove is longer as well, and the needle somewhere else.
+      this.side = this.sideOf(this.disc);
+      this.works.side = this.side;
+    }
+    this.run();
+    this.tell(true);
+  }
+
   /* The record -------------------------------------------------------------------------------- */
 
   /** From now on this is what is on the platter. */
   private lay(disc: Disc | null): void {
     this.disc = disc;
     this.side = this.sideOf(disc);
+    this.films = disc && filmed(disc.album) ? disc.album.sides[disc.side]!.map(({ film }) => film!) : null;
+    this.pair?.fresh();
     this.works.do({ do: 'side', side: this.side });
     if (this.live) this.say({ do: 'side', side: this.side });
   }
@@ -232,7 +310,7 @@ export class Deck {
     this.problem = false;
     // Whatever has not been heard yet belonged to the last one.
     this.unsaid = this.unsaid.filter(([word]) => word.do !== 'feed' && word.do !== 'forget' && word.do !== 'put');
-    const side = this.sideOf(disc);
+    const side = disc && filmed(disc.album) ? null : this.sideOf(disc);
     this.say({ do: 'put', side, seed: disc ? seedOf(disc) : 0 });
     if (!disc || !side) return;
     this.tape = new Tape(
@@ -252,6 +330,7 @@ export class Deck {
 
   /** The needle is going to be there in a moment. */
   private fetch(at: number, ahead?: number): void {
+    if (this.films) return;
     if (!this.tape) this.load();
     this.tape?.follow(at, ahead);
   }
@@ -271,6 +350,8 @@ export class Deck {
     if (!last || !this.disc || this.next) return;
     const { album, side } = this.disc;
     const other = (side + 1) % album.sides.length;
+    // The next one comes by itself.
+    if (album.more) return;
     if (this.end === 'stop' || (this.end === 'over' && other <= side)) return;
     if (other === side) this.play(BEGIN);
     else this.put({ album, side: other }, true);
@@ -282,9 +363,12 @@ export class Deck {
     if (this.next && !this.change) {
       // First the arm gets out of the way, and the platter almost stops.
       if (s.to !== null || s.swing > REST + 0.02 || s.lift < 1 || s.speed > 0.14) return;
-      const [from, { disc: to, play }] = [this.disc, this.next];
+      const [from, { disc: to, play, at }] = [this.disc, this.next];
       this.next = null;
       this.play_ = play;
+      this.from = at;
+      // From here on somebody else makes the sound.
+      if (filmed(to?.album)) this.sleep();
       this.load(to);
       this.tape?.follow(0, 3);
       this.lay(null);
@@ -300,7 +384,8 @@ export class Deck {
     if (to && to.album !== from?.album) this.do({ do: 'rpm', rpm: to.album.speed });
     if (this.next || !this.play_) return;
     this.play_ = false;
-    this.play();
+    if (this.films && this.pair?.leads) this.pair.started(this.state, this.side!, this.films);
+    else this.play(this.from);
   }
 
   /* Sound ------------------------------------------------------------------------------------- */
@@ -321,10 +406,10 @@ export class Deck {
   private lag = 0;
   private sleeping = 0;
 
-  /** Browsers only make a sound once somebody has done something, so this has to happen right then, and not before. */
-  private open(): void {
+  /** Browsers only make a sound once somebody has done something, so this has to happen right then, and not before. A film makes its own. */
+  private open(film = !!this.films): void {
     this.stir();
-    if (this.deaf || this.live || navigator.userActivation?.hasBeenActive === false) return;
+    if (film || this.deaf || this.live || navigator.userActivation?.hasBeenActive === false) return;
     try {
       this.air ??= this.wire();
     } catch (why) {
@@ -374,6 +459,8 @@ export class Deck {
   private takeOver(): void {
     const { air, node } = this;
     if (this.live || !air || !node || air.state !== 'running') return;
+    // By now there may be a film on.
+    if (this.films || filmed(this.change?.to?.album)) return void air.suspend();
     this.live = true;
     this.last = { state: { ...this.state }, time: air.currentTime, loud: [0, 0] };
     this.lag = performance.now() / 1000 - air.currentTime;
@@ -410,6 +497,7 @@ export class Deck {
     if (!this.live) return;
     this.look();
     this.live = false;
+    this.loud = [0, 0];
     void this.air!.suspend();
   }
 
@@ -432,19 +520,24 @@ export class Deck {
   /* Time -------------------------------------------------------------------------------------- */
 
   private frame = 0;
+  private later = 0;
   private before = 0;
 
   private run(): void {
     if (!this.frame && !document.hidden) this.frame = requestAnimationFrame(this.tick);
+    // Nobody looks. The sound thread says when it is time for something, but next to a film it sleeps.
+    else if (document.hidden && this.films) this.later ||= window.setTimeout(() => this.tick(performance.now()), OFTEN.hidden * 1000);
   }
 
   private tick = (t: number): void => {
     const dt = this.before ? clamp((t - this.before) / 1000, 0, document.hidden ? OFTEN.hidden * 2 : 0.1) : 0.016;
     cancelAnimationFrame(this.frame);
-    this.frame = 0;
+    clearTimeout(this.later);
+    this.frame = this.later = 0;
     this.before = t;
     if (this.live) this.look();
     else for (let left = dt; left > 0; left -= 0.004) this.works.step(Math.min(left, 0.004));
+    if (this.films) this.pair?.step(this.state, this.side!, this.films, t / 1000);
     this.after();
     this.exchange(dt);
     this.tell();

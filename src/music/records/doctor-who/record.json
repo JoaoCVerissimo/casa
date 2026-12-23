@@ -1,0 +1,27 @@
+{
+  "title": "Doctor Who",
+  "artist": "Ron Grainer and Delia Derbyshire",
+  "year": "1963",
+  "added": "2026-12-23",
+  "text": "One tune, and seven Doctors. Ron Grainer wrote it in 1963, Delia Derbyshire made it out of pieces of tape, and nobody has been able to leave it alone since. It is also the reason for the name on the sign in the library.",
+  "speed": 45,
+  "vinyl": "#1c2c42",
+  "label": "#e9dfc8",
+  "ink": "#1f3350",
+  "sides": [
+    [
+      { "title": "The Fourth Doctor", "seconds": 47, "youtube": "1fnzcAFy8d8" },
+      { "title": "The Ninth Doctor", "seconds": 46.6, "youtube": "z75qvDtbxjQ" },
+      { "title": "The Eleventh Doctor", "seconds": 42, "youtube": "sWuAt0swt7k" }
+    ],
+    [
+      { "title": "The Twelfth Doctor", "seconds": 41.4, "youtube": "6p5BEzoGwD4" },
+      { "title": "The Thirteenth Doctor", "seconds": 50.9, "youtube": "7lUz0xU5d9g" },
+      { "title": "The Fourteenth Doctor", "seconds": 45, "youtube": "X_1bgdz7vig" },
+      { "title": "The Fifteenth Doctor", "seconds": 47, "youtube": "-5TCtGZzfjM" }
+    ]
+  ],
+  "from": "Casa",
+  "rights": "The title sequences belong to the BBC. YouTube plays them from the official Doctor Who channel, and none of them is stored here.",
+  "source": "https://www.youtube.com/@DoctorWho"
+}

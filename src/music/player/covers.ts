@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sleeve } from '../crate/cards';
 import { kraft } from '../patterns';
 import type { Album } from '../records';
 
@@ -17,17 +18,27 @@ function fetched(url: string): Promise<HTMLImageElement> {
   return it;
 }
 
-export const coverOf = (album: Album): Promise<HTMLImageElement> => fetched(album.cover);
+type Picture = HTMLImageElement | HTMLCanvasElement;
+
+/** Whoever has no picture gets one drawn. */
+const drawn = new WeakMap<Album, Promise<Picture>>();
+function given(album: Album, url: string): Promise<Picture> {
+  if (url) return fetched(url);
+  if (!drawn.has(album)) drawn.set(album, sleeve(album, 800));
+  return drawn.get(album)!;
+}
+
+export const coverOf = (album: Album): Promise<Picture> => given(album, album.cover);
 
 /** Where it is on the list of all records, see `Music.astro`. What somebody has brought along is not on it. */
 const listed = ({ id }: Album) => document.querySelector<HTMLElement>(`[data-record="${CSS.escape(id)}"]`);
 
 /** The same picture, but small. */
-export const smallOf = (album: Album): Promise<HTMLImageElement> => fetched(listed(album)?.querySelector('img')?.src ?? album.cover);
+export const smallOf = (album: Album): Promise<Picture> => given(album, listed(album)?.querySelector('img')?.src ?? album.cover);
 
 /** The colour along its upper edge, which is all somebody sees of most of the records in a crate. */
 export function edgeOf(album: Album): string | undefined {
-  if (!edges.has(album)) edges.set(album, listed(album)?.dataset.edge);
+  if (!edges.has(album)) edges.set(album, listed(album)?.dataset.edge ?? (album.cover ? undefined : '#ece2cc'));
   return edges.get(album);
 }
 const edges = new WeakMap<Album, string | undefined>();
@@ -74,7 +85,7 @@ export class Cover {
     if (same && (this.sharp || !sharp)) return;
     this.name = name;
     this.sharp = sharp;
-    const put = (picture: HTMLImageElement) => this.name === name && this.paint((g, size) => g.drawImage(picture, 0, 0, size, size));
+    const put = (picture: Picture) => this.name === name && this.paint((g, size) => g.drawImage(picture, 0, 0, size, size));
     if (!same) {
       const small = smallOf(album).catch(() => null);
       // Whatever is here already never gets to be brown.

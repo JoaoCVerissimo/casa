@@ -12,7 +12,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/tv/` | A tube television with a teletext channel, remote included. |
 | `/workshop/` | **The workshop.** Every thing in it is a tool: prices, random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
-| `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. |
+| `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
 
 ## Running it
 
@@ -37,7 +37,7 @@ pnpm test:site    # builds the site and tries every room and every tool in Chrom
 pnpm test:speed   # how long things take, and whether they move smoothly. Needs a graphics card
 ```
 
-The browser tests use the Chrome that is installed on the computer, and they never ask anybody on the internet anything: prices and the like are made up in `test/site/market.ts`. GitHub runs the first two for every pull request, see `.github/workflows/check.yml`.
+The browser tests use the Chrome that is installed on the computer, and they never ask anybody on the internet anything: prices are made up in `test/site/market.ts`, and all of YouTube in `test/site/youtube.ts`. GitHub runs the first two for every pull request, see `.github/workflows/check.yml`.
 
 A new page, tool, record or exercise gets most of its tests by itself, because they go through the same lists as the site does. That includes whether everybody can use it: with a keyboard, with a screen reader, on a small phone, without animations, and without JavaScript.
 

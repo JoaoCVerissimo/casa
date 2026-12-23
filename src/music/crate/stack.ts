@@ -14,6 +14,8 @@ class Stack {
   ask?: () => void;
   /** Somebody takes the one they are looking at out of the crate. */
   take?: () => void;
+  /** Somebody wants a film to be on by the time they get to the player. That is the end of its address. */
+  wish = '';
   private listeners = new Set<() => void>();
 
   constructor() {

@@ -1,28 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import type { Written } from '../../src/music/records';
 import { hear, level, listen, note } from './ear';
 import { text, tone, type Given } from './files';
 import { address, expect, land, test } from './kit';
+import { HEARD, player, plays, RECORDS, records, says, state } from './turntable';
 
-const folder = fileURLToPath(new URL('../../src/music/records/', import.meta.url));
-/** Every record in the house, in the order they stand in the crate. A new one gets tested without anybody doing anything. */
-const RECORDS = readdirSync(folder, { withFileTypes: true })
-  .filter((it) => it.isDirectory())
-  .map(({ name }) => ({ id: name, ...(JSON.parse(readFileSync(`${folder}${name}/record.json`, 'utf8')) as Written) }))
-  .sort((a, b) => b.added.localeCompare(a.added) || a.title.localeCompare(b.title));
-
-const player = (page: Page) => page.locator('[data-music=player]');
-const records = (page: Page) => page.locator('[data-music=records]');
-const state = (page: Page) => page.evaluate(() => ({ ...window.deck.state, playing: window.deck.playing, side: window.deck.on?.side, album: window.deck.on?.album.id }));
-
-/** Waits until the needle is in the groove, and the record goes around as fast as it is meant to. */
-const plays = (page: Page) =>
-  expect.poll(() => page.evaluate(() => {
-    const { down, speed, rpm, pitch, held } = window.deck.state;
-    return down && !held && Math.abs(speed / (((rpm === 33 ? 100 / 3 : rpm) / 60) * (1 + pitch / 100)) - 1) < 0.0005;
-  }), { message: 'the record should play', timeout: 20_000 }).toBe(true);
 /** The same, and the first note has come. */
 async function sings(page: Page): Promise<void> {
   await plays(page);
@@ -79,7 +60,7 @@ test.describe('what comes out of the loudspeakers', { tag: '@heard' }, () => {
     // A record for 33 that goes at 45 is higher by exactly that much.
     await it.getByRole('radio', { name: '45' }).check();
     expect(Math.abs(note(await sounds(45, 0)) / (440 * 1.35) - 1)).toBeLessThan(0.004);
-    await expect(it.locator('.says')).toHaveText('This one is made for 33⅓.');
+    await expect(says(it)).toHaveText('This one is made for 33⅓.');
     await it.getByRole('radio', { name: '33⅓' }).check();
     for (const by of [8, -8]) {
       await slide.fill(String(by));
@@ -244,14 +225,14 @@ test.describe('the record player', () => {
     const it = player(page);
     await it.getByRole('button', { name: 'Play', exact: true }).click();
     // It asks a few times, and the needle waits up there for the first note.
-    await expect(it.locator('.says')).toHaveText('Waiting for the music…');
+    await expect(says(it)).toHaveText('Waiting for the music…');
     expect((await state(page)).down).toBe(false);
-    await expect(it.locator('.says')).toContainText('The music did not arrive. Are you online?', { timeout: 20_000 });
+    await expect(says(it)).toContainText('The music did not arrive. Are you online?', { timeout: 20_000 });
     expect((await state(page)).on).toBe(false);
     await page.unroute(/\.mp3$/);
     await it.getByRole('button', { name: 'Play', exact: true }).click();
     await plays(page);
-    await expect(it.locator('.says')).toBeEmpty();
+    await expect(says(it)).toBeEmpty();
   });
 
   test('goes on when somebody leaves the room, and a label says so', async ({ visit }) => {
@@ -328,7 +309,7 @@ test.describe('after the last note', () => {
 
 test.describe('every record in the house can be heard', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
-  for (const { id, title, sides, speed } of RECORDS)
+  for (const { id, title, sides, speed } of HEARD)
     test(title, async ({ visit }) => {
       const page = await visit('music/player/', { hash: id });
       const it = player(page);
@@ -345,12 +326,15 @@ test.describe('every record in the house can be heard', () => {
           await expect.poll(() => page.evaluate(() => Math.max(...window.deck.loud)), { message: `${track.title} should make a sound`, timeout: 15_000, intervals: [50] }).toBeGreaterThan(0.004);
         }
       }
-      await expect(it.locator('.says')).toBeEmpty();
+      await expect(says(it)).toBeEmpty();
     });
 });
 
 test.describe('the crate', () => {
   const chosen = (page: Page) => records(page).locator('.chosen h3');
+  /** Three that stand behind each other. The first and the last of them have their music here. */
+  const at = RECORDS.findIndex((it, i) => HEARD.includes(it) && HEARD.includes(RECORDS[i + 2]!));
+  const [first, second, third] = RECORDS.slice(at) as [(typeof RECORDS)[0], (typeof RECORDS)[0], (typeof RECORDS)[0]];
 
   test('has every record in it, and one white sleeve', async ({ visit }) => {
     const page = await visit('music/records/');
@@ -370,50 +354,50 @@ test.describe('the crate', () => {
 
   test('can be searched with the keys, and Enter puts a record on', async ({ visit }) => {
     const page = await visit('music/records/');
-    await records(page).locator('.covers a').first().click();
+    await records(page).locator('.covers a').nth(at).click();
     await page.locator('.here h2').focus();
     await page.keyboard.press('ArrowRight');
-    await expect(chosen(page)).toHaveText(RECORDS[1]!.title);
+    await expect(chosen(page)).toHaveText(second.title);
     await page.keyboard.press('ArrowLeft');
-    await expect(chosen(page)).toHaveText(RECORDS[0]!.title);
+    await expect(chosen(page)).toHaveText(first.title);
     await page.keyboard.press('Enter');
     await land(page, 'music/player');
     await plays(page);
-    expect(await state(page)).toMatchObject({ album: RECORDS[0]!.id, side: 0 });
+    expect(await state(page)).toMatchObject({ album: first.id, side: 0 });
     // Back at the crate, there is a gap where it was.
     await player(page).getByRole('link', { name: 'Pick another record' }).click();
     await land(page, 'music/records');
-    await expect(chosen(page)).not.toHaveText(RECORDS[0]!.title);
-    await records(page).locator('.covers a').first().click();
+    await expect(chosen(page)).not.toHaveText(first.title);
+    await records(page).locator('.covers a').nth(at).click();
     await expect(records(page).getByRole('link', { name: 'It is on the player' })).toBeVisible();
   });
 
   test('can be searched with a mouse', async ({ visit }) => {
     const page = await visit('music/records/');
     const layer = records(page).locator('.touch');
-    await records(page).locator('.covers a').first().click();
+    await records(page).locator('.covers a').nth(at).click();
     await page.waitForTimeout(900);
     const front = await find(layer, 'Put it on');
     await page.mouse.move(front.x, front.y);
     await page.mouse.wheel(0, 60);
-    await expect(chosen(page)).toHaveText(RECORDS[1]!.title);
+    await expect(chosen(page)).toHaveText(second.title);
     await page.waitForTimeout(700);
     await page.mouse.wheel(0, -60);
-    await expect(chosen(page)).toHaveText(RECORDS[0]!.title);
+    await expect(chosen(page)).toHaveText(first.title);
     await page.waitForTimeout(700);
     // Whoever pulls one towards them sees the next one.
     await pull(page, front, 0, 80);
-    await expect(chosen(page)).toHaveText(RECORDS[1]!.title);
+    await expect(chosen(page)).toHaveText(second.title);
     await page.waitForTimeout(900);
     // A corner of another one is enough to touch it.
-    const behind = await find(layer, RECORDS[2]!.title);
+    const behind = await find(layer, third.title);
     await page.mouse.click(behind.x, behind.y);
-    await expect(chosen(page)).toHaveText(RECORDS[2]!.title);
+    await expect(chosen(page)).toHaveText(third.title);
     await page.waitForTimeout(900);
     const it = await find(layer, 'Put it on');
     await page.mouse.click(it.x, it.y);
     await land(page, 'music/player');
-    expect((await state(page)).album).toBe(RECORDS[2]!.id);
+    expect((await state(page)).album).toBe(third.id);
   });
 
   test('has room for what somebody brings along, and keeps it to itself', async ({ visit, page }) => {
@@ -431,7 +415,7 @@ test.describe('the crate', () => {
     await expect(chosen(page)).toHaveText('Two Notes');
     await expect(it.locator('.chosen .by')).toHaveText('Somebody, 1999');
     await expect(it.locator('.chosen .sides li')).toHaveText([/Side A\s*The first\s*0:04/, /Side B\s*The second\s*0:03/]);
-    await expect(it.locator('.says')).toHaveText('There is no music in words.txt, or it is a kind this browser cannot play.');
+    await expect(says(it)).toHaveText('There is no music in words.txt, or it is a kind this browser cannot play.');
     // It gets a sleeve of its own.
     await expect(it.locator('.covers li').last().locator('b')).toHaveText('Two Notes');
     await expect(it.locator('.covers .white')).toHaveAttribute('style', /blob:/);
@@ -479,8 +463,8 @@ test('without JavaScript, every piece of music can still be heard', async ({ bro
   const page = await context.newPage();
   await page.goto('/music/records/');
   const all = page.locator('.covers audio');
-  await expect(all).toHaveCount(RECORDS.flatMap((r) => r.sides.flat()).length);
-  await expect(page.locator('.covers figcaption')).toHaveText(RECORDS.flatMap((r) => r.sides.flat().map((t) => t.title)));
+  await expect(all).toHaveCount(HEARD.flatMap((r) => r.sides.flat()).length);
+  await expect(page.locator('.covers figcaption')).toHaveText(RECORDS.flatMap((r) => r.sides.flat().map((t) => (t.youtube ? `${t.title}, on YouTube` : t.title))));
   for (const src of await all.evaluateAll((list) => list.map((a) => (a as HTMLAudioElement).src))) {
     const answer = await request.head(src);
     expect(answer.ok()).toBe(true);

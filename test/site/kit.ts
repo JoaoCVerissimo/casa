@@ -5,6 +5,10 @@ export { expect };
 
 /** What other people's servers answer, by the name of the server. No test ever asks a real one. */
 export type Answers = Record<string, (url: URL) => unknown>;
+/** An answer that is not data, but a page or a script. */
+export class Text {
+  constructor(readonly type: 'text/html' | 'text/javascript', readonly body: string) {}
+}
 
 export interface Ways {
   /** The moment it is in the house. A spring afternoon, unless somebody wants something else. */
@@ -44,6 +48,7 @@ export const test = plain.extend<Kit>({
       const answer = answers[url.host]?.(url);
       if (answer === undefined) wrong.push(`asked a stranger: ${url.href}`);
       if (answer === undefined || answer === null) return route.abort();
+      if (answer instanceof Text) return route.fulfill({ contentType: answer.type, body: answer.body });
       return route.fulfill({ json: answer, headers: { 'access-control-allow-origin': '*' } });
     });
     await use(async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {

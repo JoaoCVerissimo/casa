@@ -7,6 +7,10 @@ export interface Track {
   /** How long it takes. The groove is cut to that length before anybody has loaded the music. */
   seconds: number;
   sound: Sound;
+  /** Or the music is a film on YouTube, and this is its name. Then there is no sound of our own. */
+  film?: string;
+  /** It is a broadcast, and nobody knows how long it is. */
+  endless?: boolean;
 }
 
 export interface Album {
@@ -24,18 +28,20 @@ export interface Album {
   vinyl: string;
   label: string;
   ink: string;
-  /** Where to find the picture on the sleeve. */
+  /** Where to find the picture on the sleeve. A record without one gets one drawn. */
   cover: string;
   sides: Track[][];
   /** Who put it here, and why that is allowed. */
   from: string;
   rights: string;
   source?: string;
+  /** There is another film behind this one, and it comes by itself. */
+  more?: boolean;
 }
 
-/** The same thing the way it is written down, in `record.json`. */
-export interface Written extends Omit<Album, 'id' | 'cover' | 'sides'> {
-  sides: { title: string; seconds: number; file: string }[][];
+/** The same thing the way it is written down, in `record.json`. A track is either a file, or a film on YouTube. */
+export interface Written extends Omit<Album, 'id' | 'cover' | 'sides' | 'more'> {
+  sides: { title: string; seconds: number; file?: string; youtube?: string }[][];
 }
 
 const written = import.meta.glob<Written>('./*/record.json', { eager: true, import: 'default' });
@@ -53,10 +59,13 @@ export const ALBUMS: readonly Album[] = Object.entries(written)
       ...it,
       id: folder.slice(2, -1),
       cover: Object.entries(covers).find(([p]) => p.startsWith(folder))?.[1] ?? '',
-      sides: it.sides.map((side) => side.map(({ file, ...track }) => ({ ...track, sound: sounds[`${folder}${file}`] ?? '' }))),
+      sides: it.sides.map((side) => side.map(({ title, seconds, file, youtube }) => ({ title, seconds, sound: sounds[`${folder}${file}`] ?? '', film: youtube }))),
     };
   })
   .sort((a, b) => b.added.localeCompare(a.added) || a.title.localeCompare(b.title));
+
+/** Whether YouTube plays it, and nobody else. */
+export const filmed = (album: Pick<Album, 'sides'> | undefined): boolean => !!album?.sides[0]?.[0]?.film;
 
 /** How long all of it takes, in seconds. */
 export const longOf = ({ sides }: Pick<Album, 'sides'>): number => sides.flat().reduce((sum, { seconds }) => sum + seconds, 0);

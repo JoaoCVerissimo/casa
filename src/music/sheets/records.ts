@@ -2,8 +2,10 @@ import { h, key, fill } from '../../casa/dom';
 import type { Desk } from '../../casa/desk';
 import { drop } from '../../casa/drops';
 import { stack } from '../crate/stack';
+import { watch } from '../../lib/youtube';
 import type { Hand } from '../desk';
-import { longOf } from '../records';
+import { filmed, longOf } from '../records';
+import { paste, tagOf, terms } from './paste';
 import { clock, letter, minutes, whose } from './words';
 
 /** With more records than this, somebody wants to look for one by its name. */
@@ -49,12 +51,21 @@ export function mount({ body }: Desk): Hand {
   const zone = drop('Choose some music', { accept: SOUND, take: (f) => void take(f), more: 'One song or a whole album. It gets a sleeve of its own, and the player does with it whatever it does with the others.' });
   const other = drop('Choose something else', { accept: SOUND, take: (f) => void take(f) });
   other.className = 'drop slim';
+  // A link is as good as a file. The player asks for the film once somebody is there to see it.
+  const line = paste((link) => {
+    stack.wish = tagOf(link);
+    const way = h('a', { href: player + stack.wish });
+    body.append(way);
+    way.click();
+    way.remove();
+  });
 
   body.append(
     h('div', { class: 'chosen', 'aria-live': 'polite' }, h('div', { class: 'names' }, h('div', null, title, by), h('div', { class: 'turns' }, back, next)), about),
     zone,
     h('div', { class: 'row' }, put, other),
     says,
+    line.el,
   );
 
   /* The list ---------------------------------------------------------------------------------- */
@@ -108,6 +119,7 @@ export function mount({ body }: Desk): Hand {
     next.disabled = last;
     zone.hidden = !!album;
     other.hidden = !last || !album;
+    line.el.hidden = !last;
     put.hidden = !album;
     put.textContent = out ? 'It is on the player' : 'Put it on';
     put.href = album && !last ? `${player}#${album.id}` : player;
@@ -115,12 +127,13 @@ export function mount({ body }: Desk): Hand {
       h('ul', { class: 'sides' }, album.sides.map((side, i) => h('li', null,
         h('strong', null, album.sides.length > 1 ? `Side ${letter(i)}` : 'One side'),
         h('span', null, side.map((t) => t.title).join(', ')),
-        h('span', { class: 'time' }, clock(side.reduce((sum, t) => sum + t.seconds, 0))),
+        h('span', { class: 'time' }, side[0]!.endless ? 'live' : clock(side.reduce((sum, t) => sum + t.seconds, 0))),
       ))),
       album.text && h('p', null, album.text),
       h('p', { class: 'source' },
-        `About ${minutes(longOf(album))} at ${album.speed === 33 ? '33⅓' : album.speed}. `, album.rights,
+        !album.sides[0]![0]!.endless && `About ${minutes(longOf(album))} at ${album.speed === 33 ? '33⅓' : album.speed}. `, album.rights,
         album.source && [' ', h('a', { href: album.source, target: '_blank', rel: 'noreferrer' }, 'Where it comes from'), '.'],
+        filmed(album) && [' YouTube plays it, so its ', terms(), ' apply. Nothing comes from there before you put it on.'],
         album.from && album.from !== 'Casa' && ` Brought along by ${album.from}.`,
       ),
     ]);
@@ -133,5 +146,11 @@ export function mount({ body }: Desk): Hand {
   stack.listen(write);
   write();
 
-  return { take: (files) => void take(files) };
+  return {
+    take: (files) => void take(files),
+    link(it) {
+      stack.go(stack.items.length - 1);
+      line.offer(watch(it));
+    },
+  };
 }

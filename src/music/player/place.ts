@@ -42,7 +42,7 @@ export function player(casa: Casa, { stage }: Music): Place {
     const right = PLAYER.x + PLAYER.wide / 2;
     const wide = right - left;
     const high = PLAYER.deep * Math.sin(NOD) + (AMP.y + AMP.high - DECK) * Math.cos(NOD) + 0.03;
-    const scale = Math.min((w * 0.93) / wide, (h * (beside ? 0.7 : 0.9)) / high);
+    const scale = Math.min((w * 0.91) / wide, (h * (beside ? 0.7 : 0.9)) / high);
     const middle = new THREE.Vector3((left + right) / 2, DECK + 0.03, PLAYER.z - 0.02);
     return facing(middle, 0, scale, 0.3, width, height, w / 2, h * (beside ? 0.56 : 0.6), NOD);
   };
