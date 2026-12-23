@@ -11,5 +11,13 @@ declare global {
     ear: Ear;
     /** When something has changed, for whoever wants to compare. */
     seen: number[];
+    /** What the graphics card had to do so far, see `thrift.spec.ts`. The area is in windows. */
+    asked: { draws: number; shaders: number; area: number };
+    /** When there was something to see, and when it was alive, in milliseconds. See `speed.spec.ts` for these three. */
+    took: { seen: number; alive: number };
+    /** Stops counting pictures, and says how long there was between them, the shortest first. */
+    stop(): number[];
+    /** How long it took until somebody who touched something could see that. */
+    felt: number[];
   }
 }

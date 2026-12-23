@@ -1,0 +1,234 @@
+import type { Page } from '@playwright/test';
+import { gzipSync } from 'node:zlib';
+import { expect, land, test } from './kit';
+import { everybody } from './market';
+
+/**
+ * What makes the house quick and smooth, in numbers that are the same on every computer: how much it sends for,
+ * what it draws when nothing moves, and what it leaves lying around. How long all of that takes is in `speed.spec.ts`.
+ */
+
+const ROOMS = ['', 'workshop', 'gym', 'music'] as const;
+const called = (id: string) => id || 'library';
+
+/** Counts what the page asks the graphics card for. */
+async function count(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const all = (window.asked = { draws: 0, shaders: 0, area: 0 });
+    const gl = WebGL2RenderingContext.prototype;
+    let [cut, box, screen] = [false, 1, true];
+    const { enable, disable, scissor, bindFramebuffer, linkProgram } = gl;
+    gl.enable = function (what) {
+      if (what === this.SCISSOR_TEST) cut = true;
+      enable.call(this, what);
+    };
+    gl.disable = function (what) {
+      if (what === this.SCISSOR_TEST) cut = false;
+      disable.call(this, what);
+    };
+    gl.scissor = function (x, y, w, h) {
+      box = (w * h) / (this.drawingBufferWidth * this.drawingBufferHeight);
+      scissor.call(this, x, y, w, h);
+    };
+    gl.bindFramebuffer = function (what, to) {
+      if (what !== this.READ_FRAMEBUFFER) screen = !to;
+      bindFramebuffer.call(this, what, to);
+    };
+    gl.linkProgram = function (it) {
+      all.shaders++;
+      linkProgram.call(this, it);
+    };
+    // How much of the window is drawn in one go, at the most.
+    let most = 0;
+    const drawn = () => {
+      all.draws++;
+      if (!screen) return;
+      if (!most) requestAnimationFrame(() => ((all.area += most), (most = 0)));
+      most = Math.max(most, cut ? Math.min(1, box) : 1);
+    };
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) {
+      const draw = gl[name] as (...all: number[]) => void;
+      Object.assign(gl, {
+        [name](this: WebGL2RenderingContext, ...how: number[]) {
+          drawn();
+          draw.apply(this, how);
+        },
+      });
+    }
+  });
+}
+const asked = (page: Page) => page.evaluate(() => ({ ...window.asked }));
+/** Every place somebody can go to in a room. Doors lead somewhere else. */
+const places = async (page: Page, room: string): Promise<string[]> => {
+  const all = await page.locator(`[data-room="${room}"] .spot[data-spot]:not([target])`).evaluateAll((all: HTMLElement[]) => all.map((a) => a.dataset.spot!));
+  return all.filter((id) => !(ROOMS as readonly string[]).includes(id));
+};
+const go = async (page: Page, id: string) => {
+  await page.evaluate((id) => window.casa.go(id), id);
+  await land(page, id);
+};
+/** What the graphics card had to do in the next seconds: how many windows a second it filled, and how many things it drew. */
+async function busy(page: Page, seconds: number): Promise<{ windows: number; draws: number }> {
+  const [a, from] = [await asked(page), Date.now()];
+  await page.waitForTimeout(seconds * 1000);
+  const [b, long] = [await asked(page), (Date.now() - from) / 1000];
+  return { windows: (b.area - a.area) / long, draws: b.draws - a.draws };
+}
+
+/**
+ * What a visitor has to wait for, in thousands of bytes, the way a server sends them. Whoever needs more than this
+ * should have a good reason, and raise it. Everything else can come once the room is there.
+ */
+const SENT = { '': 900, workshop: 620, gym: 780, music: 830 };
+
+test.describe('a visitor only waits for what the room needs', () => {
+  for (const room of ROOMS)
+    test(called(room), async ({ visit, page }) => {
+      const all: Promise<{ url: string; size: number }>[] = [];
+      page.on('response', (r) => {
+        const url = new URL(r.url()).pathname;
+        // Every server packs what is written in letters. This one does not, so it is done here.
+        const size = (b: Buffer) => (/html|css|javascript|json|svg/.test(r.headers()['content-type'] ?? '') ? gzipSync(b).length : b.length);
+        all.push(r.body().then((b) => ({ url, size: size(b) }), () => ({ url, size: 0 })));
+      });
+      await visit(room);
+      const got = (await Promise.all([...all])).sort((a, b) => b.size - a.size);
+      const sum = Math.round(got.reduce((n, it) => n + it.size, 0) / 1000);
+      expect(sum, `The largest of them: ${got.slice(0, 6).map((it) => `${it.url} ${Math.round(it.size / 1000)}`).join(', ')}`).toBeLessThan(SENT[room]);
+    });
+});
+
+test.describe('nothing gets drawn', () => {
+  test.describe('when nothing moves', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+    for (const room of ROOMS)
+      test(called(room), async ({ visit, page }) => {
+        test.slow();
+        await count(page);
+        await visit(room, { answers: everybody });
+        for (const id of [room, ...(await places(page, room))]) {
+          await go(page, id);
+          await page.waitForTimeout(1200);
+          // The clock on the television goes on, but only that. And once in a while the light has changed.
+          expect((await busy(page, 1)).windows, `at ${called(id)}`).toBeLessThan(2.5);
+        }
+      });
+  });
+
+  test('when nobody is looking', async ({ visit, page }) => {
+    await count(page);
+    await visit('');
+    expect((await busy(page, 1)).draws).toBeGreaterThan(100);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(300);
+    expect((await busy(page, 2)).draws).toBe(0);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(300);
+    expect((await busy(page, 1)).draws, 'it should go on').toBeGreaterThan(100);
+  });
+});
+
+/**
+ * How many windows a second get drawn while somebody stands there and does nothing. Sixty would be all of it, all
+ * the time. A cat, an owl and a clock are small, and so is a coach at the other end of the room.
+ */
+test.describe('only what moves is drawn again', () => {
+  for (const [room, most] of [['', 6], ['workshop', 0.5], ['gym', 18], ['music', 0.5]] as const)
+    test(called(room), async ({ visit, page }) => {
+      await count(page);
+      await visit(room);
+      await page.waitForTimeout(3000);
+      expect((await busy(page, 4)).windows).toBeLessThan(most);
+      if (room !== 'gym') return;
+      // The coach gets tired of it when nothing happens.
+      await page.waitForTimeout(12_000);
+      expect((await busy(page, 2)).windows).toBeLessThan(0.5);
+    });
+
+  /** And whatever is not drawn again has to be what would have been there. */
+  for (const room of ROOMS)
+    test(`without leaving anything behind: ${called(room)}`, async ({ visit, page }) => {
+      test.slow();
+      await visit(room);
+      // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
+      if (!room) {
+        await go(page, 'tv');
+        await page.waitForTimeout(4000);
+        await go(page, '');
+      }
+      await page.evaluate(() => window.casa['hints'].enough());
+      for (let i = 0; i < 4; i++) {
+        await page.waitForTimeout(3000);
+        const off = await page.evaluate(async () => {
+          const { casa } = window;
+          const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+          const scene = document.querySelector<HTMLCanvasElement>('.scene')!;
+          const look = () => {
+            const it = Object.assign(document.createElement('canvas'), { width: scene.width, height: scene.height });
+            const pen = it.getContext('2d', { willReadFrequently: true })!;
+            pen.drawImage(scene, 0, 0);
+            return pen.getImageData(0, 0, it.width, it.height).data;
+          };
+          // Everybody freezes. What the window shows now should be the same as a new picture of all of it.
+          const things = [...casa['things'].values()];
+          const moves = things.map((it) => it.update);
+          for (const it of things) it.update = () => false;
+          await wait(250);
+          const before = look();
+          casa.wake();
+          await wait(250);
+          const after = look();
+          things.forEach((it, i) => (it.update = moves[i]));
+          casa.wake();
+          let many = 0;
+          for (let i = 0; i < before.length; i += 4) many += Number(Math.max(Math.abs(before[i]! - after[i]!), Math.abs(before[i + 1]! - after[i + 1]!), Math.abs(before[i + 2]! - after[i + 2]!)) > 6);
+          return many;
+        });
+        expect(off, 'pixels that were out of date').toBeLessThan(60);
+      }
+    });
+});
+
+/** A new shader takes the graphics card so long that everybody can see it stop. So all of them are there before anything moves. */
+test.describe('every shader is ready before somebody moves', () => {
+  for (const room of ROOMS)
+    test(called(room), async ({ visit, page }) => {
+      test.slow();
+      await count(page);
+      await visit(room, { answers: everybody });
+      // What is far away can wait until there is nothing else to do.
+      await expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 20_000 }).toBe(0);
+      await page.waitForTimeout(500);
+      const { shaders } = await asked(page);
+      for (const id of await places(page, room)) {
+        await go(page, id);
+        await page.waitForTimeout(300);
+        expect((await asked(page)).shaders - shaders, `new ones at ${called(id)}`).toBe(0);
+        await go(page, room);
+      }
+    });
+});
+
+test.describe('nothing stays behind when somebody has left', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('neither on the graphics card nor on the page', async ({ visit, page }) => {
+    test.slow();
+    await visit('', { answers: everybody });
+    const left = () => page.evaluate(() => ({ ...window.casa.renderer.info.memory, elements: document.querySelectorAll('*').length }));
+    const all: Awaited<ReturnType<typeof left>>[] = [];
+    for (let i = 0; i < 4; i++) {
+      for (const room of ROOMS) for (const id of [room, ...(await places(page, room)), room]) await go(page, id);
+      await go(page, '');
+      await page.waitForTimeout(500);
+      all.push(await left());
+    }
+    // The first time around, everything arrives. After that, nothing should.
+    expect(all[3], JSON.stringify(all)).toEqual(all[1]);
+  });
+});
