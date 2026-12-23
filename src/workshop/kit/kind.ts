@@ -1,6 +1,6 @@
 /** What a file really is, whatever its name says. */
 export interface Kind {
-  id: string;
+  id: KindName;
   name: string;
   /** How names of such files end. The first one is the usual one. */
   ends: string[];
@@ -8,7 +8,7 @@ export interface Kind {
   sort: 'picture' | 'video' | 'sound' | 'other';
 }
 
-const kind = (id: string, name: string, ends: string, mime: string, sort: Kind['sort']): Kind => ({ id, name, ends: ends.split(' '), mime, sort });
+const kind = <N extends string>(id: N, name: string, ends: string, mime: string, sort: Kind['sort']) => ({ id, name, ends: ends.split(' '), mime, sort });
 
 export const KINDS = {
   jpeg: kind('jpeg', 'JPEG', 'jpg jpeg jpe jfif', 'image/jpeg', 'picture'),
@@ -48,9 +48,17 @@ export const KINDS = {
   ogg: kind('ogg', 'Ogg', 'ogg oga opus ogv', 'audio/ogg', 'sound'),
   pdf: kind('pdf', 'PDF', 'pdf', 'application/pdf', 'other'),
   zip: kind('zip', 'ZIP', 'zip', 'application/zip', 'other'),
+  '7z': kind('7z', '7z', '7z', 'application/x-7z-compressed', 'other'),
+  rar: kind('rar', 'RAR', 'rar', 'application/vnd.rar', 'other'),
+  gz: kind('gz', 'gzip', 'gz tgz', 'application/gzip', 'other'),
+  exe: kind('exe', 'program for Windows', 'exe dll', 'application/vnd.microsoft.portable-executable', 'other'),
+  elf: kind('elf', 'program for Linux', 'elf so', 'application/x-elf', 'other'),
+  pem: kind('pem', 'key or certificate', 'pem key crt asc', 'text/plain', 'other'),
+  text: kind('text', 'text', 'txt', 'text/plain', 'other'),
   age: kind('age', 'age, a locked file', 'age', 'application/octet-stream', 'other'),
   file: kind('file', 'a file I do not know', '', 'application/octet-stream', 'other'),
-} satisfies Record<string, Kind>;
+};
+export type KindName = keyof typeof KINDS;
 
 const text = (b: Uint8Array, from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
 export const ending = (name: string): string => /\.([^./\\]{1,8})$/.exec(name)?.[1]?.toLowerCase() ?? '';
@@ -97,7 +105,17 @@ export function kindOf(b: Uint8Array, name = ''): Kind {
   if (text(b, 0, 4) === 'fLaC') return KINDS.flac;
   if (text(b, 0, 4) === '%PDF') return KINDS.pdf;
   if (starts(0x50, 0x4b, 3, 4) || starts(0x50, 0x4b, 5, 6)) return KINDS.zip;
+  if (starts(0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c)) return KINDS['7z'];
+  if (text(b, 0, 6) === 'Rar!\x1a\x07') return KINDS.rar;
+  if (starts(0x1f, 0x8b, 8)) return KINDS.gz;
+  if (starts(0x7f, 0x45, 0x4c, 0x46)) return KINDS.elf;
+  if (starts(0x4d, 0x5a)) {
+    // Programs say where their real beginning is.
+    const at = (b[0x3c] ?? 0) | ((b[0x3d] ?? 0) << 8);
+    if (text(b, at, at + 4) === 'PE\0\0') return KINDS.exe;
+  }
   if (text(b, 0, 21) === 'age-encryption.org/v1' || text(b, 0, 14) === '-----BEGIN AGE') return KINDS.age;
+  if (text(b, 0, 11) === '-----BEGIN ') return KINDS.pem;
   if (text(b, 0, 3) === 'ID3') return KINDS.mp3;
   if (b[0] === 0xff && (b[1]! & 0xf6) === 0xf0) return KINDS.aac;
   if (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0) return KINDS.mp3;

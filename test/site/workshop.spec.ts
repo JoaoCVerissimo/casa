@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { strToU8, zipSync } from 'fflate';
+import sharp from 'sharp';
 import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
 import { apart, film, kept, looks, painted, picture, pixels, text, tone, type Given } from './files';
@@ -508,6 +510,152 @@ test.describe('hiding files in a picture', () => {
     await it.locator('form .drop input').setInputFiles([tone('long.wav', { seconds: 2 })]);
     await expect(it.locator('.gauge')).toContainText('That is too much.');
     await expect(it.getByRole('button', { name: 'Hide', exact: true })).toBeDisabled();
+  });
+});
+
+test.describe('the X-ray', () => {
+  const plan = 'Turn left at the oak, and then count to forty.\n';
+  /** Gives it a picture, and waits until it has looked everywhere. */
+  const meets = async (page: Page, given: Given) => {
+    const it = tool(page, 'xray');
+    await give(page, 'xray', given);
+    await expect(it.locator('.story')).toContainText(given.name);
+    await expect(it.locator('.facts')).toBeVisible();
+    return it;
+  };
+  const row = (page: Page, name: string) => tool(page, 'xray').getByRole('row', { name }).getByRole('cell');
+
+  test('finds nothing where there is nothing', async ({ visit }) => {
+    const page = await visit('workshop/xray/');
+    for (const name of ['photo.jpg', 'photo.png', 'photo.webp', 'photo.gif']) {
+      const it = await meets(page, await picture(name, painted(300, 200)));
+      await expect(it.locator('.story p').first(), name).toHaveText('Nothing is hidden in it, as far as I can tell.');
+      await expect(it.locator('.find')).toHaveCount(0);
+      await expect(row(page, 'Behind the picture')).toHaveText('Nothing. It ends where the file ends');
+    }
+    // A photo from an iPhone has been through a lot before anybody gets to see it.
+    const it = await meets(page, kept('phone.heic'));
+    await expect(it.locator('.story p').first()).toHaveText('Nothing is hidden in it, as far as I can tell.');
+  });
+
+  test('finds files behind a picture, and gives them back', async ({ visit }) => {
+    const page = await visit('workshop/xray/');
+    const photo = await picture('photo.jpg', painted(300, 200));
+    const zip = Buffer.from(zipSync({ 'plan.txt': strToU8(plan), 'deep/map.png': new Uint8Array((await picture('map.png', painted(40, 30))).buffer) }));
+    const it = await meets(page, { ...photo, buffer: Buffer.concat([photo.buffer, zip]) });
+    await expect(it.locator('.story')).toContainText('Something is hidden in it: a ZIP with 2 files.');
+    await expect(it.locator('.find')).toContainText(`from byte ${photo.buffer.length.toLocaleString('en')} on`);
+    await expect(it.locator('.find')).toContainText('Turn left at the oak');
+    await expect(row(page, 'Behind the picture')).toHaveText('A ZIP');
+    const [back] = await saves(page, () => it.locator('.find li', { hasText: 'plan.txt' }).getByRole('button', { name: 'Save' }).click());
+    expect(back!.data.toString()).toBe(plan);
+  });
+
+  test('knows what the tool next to it does, and takes a picture there', async ({ visit }) => {
+    const page = await visit('workshop/hide/');
+    const it = tool(page, 'hide');
+    const hide = async () => {
+      await give(page, 'hide', await picture('photo.png', painted(300, 200)));
+      await it.locator('form .drop input').setInputFiles([text('plan.txt', plan)]);
+      return it;
+    };
+    await hide();
+    const [open] = await saves(page, press(page, 'hide', 'Hide'));
+    await it.getByRole('button', { name: 'Think of one' }).click();
+    const word = await it.getByRole('textbox', { name: /^Password/ }).inputValue();
+    const [locked] = await saves(page, press(page, 'hide', 'Hide'));
+    // Whatever that tool does not find, this one may. The picture comes along.
+    await it.locator('.drop input').last().setInputFiles(await picture('clean.png', painted(200, 160)));
+    await it.getByRole('link', { name: 'The X-ray looks deeper' }).click();
+    await land(page, 'workshop/xray');
+    const eye = tool(page, 'xray');
+    await expect(eye.locator('.story')).toContainText('clean.png');
+    await expect(eye.locator('.story p').first()).toHaveText('Nothing is hidden in it, as far as I can tell.');
+    await meets(page, { name: 'open.png', mimeType: 'image/png', buffer: open!.data });
+    await expect(eye.locator('.story')).toContainText('Something is hidden in it: a ZIP with one file.');
+    await expect(eye.locator('.find')).toContainText('the way “Files in a picture” does it');
+    await expect(eye.locator('.find')).toContainText('Turn left at the oak');
+    // With a password, that is all it can say. The other tool can open it.
+    await meets(page, { name: 'locked.png', mimeType: 'image/png', buffer: locked!.data });
+    await expect(eye.locator('.story')).toContainText('something with a password on it');
+    await eye.getByRole('link', { name: 'Open it in “Files in a picture”' }).click();
+    await land(page, 'workshop/hide');
+    await expect(it.locator('.story')).toContainText('it has a password');
+    await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
+    await page.keyboard.press('Enter');
+    await expect(it.locator('.found')).toContainText('Turn left at the oak', { timeout: 20_000 });
+  });
+
+  test('finds a picture in a picture, and puts it on the light box', async ({ visit }) => {
+    const page = await visit('workshop/xray/');
+    const [width, height] = [360, 240];
+    const [cover, secret] = await Promise.all([painted(width, height), painted(width, height).flop().negate()].map((p) => p.raw().toBuffer()));
+    const both = Buffer.from(cover!.map((v, i) => (v & 252) | (secret![i]! >> 6)));
+    const it = await meets(page, await picture('both.png', sharp(both, { raw: { width, height, channels: 3 } })));
+    await expect(it.locator('.story')).toContainText('Something is hidden in it: another picture.');
+    await expect(it.locator('.find')).toContainText('In the two lowest bits of its colours');
+    // What was found is on the light box right away.
+    await expect(it.getByRole('radio', { name: 'Lowest bits' })).toBeChecked();
+    await expect(it.getByRole('slider', { name: 'How many of them' })).toHaveValue('2');
+    await expect(it.getByRole('img', { name: 'The picture on the light box: its lowest 2 bits' })).toBeVisible();
+    const [shown] = await saves(page, press(page, 'xray', 'Save what you see'));
+    expect(shown!.name).toBe('both (lowest 2).png');
+    expect(await pixels(shown!.data)).toEqual(Buffer.from(secret!.map((v) => (v >> 6) * 85)));
+    // One colour of it, and as it is.
+    await it.getByRole('radio', { name: 'Green' }).check();
+    await expect(it.getByRole('img', { name: 'its lowest 2 bits, green only' })).toBeVisible();
+    await it.getByRole('radio', { name: 'As it is' }).check();
+    await it.getByRole('radio', { name: 'All', exact: true }).check();
+    const [plain] = await saves(page, press(page, 'xray', 'Save what you see'));
+    expect(await pixels(plain!.data)).toEqual(both);
+  });
+
+  test('finds the rest of a photo below its edge', async ({ visit }) => {
+    const page = await visit('workshop/xray/');
+    const photo = await picture('photo.jpg', painted(320, 240));
+    const low = Buffer.from(photo.buffer);
+    // Where a JPEG says how high it is.
+    for (let i = 2; i < low.length; i += 2 + low.readUInt16BE(i + 2)) if (low[i + 1]! >= 0xc0 && low[i + 1]! <= 0xc2) {
+      low.writeUInt16BE(130, i + 5);
+      break;
+    }
+    const it = await meets(page, { ...photo, name: 'low.jpg', buffer: low });
+    await expect(it.locator('.story')).toContainText('Something is hidden in it: the rest of the picture.');
+    const [whole] = await saves(page, press(page, 'xray', 'Save'));
+    const { width, height } = await looks(whole!.data);
+    expect(width).toBe(320);
+    expect(Math.abs(height - 240)).toBeLessThan(9);
+    // A photo that lies on its side only looks as if it had another height.
+    const turned = await painted(320, 240).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    await meets(page, { ...photo, name: 'turned.jpg', buffer: turned });
+    await expect(it.locator('.story p').first()).toHaveText('Nothing is hidden in it, as far as I can tell.');
+    await expect(row(page, 'Below its edge')).toHaveText(/^Nothing/);
+  });
+
+  test('reads what is written in nearly the same colour, and shows every pixel under the loupe', async ({ visit }) => {
+    const page = await visit('workshop/xray/');
+    const strokes = Array.from({ length: 12 }, (_, i) => `<path d="M${60 + i * 24} 150v-26l12 26v-26"/>`).join('');
+    const made = sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260"><path fill="#fff" d="M0 0h400v260H0z"/><g fill="none" stroke="#fdfdfd" stroke-width="2">${strokes}</g></svg>`));
+    const it = await meets(page, await picture('blank.png', made));
+    await expect(it.locator('.story')).toContainText('Something is hidden in it: a very faint drawing.');
+    const glass = it.locator('.glass');
+    const loupe = it.locator('.loupe');
+    await expect(loupe).toBeHidden();
+    await glass.getByRole('img').hover();
+    await expect(loupe).toBeVisible();
+    await it.getByRole('heading', { name: 'Look for yourself' }).hover();
+    await expect(loupe).toBeHidden();
+  });
+
+  test('is polite about what it cannot open', async ({ visit }) => {
+    const page = await visit('workshop/xray/');
+    const it = tool(page, 'xray');
+    await give(page, 'xray', { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture at all') });
+    await expect(it.locator('.problem')).toBeVisible();
+    await expect(it).not.toContainText('Having a look');
+    // And the next one is welcome.
+    await meets(page, await picture('photo.png', painted(120, 90)));
+    await expect(it.locator('.problem')).toHaveCount(0);
   });
 });
 

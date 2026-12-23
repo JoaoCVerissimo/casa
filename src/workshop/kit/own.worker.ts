@@ -3,7 +3,9 @@ import { Plainly } from './plainly';
 import { printPixels, printPng } from './pdf';
 import { encodePng, rgba } from './png';
 import { serve } from './serve';
+import { KINDS, type KindName } from './kind';
 import { behind, findBehind, solid, tuck, untuck } from './stash';
+import { lookAt, lookInto } from './xray';
 
 /** The workshop's own heavy work. */
 const jobs = {
@@ -22,6 +24,10 @@ const jobs = {
     const px = kind === 'png' ? await rgba(bytes) : null;
     return { zip: px && untuck(px.data), how: 'pixels' as const, sure: !!px };
   },
+  /** Everything in a file that is not the picture. */
+  lookInto: (bytes: Uint8Array, kind: KindName) => lookInto(bytes, KINDS[kind]),
+  /** Everything the numbers of a picture hold that nobody sees. */
+  lookAt,
   untuck,
   behind,
   /** The pixels of a PNG, if it is one of the ordinary ones. */

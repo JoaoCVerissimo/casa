@@ -220,6 +220,48 @@
   .grip:is([data-grip='0,-1'], [data-grip='0,1']) { cursor: ns-resize; }
   .grip:is([data-grip='1,0'], [data-grip='-1,0']) { cursor: ew-resize; }
 
+  /* The light box, and what is found with it. */
+  .glass {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding: 16px;
+    background: radial-gradient(#fffaf0, #f6e3b6);
+    box-shadow: 0 0 0 1px #b08d57, 0 0 0 9px var(--leather), 0 0 0 10px #b08d57, inset 0 0 26px rgb(190 130 50 / 0.4);
+    margin: 10px;
+
+    canvas:first-child {
+      max-width: 100%;
+      max-height: min(68vh, 720px);
+      box-shadow: 0 2px 9px rgb(60 35 5 / 0.45);
+      touch-action: pan-y;
+      cursor: none;
+    }
+  }
+  .loupe {
+    position: absolute;
+    width: 176px;
+    height: 176px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #7c5a24, 0 0 0 7px #d3a64f, 0 0 0 8px #7c5a24, 0 12px 26px 6px rgb(40 22 4 / 0.45);
+    pointer-events: none;
+  }
+  .find {
+    p {
+      margin: 0;
+    }
+    strong {
+      font-size: 22px;
+    }
+    small {
+      display: block;
+    }
+    .problem {
+      font-size: inherit;
+    }
+  }
+
   .limit {
     display: flex;
     gap: 10px;

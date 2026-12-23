@@ -1,4 +1,4 @@
-import type { Desk, Hand } from '../desk';
+import { carry, type Desk, type Hand } from '../desk';
 import { bar } from '../kit/bar';
 import { choice, fill, h, key, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
@@ -103,7 +103,7 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
       const zip = await find(it, all);
       if (mine !== round) return;
       if (zip) await found(zip, says);
-      else fill(says, 'Nothing is hidden in it. At least nothing I could find.');
+      else fill(says, 'Nothing is hidden in it. At least nothing that was put there with this tool. ', carry('xray', [file], 'The X-ray looks deeper'), '.');
     } catch (e) {
       if (mine === round) fill(note, h('span', { class: 'problem' }, told(e)));
     }
@@ -263,5 +263,6 @@ export function mount({ body, tell }: Desk<HideNews>): Hand {
   }
 
   fill(body, zone, note, meet, doors, work, progress.el, out, other);
-  return { take };
+  // Whoever comes from another tool brings a picture, and not something to hide.
+  return { take, bring: ([file]) => void use(file) };
 }

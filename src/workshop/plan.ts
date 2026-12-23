@@ -49,6 +49,7 @@ export const SPOTS = {
   convert: { at: on('right', -0.42, 0.06), turn: -0.1, size: [0.42, 0.62, 0.3] },
   metadata: { at: on('right', 0.86, 0.1), turn: -0.3, size: [0.52, 0.44, 0.42] },
   hide: { at: [X - 1.42, 0, -20.2], turn: 0.2, size: [0.86, 1.86, 0.7] },
+  xray: { at: [X + 4.02, 1.45, ROOM.north + 0.112], turn: 0, size: [0.98, 0.78, 0.12] },
   lock: { at: [X + 1.62, 0, -20.25], turn: -0.24, size: [0.7, 0.98, 0.6] },
 } satisfies Record<string, { at: Vec; turn: number; size: Vec }>;
 export type Spot = keyof typeof SPOTS;
@@ -312,7 +313,7 @@ for (const { x, side } of BOARDS) {
     // A coil of rope.
     for (const r of [0.13, 0.118, 0.106]) hang(new THREE.TorusGeometry(r, 0.0085, 6, 32).translate(0, 0, (0.13 - r) * 0.6), 0.3, 1.66, 'rope');
   } else {
-    // A plane, a drill with a crank, pliers, and a lot of room.
+    // A plane, a drill with a crank and pliers. The light box hangs under them.
     hang(sawn([[-0.16, 0], [0.16, 0], [0.16, 0.05], [0.05, 0.055], [0.02, 0.11], [-0.03, 0.11], [-0.05, 0.055], [-0.16, 0.05]], 0.05, 0.006), -0.38, 2.6, 'panel', 0);
     hang(bent([[0, 0.3, 0], [0, 0.22, 0], [0.09, 0.2, 0], [0.09, 0.08, 0], [0, 0.06, 0], [0, -0.14, 0]], 0.0085, 40, 8), 0.0, 2.5, 'steel');
     hang(turned([[0.01, 0], [0.035, 0.012], [0.03, 0.03], [0.01, 0.035]], 14), 0, 2.8, 'panel');
@@ -321,7 +322,7 @@ for (const { x, side } of BOARDS) {
       for (const s of [-1, 1]) hang(bent([[s * 0.008, 0.09, 0], [s * 0.012, 0.03, 0], [-s * 0.006, 0, 0], [-s * 0.03, -0.06, 0], [-s * 0.022, -0.15, 0]], 0.008, 16, 6), dx, y, dx < 0.4 ? 'oxblood' : 'iron');
       peg(dx, y + 0.02);
     }
-    for (const [dx, y] of [[-0.45, 2.2], [-0.2, 2.2], [0.05, 2.2], [0.3, 2.2], [0.5, 2.2], [-0.45, 1.85], [-0.2, 1.85], [0.05, 1.85], [0.3, 1.85], [0.5, 1.85], [-0.45, 1.5], [-0.2, 1.5], [0.05, 1.5], [0.3, 1.5], [0.5, 1.5]] as const) peg(dx, y);
+    for (const [dx, y] of [[-0.41, 2.2], [0.09, 2.2], [0.45, 2.2], [0.45, 1.85], [0.45, 1.5]] as const) peg(dx, y);
   }
 }
 
@@ -379,7 +380,7 @@ export const SCREEN = { at: on('right', -1.08, -0.3), turn: 0.42, wide: 0.52, hi
 for (const [id, { at, turn, size }] of Object.entries(SPOTS) as [Spot, { at: Vec; turn: number; size: Vec }][]) {
   const [w, h, d] = size;
   // Roughly: most of them are thinner than the room they take.
-  const share = { gold: [0.8, 0.12, 0.8], bitcoin: [0.8, 0.8, 0.8], cycles: [0.95, 0.75, 0.9], random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], lock: [1, 1, 1] }[id] as Vec;
+  const share = { gold: [0.8, 0.12, 0.8], bitcoin: [0.8, 0.8, 0.8], cycles: [0.95, 0.75, 0.9], random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1] }[id] as Vec;
   const low = id === 'hide' ? 0.62 : 0.004;
   part(at[0], at[2], turn, [0, at[1] + low + (h * share[1]) / 2, 0], [w * share[0], h * share[1], d * share[2]], { sides: 'xXYzZ', fine: 4, ghost: true, white: 0.35 });
 }
@@ -410,7 +411,7 @@ plan.finish({
   probes: () => ({
     gold: infront('gold', 0.34, 0.3), bitcoin: infront('bitcoin', 0.3, 0.3), cycles: infront('cycles', 0.24, 0.3), random: infront('random', 0.3, 0.3),
     pdf: infront('pdf', 0.36, 0.36), crop: infront('crop', 0.22, 0.2), convert: infront('convert', 0.36, 0.3), metadata: infront('metadata', 0.3, 0.26),
-    hide: infront('hide', 1.2, 0.4), lock: infront('lock', 0.6, 0.5), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
+    hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
     clock: [X, CLOCK.y, north + 0.3], lamp: [TABLES.left.x, 2.5, TABLES.left.z + 0.4],
   }),
 });

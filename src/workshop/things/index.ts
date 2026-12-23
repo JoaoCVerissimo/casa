@@ -10,6 +10,7 @@ import { lock, type LockNews } from './lock';
 import { metadata, type MetadataNews } from './metadata';
 import { pdf, type PdfNews } from './pdf';
 import { random, type RandomNews } from './random';
+import { xray, type XrayNews } from './xray';
 
 /** What every tool can tell the thing it belongs to. */
 export interface News {
@@ -22,8 +23,9 @@ export interface News {
   convert: ConvertNews;
   metadata: MetadataNews;
   hide: HideNews;
+  xray: XrayNews;
   lock: LockNews;
 }
 
 /** How to build the things themselves. */
-export const things: { [K in ToolId]: () => Gadget<News[K]> } = { gold, bitcoin, cycles, random, pdf, crop, convert, metadata, hide, lock };
+export const things: { [K in ToolId]: () => Gadget<News[K]> } = { gold, bitcoin, cycles, random, pdf, crop, convert, metadata, hide, xray, lock };

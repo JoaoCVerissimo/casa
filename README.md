@@ -10,7 +10,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
 | `/tv/` | A tube television with a teletext channel, remote included. |
-| `/workshop/` | **The workshop.** Every thing on the benches is a tool: prices, random numbers, and everything one may want to do with pictures, videos and files. Files never leave the computer. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: prices, random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
 | `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. |
 

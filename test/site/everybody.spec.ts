@@ -59,7 +59,7 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
       await fair(page);
     });
 
-    for (const [id, file] of [['pdf', 'a.jpg'], ['crop', 'a.jpg'], ['convert', 'a.png'], ['metadata', 'a.jpg'], ['hide', 'a.png'], ['lock', 'a.txt']] as const) {
+    for (const [id, file] of [['pdf', 'a.jpg'], ['crop', 'a.jpg'], ['convert', 'a.png'], ['metadata', 'a.jpg'], ['hide', 'a.png'], ['xray', 'a.png'], ['lock', 'a.txt']] as const) {
       test(`the ${id} tool, once it has got something to do`, async ({ visit, page }) => {
         await visit(`workshop/${id}/`);
         const tool = page.locator(`[data-tool=${id}]`);

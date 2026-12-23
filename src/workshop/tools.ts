@@ -27,6 +27,7 @@ export const tools = [
   { id: 'convert', name: 'Converter', text: 'Pictures and videos, from any format into another. It says so when something would get lost.' },
   { id: 'metadata', name: 'Metadata', text: 'Everything a picture knows about itself, and a clean copy without it.' },
   { id: 'hide', name: 'Files in a picture', text: 'Put files inside a picture, or get them out again.' },
+  { id: 'xray', name: 'X-ray', text: 'What is hidden in a picture: files, words, and what its colours keep to themselves.', wide: true },
   { id: 'lock', name: 'Lock a file', text: 'Protect any file with a password.' },
 ] as const satisfies Tool[];
 

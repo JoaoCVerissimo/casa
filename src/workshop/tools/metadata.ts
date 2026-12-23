@@ -1,5 +1,5 @@
 import ExifReader, { type ExpandedTags } from 'exifreader';
-import type { Desk, Hand } from '../desk';
+import { carry, type Desk, type Hand } from '../desk';
 import { CLEANERS } from '../kit/clean';
 import { mainColours } from '../kit/colours';
 import { copier, fill, h, key, svg, type Kid } from '../../casa/dom';
@@ -101,6 +101,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       rest && behind(rest, it),
       about.comments.length > 0 && [h('h3', null, 'Written into it'), about.comments.map((c) => h('blockquote', null, c.slice(0, 2000)))],
       raw(all),
+      h('p', { class: 'source' }, 'That is what it says about itself. Whether something is hidden in it, ', carry('xray', [file], 'the X-ray'), ' knows better.'),
     );
   }
 

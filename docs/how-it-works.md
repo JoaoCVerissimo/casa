@@ -71,7 +71,7 @@ If a file gets lost on the way, `bring` asks for it again, a few times. If a scr
 
 Tools, workouts and records have a sheet next to them, and what is on it gets loaded when somebody goes there, before the room is ready if need be. `Desks` in `src/casa/desk.ts` does that: a sheet exports `mount({ body, tell })`, and `tell` has the thing on the bench react to what happens on the paper.
 
-`keep(name, first, room)` remembers what somebody has picked, in their own browser.
+`keep(name, first, room)` remembers what somebody has picked, in their own browser. `carry(to, files, text)` in `src/workshop/desk.ts` is a link to another tool that takes the files along.
 
 ## Sound
 
