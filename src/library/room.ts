@@ -15,15 +15,13 @@ export async function open(casa: Casa): Promise<Room> {
     ...['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"', '800 30px "Archivo Variable"'].map((f) => document.fonts.load(f, 'João')),
   ]);
   const library = new Library(casa.renderer, sheet, taken, casa.small);
-  const { stage, scene, clock } = library;
+  const { stage, clock } = library;
   return {
     id: '',
-    scene,
+    stage,
     stand,
     clock,
-    things: [shelf(casa, scene), book(casa), tv(casa, scene), ...library.doors],
+    things: [shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), ...library.doors],
     light: (light, sun) => library.light(light, sun),
-    polish: () => stage.polish(),
-    restore: () => stage.restore(),
   };
 }

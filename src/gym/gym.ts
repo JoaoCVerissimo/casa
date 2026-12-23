@@ -32,6 +32,8 @@ export class Gym {
   private view = new View([X, 4.6, BAYS[2]!], outside());
   private shafts = [[ROOM.west, ROOM.east], [ROOM.east, ROOM.west]].flatMap(([x, until]) => BAYS.map((z) =>
     new Shaft({ at: [x!, (WINDOW.sill + WINDOW.top) / 2, z], wide: WINDOW.half * 2, high: WINDOW.top - WINDOW.sill, until: until! })));
+  /** The door to the library, seen from in here. */
+  readonly door = new Door(made, probe('door'), { x: X, z: ROOM.south + 0.03, wide: DOOR.wide, high: DOOR.high, hinge: 1 });
   private globes = made({ colour: '#efe6d2', lit: probe('lamp') });
   private glow: Glow;
 
@@ -51,8 +53,7 @@ export class Gym {
 
     solid(new THREE.Mesh(decal(plan, boxOf('chart'), 'Z', [0, 0, 1, 1], 0), made({ map: anatomy() })));
     scene.add(this.view.mesh, ...this.shafts.map((s) => s.mesh), this.clock.group);
-    const door = new Door(made, probe('door'), { x: X, z: ROOM.south + 0.03, wide: DOOR.wide, high: DOOR.high, hinge: 1 });
-    scene.add(door.group);
+    scene.add(this.door.group);
 
     // Milk glass, with a light inside.
     this.glow = new Glow(scene);

@@ -539,7 +539,7 @@
 /* Where there is no coach, a drawing does it. */
 .drawn {
   display: grid;
-  place-items: center;
+  place-content: center;
   padding: 10px 0 14px;
   background: rgb(120 80 30 / 0.08);
 }

@@ -17,8 +17,10 @@ export type Rooms = Record<string, () => Promise<{ open(casa: Casa): Promise<Roo
 interface Flight {
   from: Pose;
   to: string;
-  at: number;
+  /** How long it takes, how much of that has gone by, and when somebody last looked. In milliseconds. */
   long: number;
+  gone: number;
+  last: number;
   shares: Map<string, number>;
   /** Everything that is in sight on the way: on the first half of it, and on the second. */
   rooms: [Room[], Room[]];
@@ -60,11 +62,15 @@ export class Casa {
   private frame = 0;
   private before = 0;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
+  /** The room whose door somebody holds open, and until when, in case they let go of it. */
+  private peek = { id: '', until: 0 };
   /** How much of the opening has gone by, in seconds. Null once it is over. */
   private opening: number | null = 0;
   private day: { from: number } | null = null;
   /** The moment each room is lit for. */
   private lit = new Map<Room, number>();
+  /** The ones that can be drawn without waiting for anything. */
+  private ready = new Set<Room>();
   private home = $<HTMLAnchorElement>('.home');
 
   constructor(
@@ -87,6 +93,10 @@ export class Casa {
   /** True while the camera is on its way somewhere. */
   get flying(): boolean {
     return !!this.flight;
+  }
+  /** True on the way from one room to another. Nobody should walk into a door then. */
+  get passing(): boolean {
+    return !!this.flight?.path;
   }
 
   /* Addresses --------------------------------------------------------------------------------- */
@@ -139,11 +149,16 @@ export class Casa {
       .then((plan) => plan.open(this))
       .then(async (room) => {
         this.rooms.set(id, room);
-        for (const thing of room.things) this.things.set(thing.id, thing);
+        for (const thing of room.things) {
+          this.things.set(thing.id, thing);
+          // Whoever began somewhere else has come through this door as well, so it opens on the way back.
+          this.shares.set(thing.id, this.shareOf(thing.id));
+        }
         this.measure(room);
         this.tellTime([room]);
         // Everything is made ready before it is seen, so that walking in does not stutter.
-        await this.renderer.compileAsync(room.scene, this.camera);
+        await room.stage.ready(this.camera);
+        this.ready.add(room);
         return room;
       });
     this.coming.set(id, coming);
@@ -153,14 +168,20 @@ export class Casa {
 
   private reach(id: string, on: boolean): void {
     this.things.get(id)?.reach?.(on);
-    if (on && this.roomOf(id) === id) void this.enter(id).catch(() => undefined);
+    if (this.roomOf(id) === id) {
+      // It takes a moment until the door has fallen shut again.
+      if (on || this.peek.id === id) this.peek = { id, until: on ? Infinity : performance.now() + 900 };
+      if (on) void this.enter(id).then(() => this.wake(), () => undefined);
+    }
     this.wake();
   }
 
   /** The rooms that can be seen at the moment. */
   private get seen(): Room[] {
     if (this.flight) return this.flight.rooms[this.flight.share < 0.5 ? 0 : 1];
-    return [this.rooms.get(this.roomOf(this.here))!];
+    const room = this.rooms.get(this.roomOf(this.here))!;
+    const next = !this.here && performance.now() < this.peek.until && this.rooms.get(this.peek.id);
+    return next && next !== room && this.ready.has(next) ? [room, next] : [room];
   }
 
   /* Coming in ------------------------------------------------------------------------------- */
@@ -202,7 +223,7 @@ export class Casa {
     document.addEventListener('visibilitychange', () => !document.hidden && this.wake());
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       this.lit.clear();
-      for (const room of this.rooms.values()) room.restore();
+      for (const room of this.rooms.values()) room.stage.restore();
       this.wake();
     });
     // The clock ticks, and with it the light.
@@ -226,13 +247,15 @@ export class Casa {
     this.home.hidden = true;
     this.root.dataset.walking = '';
     const coming = this.enter(b);
+    // Between two of the other rooms there is always the library.
+    const between = a && b && a !== b ? this.enter('') : coming;
     // Somebody opens the door while the room behind it gets ready.
     if (a !== b) this.things.get(b || a)?.reach?.(true);
     this.wake();
     if (!this.flight) await old?.leave?.();
     let room: Room;
     try {
-      room = await coming;
+      [room] = await Promise.all([coming, between]);
     } catch {
       // No connection, perhaps. A fresh start either works or says what is wrong.
       location.assign(`${this.address(to)}${hash}`);
@@ -244,7 +267,7 @@ export class Casa {
     if (this.opening !== null) this.opening = Infinity;
     if (!to.includes('/') && this.above(from) === to) this.show(from);
     const goal = this.view(to);
-    this.flight = { from: this.pose, to, at: performance.now(), long: 0, shares: new Map(this.shares), rooms: [[room], [room]], share: 0 };
+    this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), shares: new Map(this.shares), rooms: [[room], [room]], share: 0 };
     if (a === b) {
       const what = this.place(to) ?? old;
       this.flight.eye = what?.middle?.() ?? (what ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
@@ -257,7 +280,7 @@ export class Casa {
       this.flight.long = 1100 + Math.min(2200, this.flight.path.getLength() * 82);
       // The rooms next to it take the same space, so there is never more than one of them.
       const library = this.rooms.get('');
-      this.flight.rooms = [out, room].map((next) => [...new Set([library, next])].filter((r) => !!r)) as [Room[], Room[]];
+      this.flight.rooms = [a ? out : room, b ? room : out].map((next) => [library, next].filter((r) => !!r)) as [Room[], Room[]];
     }
     if (this.still) this.flight.long = 0;
     this.here = to;
@@ -415,8 +438,11 @@ export class Casa {
     let landed = false;
     const goal = this.view(this.here);
     if (this.flight) {
-      const { from, eye, path, at, long } = this.flight;
-      const t = long ? clamp((time - at) / long) : 1;
+      const { from, eye, path, long } = this.flight;
+      // A picture that takes a while to draw makes the way longer. Nothing gets skipped.
+      this.flight.gone += Math.min(90, time - this.flight.last);
+      this.flight.last = time;
+      const t = long ? clamp(this.flight.gone / long) : 1;
       share = this.flight.share = ease(t);
       if (path) this.pose = { ...blend(from, goal, share), at: path.getPointAt(share) };
       else this.pose = eye ? travel(from, goal, eye, this.width / this.height, share) : blend(from, goal, share);
@@ -431,18 +457,18 @@ export class Casa {
       const was = this.flight?.shares.get(id) ?? 0;
       const now = this.flight ? was + (goes - was) * share : goes;
       this.shares.set(id, now);
-      if (thing.update?.(time / 1000, dt, now)) busy = true;
+      if (thing.update?.(time / 1000, dt, now, rooms.some((r) => r.id === id))) busy = true;
     }
 
     const { renderer, camera } = this;
     const aspect = this.width / this.height;
     renderer.toneMappingExposure = this.pose.exposure;
     if (this.flight || !place?.covers?.()) {
-      for (const room of rooms) room.polish();
+      for (const room of rooms) room.stage.polish();
       aim(camera, this.pose, aspect);
       rooms.forEach((room, i) => {
         renderer.autoClear = i === 0;
-        renderer.render(room.scene, camera);
+        renderer.render(room.stage.scene, camera);
       });
       renderer.autoClear = true;
     }

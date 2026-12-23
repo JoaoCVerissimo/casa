@@ -9,7 +9,7 @@ import type { Thing } from '../casa/room';
 import { Stage } from '../casa/stage';
 import type { Box } from '../casa/plan';
 import { ball, turned } from '../casa/shapes';
-import { carved, decal, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
+import { carved, decal, lettering, litBy, lookOf, sheetAt, shell, slab, together } from '../casa/shell';
 import { person } from '../data/profile';
 import type { Sun } from '../lib/sun';
 import { earth } from './earth';
@@ -109,6 +109,7 @@ export class Library {
   private bulb = new THREE.MeshBasicMaterial();
   private globe: THREE.Mesh;
   private beyond = new THREE.MeshBasicMaterial();
+  private spill = new THREE.MeshBasicMaterial({ map: wedge(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   private signs: THREE.MeshLambertMaterial[] = [];
   private beam = new Beam();
 
@@ -200,24 +201,31 @@ export class Library {
     const leaf = new Door(made, probe(at), { x, z: HALL.north - 0.06, wide: DOOR.wide, high: DOOR.high, hinge });
     const behind = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.wide, DOOR.high), this.beyond);
     behind.position.set(x, DOOR.high / 2, HALL.north - DOOR.deep);
-    const sign = decal(plan, boxOf(`sign ${at}`), 'Z', [0.14, 0, 0.86, 1], 0.002);
-    const name = made({ map: gilded(1024, 240, id === 'gym' ? 'GYM' : 'WORKSHOP', 128, 14, false), more: { transparent: true, depthWrite: false } });
+    const sign = decal(plan, boxOf(`sign ${at}`), 'Z', [0, 0, 1, 1], 0.002);
+    const name = made({ map: gilded(1416, 240, id === 'gym' ? 'GYM' : 'WORKSHOP', 182, 16, false), more: { transparent: true, depthWrite: false } });
     this.signs.push(name);
-    this.scene.add(leaf.group, behind, new THREE.Mesh(sign, name));
-    const ajar = 0.13;
+    // What gets through falls onto the floor, on the side where the door has no hinges.
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.2).translate(-0.2, -1.1, 0).rotateX(-Math.PI / 2), this.spill);
+    patch.position.set(x - (hinge * DOOR.wide) / 2, 0.009, HALL.north - 0.2);
+    this.scene.add(leaf.group, behind, patch, new THREE.Mesh(sign, name));
+    const ajar = 0.34;
     let reached = false;
-    leaf.open = ajar;
+    const open = (t: number) => {
+      leaf.open = t;
+      patch.scale.x = -hinge * (0.4 + 1.9 * Math.min(1, t));
+    };
+    open(ajar);
     return {
       id,
       handle: new THREE.Box3(new THREE.Vector3(x - DOOR.wide / 2, 0.02, HALL.north), new THREE.Vector3(x + DOOR.wide / 2, DOOR.high, HALL.north)),
       reach: (on) => (reached = on),
-      update: (_, dt, share) => {
-        // Whoever is on the way through sees the room itself.
-        behind.visible = share === 0;
-        const goal = share > 0 ? 1 : reached ? 0.42 : ajar;
+      update: (_, dt, share, beyond) => {
+        // Whoever holds it open, or is on the way through, sees the room itself.
+        behind.visible = !beyond;
+        const goal = share > 0 ? 1 : reached ? 0.72 : ajar;
         const away = goal - leaf.open;
         if (Math.abs(away) < 0.002) return false;
-        leaf.open += away * (1 - Math.exp(-dt * (share > 0 ? 4.2 : 6)));
+        open(leaf.open + away * (1 - Math.exp(-dt * (share > 0 ? 4.2 : 6))));
         return true;
       },
     };
@@ -278,6 +286,31 @@ export class Library {
     this.stage.shine(light, sun);
     this.beam.set(this.stage.to, light.sun);
     // There is always a light on behind the doors.
-    this.beyond.color.setRGB(0.5, 0.33, 0.17).multiplyScalar(0.8 + 0.5 * night);
+    this.beyond.color.setRGB(0.86, 0.56, 0.27).multiplyScalar(0.85 + 0.35 * night);
+    this.spill.color.setRGB(0.3, 0.18, 0.075).multiplyScalar(0.8 + 0.2 * night);
   }
+}
+
+/** Light that comes through a door which stands ajar: as narrow as the gap where it begins, then wider and softer. */
+function wedge(): THREE.CanvasTexture {
+  return lettering(256, 256, (g) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 256, 256);
+    // Many of them on top of each other, each a bit longer than the one before.
+    g.globalCompositeOperation = 'lighter';
+    g.filter = 'blur(3px)';
+    for (let i = 0; i < 20; i++) {
+      const far = 86 + i * 8;
+      const fade = g.createLinearGradient(0, 0, 0, far);
+      fade.addColorStop(0, 'rgb(255 255 255 / .06)');
+      fade.addColorStop(1, 'rgb(255 255 255 / 0)');
+      g.fillStyle = fade;
+      g.beginPath();
+      g.moveTo(138, -10);
+      g.lineTo(181, -10);
+      g.lineTo(181 + far * 0.2, far);
+      g.lineTo(138 - far * 0.42, far);
+      g.fill();
+    }
+  });
 }

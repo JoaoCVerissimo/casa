@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Sun } from '../lib/sun';
+import { breather } from './breath';
 import { drawGrain } from './grain';
 import type { Light } from './light';
 import { Mirror, type Air } from './material';
@@ -118,6 +119,30 @@ export class Stage {
     this.dull = false;
     this.polished = now;
     this.mirror.look(this.renderer, this.scene);
+  }
+
+  /** Gets all of it ready to be drawn, so that nobody has to wait for it later: first the shaders, then the pictures. */
+  async ready(camera: THREE.Camera): Promise<void> {
+    const { renderer, scene } = this;
+    const pause = breather();
+    this.mirror.ready(renderer, scene, camera);
+    await pause();
+    renderer.compile(scene, camera);
+    // They are made on the side. Whoever asks for one that is not finished stops everything until it is.
+    const made = renderer.info.programs as unknown as { isReady(): boolean }[];
+    while (!made.every((it) => it.isReady())) await new Promise((go) => setTimeout(go, 10));
+
+    const pictures = new Set<THREE.Texture>();
+    const add = (it: unknown) => it instanceof THREE.Texture && !it.isRenderTargetTexture && pictures.add(it);
+    add(this.air.uSheet.value);
+    scene.traverse((o) => {
+      const { material } = o as THREE.Mesh;
+      for (const m of material ? [material].flat() : []) Object.values(m).forEach(add);
+    });
+    for (const it of pictures) {
+      renderer.initTexture(it);
+      await pause();
+    }
   }
 
   /** After the graphics card has forgotten everything. */

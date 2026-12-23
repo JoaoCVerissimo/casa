@@ -102,25 +102,22 @@ export function shell(plan: Plan, only: (tag?: string) => boolean = () => true, 
   return g;
 }
 
-/** How far along the grain a corner is, and across it. */
-function grained(p: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, n: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number, along: 0 | 1 | 2): [number, number] {
-  const at = [p.getX(i), p.getY(i), p.getZ(i)];
-  const face = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
-  const [a, b] = ([0, 1, 2] as const).filter((k) => k !== along) as [0 | 1 | 2, 0 | 1 | 2];
-  return [at[along]! / CUT[0], (face[a]! > face[b]! ? at[b]! : at[a]!) / CUT[1]];
-}
-
 /** Gives a shape what every corner has to know about its skin. */
 export function dress(g: THREE.BufferGeometry, skin: Skin, along: 0 | 1 | 2 = 1, tone = 1): THREE.BufferGeometry {
-  const { count } = g.attributes.position!;
+  const { position, normal } = g.attributes as Record<string, THREE.BufferAttribute>;
+  const { count } = position!;
   const made = skinOn(skin, tone);
   const tint = new Float32Array(count * 3);
   const own = new Float32Array(count * 4);
   const grain = new Float32Array(count * 2);
+  // How far along the grain a corner is, and then across it, on whichever side it faces.
+  const [a, b] = [0, 1, 2].filter((k) => k !== along) as [number, number];
   for (let i = 0; i < count; i++) {
-    tint.set(made.tint, i * 3);
-    own.set(made.skin, i * 4);
-    grain.set(grained(g.attributes.position!, g.attributes.normal!, i, along), i * 2);
+    for (let k = 0; k < 3; k++) tint[i * 3 + k] = made.tint[k]!;
+    for (let k = 0; k < 4; k++) own[i * 4 + k] = made.skin[k]!;
+    const across = Math.abs(normal!.getComponent(i, a)) > Math.abs(normal!.getComponent(i, b)) ? b : a;
+    grain[i * 2] = position!.getComponent(i, along) / CUT[0];
+    grain[i * 2 + 1] = position!.getComponent(i, across) / CUT[1];
   }
   g.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
   g.setAttribute('skin', new THREE.BufferAttribute(own, 4));
@@ -130,21 +127,20 @@ export function dress(g: THREE.BufferGeometry, skin: Skin, along: 0 | 1 | 2 = 1,
 
 /** All shapes in a list as one, with the attributes that are asked for. */
 export function together(shapes: THREE.BufferGeometry[], names: [name: string, size: number][]): THREE.BufferGeometry {
-  const values = names.map(() => [] as number[]);
-  const index: number[] = [];
-  let first = 0;
+  const corners = shapes.reduce((n, g) => n + g.attributes.position!.count, 0);
+  const values = names.map(([, size]) => new Float32Array(corners * size));
+  const index = new (corners > 65535 ? Uint32Array : Uint16Array)(shapes.reduce((n, g) => n + (g.index ?? g.attributes.position!).count, 0));
+  let [first, at] = [0, 0];
   for (const g of shapes) {
-    names.forEach(([name], k) => {
-      for (const v of g.attributes[name]!.array) values[k]!.push(v);
-    });
+    names.forEach(([name, size], k) => values[k]!.set(g.attributes[name]!.array, first * size));
     const { count } = g.attributes.position!;
-    if (g.index) for (const i of g.index.array) index.push(first + i);
-    else for (let i = 0; i < count; i++) index.push(first + i);
+    if (g.index) for (const i of g.index.array) index[at++] = first + i;
+    else for (let i = 0; i < count; i++) index[at++] = first + i;
     first += count;
   }
   const all = new THREE.BufferGeometry();
-  names.forEach(([name, size], k) => all.setAttribute(name, new THREE.Float32BufferAttribute(values[k]!, size)));
-  all.setIndex(index);
+  names.forEach(([name, size], k) => all.setAttribute(name, new THREE.BufferAttribute(values[k]!, size)));
+  all.setIndex(new THREE.BufferAttribute(index, 1));
   return all;
 }
 

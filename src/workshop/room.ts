@@ -1,3 +1,4 @@
+import { breather } from '../casa/breath';
 import type { Casa } from '../casa/casa';
 import { doorway } from '../casa/house';
 import type { Place, Room } from '../casa/room';
@@ -9,18 +10,23 @@ import { stand, Workshop } from './workshop';
 
 export async function open(casa: Casa): Promise<Room> {
   const [sheet] = await Promise.all([sheetFrom(sheetUrl), document.fonts.load('600 74px "EB Garamond Variable"', 'XII')]);
+  const pause = breather();
+  await pause();
   const workshop = new Workshop(casa.renderer, sheet, casa.small);
-  const { stage, scene, clock } = workshop;
+  const { stage, clock } = workshop;
+  const things: Place[] = [];
+  for (const tool of tools) {
+    await pause();
+    things.push(place(casa, stage, tool));
+  }
   return {
     id: 'workshop',
-    scene,
+    stage,
     stand,
     clock,
     door: doorway('workshop'),
-    things: tools.map((tool): Place => place(casa, stage, tool)),
+    things,
     light: (light, sun) => workshop.light(light, sun),
-    polish: () => stage.polish(),
-    restore: () => stage.restore(),
   };
 }
 

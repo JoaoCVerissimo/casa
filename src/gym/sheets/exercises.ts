@@ -8,7 +8,7 @@ import { BEST, exercise, EXERCISES, MUSCLE_NAMES, type Group, type Id } from '..
 import { suits } from '../training/session';
 import { People, red, REST } from './people';
 import { how, Row, watch } from './row';
-import { capital, LEVELS, many, muscles, needs } from './words';
+import { and, capital, LEVELS, many, muscles, needs } from './words';
 
 const ALL = Object.keys(EXERCISES) as Id[];
 /** The parts of the list, and what belongs to each. */
@@ -69,7 +69,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
         const all = needs([id]);
         return [
           how(id, !kept.impact),
-          h('p', { class: 'source' }, `${LEVELS[level]}.${all ? ` You need ${all}.` : ''}${helps ? ` It works the ${helps.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')} a bit as well.` : ''}`),
+          h('p', { class: 'source' }, `${LEVELS[level]}.${all ? ` You need ${all}.` : ''}${helps ? ` It works the ${and(helps.map((m) => MUSCLE_NAMES[m].toLowerCase()))} a bit as well.` : ''}`),
           h('p', null, watch(id)),
         ];
       };

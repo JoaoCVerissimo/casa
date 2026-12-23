@@ -387,6 +387,14 @@ export class Mirror {
     air.uEye.value.set(x, y, z);
   }
 
+  /** What it sees is not meant for an eye yet, so everything needs other shaders for it than for the window. */
+  ready(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    renderer.compile(scene, camera);
+    renderer.setRenderTarget(before);
+  }
+
   /** Looks around. Nothing may be polished while it does, or it would have to see itself. */
   look(renderer: THREE.WebGLRenderer, scene: THREE.Scene): void {
     this.air.uRoom.value = null;

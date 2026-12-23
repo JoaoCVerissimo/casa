@@ -3,6 +3,7 @@ import type { Sun } from '../lib/sun';
 import type { Light } from './light';
 import type { Vec } from './plan';
 import type { Pose, Stand } from './pose';
+import type { Stage } from './stage';
 
 /**
  * How a house is put together. It has rooms, a room has things in it, and some things are places:
@@ -19,8 +20,11 @@ export interface Thing {
   handle: THREE.Box3;
   /** Somebody is about to touch it. */
   reach?(on: boolean): void;
-  /** Moves things along. `share` is how much of the way there the camera is. True means it is not finished. */
-  update?(seconds: number, dt: number, share: number): boolean;
+  /**
+   * Moves things along. `share` is how much of the way there the camera is, and `beyond` tells a door
+   * that the room behind it can be seen. True means it is not finished.
+   */
+  update?(seconds: number, dt: number, share: number, beyond: boolean): boolean;
   /** Draws something of its own on top of the room. */
   draw?(renderer: THREE.WebGLRenderer, pose: Pose, aspect: number, share: number): void;
   /** From blank, 0, to all its colours, 1. */
@@ -47,7 +51,8 @@ export interface Place extends Thing {
 export interface Room {
   /** Its address. The library has none, because that is where the house begins. */
   id: string;
-  scene: THREE.Scene;
+  /** Its scene, its sun and its mirror. */
+  stage: Stage;
   /** Where to stand to see all of it. */
   stand: Stand;
   things: Thing[];
@@ -56,10 +61,6 @@ export interface Room {
   clock?: { box: THREE.Box3; set(hours: number, ticking: boolean): void };
   /** Sets the time of day. */
   light(light: Light, sun: Sun): void;
-  /** Right before it is drawn. */
-  polish(): void;
-  /** After the graphics card has forgotten everything. */
-  restore(): void;
 }
 
 export const isPlace = (thing?: Thing): thing is Place => !!thing && 'root' in thing;

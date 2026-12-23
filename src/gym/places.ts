@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import type { Casa } from '../casa/casa';
 import { facing } from '../casa/pose';
 import type { Place } from '../casa/room';
-import type { Stage } from '../casa/stage';
 import type { Board } from './board';
 import type { Muscle } from './coach/body';
 import { WAIT, WAVE } from './coach/idle';
 import { MOVES } from './coach/moves/index';
 import { listen, pickUp, putDown, type News, type SheetId } from './desk';
+import type { Gym } from './gym';
 import type { Free, Mat } from './mat';
 import { BOARD, CHART, MAT } from './plan';
 import { otherWay, workOf } from './sheets/inked';
@@ -20,7 +20,7 @@ const PATIENCE = { hall: 14, sheet: 60 };
 const around = (at: { x: number; y: number; wide: number; high: number; z: number }) => new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(at.wide, at.high, 0));
 
 /** The three places in the gym. The coach is busy in two of them. */
-export function places(casa: Casa, stage: Stage, mat: Mat, board: Board): Place[] {
+export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board): Place[] {
   const { coach } = mat;
   /** A phone may show it thirty times a second instead of sixty. Nobody sees it, but the battery does. */
   const PACE = casa.small ? 33 : 0;
@@ -30,6 +30,8 @@ export function places(casa: Casa, stage: Stage, mat: Mat, board: Board): Place[
   let halted = casa.still;
   let slow = false;
   let glad = 0;
+  /** When somebody has last seen it, in milliseconds. */
+  let seen = 0;
   let until = performance.now() + PATIENCE.hall * 1000;
   let doing = '';
 
@@ -174,6 +176,15 @@ export function places(casa: Casa, stage: Stage, mat: Mat, board: Board): Place[
       awake(PATIENCE.hall);
     },
     update: (_, dt) => {
+      // From the library somebody sees the library's door, which is in the same place, and opens.
+      door.group.visible = casa.here.startsWith('gym') && !casa.passing;
+      // Somebody opens the door, or comes back after a while.
+      const now = performance.now();
+      if (now - seen > 1500 && !casa.here.includes('/') && !casa.still) {
+        glad = 2.6;
+        awake(PATIENCE.hall);
+      }
+      seen = now;
       const plays = !halted && (training || performance.now() < until);
       // A wave, and then back to what it was.
       if (glad > 0 && coach.doing !== WAVE && plays && !doing) coach.give({ move: WAVE });

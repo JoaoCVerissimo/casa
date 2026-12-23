@@ -88,7 +88,8 @@ export class Inked {
   draw(): void {
     const { el, pen, wide, high, look } = this;
     const dense = Math.min(3, devicePixelRatio || 1);
-    if (el.width !== Math.round(wide * dense)) [el.width, el.height] = [Math.round(wide * dense), Math.round(high * dense)];
+    const [w, h] = [Math.round(wide * dense), Math.round(high * dense)];
+    if (el.width !== w || el.height !== h) [el.width, el.height] = [w, h];
     pen.setTransform(dense, 0, 0, dense, 0, 0);
     pen.clearRect(0, 0, wide, high);
     draw(pen, bodyAt(this.move, this.time), look, this.work, this.move.props, this.inks);

@@ -14,6 +14,8 @@ function renderer(): THREE.WebGLRenderer | null {
     it.shadowMap.enabled = true;
     it.shadowMap.type = THREE.PCFShadowMap;
     it.toneMapping = THREE.NeutralToneMapping;
+    // Asking whether a shader is fine takes longer than using it, and only helps whoever wrote it.
+    it.debug.checkShaderErrors = import.meta.env.DEV;
     return it;
   } catch {
     return null;
@@ -33,5 +35,9 @@ if (room === 'workshop' && sheet) void import('../workshop/desk').then(({ pickUp
 if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 
 const gl = renderer();
-if (gl) void new Casa(root, gl, rooms, root.dataset.base!).start(root.dataset.at!);
-else document.documentElement.classList.remove('live');
+if (gl) {
+  const casa = new Casa(root, gl, rooms, root.dataset.base!);
+  // While building, the console can walk around as well: `casa.go('gym')`.
+  if (import.meta.env.DEV) Object.assign(window, { casa });
+  void casa.start(root.dataset.at!);
+} else document.documentElement.classList.remove('live');
