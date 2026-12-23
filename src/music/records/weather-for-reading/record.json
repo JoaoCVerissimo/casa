@@ -1,0 +1,29 @@
+{
+  "title": "Weather for Reading",
+  "artist": "The roof and the fireplace",
+  "year": "2026",
+  "added": "2026-12-23",
+  "text": "For people who want to stay inside. Rain on one side and a fire on the other, five minutes each, and then somebody has to get up and turn it over.",
+  "speed": 33,
+  "vinyl": "#1c2733",
+  "label": "#d9c7a0",
+  "ink": "#24303c",
+  "sides": [
+    [
+      {
+        "title": "Rain on the Roof",
+        "seconds": 300,
+        "file": "rain-on-the-roof.mp3"
+      }
+    ],
+    [
+      {
+        "title": "A Fire, and Later a Cat",
+        "seconds": 300,
+        "file": "a-fire-and-later-a-cat.mp3"
+      }
+    ]
+  ],
+  "from": "Casa",
+  "rights": "Made for this house, out of nothing but code. No cat was woken up for it."
+}

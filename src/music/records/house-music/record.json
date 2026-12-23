@@ -1,0 +1,29 @@
+{
+  "title": "House Music",
+  "artist": "The house",
+  "year": "2026",
+  "added": "2026-12-23",
+  "text": "House music that is made of a house: the clock keeps the time, the keys are the shaker, somebody knocks, and the tune is the doorbell. The other side is the same evening, one floor up.",
+  "speed": 45,
+  "vinyl": "#1a1512",
+  "label": "#b4472b",
+  "ink": "#f6e7c8",
+  "sides": [
+    [
+      {
+        "title": "Front Door",
+        "seconds": 250.2,
+        "file": "front-door.mp3"
+      }
+    ],
+    [
+      {
+        "title": "Upstairs",
+        "seconds": 253.7,
+        "file": "upstairs.mp3"
+      }
+    ]
+  ],
+  "from": "Casa",
+  "rights": "Made for this house, out of nothing but code."
+}
