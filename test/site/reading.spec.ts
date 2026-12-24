@@ -2,7 +2,7 @@ import { chromium, type Page } from '@playwright/test';
 import { onRadio, FRONT, SHOWN } from '../../src/reading/plan';
 import { hear, level, listen } from './ear';
 import { apart, kept, text, tone, type Given } from './files';
-import { address, drag, expect, land, PATIENT, SILENCE, swipe, test } from './kit';
+import { address, drag, expect, land, PATIENT, photo, SILENCE, swipe, test } from './kit';
 import { BOOKS, lips, tapes } from './voices';
 
 /** The attic: a bookcase, a book that opens, and a radio that reads it aloud. */
@@ -291,12 +291,12 @@ test.describe('the open book', () => {
         return { x: x - wide + 30, y: y + 12, width: wide * 2 - 60, height: high - 24 };
       });
       await page.mouse.move(640, 790);
-      const real = await page.screenshot({ clip });
+      const real = await photo(page, { clip });
       for (const way of [1, -1] as const) {
         expect(await page.evaluate((way) => window.pages.reader.take(way), way)).toBe(true);
         await expect.poll(() => page.evaluate(() => window.pages.open.leaf)).not.toBeNull();
         await page.waitForTimeout(400);
-        const painted = await page.screenshot({ clip });
+        const painted = await photo(page, { clip });
         // If everything were a pixel further along, this would be 8 or more. On Linux, Safari's engine draws letters in a picture a bit thinner than on a page.
         expect((await apart(real, painted)).mean, way > 0 ? 'forwards' : 'backwards').toBeLessThan(browserName === 'webkit' && process.platform === 'linux' ? 3 : 1.6);
         await page.evaluate(() => window.pages.reader.release(false, true));
@@ -305,7 +305,7 @@ test.describe('the open book', () => {
       // Two pages that are not the same are a lot further apart.
       await page.keyboard.press('ArrowRight');
       await shows(page, 6, 4);
-      expect((await apart(real, await page.screenshot({ clip }))).mean).toBeGreaterThan(8);
+      expect((await apart(real, await photo(page, { clip }))).mean).toBeGreaterThan(8);
     });
   });
 
@@ -640,7 +640,8 @@ test.describe('the radio', () => {
   test('plays what somebody has recorded, from the right place', async ({ visit, page }) => {
     const asked = await tapes(page);
     await lips(page);
-    await visit('reading/radio/');
+    // Whoever goes on to the next chapter does not need the rest of this one. To Firefox, that is something that did not work.
+    await visit('reading/radio/', { fine: SILENCE });
     const sheet = radio(page);
     const { by, parts } = BOOKS.find((b) => b.id === CAROL)!.heard!;
     await expect(sheet.getByLabel('Who reads').locator('option').first()).toHaveText(`A person: ${by}`);

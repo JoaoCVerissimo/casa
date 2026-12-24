@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import { rooms } from './addresses';
-import { expect, land, PATIENT, test } from './kit';
+import { expect, land, photo, test } from './kit';
 import { world } from './world';
 
 /**
@@ -37,7 +37,7 @@ for (const { name, width, height } of windows) {
     for (const room of rooms) {
       test(`gets a picture of the ${room || 'library'} that looks like it`, async ({ browser, page, visit }) => {
         // The picture is packed tightly, so that it is there at once. Small things are softer on it, hence the squint.
-        const grey = async (page: Page) => sharp(await page.screenshot({ timeout: 30_000 * PATIENT })).greyscale().blur(3).raw().toBuffer();
+        const grey = async (page: Page) => sharp(await photo(page)).greyscale().blur(3).raw().toBuffer();
         // Pictures leave out the sun, which shines on something else every few minutes. At night there is none.
         const at = '2026-12-23T02:00';
         // In this window the house does not even begin, so there is nothing but the picture.
@@ -47,7 +47,9 @@ for (const { name, width, height } of windows) {
         await early.locator('.postcard img').evaluate((img: HTMLImageElement) => img.decode());
         await early.evaluate(() => document.fonts.ready);
         await early.waitForTimeout(600);
-        const before = await grey(early);
+        // Firefox sometimes takes its first photograph before it has unpacked the picture. Then everything looks the same a bit further to the side.
+        let before: Buffer = Buffer.alloc(0);
+        await expect.poll(async () => apart((before = await grey(early)), before, width, height, 6), { message: 'there should be a picture' }).toBeGreaterThan(0.5);
         await early.close();
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await visit(room && `${room}/`, { at, answers: world });

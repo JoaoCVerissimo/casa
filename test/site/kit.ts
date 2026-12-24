@@ -68,7 +68,8 @@ const REMARKS = new RegExp([
   // Safari and Firefox look once, a few seconds after the page is there, whether everything that has been sent for is in use by then.
   'was preloaded using link preload', 'preloaded with link preload was not used',
   // Three.js makes room for the smaller versions of a picture before there is a picture, and Firefox would like to know why. And it says that every graphics card has its own way of softening a shadow.
-  'incurring lazy initialization', 'Depth texture comparison requests',
+  // It gives up after 32 of these. All of them were looked at until then, one by one.
+  'incurring lazy initialization', 'Depth texture comparison requests', 'After reporting 32, no further warnings',
   // Firefox does not know everything that YouTube's player may be allowed to do, and wonders about whoever is only there to send somebody on.
   'Skipping unsupported feature name', 'classified as a bounce tracker',
   // What goes on inside Firefox when a test hands it a file, or takes one.
@@ -177,7 +178,12 @@ export async function swipe(page: Page, from: { x: number; y: number }, to: { x:
   }
   await finger('touchEnd', []);
   await chrome.detach();
+  // For a moment, Chrome believes that the page is still gliding. Whoever taps on something then only wants it to stop.
+  await page.waitForTimeout(600);
 }
+
+/** What the window shows. Without a graphics card, the first picture of a room can take half a minute. */
+export const photo = (page: Page, how: Parameters<Page['screenshot']>[0] = {}): Promise<Buffer> => page.screenshot({ timeout: 30_000 * PATIENT, ...how });
 
 /** The address, without the moment that the tests put into it. */
 export const address = (page: Page): string => {

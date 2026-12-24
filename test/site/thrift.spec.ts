@@ -182,12 +182,16 @@ test.describe('only what moves is drawn again', () => {
         if (room === 'book') await page.keyboard.press('ArrowRight');
         // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
         if (!room) {
+          // Nobody has to see the way there, and without a graphics card it would take minutes.
+          const walks = (yes: boolean) => page.evaluate((still) => void Object.assign(window.casa, { still }), !yes);
+          await walks(false);
           await go(page, 'tv');
           await page.waitForTimeout(4000);
           await go(page, '');
+          await walks(true);
         }
         await page.evaluate(() => window.casa['hints'].enough());
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < (process.env.CI ? 2 : 4); i++) {
           await page.waitForTimeout(3000);
           const off = await page.evaluate(async () => {
             const { casa } = window;

@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { rooms } from './addresses';
-import { address, expect, land, PATIENT, tab, test, touch } from './kit';
+import { address, expect, land, PATIENT, photo, tab, test, touch } from './kit';
 import { world } from './world';
 
 test.describe('walking around', () => {
@@ -141,10 +141,13 @@ test.describe('the light', () => {
   for (const room of rooms) {
     // Nobody would see the stars if it were not night under the dome all day long.
     const always = room === 'planetarium';
-    test(`in the ${room || 'library'} ${always ? 'is the same at any time' : 'comes from the sky by day, and from the lamps at night'}`, async ({ visit }) => {
+    test(`in the ${room || 'library'} ${always ? 'is the same at any time' : 'comes from the sky by day, and from the lamps at night'}`, async ({ visit, page }) => {
+      // It is about the light, so nobody has to walk about in it. A computer without a graphics card would take forever.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       const look = async (at: string) => {
-        const page = await visit(room && `${room}/`, { at, answers: world });
-        const { channels } = await sharp(await page.screenshot()).stats();
+        await visit(room && `${room}/`, { at, answers: world });
+        await expect(page.locator('.postcard img')).toHaveCount(0);
+        const { channels } = await sharp(await photo(page)).stats();
         const [r, g, b] = channels.map((c) => c.mean) as [number, number, number];
         return { bright: (r + g + b) / 3, blue: b / r };
       };

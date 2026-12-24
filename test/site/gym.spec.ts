@@ -73,14 +73,15 @@ test.describe('the plan for today', () => {
       await row.locator('h4 button').click();
       await expect(row.locator('.how li').first()).toBeVisible();
       await expect(row.getByRole('link', { name: 'Watch a person do it' })).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/results\?search_query=how%20to%20do%20/);
-      // The coach moves: two pictures of the mat, a moment apart, are not the same.
-      const { width, height } = page.viewportSize()!;
-      const mat = () => page.screenshot({ clip: { x: 0, y: height * 0.2, width: width * 0.5, height: height * 0.7 } });
-      await expect.poll(async () => {
-        const one = await mat();
-        await page.waitForTimeout(500);
-        return one.equals(await mat());
-      }).toBe(false);
+      // The coach moves: whoever keeps looking at the mat never sees the same thing twice.
+      const mat = () => page.evaluate(() => {
+        const scene = document.querySelector<HTMLCanvasElement>('.scene')!;
+        const it = Object.assign(document.createElement('canvas'), { width: scene.width / 2, height: scene.height });
+        it.getContext('2d')!.drawImage(scene, 0, 0);
+        return it.toDataURL();
+      });
+      const seen = new Set<string>();
+      await expect.poll(async () => seen.add(await mat()).size).toBeGreaterThan(3);
       await row.locator('.others button').first().click();
       const after = await it.locator('h3:has-text("circle") + ol .move').first().locator('.who > span').textContent();
       expect(after).not.toBe(before);

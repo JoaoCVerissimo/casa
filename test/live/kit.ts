@@ -28,8 +28,11 @@ function unlocked(): void {
     return attachShadow.call(this, { ...how, mode: 'open' });
   };
 }
-/** TradingView would like to know who has looked at what, and the house does not let it. That is how it should be. And what does not arrive is counted already. */
-const FINE = /snowplow|xstaging\.tv|^Failed to load resource|GPU stall|GL Driver|ScriptProcessorNode|was preloaded using link preload/;
+/**
+ * TradingView would like to know who has looked at what, and the house does not let it. That is how it should be. What
+ * does not arrive is counted already, and neither is it the fault of the house if somebody else does not want to talk to it.
+ */
+const FINE = /snowplow|xstaging\.tv|^Failed to load resource|^Access to fetch at|GPU stall|GL Driver|ScriptProcessorNode|was preloaded using link preload/;
 
 export const test = plain.extend<Kit>({
   open: async ({ browser, baseURL }, use) => {
