@@ -23,6 +23,8 @@ export function handled(layer: HTMLElement, hands: Hands, still = false): void {
   const down = new Map<number, [x: number, y: number]>();
   let [moved, vx, vy, last, frame] = [0, 0, 0, 0, 0];
   const stop = () => cancelAnimationFrame(frame);
+  // A button that puts everything back would lose against something that still glides on.
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, stop, true);
   const glide = () => {
     vx *= GLIDE;
     vy *= GLIDE;
@@ -37,7 +39,6 @@ export function handled(layer: HTMLElement, hands: Hands, still = false): void {
   };
   layer.addEventListener('pointerdown', (e) => {
     if (e.button) return;
-    stop();
     layer.setPointerCapture(e.pointerId);
     down.set(e.pointerId, [e.clientX, e.clientY]);
     if (down.size === 1) moved = vx = vy = 0;
