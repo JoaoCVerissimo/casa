@@ -48,9 +48,12 @@ export const test = plain.extend<Kit>({
       const answer = answers[url.host]?.(url);
       if (answer === undefined) wrong.push(`asked a stranger: ${url.href}`);
       if (answer === undefined || answer === null) return route.abort();
-      if (answer instanceof Text) return route.fulfill({ contentType: answer.type, body: answer.body });
-      return route.fulfill({ json: answer, headers: { 'access-control-allow-origin': '*' } });
+      const headers = { 'access-control-allow-origin': '*' };
+      if (answer instanceof Text) return route.fulfill({ contentType: answer.type, body: answer.body, headers });
+      return route.fulfill({ json: answer, headers });
     });
+    // Nobody picks up. A test that needs a live line lays one itself.
+    await context.routeWebSocket(() => true, (line) => void line.close());
     await use(async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {
       answers = some;
       fine = may;

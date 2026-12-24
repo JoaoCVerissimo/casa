@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
-import { pages } from './addresses';
+import { pages, rooms } from './addresses';
 import { kept, painted, picture, text } from './files';
 import { expect, land, test } from './kit';
 import { everybody } from './market';
@@ -100,7 +100,7 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
 test('every place in every room can be reached with the Tab key, and left with Escape', async ({ visit, page }) => {
   test.slow();
   await visit('', { answers: everybody });
-  for (const room of ['', 'workshop', 'gym', 'music']) {
+  for (const room of rooms) {
     await page.evaluate((to) => window.casa.go(to), room);
     await land(page, room);
     const places = await page.locator('.place.here [data-spot]').evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.spot!));

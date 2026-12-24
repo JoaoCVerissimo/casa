@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
+import { rooms, type Room } from './addresses';
 import { expect, land, test } from './kit';
 import { everybody } from './market';
 
@@ -8,7 +9,6 @@ import { everybody } from './market';
  * what it draws when nothing moves, and what it leaves lying around. How long all of that takes is in `speed.spec.ts`.
  */
 
-const ROOMS = ['', 'workshop', 'gym', 'music'] as const;
 const called = (id: string) => id || 'library';
 
 /** Counts what the page asks the graphics card for. */
@@ -61,7 +61,7 @@ const asked = (page: Page) => page.evaluate(() => ({ ...window.asked }));
 /** Every place somebody can go to in a room. Doors lead somewhere else. */
 const places = async (page: Page, room: string): Promise<string[]> => {
   const all = await page.locator(`[data-room="${room}"] .spot[data-spot]:not([target])`).evaluateAll((all: HTMLElement[]) => all.map((a) => a.dataset.spot!));
-  return all.filter((id) => !(ROOMS as readonly string[]).includes(id));
+  return all.filter((id) => !(rooms as string[]).includes(id));
 };
 const go = async (page: Page, id: string) => {
   await page.evaluate((id) => window.casa.go(id), id);
@@ -79,10 +79,10 @@ async function busy(page: Page, seconds: number): Promise<{ windows: number; dra
  * What a visitor has to wait for, in thousands of bytes, the way a server sends them. Whoever needs more than this
  * should have a good reason, and raise it. Everything else can come once the room is there.
  */
-const SENT = { '': 900, workshop: 620, gym: 780, music: 830 };
+const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850 };
 
 test.describe('a visitor only waits for what the room needs', () => {
-  for (const room of ROOMS)
+  for (const room of rooms)
     test(called(room), async ({ visit, page }) => {
       const all: Promise<{ url: string; size: number }>[] = [];
       page.on('response', (r) => {
@@ -91,7 +91,7 @@ test.describe('a visitor only waits for what the room needs', () => {
         const size = (b: Buffer) => (/html|css|javascript|json|svg/.test(r.headers()['content-type'] ?? '') ? gzipSync(b).length : b.length);
         all.push(r.body().then((b) => ({ url, size: size(b) }), () => ({ url, size: 0 })));
       });
-      await visit(room);
+      await visit(room, { answers: everybody });
       const got = (await Promise.all([...all])).sort((a, b) => b.size - a.size);
       const sum = Math.round(got.reduce((n, it) => n + it.size, 0) / 1000);
       expect(sum, `The largest of them: ${got.slice(0, 6).map((it) => `${it.url} ${Math.round(it.size / 1000)}`).join(', ')}`).toBeLessThan(SENT[room]);
@@ -101,7 +101,7 @@ test.describe('a visitor only waits for what the room needs', () => {
 test.describe('nothing gets drawn', () => {
   test.describe('when nothing moves', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } });
-    for (const room of ROOMS)
+    for (const room of rooms)
       test(called(room), async ({ visit, page }) => {
         test.slow();
         await count(page);
@@ -139,12 +139,13 @@ test.describe('nothing gets drawn', () => {
  * the time. A cat, an owl and a clock are small, and so is a coach at the other end of the room.
  */
 test.describe('only what moves is drawn again', () => {
-  for (const [room, most] of [['', 6], ['workshop', 0.5], ['gym', 18], ['music', 0.5]] as const)
+  const MOST: Record<Room, number> = { '': 6, workshop: 0.5, gym: 18, music: 0.5, finance: 0.5 };
+  for (const room of rooms)
     test(called(room), async ({ visit, page }) => {
       await count(page);
-      await visit(room);
+      await visit(room, { answers: everybody });
       await page.waitForTimeout(3000);
-      expect((await busy(page, 4)).windows).toBeLessThan(most);
+      expect((await busy(page, 4)).windows).toBeLessThan(MOST[room]);
       if (room !== 'gym') return;
       // The coach gets tired of it when nothing happens.
       await page.waitForTimeout(12_000);
@@ -154,21 +155,25 @@ test.describe('only what moves is drawn again', () => {
   test('but the room behind an open book is only a picture of it', async ({ visit, page }) => {
     await count(page);
     await visit('');
-    await page.evaluate(() => window.casa.wholeDay());
-    const { draws, pictures } = await busy(page, 2);
+    const whole = await page.evaluate(async () => {
+      const { draws } = window.asked;
+      window.casa.wake();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return window.asked.draws - draws;
+    });
     await visit('book');
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(3000);
     const open = await busy(page, 3);
     expect(open.pictures, 'the pages move').toBeGreaterThan(20);
-    expect(open.draws / open.pictures).toBeLessThan((draws / pictures) * 0.4);
+    expect(open.draws / open.pictures).toBeLessThan(whole * 0.4);
   });
 
   /** And whatever is not drawn again has to be what would have been there. */
-  for (const room of [...ROOMS, 'book'] as const)
+  for (const room of [...rooms, 'book'])
     test(`without leaving anything behind: ${called(room)}`, async ({ visit, page }) => {
       test.slow();
-      await visit(room);
+      await visit(room, { answers: everybody });
       if (room === 'book') await page.keyboard.press('ArrowRight');
       // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
       if (!room) {
@@ -216,7 +221,7 @@ test.describe('only what moves is drawn again', () => {
 const SHADERS = 14;
 
 test.describe('every shader is ready before somebody moves', () => {
-  for (const room of ROOMS)
+  for (const room of rooms)
     test(called(room), async ({ visit, page }) => {
       test.slow();
       await count(page);
@@ -273,7 +278,7 @@ test.describe('nothing stays behind when somebody has left', () => {
     const left = () => page.evaluate(() => ({ ...window.casa.renderer.info.memory, elements: document.querySelectorAll('*').length }));
     const all: Awaited<ReturnType<typeof left>>[] = [];
     for (let i = 0; i < 4; i++) {
-      for (const room of ROOMS) for (const id of [room, ...(await places(page, room)), room]) await go(page, id);
+      for (const room of rooms) for (const id of [room, ...(await places(page, room)), room]) await go(page, id);
       await go(page, '');
       await page.waitForTimeout(500);
       all.push(await left());

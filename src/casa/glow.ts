@@ -26,11 +26,12 @@ export class Glow {
     return this.material.color;
   }
 
-  add(at: Vec, size: number): void {
+  add(at: Vec, size: number): THREE.Object3D {
     const it = new THREE.Mesh(SQUARE, this.material);
     it.position.set(...at);
     it.scale.setScalar(size);
     this.scene.add(it);
+    return it;
   }
 }
 

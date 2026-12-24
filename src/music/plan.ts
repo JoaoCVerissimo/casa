@@ -1,7 +1,7 @@
 /** The plan of the music room. See `src/casa/plan.ts` for how plans work. Run `pnpm bake music` after changing it. */
 import * as THREE from 'three';
 import { armchair, from } from '../casa/furniture.ts';
-import { DOOR, DOORS, WALL } from '../casa/house.ts';
+import { DOORS, WALL } from '../casa/house.ts';
 import { arched, band, joinery } from '../casa/joinery.ts';
 import { Plan, type Opening, type Source, type Vec } from '../casa/plan.ts';
 import { ball, bent, cushion, inward, rod, sawn, turned } from '../casa/shapes.ts';
@@ -38,7 +38,7 @@ const RUBBER: Skin = { colour: '#171313', grain: 'mottled', depth: 0.1, gloss: 0
 export const X = DOORS.music.x;
 export const ROOM = { west: X - 4.9, east: X + 4.9, north: -22.4, south: WALL.back, top: 4.7 } as const;
 const { west, east, north, south, top } = ROOM;
-const { along, cornice, curtain, doors, knob, knobs, panelled } = joinery(plan, ROOM);
+const { along, cornice, curtain, doors, knob, knobs, panelled, wayBack } = joinery(plan, ROOM);
 export { knobs };
 
 /** Three tall windows in the west, for the evening. */
@@ -98,12 +98,7 @@ cornice();
   const edges = [north, ...[...WINDOWS].flatMap((c) => [c - half - 0.12, c + half + 0.12]), south];
   for (let i = 0; i < edges.length; i += 2) panelled(edges[i]!, edges[i + 1]!, along('west'));
   panelled(north, south, along('east'));
-  const [a, b] = [X - DOOR.wide / 2 - DOOR.frame, X + DOOR.wide / 2 + DOOR.frame];
-  panelled(west, a, along('south'));
-  panelled(b, east, along('south'));
-  // The way back, shut.
-  box([a, 0, south - 0.06], [b, DOOR.high + DOOR.frame, south], { sides: 'xXYz', fine: 4, skin: 'dark' });
-  box([a + DOOR.frame, 0, south - 0.064], [b - DOOR.frame, DOOR.high, south - 0.06], { sides: 'z', fine: 4 });
+  wayBack(X);
 }
 
 /* The windows in the west --------------------------------------------------------------------- */

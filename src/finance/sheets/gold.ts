@@ -1,10 +1,10 @@
-import type { Desk, Hand } from '../desk';
+import type { Desk, Hand } from '../../casa/desk';
 import { Chart } from '../../casa/chart';
 import { choice, field, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { dated } from '../../lib/written';
 import { change, money, plain, read, short, type Currency } from '../../lib/numbers';
-import { inCurrency, metalPast, metals, OUNCE, RANGES, rates, type Metal, type Range, type Rates, type Series } from '../../finance/market/prices';
+import { inCurrency, metalPast, metals, OUNCE, RANGES, rates, type Metal, type Range, type Rates, type Series } from '../market/prices';
 import type { GoldNews } from '../things/gold';
 
 type Unit = 'ounce' | 'gram' | 'kilo';

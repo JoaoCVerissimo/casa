@@ -9,8 +9,8 @@ const dollars = (v: number, digits = 2) => euros(v, digits).replace('€', '$');
 
 test.describe('gold and silver', () => {
   test('shows what an ounce costs, in any currency and by any weight', async ({ visit }) => {
-    const page = await visit('workshop/gold/', { answers: everybody });
-    const tool = page.locator('[data-tool=gold]');
+    const page = await visit('finance/gold/', { answers: everybody });
+    const tool = page.locator('[data-finance=gold]');
     const [gold, silver] = [tool.locator('.tiles label').nth(0), tool.locator('.tiles label').nth(1)];
     await expect(gold.locator('strong')).toHaveText(euros(GOLD * EURO));
     await expect(silver.locator('strong')).toHaveText(euros(SILVER * EURO));
@@ -27,8 +27,8 @@ test.describe('gold and silver', () => {
   });
 
   test('knows what a ring is worth', async ({ visit }) => {
-    const page = await visit('workshop/gold/', { answers: everybody });
-    const tool = page.locator('[data-tool=gold]');
+    const page = await visit('finance/gold/', { answers: everybody });
+    const tool = page.locator('[data-finance=gold]');
     // Ten grams of the gold that Portuguese jewellers use, to begin with.
     await expect(tool.locator('.answer .total')).toHaveText(euros((10 / 31.1034768) * 0.8 * GOLD * EURO));
     await tool.getByLabel('It weighs').fill('3,5');
@@ -42,8 +42,8 @@ test.describe('gold and silver', () => {
   });
 
   test('draws a line for every span of time', async ({ visit }) => {
-    const page = await visit('workshop/gold/', { answers: everybody });
-    const tool = page.locator('[data-tool=gold]');
+    const page = await visit('finance/gold/', { answers: everybody });
+    const tool = page.locator('[data-finance=gold]');
     const line = tool.locator('.chart path.line').first();
     const seen = new Set<string>();
     for (const span of ['Day', 'Week', 'Month', 'Year']) {
@@ -61,31 +61,31 @@ test.describe('gold and silver', () => {
 
   test('follows the price while somebody is there', async ({ visit }) => {
     let gold = GOLD;
-    const page = await visit('workshop/gold/', { answers: { ...everybody, 'api.gold-api.com': ({ pathname }) => ({ price: pathname.endsWith('XAU') ? gold : SILVER }) } });
-    const it = page.locator('[data-tool=gold] .tiles strong').first();
+    const page = await visit('finance/gold/', { answers: { ...everybody, 'api.gold-api.com': ({ pathname }) => ({ price: pathname.endsWith('XAU') ? gold : SILVER }) } });
+    const it = page.locator('[data-finance=gold] .tiles strong').first();
     await expect(it).toHaveText(euros(GOLD * EURO));
     gold = 4100;
     await expect(it).toHaveText(euros(4100 * EURO), { timeout: 15_000 });
   });
 
   test('asks somebody else when nobody answers', async ({ visit }) => {
-    const page = await visit('workshop/gold/', { answers: without('api.gold-api.com'), fine: SILENCE });
-    const tool = page.locator('[data-tool=gold]');
+    const page = await visit('finance/gold/', { answers: without('api.gold-api.com'), fine: SILENCE });
+    const tool = page.locator('[data-finance=gold]');
     await expect(tool.locator('.tiles strong').first()).toHaveText(euros(GOLD * EURO));
     await expect(tool).toContainText('Prices from Binance');
   });
 
   test('says so when nobody answers at all', async ({ visit }) => {
-    const page = await visit('workshop/gold/', { answers: without(...Object.keys(everybody)), fine: SILENCE });
-    await expect(page.locator('[data-tool=gold]')).toContainText('The price did not arrive. I keep trying.');
+    const page = await visit('finance/gold/', { answers: without(...Object.keys(everybody)), fine: SILENCE });
+    await expect(page.locator('[data-finance=gold]')).toContainText('The price did not arrive. I keep trying.');
   });
 });
 
 test.describe('bitcoin', () => {
   test('shows every trade as it happens', async ({ visit, page }) => {
     const market = await live(page);
-    await visit('workshop/bitcoin/', { answers: everybody });
-    const tool = page.locator('[data-tool=bitcoin]');
+    await visit('finance/bitcoin/', { answers: everybody });
+    const tool = page.locator('[data-finance=bitcoin]');
     await expect(tool.locator('.hero')).toHaveText(euros(BITCOIN, 0));
     await expect(tool.locator('.live-dot')).toHaveText('live');
     await expect(tool).toContainText(`+2.0% in a day, between ${euros(BITCOIN * 0.97, 0)} and ${euros(BITCOIN * 1.03, 0)}.`);
@@ -98,13 +98,13 @@ test.describe('bitcoin', () => {
     await expect(tool.locator('.hero')).toHaveText(dollars(BITCOIN / EURO, 0));
     // The price stays behind when somebody leaves.
     await page.keyboard.press('Escape');
-    await expect(page).toHaveTitle(/workshop/i);
+    await expect(page).toHaveTitle(/finance/i);
   });
 
   test('turns bitcoins into satoshis and money, and back', async ({ visit, page }) => {
     await live(page);
-    await visit('workshop/bitcoin/', { answers: everybody });
-    const tool = page.locator('[data-tool=bitcoin]');
+    await visit('finance/bitcoin/', { answers: everybody });
+    const tool = page.locator('[data-finance=bitcoin]');
     const [btc, sats, cash] = [tool.getByLabel('Bitcoin', { exact: true }), tool.getByLabel('Satoshis'), tool.getByLabel('Euros')];
     await expect(cash).toHaveValue('60000.00');
     await btc.fill('0,5');
@@ -119,8 +119,8 @@ test.describe('bitcoin', () => {
 
   test('knows the block, the next halving, and the whole past', async ({ visit, page }) => {
     await live(page);
-    await visit('workshop/bitcoin/', { answers: everybody });
-    const tool = page.locator('[data-tool=bitcoin]');
+    await visit('finance/bitcoin/', { answers: everybody });
+    const tool = page.locator('[data-finance=bitcoin]');
     await expect(tool).toContainText(`This is block ${BLOCK.toLocaleString('en-GB')}. The next halving comes in 120,000 blocks`);
     // 140 bytes at 4 satoshis each.
     await expect(tool).toContainText('To send some costs about €0.34 at the moment.');
@@ -133,8 +133,8 @@ test.describe('bitcoin', () => {
 
   test('asks now and then when the live line is gone', async ({ visit, page }) => {
     await page.routeWebSocket('wss://ws-feed.exchange.coinbase.com', (line) => line.close());
-    await visit('workshop/bitcoin/', { answers: everybody, fine: /WebSocket/ });
-    const tool = page.locator('[data-tool=bitcoin]');
+    await visit('finance/bitcoin/', { answers: everybody, fine: /WebSocket/ });
+    const tool = page.locator('[data-finance=bitcoin]');
     await expect(tool.locator('.hero')).toHaveText(euros(BITCOIN, 0));
     await expect(tool.locator('.live-dot')).toHaveText('every 15 seconds');
   });
@@ -142,8 +142,8 @@ test.describe('bitcoin', () => {
 
 test.describe('the cycles', () => {
   test('puts the price next to its realized, balanced and terminal price', async ({ visit }) => {
-    const page = await visit('workshop/cycles/', { answers: everybody });
-    const tool = page.locator('[data-tool=cycles]');
+    const page = await visit('finance/cycles/', { answers: everybody });
+    const tool = page.locator('[data-finance=cycles]');
     const row = (name: string) => tool.getByRole('row', { name });
     await expect(tool.locator('.lines caption')).toHaveText('Today');
     await expect(row('Realized price')).toContainText(dollars(TODAY.realized, 0));
@@ -163,8 +163,8 @@ test.describe('the cycles', () => {
   });
 
   test('has a copy of its own, for when nobody answers', async ({ visit }) => {
-    const page = await visit('workshop/cycles/', { answers: without('bitview.space'), fine: SILENCE });
-    const tool = page.locator('[data-tool=cycles]');
+    const page = await visit('finance/cycles/', { answers: without('bitview.space'), fine: SILENCE });
+    const tool = page.locator('[data-finance=cycles]');
     // It says how old it is, instead of "Today".
     await expect(tool.locator('.lines caption')).toHaveText(/^\d+ \w+ 20\d\d$/);
     await expect(tool.locator('.chart path.line')).toHaveCount(4);

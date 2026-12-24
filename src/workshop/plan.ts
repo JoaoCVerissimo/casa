@@ -1,6 +1,8 @@
 /** The plan of the workshop. See `src/casa/plan.ts` for how plans work. Run `pnpm bake workshop` after changing it. */
 import * as THREE from 'three';
+import { from } from '../casa/furniture.ts';
 import { DOORS, WALL } from '../casa/house.ts';
+import { band } from '../casa/joinery.ts';
 import { Plan, type Opening, type Source, type Vec } from '../casa/plan.ts';
 import { ball, bent, inward, rod, sawn, turned } from '../casa/shapes.ts';
 
@@ -40,10 +42,7 @@ const back = ROOM.north + 0.42;
 
 /** Every tool: where it stands, which way it faces, and how much room it takes. */
 export const SPOTS = {
-  gold: { at: [X - 4.05, BENCH.top, back], turn: 0.22, size: [0.56, 0.62, 0.3] },
-  bitcoin: { at: [X - 2.4, BENCH.top, back], turn: 0.1, size: [0.36, 0.56, 0.36] },
-  cycles: { at: [X - 0.02, BENCH.top, back], turn: 0, size: [0.56, 0.36, 0.28] },
-  random: { at: [X + 2.35, BENCH.top, back], turn: -0.12, size: [0.42, 0.56, 0.36] },
+  random: { at: [X - 0.02, BENCH.top, back], turn: -0.04, size: [0.42, 0.56, 0.36] },
   pdf: { at: on('left', -0.86, -0.02), turn: 0.28, size: [0.5, 0.62, 0.4] },
   crop: { at: on('left', 0.62, 0.1), turn: 0.34, size: [0.62, 0.16, 0.48] },
   convert: { at: on('right', -0.42, 0.06), turn: -0.1, size: [0.42, 0.62, 0.3] },
@@ -333,7 +332,7 @@ for (const [dx, wide, high, skin] of [[0, 0.16, 3.1, 'panel'], [0.13, 0.12, 2.7,
   piece(new THREE.BoxGeometry(0.028, high, wide, 1, 12, 1).translate(0, high / 2, 0).rotateZ(-0.09), [east - 0.62 + dx * 0.3, 0, -14.2 + dx * 1.1], { skin });
 }
 // Pots with pencils and brushes, on the long bench and on the tables.
-for (const at of [[X - 3.25, BENCH.top, back - 0.1], [X + 0.86, BENCH.top, back - 0.12], on('left', -0.02, -0.36), on('right', 0.36, -0.38)] as Vec[]) {
+for (const at of [[X - 3.25, BENCH.top, back - 0.1], [X + 0.72, BENCH.top, back - 0.12], on('left', -0.02, -0.36), on('right', 0.36, -0.38)] as Vec[]) {
   piece(turned([[0.04, 0], [0.046, 0.004], [0.044, 0.1], [0.048, 0.106], [0.042, 0.106], [0.04, 0.012], [0, 0.01]], 18), at, { skin: 'brass' });
   for (let i = 0; i < 6; i++) {
     const a = i * 1.1;
@@ -354,6 +353,55 @@ pile([X - 0.95, BENCH.top, back + 0.06], 0.3, [[0.3, 0.22, 0.03, 'oxblood'], [0.
 pile([X + 3.35, BENCH.top, back + 0.02], -0.2, [[0.32, 0.24, 0.035, 'green'], [0.28, 0.2, 0.026, 'oxblood']]);
 pile([X - 1.62, BENCH.top, back + 0.14], -0.24, [[0.3, 0.21, 0.004, 'paper']]);
 pile([X + 1.35, BENCH.top, back + 0.14], 0.2, [[0.42, 0.3, 0.004, 'paper']]);
+
+
+/** Where there is no tool yet, somebody has left a few things. They can go as soon as there is one. */
+const corner = (x: number, z: number, turn: number) => {
+  const at = from({ x, z, turn });
+  return {
+    put: (d: Vec, size: Vec, more: Partial<Some> = {}) => part(x, z, turn, [d[0], BENCH.top + d[1], d[2]], size, { sides: 'xXYzZ', fine: 12, ...more }),
+    lay: (shape: THREE.BufferGeometry, [dx, y, dz]: Vec, skin: Some['skin'], along: 0 | 1 | 2 = 1) => piece(shape, at(dx, BENCH.top + y, dz), { skin, along, turn }),
+    pull: (dx: number, y: number, dz: number) => pull(at(dx, BENCH.top + y, dz), [Math.sin(turn), 0, Math.cos(turn)]),
+  };
+};
+{
+  // A chest with small drawers, for whatever is smaller than a thumb.
+  const { put, pull: knob } = corner(X - 4.0, back + 0.02, 0.2);
+  put([0, 0.012, 0], [0.6, 0.024, 0.3], { skin: 'dark' });
+  put([0, 0.2, 0], [0.57, 0.352, 0.272]);
+  put([0, 0.386, 0], [0.6, 0.026, 0.3], { skin: 'panel' });
+  for (const [y, h, many] of [[0.33, 0.066, 4], [0.254, 0.07, 3], [0.168, 0.084, 2], [0.07, 0.096, 1]] as const)
+    for (let i = 0; i < many; i++) {
+      const wide = 0.545 / many;
+      const dx = -0.2725 + (i + 0.5) * wide;
+      put([dx, y, 0.139], [wide - 0.007, h, 0.01], { sides: 'xXyYZ', skin: 'panel' });
+      for (const s of many === 1 ? [-1, 1] : [0]) knob(dx + s * 0.16, y, 0.146);
+    }
+}
+{
+  // A plane, and what it has taken off.
+  const { lay } = corner(X - 2.36, back + 0.06, 0.32);
+  lay(sawn([[-0.2, 0], [0.2, 0], [0.2, 0.052], [0.075, 0.056], [0.05, 0.075], [-0.05, 0.06], [-0.2, 0.052]], 0.068, 0.005), [0, 0, 0], 'panel', 0);
+  lay(turned([[0.012, 0], [0.024, 0.014], [0.026, 0.03], [0.012, 0.044], [0, 0.046]], 16), [0.135, 0.052, 0], 'dark');
+  lay(sawn([[-0.03, 0], [0.03, 0], [0.024, 0.05], [-0.012, 0.094], [-0.05, 0.1], [-0.052, 0.082], [-0.026, 0.05]], 0.022, 0.006), [-0.13, 0.05, 0], 'dark');
+  lay(new THREE.BoxGeometry(0.004, 0.13, 0.05).rotateZ(0.62), [0.012, 0.085, 0], 'steel');
+  lay(turned([[0.014, -0.02], [0.016, 0.02]], 12).rotateX(Math.PI / 2), [0.028, 0.074, 0], 'brass');
+  for (const [dx, dz, r, turns, lean] of [[0.27, 0.04, 0.019, 5.4, 0.4], [0.33, -0.05, 0.023, 4.6, 1.5], [0.245, 0.115, 0.017, 6, 2.4], [0.39, 0.055, 0.015, 5, 0.9], [0.12, 0.13, 0.021, 4.2, 2.9]] as const) lay(band(r, 0.0016, turns / 2, 0.034, 20).rotateY(lean), [dx, r, dz], 'crate', 0);
+}
+{
+  // A box to carry tools in, with a bar to carry it by.
+  const { put, lay } = corner(X + 2.42, back + 0.04, -0.16);
+  for (const s of [-1, 1]) {
+    lay(sawn([[-0.14, 0], [0.14, 0], [0.14, 0.12], [0.036, 0.29], [-0.036, 0.29], [-0.14, 0.12]], 0.018, 0.002).rotateY(Math.PI / 2), [s * 0.27, 0.004, 0], 'bench');
+    put([0, 0.066, s * 0.132], [0.52, 0.124, 0.014], { sides: 'xXyYzZ', skin: 'bench' });
+  }
+  put([0, 0.012, 0], [0.52, 0.016, 0.25], { sides: 'Y', skin: 'dark' });
+  lay(rod([-0.29, 0, 0], [0.29, 0, 0], 0.014, 14, 0.014, 5), [0, 0.262, 0], 'panel', 0);
+  for (const [dx, dz, lean, high, skin] of [[-0.19, -0.06, -0.2, 0.25, 'panel'], [-0.11, 0.05, 0.16, 0.22, 'oxblood'], [0.02, -0.04, -0.12, 0.24, 'green'], [0.12, 0.06, 0.24, 0.21, 'panel'], [0.2, -0.03, 0.1, 0.23, 'oxblood']] as const) {
+    lay(turned([[0.009, 0], [0.013, 0.03], [0.011, 0.07], [0.016, 0.1], [0.012, 0.118], [0, 0.122]], 12).translate(0, high - 0.122, 0).rotateZ(-lean), [dx, 0.02, dz], skin);
+    lay(rod([0, 0, 0], [0, high - 0.118, 0], 0.0045, 8).rotateZ(-lean), [dx, 0.02, dz], 'steel');
+  }
+}
 
 /** A round clock between the beams, over the middle window. */
 export const CLOCK = { x: X, y: 4.57, r: 0.27 } as const;
@@ -380,7 +428,7 @@ export const SCREEN = { at: on('right', -1.08, -0.3), turn: 0.42, wide: 0.52, hi
 for (const [id, { at, turn, size }] of Object.entries(SPOTS) as [Spot, { at: Vec; turn: number; size: Vec }][]) {
   const [w, h, d] = size;
   // Roughly: most of them are thinner than the room they take.
-  const share = { gold: [0.8, 0.12, 0.8], bitcoin: [0.8, 0.8, 0.8], cycles: [0.95, 0.75, 0.9], random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1] }[id] as Vec;
+  const share = { random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1] }[id] as Vec;
   const low = id === 'hide' ? 0.62 : 0.004;
   part(at[0], at[2], turn, [0, at[1] + low + (h * share[1]) / 2, 0], [w * share[0], h * share[1], d * share[2]], { sides: 'xXYzZ', fine: 4, ghost: true, white: 0.35 });
 }
@@ -409,8 +457,7 @@ plan.finish({
   lights: [[...panes, above], LAMPS.map(({ at, r }): Source => ({ kind: 'shade', at, power: r > 0.2 ? 1 : 0.62 })), [screen]],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [1, 'bounced']],
   probes: () => ({
-    gold: infront('gold', 0.34, 0.3), bitcoin: infront('bitcoin', 0.3, 0.3), cycles: infront('cycles', 0.24, 0.3), random: infront('random', 0.3, 0.3),
-    pdf: infront('pdf', 0.36, 0.36), crop: infront('crop', 0.22, 0.2), convert: infront('convert', 0.36, 0.3), metadata: infront('metadata', 0.3, 0.26),
+    random: infront('random', 0.3, 0.3), pdf: infront('pdf', 0.36, 0.36), crop: infront('crop', 0.22, 0.2), convert: infront('convert', 0.36, 0.3), metadata: infront('metadata', 0.3, 0.26),
     hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
     clock: [X, CLOCK.y, north + 0.3], lamp: [TABLES.left.x, 2.5, TABLES.left.z + 0.4],
   }),

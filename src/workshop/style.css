@@ -1,23 +1,6 @@
 /* What the tools are made of -------------------------------------------------------------------- */
 
 [data-tool] .sheet {
-  .joined {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-
-    input {
-      width: 4.4em;
-    }
-  }
-  .yours {
-    flex-wrap: nowrap;
-
-    > :last-child {
-      flex: 1;
-    }
-  }
-
   .next {
     flex-wrap: nowrap;
     align-items: stretch;
@@ -662,61 +645,6 @@
     }
   }
 
-  .figure + .under {
-    margin-top: -10px;
-  }
-  .live-dot {
-    color: var(--soft);
-    font-size: 17px;
-
-    &.on::before {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      margin-right: 7px;
-      border-radius: 50%;
-      background: #2c7d46;
-      content: '';
-    }
-  }
-  .tiles {
-    > div {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    label {
-      display: block;
-      padding: 12px 16px 14px;
-    }
-    label > span {
-      display: grid;
-    }
-    b {
-      font-weight: 400;
-    }
-    strong {
-      font-size: 36px;
-      font-weight: 400;
-      letter-spacing: -0.012em;
-      line-height: 1.12;
-    }
-    label:has(:checked) small {
-      color: inherit;
-    }
-  }
-  .answer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 12px;
-    align-items: baseline;
-
-    .total {
-      font-size: 36px;
-      letter-spacing: -0.012em;
-    }
-  }
-
   /* Numbers from the drum. */
   .drawn {
     display: flex;
@@ -745,34 +673,6 @@
   .rolling {
     color: var(--soft);
   }
-
-  .lines {
-    i {
-      display: inline-block;
-      width: 20px;
-      height: 3px;
-      margin-right: 11px;
-      translate: 0 -5px;
-    }
-    td:last-child {
-      width: 45%;
-      padding: 6px 0 7px 18px;
-      color: var(--soft);
-    }
-  }
-  .terms {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 18px 34px;
-    font-size: 18px;
-
-    dt {
-      font-size: 22px;
-    }
-    dd {
-      margin: 2px 0 0;
-    }
-  }
 }
 @container sheet (max-width: 700px) {
   [data-tool] .sheet .cutting {
@@ -794,40 +694,6 @@
     }
     .swatches {
       flex-wrap: wrap;
-    }
-    .yours {
-      flex-wrap: wrap;
-
-      > :last-child {
-        flex: 1 1 190px;
-      }
-    }
-    /* A bitcoin has a hundred million of the ones in the middle. */
-    .coins {
-      grid-template-columns: 7fr 12fr 11fr;
-      gap: 10px;
-    }
-    .hero {
-      font-size: 52px;
-    }
-    .tiles strong {
-      font-size: 27px;
-    }
-    .tiles label {
-      padding: 10px 12px 12px;
-    }
-    .lines th,
-    .lines td:first-child {
-      white-space: nowrap;
-    }
-    .lines td {
-      padding-inline: 0;
-    }
-    .lines td:last-child {
-      width: auto;
-      padding-left: 12px;
-      font-size: 16px;
-      text-wrap: balance;
     }
   }
 }

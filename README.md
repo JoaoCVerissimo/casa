@@ -10,9 +10,10 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
 | `/tv/` | A tube television with a teletext channel, remote included. |
-| `/workshop/` | **The workshop.** Every thing in it is a tool: prices, random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
 | `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
+| `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles. |
 
 ## Running it
 
@@ -37,14 +38,14 @@ pnpm test:site    # builds the site and tries every room and every tool in Chrom
 pnpm test:speed   # how long things take, and whether they move smoothly. Needs a graphics card
 ```
 
-The browser tests use the Chrome that is installed on the computer, and they never ask anybody on the internet anything: prices are made up in `test/site/market.ts`, and all of YouTube in `test/site/youtube.ts`. GitHub runs the first two for every pull request, see `.github/workflows/check.yml`.
+The browser tests use the Chrome that is installed on the computer, and they never ask anybody on the internet anything: prices and TradingView are made up in `test/site/market.ts`, and all of YouTube in `test/site/youtube.ts`. GitHub runs the first two for every pull request, see `.github/workflows/check.yml`.
 
 A new page, tool, record or exercise gets most of its tests by itself, because they go through the same lists as the site does. That includes whether everybody can use it: with a keyboard, with a screen reader, on a small phone, without animations, and without JavaScript.
 
 ## Keeping it up to date
 
 ```bash
-pnpm refresh            # the latest GitHub activity and old prices, with the gh CLI you are signed in to
+pnpm refresh            # the latest GitHub activity, old prices and new shares, with the gh CLI you are signed in to
 pnpm bake [room]        # works out the light again, after something in a room was moved
 pnpm postcards [room]   # takes new pictures of the rooms, after they look different
 pnpm press [record]     # makes the records that are made of code. Needs ffmpeg and Chrome
@@ -57,7 +58,7 @@ pnpm press [record]     # makes the records that are made of code. Needs ffmpeg 
 | `src/data/profile.ts` | Every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it. |
 | `src/data/contributions.json` | The GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months. |
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
-| `src/library/`, `src/workshop/`, `src/gym/`, `src/music/` | The rooms. |
+| `src/library/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/` | The rooms. |
 | `src/pages/` | The addresses. |
 | `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
 | `test/` | The tests that look at more than one file. The others are next to what they test. |

@@ -1,5 +1,7 @@
 import sharp from 'sharp';
+import { rooms } from './addresses';
 import { expect, land, test } from './kit';
+import { everybody } from './market';
 
 /**
  * While a room is being built, there is a picture of it. Nobody should notice when the real one takes its place,
@@ -22,7 +24,7 @@ function apart(a: Buffer, b: Buffer, wide: number, high: number, dx = 0, dy = 0)
 for (const { name, width, height } of windows) {
   test.describe(`a ${name} window`, () => {
     test.use({ viewport: { width, height } });
-    for (const room of ['', 'workshop', 'gym', 'music']) {
+    for (const room of rooms) {
       test(`gets a picture of the ${room || 'library'} that looks like it`, async ({ page, visit }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         // Nothing after the picture gets through at first.
@@ -33,7 +35,7 @@ for (const { name, width, height } of windows) {
           await route.continue();
         });
         // Pictures leave out the sun, which shines on something else every few minutes. At night there is none.
-        const there = visit(room && `${room}/`, { at: '2026-12-23T02:00' });
+        const there = visit(room && `${room}/`, { at: '2026-12-23T02:00', answers: everybody });
         const card = page.locator('.postcard img');
         await expect.poll(() => card.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0).catch(() => false)).toBe(true);
         await page.evaluate(() => document.fonts.ready);

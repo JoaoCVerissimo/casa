@@ -1,14 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { pages } from './addresses';
+import { pages, rooms } from './addresses';
 import { expect, test } from './kit';
-
+import { everybody } from './market';
 
 test.describe('every page', () => {
-  // Three of the tools ask other people for prices. They have tests of their own, in `prices.spec.ts`.
-  for (const id of pages.filter((id) => !/gold|bitcoin|cycles/.test(id))) {
+  for (const id of pages) {
     test(`/${id}`, async ({ visit, page }) => {
-      await visit(id && `${id}/`);
+      // Only the finance room asks other people for something, all by itself.
+      await visit(id && `${id}/`, { answers: id.startsWith('finance') ? everybody : {} });
       await expect(page.locator('.casa')).toHaveAttribute('data-here', id);
       await expect(page.locator('.place.here')).toHaveCount(1);
       // The way back leads one step up. From the library there is none.
@@ -50,11 +50,11 @@ test.describe('the finished files', () => {
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  for (const id of ['', 'shelf', 'book', 'tv', 'workshop', 'gym', 'music', 'music/records']) {
+  for (const id of [...rooms, 'shelf', 'book', 'tv', 'music/records']) {
     test(`/${id} can still be read`, async ({ page }) => {
       await page.goto(`/${id && `${id}/`}`);
       const words = (await page.locator('.place.here').innerText()).trim();
-      expect(words.length).toBeGreaterThan(id === '' || id === 'music' || id === 'gym' ? 15 : 80);
+      expect(words.length).toBeGreaterThan(id.includes('/') || ['shelf', 'book', 'tv'].includes(id) ? 80 : 15);
       // Somebody can get to the other rooms from here, or back.
       expect(await page.locator('a[href^="/"]:visible').count()).toBeGreaterThan(0);
       // And whatever leads to another part of the page does.
@@ -65,7 +65,7 @@ test.describe('without JavaScript', () => {
 });
 
 test.describe('without a graphics card', () => {
-  for (const id of ['', 'shelf', 'book', 'tv', 'workshop', 'workshop/random', 'gym', 'music', 'music/records']) {
+  for (const id of [...rooms, 'shelf', 'book', 'tv', 'workshop/random', 'music/records']) {
     test(`/${id} turns into something to read`, async ({ page }) => {
       const wrong: string[] = [];
       page.on('pageerror', (e) => wrong.push(e.message));

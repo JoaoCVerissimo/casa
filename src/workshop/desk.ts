@@ -18,9 +18,6 @@ export interface Hand extends Reader {
 /** What the tools do. Each is only sent for when somebody picks it up. */
 const desks = new Desks<News, Hand>(
   {
-    gold: () => import('./tools/gold'),
-    bitcoin: () => import('./tools/bitcoin'),
-    cycles: () => import('./tools/cycles'),
     random: () => import('./tools/random'),
     pdf: () => import('./tools/pdf'),
     crop: () => import('./tools/crop'),

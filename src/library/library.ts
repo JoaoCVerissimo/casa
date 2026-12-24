@@ -200,7 +200,7 @@ export class Library {
     this.sign = new Sign(scene, 'TARDIS');
     scene.add(this.clock.group);
 
-    this.doors = [this.door('workshop', -1), this.door('gym', 1), this.door('music', -1)];
+    this.doors = [this.door('workshop', -1), this.door('gym', 1), this.door('music', -1), this.door('finance', 1)];
   }
 
   /** A door that stands ajar, with light behind it. It opens for whoever reaches for it, and lets them through. */

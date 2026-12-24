@@ -54,6 +54,19 @@ export function copies(make: () => THREE.BufferGeometry): () => THREE.BufferGeom
 export const turned = (profile: [out: number, up: number][], around = 12): THREE.BufferGeometry =>
   new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)), around);
 
+/** The same for something with sharp edges, where every step of the profile has to stay as flat as it is. */
+export const stepped = (profile: [out: number, up: number][], around = 48): THREE.BufferGeometry =>
+  turned(
+    profile.flatMap((a, i) => {
+      const b = profile[i + 1];
+      const far = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0;
+      if (!b || far < 0.012) return [a];
+      const on = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      return [a, on(0.003 / far), on(1 - 0.003 / far)];
+    }),
+    around,
+  );
+
 /** A round bar from one point to another. */
 export function rod(from: Vec, to: Vec, r: number, around = 8, end = r, steps = 1): THREE.BufferGeometry {
   const a = new THREE.Vector3(...from);
@@ -106,6 +119,23 @@ export function cushion(wide: number, high: number, deep: number, soft: number, 
     }
   }
   return shaped(position, normal, index);
+}
+
+/** Leather with buttons in it, the way it is on an old sofa: `across` buttons next to each other, and rows that are shifted by half. Its front looks to z. */
+export function tufted(wide: number, high: number, deep: number, across: number): THREE.BufferGeometry {
+  const up = Math.max(1, Math.round((high / wide) * across * 1.1));
+  const g = new THREE.PlaneGeometry(wide, high, across * 10, up * 10);
+  const p = g.attributes.position!;
+  for (let i = 0; i < p.count; i++) {
+    const [u, v] = [(p.getX(i) / wide + 0.5) * across, (p.getY(i) / high + 0.5) * up];
+    // Folds run from button to button, both ways across. Between them it bulges.
+    const bulge = Math.sqrt(Math.abs(Math.sin((u + v) * (Math.PI / 2)) * Math.sin((u - v) * (Math.PI / 2))));
+    // It is nailed down all around.
+    const rim = Math.min(1, Math.min(wide / 2 - Math.abs(p.getX(i)), high / 2 - Math.abs(p.getY(i))) / 0.05);
+    p.setZ(i, deep * bulge * (0.35 + 0.65 * rim));
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 /** A flat outline, sawn out of a board. The board lies in x and y and is `deep` thick, half to each side. */

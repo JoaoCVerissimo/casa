@@ -1,4 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
+import { rooms } from './addresses';
 import { tone } from './files';
 import { expect, land, test, touch } from './kit';
 import { everybody } from './market';
@@ -47,6 +48,8 @@ async function arrives(browser: Browser, base: string, path: string, { slower, m
   const chrome = await context.newCDPSession(page);
   const speed = megabits * 125_000;
   await chrome.send('Network.enable');
+  // Nobody gets asked for prices.
+  await chrome.send('Network.setBlockedURLs', { urls: ['https://*'] });
   await chrome.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: speed, uploadThroughput: speed });
   await chrome.send('Emulation.setCPUThrottlingRate', { rate: slower });
   await page.addInitScript(() => {
@@ -78,7 +81,7 @@ test.describe('a first visit', () => {
   test.slow();
   const laptop: Visitor = { slower: 4, megabits: 20, width: 1280, height: 800 };
   const phone: Visitor = { slower: 6, megabits: 8, width: 390, height: 844 };
-  for (const room of ['', 'workshop', 'gym', 'music'])
+  for (const room of rooms)
     for (const [name, who, limits] of [
       ['an old laptop', laptop, { seen: 800, alive: 3500 }],
       ['a slow phone', phone, { seen: 1000, alive: 5500 }],
@@ -129,10 +132,10 @@ test.describe('moves smoothly', () => {
     check('ms a picture', await best(SMOOTH, () => pictures(page, () => wait(page, 3))), SMOOTH);
   });
 
-  for (const id of ['shelf', 'book', 'tv', 'workshop', 'gym', 'music'])
+  for (const id of ['shelf', 'book', 'tv', ...rooms.slice(1)])
     test(`the way to the ${id} and back`, async ({ visit, page }) => {
       const first = await best(FIRST, async () => {
-        await visit('');
+        await visit('', { answers: everybody });
         // Somebody looks around for a moment before they go anywhere.
         await wait(page, 4);
         return pictures(page, () => touch(page, id).then(() => land(page, id)));

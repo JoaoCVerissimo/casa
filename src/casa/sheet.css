@@ -153,6 +153,14 @@ html:not(.live) .sheet {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px 16px;
   }
+  /* Two in a row, and the second one gets what is left. */
+  .yours {
+    flex-wrap: nowrap;
+
+    > :last-child {
+      flex: 1;
+    }
+  }
   .source,
   small {
     color: var(--soft);
@@ -522,6 +530,15 @@ html:not(.live) .sheet {
 
   &::before {
     inset: calc(var(--in) - 5px);
+  }
+}
+@container sheet (max-width: 460px) {
+  .sheet .yours {
+    flex-wrap: wrap;
+
+    > :last-child {
+      flex: 1 1 190px;
+    }
   }
 }
 @media (hover: none) {

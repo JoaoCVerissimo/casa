@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { easter, EXCHANGES, later, moment, sessions, special, state, type City, type Exchange } from './hours';
+import { easter, EXCHANGES, later, moment, said, sessions, special, state, when, work, type City, type Exchange } from './hours';
 
 const all = Object.fromEntries(EXCHANGES.map((e) => [e.id, e as Exchange])) as Record<City, Exchange>;
 /** Every weekday of a year on which somebody stays at home, and those on which they leave early. */
@@ -120,4 +120,43 @@ test('nobody works on a weekend, and everybody on a Tuesday in November', () => 
     expect(sessions(e, '2026-12-19')).toEqual([]);
     expect(sessions(e, '2026-11-10').length).toBeGreaterThan(0);
   }
+});
+
+/** A moment in the time of the computer that runs this, wherever that is. */
+const here = (day: string, time = '12:00') => +new Date(`${day}T${time}`);
+
+describe('what there is to say', () => {
+  test('about a moment', () => {
+    const now = here('2026-12-23', '15:20');
+    expect(when(here('2026-12-23', '21:00'), now)).toBe('21:00');
+    expect(when(here('2026-12-24', '01:30'), now)).toBe('tomorrow, 01:30');
+    expect(when(here('2026-12-29', '08:00'), now)).toBe('Tuesday, 08:00');
+    // A week from now has the same name as today.
+    expect(when(here('2026-12-30', '08:00'), now)).toBe('30 Dec, 08:00');
+    // The night when the clocks change is shorter than others.
+    expect(when(here('2027-03-29', '00:10'), here('2027-03-28', '00:05'))).toBe('tomorrow, 00:10');
+  });
+
+  test('about an exchange', () => {
+    const now = here('2026-12-23');
+    const it = { open: false, until: here('2026-12-23', '16:30'), lunch: false, unsure: false };
+    expect(said({ ...it, open: true }, now)).toEqual(['Open', 'until 16:30']);
+    expect(said({ ...it, open: true, special: { name: 'Christmas Eve', until: 750 } }, now)).toEqual(['Open', 'only until 16:30, because of Christmas Eve']);
+    expect(said({ ...it, lunch: true }, now)).toEqual(['At lunch', 'until 16:30']);
+    expect(said(it, now)).toEqual(['Closed', 'until 16:30']);
+    expect(said({ ...it, special: { name: 'Christmas Day' } }, now)).toEqual(['Closed for Christmas Day', 'until 16:30']);
+    expect(said({ ...it, unsure: true }, now)).toEqual(['Closed', 'until 16:30, unless that is a holiday']);
+  });
+});
+
+test('knows when they work in a stretch of time', () => {
+  const [from, to] = [moment('Europe/Lisbon', '2026-12-23', 9 * 60), moment('Europe/Lisbon', '2026-12-24', 9 * 60)];
+  const lisbon = (id: City) => work(all[id], from, to).map((both) => both.map((t) => new Date(t).toISOString().slice(5, 16)));
+  // One began before, and one goes on after. The short day of Christmas Eve is still to come.
+  expect(lisbon('lisbon')).toEqual([['12-23T09:00', '12-23T16:30'], ['12-24T08:00', '12-24T09:00']]);
+  expect(lisbon('new-york')).toEqual([['12-23T14:30', '12-23T21:00']]);
+  // Two halves, with lunch between them.
+  expect(lisbon('tokyo')).toEqual([['12-24T00:00', '12-24T02:30'], ['12-24T03:30', '12-24T06:30']]);
+  // Nobody comes on the 24th in Frankfurt.
+  expect(lisbon('frankfurt')).toEqual([['12-23T09:00', '12-23T16:30']]);
 });

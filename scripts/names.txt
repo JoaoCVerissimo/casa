@@ -2,7 +2,7 @@
 # called there, its name, other words people look for it by, and where it has a live price, if that cannot be guessed.
 # There is a tab between them. The order counts: of two that fit equally well, the first one is found first.
 #
-# scripts/refresh-names.mjs adds the American companies from Wikidata to it, and says so when something in here is not
+# scripts/refresh-market.mjs adds the American companies from Wikidata to it, and says so when something in here is not
 # traded any more.
 
 # The indices. The big American ones may not be shown by themselves, only the prices brokers make for them.

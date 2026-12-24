@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DOOR } from './house.ts';
 import type { Plan, Vec, Walls } from './plan.ts';
 import { ring, sawn } from './shapes.ts';
 import type { Skin, SkinName } from './skins.ts';
@@ -35,31 +36,42 @@ export function joinery(plan: Plan, { west, east, north, south, top }: Walls, { 
   const knobs: { at: Vec; spot: number }[] = [];
   const knob = (at: Vec) => knobs.push({ at, spot: plan.spot([at[0], at[1], at[2] + 0.02], [0, 0, 1]) });
 
+  /** Which sides of a box those are, for each of the walls. */
+  const along = (wall: 'west' | 'east' | 'south' | 'north'): Lies => (p, q, facing, some) => {
+    const names = { west: ['X', 'z', 'Z'], east: ['x', 'z', 'Z'], south: ['z', 'x', 'X'], north: ['Z', 'x', 'X'] }[wall];
+    const sides = facing.replace('F', names[0]!).replace('A', names[1]!).replace('B', names[2]!);
+    const put = ([s, y, out]: Vec): Vec => (wall === 'west' ? [west + out, y, s] : wall === 'east' ? [east - out, y, s] : [s, y, wall === 'south' ? south - out : north + out]);
+    box(put(p), put(q), { sides, ...some });
+  };
+
+  /** Panelling from one point along a wall to another. */
+  const panelled = (a: number, b: number, lies: Lies, rail: number = RAIL) => {
+    lies([a, 0, 0], [b, rail, 0.022], 'F', { fine: 4, along: 1, skin: wood });
+    lies([a, 0, 0], [b, 0.17, 0.045], 'FY', { fine: 4, skin: dark });
+    lies([a, rail, 0], [b, rail + 0.045, 0.07], 'FyY', { fine: 5, skin: dark });
+    lies([a, rail - 0.055, 0], [b, rail, 0.04], 'Fy', { fine: 4, skin: dark });
+    const many = Math.max(1, Math.round((b - a) / 0.62));
+    const wide = (b - a) / many;
+    for (let i = 0; i < many; i++) {
+      const [c, d] = [a + i * wide + 0.07, a + (i + 1) * wide - 0.07];
+      lies([c, 0.25, 0], [d, rail - 0.13, 0.034], 'FABY', { fine: 5, skin: dark, along: 1 });
+      lies([c + 0.05, 0.3, 0], [d - 0.05, rail - 0.18, 0.046], 'FABY', { fine: 5, skin: panel, along: 1 });
+    }
+  };
+
   return {
     knobs,
     knob,
+    along,
+    panelled,
 
-    /** Which sides of a box those are, for each of the walls. */
-    along: (wall: 'west' | 'east' | 'south'): Lies => (p, q, facing, some) => {
-      const names = { west: ['X', 'z', 'Z'], east: ['x', 'z', 'Z'], south: ['z', 'x', 'X'] }[wall];
-      const sides = facing.replace('F', names[0]!).replace('A', names[1]!).replace('B', names[2]!);
-      const put = ([s, y, out]: Vec): Vec => (wall === 'west' ? [west + out, y, s] : wall === 'east' ? [east - out, y, s] : [s, y, south - out]);
-      box(put(p), put(q), { sides, ...some });
-    },
-
-    /** Panelling from one point along a wall to another. */
-    panelled: (a: number, b: number, lies: Lies) => {
-      lies([a, 0, 0], [b, RAIL, 0.022], 'F', { fine: 4, along: 1, skin: wood });
-      lies([a, 0, 0], [b, 0.17, 0.045], 'FY', { fine: 4, skin: dark });
-      lies([a, RAIL, 0], [b, RAIL + 0.045, 0.07], 'FyY', { fine: 5, skin: dark });
-      lies([a, RAIL - 0.055, 0], [b, RAIL, 0.04], 'Fy', { fine: 4, skin: dark });
-      const many = Math.max(1, Math.round((b - a) / 0.62));
-      const wide = (b - a) / many;
-      for (let i = 0; i < many; i++) {
-        const [c, d] = [a + i * wide + 0.07, a + (i + 1) * wide - 0.07];
-        lies([c, 0.25, 0], [d, RAIL - 0.13, 0.034], 'FABY', { fine: 5, skin: dark, along: 1 });
-        lies([c + 0.05, 0.3, 0], [d - 0.05, RAIL - 0.18, 0.046], 'FABY', { fine: 5, skin: panel, along: 1 });
-      }
+    /** The wall in the south: panelling, and in the middle of it the way back, shut. */
+    wayBack: (x: number, rail: number = RAIL) => {
+      const [a, b] = [x - DOOR.wide / 2 - DOOR.frame, x + DOOR.wide / 2 + DOOR.frame];
+      panelled(west, a, along('south'), rail);
+      panelled(b, east, along('south'), rail);
+      box([a, 0, south - 0.06], [b, DOOR.high + DOOR.frame, south], { sides: 'xXYz', fine: 4, skin: dark });
+      box([a + DOOR.frame, 0, south - 0.064], [b - DOOR.frame, DOOR.high, south - 0.06], { sides: 'z', fine: 4, skin: wood });
     },
 
     /** Two doors next to each other in front of a cabinet. */

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { streak } from '../../workshop/tools/cycles';
-import { halving } from '../../workshop/tools/bitcoin';
-import { worth } from '../../workshop/tools/gold';
+import { streak } from '../sheets/cycles';
+import { halving } from '../sheets/bitcoin';
+import { worth } from '../sheets/gold';
 import { exchange, first, OUNCE, remember } from './prices';
 
 afterEach(() => void vi.useRealTimers());

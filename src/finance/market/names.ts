@@ -18,8 +18,10 @@ export interface Entry extends Named {
   more: string[];
 }
 
+/** Without accents. */
+export const bare = (text: string): string => text.replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/ø/g, 'o').replace(/Ø/g, 'O').normalize('NFD').replace(/\p{M}/gu, '');
 /** Without accents, capitals and anything that is neither a letter nor a number. */
-export const plainly = (text: string): string => text.replace(/[łŁ]/g, 'l').replace(/[øØ]/g, 'o').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’'.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export const plainly = (text: string): string => bare(text).toLowerCase().replace(/[’'.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Reads the list: symbol, name, other words, and where it has a live price. A star stands for the same letters. */
 export const parse = (text: string): Entry[] => text.split('\n').filter(Boolean).map((line) => {

@@ -1,11 +1,13 @@
+import { sheets as finance } from '../../src/finance/pages';
 import { sheets as gym } from '../../src/gym/sheets';
 import { sheets as music } from '../../src/music/pages';
 import { tools } from '../../src/workshop/tools';
 
-/** Every address in the house. Whatever gets added to one of these lists is in here by itself. */
-export const pages = [
-  '', 'shelf', 'book', 'tv',
-  'workshop', ...tools.map((t) => `workshop/${t.id}`),
-  'gym', ...gym.map((s) => `gym/${s.id}`),
-  'music', ...music.map((s) => `music/${s.id}`),
-];
+/** What there is in every room, apart from the library. Whatever gets added to one of these lists is in here by itself. */
+const inside = { workshop: tools, gym, music, finance };
+export type Room = '' | keyof typeof inside;
+/** Every room. The library has no name in its address, because everybody comes in there. */
+export const rooms = ['', ...Object.keys(inside)] as Room[];
+
+/** Every address in the house. */
+export const pages = ['', 'shelf', 'book', 'tv', ...Object.entries(inside).flatMap(([room, all]) => [room, ...all.map((it) => `${room}/${it.id}`)])];

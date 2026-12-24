@@ -1,3 +1,4 @@
+import { numbered } from '../../lib/written';
 import { Refusal, ask } from './prices';
 
 /**
@@ -11,6 +12,13 @@ export interface Quote {
   open: number;
   low: number;
   high: number;
+}
+
+/** What something costs, in words. All of it is in dollars, except for a dollar, which is in the money of somebody else. */
+export function priced(symbol: string, v: number): string {
+  const pair = /^FX\w*:\w{3}(\w{3})$/.exec(symbol)?.[1];
+  const digits = pair ? (v < 10 ? 4 : 2) : v >= 10_000 ? 0 : v >= 1 ? 2 : Math.min(8, 2 - Math.floor(Math.log10(v)));
+  return numbered(v, { style: 'currency', currency: pair ?? 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 /** How many seconds there are from one question to the next. */
@@ -29,6 +37,8 @@ export class Live {
   readonly quotes = new Map<string, Quote>();
   /** Whether the last round brought anything. Null as long as there has not been one. */
   on: boolean | null = null;
+  /** They do answer, but not in this country. Some laws are against it. */
+  refused = false;
   private wanted = new Map<string, readonly string[]>();
   private ears = new Set<() => void>();
   /** Everything that has been asked for before, whatever came of it. */
@@ -81,7 +91,7 @@ export class Live {
     if (which.length && !this.page.hidden) {
       this.asking = true;
       if (old) this.last = Date.now();
-      let [came, slow] = [false, false];
+      let [came, slow, not] = [false, false, false];
       await Promise.all(
         which.map(async (contract) => {
           this.known.add(contract);
@@ -93,11 +103,13 @@ export class Live {
             if (status === 400) this.gone.add(contract);
             // They have had enough of us for now.
             if (status === 429 || status === 418) slow = true;
+            if (status === 451 || status === 403) not = true;
           }
         }),
       );
       this.asking = false;
       this.on = came;
+      this.refused = not && !came;
       this.wait = slow ? Math.min(960, Math.max(60, this.wait * 2)) : EVERY;
       for (const ear of [...this.ears]) ear();
     }

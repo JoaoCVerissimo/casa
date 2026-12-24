@@ -23,7 +23,7 @@ A room is a folder in `src/`, and `src/<room>/room.ts` puts it together. Its `op
 | `<Room>.astro`, `style.css` | What there is to read, and how it looks. |
 | `light.webp`, `light.json` | How light settles in here. `pnpm bake` makes them. |
 
-A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/music/` is the best one to copy, because it was built last.
+A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/finance/` is the best one to copy, because it was built last. Its walls, doors and cornices are three lines, thanks to `src/casa/joinery.ts`.
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
 
@@ -61,6 +61,8 @@ After something has changed from outside, `casa.next()` has everybody asked once
 
 `casa.spare(chore)` is for what can wait until nobody is moving, such as getting something ready that is far away.
 
+The open pop-up book moves all the time, and it covers half the window. `src/casa/backdrop.ts` keeps a picture of the room behind it, so that only the book gets drawn.
+
 ## Arriving
 
 What somebody waits for has a budget: `SENT` in `test/site/thrift.spec.ts`. Until the room is there, they see a postcard of it (`src/casa/postcards/`), taken at about that time of the day and the year. `pnpm postcards` takes them again. The sun and whoever is alive are left out, because they would never fit.
@@ -76,6 +78,15 @@ Tools, workouts and records have a sheet next to them, and what is on it gets lo
 ## Sound
 
 A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`.
+
+## Prices
+
+Nobody gives away the prices of a stock exchange to be shown on a page. So there are two kinds in the finance room, and everything says which one it is.
+
+- **Live ones** come from Binance, where contracts follow shares, funds, metals and currencies around the clock. They need no key, and they are at most a few cents away from the exchange while it is open. At night they are what people expect. `src/finance/market/live.ts` asks for them every 15 seconds, once for everybody who wants to know, and only while somebody is there.
+- **Official ones** are what TradingView lets everybody put on their page: charts, indices and the numbers of a company, some of them a quarter of an hour late. They draw themselves, and [the rules](https://www.tradingview.com/policies/) say that nobody else may touch what is in them. Nothing goes to TradingView before somebody has picked something. See `src/finance/market/widgets.ts`.
+
+`src/finance/market/names.txt` is what the search knows. `scripts/refresh-market.mjs` makes it out of the lists of the exchanges and of Wikidata, and adds which of them have a live price. It also brings the holidays of Hong Kong. All other holidays are worked out in `hours.ts`, so the clocks are right in years nobody has printed a calendar for.
 
 ## Films
 

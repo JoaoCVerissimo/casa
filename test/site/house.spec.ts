@@ -1,12 +1,12 @@
 import sharp from 'sharp';
+import { rooms } from './addresses';
 import { address, expect, land, test, touch } from './kit';
-
-const rooms = ['workshop', 'gym', 'music'];
+import { everybody } from './market';
 
 test.describe('walking around', () => {
-  for (const room of rooms) {
+  for (const room of rooms.slice(1)) {
     test(`through the door to the ${room} and back`, async ({ visit }) => {
-      const page = await visit();
+      const page = await visit('', { answers: everybody });
       await touch(page, room);
       await land(page, room);
       expect(address(page)).toBe(`/${room}/`);
@@ -24,12 +24,12 @@ test.describe('walking around', () => {
   test('with nothing but a keyboard', async ({ visit }) => {
     const page = await visit();
     const said: (string | undefined)[] = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 10; i++) {
       await page.keyboard.press('Tab');
       said.push(await page.evaluate(() => (document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!).trim()));
     }
-    expect(said.slice(0, 8)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'GitHub', 'LinkedIn']);
-    expect(said[8]).toMatch(/^It is 15:00 in Lisbon/);
+    expect(said.slice(0, 9)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'The finance room', 'GitHub', 'LinkedIn']);
+    expect(said[9]).toMatch(/^It is 15:00 in Lisbon/);
 
     await page.locator('.here [data-spot="shelf"]').focus();
     await page.keyboard.press('Enter');
@@ -101,12 +101,12 @@ test.describe('walking around', () => {
 
   test('for somebody who does not want things to move', async ({ visit, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await visit();
+    await visit('', { answers: everybody });
     const from = Date.now();
     await page.evaluate(() => window.casa.go('shelf'));
     await land(page, 'shelf');
     expect(Date.now() - from).toBeLessThan(1000);
-    for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf']) {
+    for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks']) {
       await page.evaluate((to) => window.casa.go(to), id);
       await land(page, id);
     }
@@ -137,10 +137,10 @@ test.describe('the clock', () => {
 });
 
 test.describe('the light', () => {
-  for (const room of ['', ...rooms]) {
+  for (const room of rooms) {
     test(`in the ${room || 'library'} comes from the sky by day, and from the lamps at night`, async ({ visit }) => {
       const look = async (at: string) => {
-        const page = await visit(room && `${room}/`, { at });
+        const page = await visit(room && `${room}/`, { at, answers: everybody });
         const { channels } = await sharp(await page.screenshot()).stats();
         const [r, g, b] = channels.map((c) => c.mean) as [number, number, number];
         return { bright: (r + g + b) / 3, blue: b / r };

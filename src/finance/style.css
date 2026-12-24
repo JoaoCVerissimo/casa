@@ -1,0 +1,429 @@
+/* Lies over the board, for whoever wants to touch one of its lines. */
+[data-finance] .touch {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+html:not(.live) [data-finance] .touch {
+  display: none;
+}
+[data-finance='stocks'] .sheet {
+  position: relative;
+}
+
+/* What is on the sheets --------------------------------------------------------------------------- */
+
+[data-finance] .sheet {
+  --up: #2f6b2f;
+  --down: #9b2335;
+
+  .up {
+    color: var(--up);
+  }
+  .down {
+    color: var(--down);
+  }
+  .figure + .under {
+    margin: 8px 0 0;
+  }
+  .live-dot {
+    color: var(--soft);
+    font-size: 17px;
+
+    &.on::before {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #2c7d46;
+      content: '';
+    }
+  }
+  .joined {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+
+    input {
+      width: 4.4em;
+    }
+  }
+  .tiles {
+    > div {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      padding: 12px 16px 14px;
+    }
+    label > span {
+      display: grid;
+    }
+    b {
+      font-weight: 400;
+    }
+    strong {
+      font-size: 36px;
+      font-weight: 400;
+      letter-spacing: -0.012em;
+      line-height: 1.12;
+    }
+    label:has(:checked) small {
+      color: inherit;
+    }
+  }
+  .answer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    align-items: baseline;
+
+    .total {
+      font-size: 36px;
+      letter-spacing: -0.012em;
+    }
+  }
+  .lines {
+    i {
+      display: inline-block;
+      width: 20px;
+      height: 3px;
+      margin-right: 11px;
+      translate: 0 -5px;
+    }
+    td:last-child {
+      width: 45%;
+      padding: 6px 0 7px 18px;
+      color: var(--soft);
+    }
+  }
+  .terms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px 34px;
+    font-size: 18px;
+
+    dt {
+      font-size: 22px;
+    }
+    dd {
+      margin: 2px 0 0;
+    }
+  }
+
+  /* Looking something up. */
+  .finder {
+    position: relative;
+
+    input {
+      height: 52px;
+      font-size: 23px;
+    }
+    input::placeholder {
+      color: #8b7353;
+    }
+  }
+  .found {
+    position: absolute;
+    z-index: 3;
+    top: 100%;
+    right: 0;
+    left: 0;
+    margin-top: -1px;
+    border: 1px solid #90713f;
+    background: #fbf3e1;
+    box-shadow: 0 18px 34px -14px rgb(60 32 8 / 0.6);
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      gap: 14px;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 7px 12px 9px;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    li + li {
+      border-top: 1px solid #ead9b4;
+    }
+    small {
+      flex: none;
+    }
+    /* A green dot for what has a live price. */
+    .on::after {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-left: 8px;
+      border-radius: 50%;
+      background: #2c7d46;
+      translate: 0 -3px;
+      content: '';
+    }
+    li:hover {
+      background: #f1e1bb;
+    }
+    li[aria-selected='true'] {
+      background: var(--leather);
+      color: var(--cream);
+
+      small {
+        color: inherit;
+      }
+      .on::after {
+        background: #8fcf8f;
+      }
+    }
+    .none {
+      margin: 0;
+      padding: 10px 12px 12px;
+      color: var(--soft);
+    }
+  }
+
+  /* One of them, up close. */
+  .one {
+    padding: 4px 0 26px;
+    border-bottom: 1px solid var(--line);
+
+    h3 {
+      margin: 0;
+      font-size: 34px;
+
+      &:focus-visible {
+        outline-offset: 6px;
+      }
+    }
+    h3 + .source {
+      margin: 3px 0 0;
+    }
+    .figure {
+      margin: 0;
+    }
+    details {
+      margin-top: 0;
+      border-bottom: 0;
+    }
+  }
+
+  /* What comes from TradingView draws itself. It only gets told which colours there are in here. */
+  .widget {
+    --tv-widget-background-color: transparent;
+    --tv-widget-text-color: var(--ink);
+    --tv-widget-font-family: 'EB Garamond Variable', serif;
+    --tv-widget-accent-color: #7a4a1c;
+    --tv-widget-positive-color: var(--up);
+    --tv-widget-negative-color: var(--down);
+    margin: 0;
+
+    > :first-child {
+      display: block;
+    }
+  }
+  .mini-chart > :first-child {
+    height: 300px;
+  }
+  .symbol-info > :first-child {
+    min-height: 200px;
+  }
+  .company-profile > :first-child {
+    min-height: 380px;
+  }
+  .fundamental-data > :first-child {
+    height: 620px;
+  }
+  .tickers > :first-child {
+    min-height: 400px;
+  }
+  .widget .problem {
+    height: auto;
+    min-height: 0;
+    margin: 0 0 12px;
+  }
+
+  /* The list. */
+  .watch {
+    td,
+    th {
+      padding-block: 8px 9px;
+    }
+    td:last-child {
+      width: 34px;
+      padding-right: 0;
+      text-align: right;
+    }
+    .pick {
+      margin-right: 6px;
+    }
+  }
+  .pick,
+  .off {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pick:hover {
+    text-decoration: underline;
+    text-decoration-color: #b08d57;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .off {
+    width: 28px;
+    margin: -8px -6px -8px 0;
+    padding: 4px 0 6px;
+    color: var(--soft);
+    font-size: 24px;
+    line-height: 1;
+    text-align: center;
+  }
+  .off:hover {
+    color: #96281b;
+  }
+
+  /* A day around the world. */
+  .hours {
+    display: grid;
+    grid-template-columns: 7.1em 1fr 10.2em;
+    gap: 0 14px;
+    color: var(--soft);
+    font-size: 16px;
+
+    div {
+      position: relative;
+      grid-column: 2;
+      height: 24px;
+    }
+    span {
+      position: absolute;
+      translate: -50%;
+    }
+    .now {
+      color: #a3301b;
+    }
+  }
+  .day {
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid #dbc79d;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: 5.68em 1fr 8.16em;
+      gap: 0 14px;
+      align-items: center;
+      min-height: 58px;
+      border-top: 1px solid #dbc79d;
+      line-height: 1.15;
+    }
+    small {
+      display: block;
+    }
+    b {
+      font-weight: 400;
+    }
+    .open b::before {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #2c7d46;
+      box-shadow: 0 0 7px #4fae62;
+      translate: 0 -1px;
+      content: '';
+    }
+  }
+  .bars {
+    position: relative;
+    align-self: stretch;
+    background: linear-gradient(90deg, #dbc79d 1px, transparent 1px) var(--first, 0) 0 / 12.5% 100%;
+
+    i {
+      position: absolute;
+      top: calc(50% - 9px);
+      height: 18px;
+      background: #cdb07a;
+    }
+    .on {
+      background: var(--up);
+    }
+    /* It is a quarter of the way: six of the 24 hours are over. */
+    &::after {
+      position: absolute;
+      inset: 0 auto 0 25%;
+      width: 2px;
+      margin-left: -1px;
+      background: #b8391f;
+      content: '';
+    }
+  }
+}
+@container sheet (max-width: 460px) {
+  [data-finance] .sheet {
+    /* A bitcoin has a hundred million of the ones in the middle. */
+    .coins {
+      grid-template-columns: 7fr 12fr 11fr;
+      gap: 10px;
+    }
+    .hero {
+      font-size: 52px;
+    }
+    .tiles strong {
+      font-size: 27px;
+    }
+    .tiles label {
+      padding: 10px 12px 12px;
+    }
+    .lines th,
+    .lines td:first-child {
+      white-space: nowrap;
+    }
+    .lines td {
+      padding-inline: 0;
+    }
+    .lines td:last-child {
+      width: auto;
+      padding-left: 12px;
+      font-size: 16px;
+      text-wrap: balance;
+    }
+    /* Nothing next to the bars any more, but above them. */
+    .hours {
+      display: block;
+    }
+    .day li {
+      grid-template-columns: 1fr auto;
+      padding-top: 9px;
+    }
+    .day small {
+      display: inline;
+      margin-left: 5px;
+    }
+    .day .is {
+      text-align: right;
+    }
+    .bars {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      height: 34px;
+      margin-top: 6px;
+    }
+  }
+}

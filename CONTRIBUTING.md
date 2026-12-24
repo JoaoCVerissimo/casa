@@ -79,9 +79,15 @@ A tool is something on a bench in the workshop, and a sheet of paper next to it 
 
 `random.ts` is the smallest one, in both folders, and a good one to copy.
 
-What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a chart, a progress bar, password fields, workers, and everything about pictures, films and prices.
+What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `src/casa/chart.ts` draws a chart. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a progress bar, password fields, workers, and everything about pictures and films.
+
+A tool about money works the same way, but it belongs in `src/finance/`: its name is in `pages.ts`, the sheet in `sheets/`, the thing in `things/`, and prices come from `market/`.
 
 **Three promises every tool keeps.** Files never leave the computer. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
+
+## A share, a fund or an index
+
+If the search in the finance room doesn't find it: add a line to `scripts/names.txt` and run `node scripts/refresh-market.mjs`. It checks that it is traded there, and finds out whether there is a live price. Then look it up in the room: not every exchange lets TradingView show its prices on other pages. London, Tokyo and Hong Kong don't.
 
 ## An exercise
 

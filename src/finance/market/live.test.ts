@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EVERY, Live, type Quote } from './live';
+import { EVERY, Live, priced, type Quote } from './live';
 import { Refusal } from './prices';
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.parse('2026-12-23T15:00:00Z') }));
@@ -128,4 +128,33 @@ describe('live prices', () => {
     expect(live.on).toBe(true);
     expect(await after(EVERY)).toEqual(['A']);
   });
+});
+
+describe('a refusal', () => {
+  it('is not the same as silence, and may end', async () => {
+    let answer: Quote | Error = new Refusal('fapi.binance.com', 451);
+    const { live, after } = stage(() => answer);
+    live.want('board', ['A']);
+    await after(1);
+    expect([live.on, live.refused]).toEqual([false, true]);
+    answer = new Error('offline');
+    await after(EVERY);
+    expect([live.on, live.refused]).toEqual([false, false]);
+    answer = is(3);
+    await after(EVERY);
+    expect([live.on, live.refused]).toEqual([true, false]);
+  });
+});
+
+it('writes prices the way people read them', () => {
+  expect(priced('NASDAQ:AAPL', 343.1)).toBe('$343.10');
+  expect(priced('BITSTAMP:BTCUSD', 79_455.81)).toBe('$79,456');
+  expect(priced('OANDA:XAUUSD', 3993.4)).toBe('$3,993.40');
+  // A currency needs more digits, and yen are not dollars.
+  expect(priced('FX:EURUSD', 1.06754)).toBe('$1.0675');
+  expect(priced('FX:USDJPY', 156.789)).toBe('¥156.79');
+  expect(priced('FX_IDC:USDBRL', 5.4321)).toBe('R$5.4321');
+  // Of a cheap coin, the first digits that are not nothing.
+  expect(priced('COINBASE:DOGEUSD', 0.123456)).toBe('$0.123');
+  expect(priced('BINANCE:PEPEUSDT', 0.0000071234)).toBe('$0.00000712');
 });

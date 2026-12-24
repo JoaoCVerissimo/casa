@@ -5,6 +5,8 @@
  *
  * What no rule knows is a day of mourning, a typhoon or a power cut.
  */
+import { time } from '../../lib/numbers';
+import { dated } from '../../lib/written';
 import moon from './days.json' with { type: 'json' };
 
 /** A day, written like 2026-12-24. */
@@ -255,6 +257,18 @@ export interface State {
   unsure: boolean;
 }
 
+/** When they work within a stretch of time. The first and the last of it may have begun before, or go on after. */
+export function work(it: Exchange, from: number, to: number): [from: number, to: number][] {
+  const out: [number, number][] = [];
+  const last = there(it.zone, to).day;
+  for (let { day } = there(it.zone, from); day <= last; day = later(day, 1))
+    for (const [a, b] of sessions(it, day)) {
+      const [begins, ends] = [moment(it.zone, day, a), moment(it.zone, day, b)];
+      if (ends > from && begins < to) out.push([Math.max(begins, from), Math.min(ends, to)]);
+    }
+  return out;
+}
+
 /** Whether an exchange is open right now, and for how long that stays like this. */
 export function state(it: Exchange, now: number): State {
   const { day, minutes } = there(it.zone, now);
@@ -270,4 +284,22 @@ export function state(it: Exchange, now: number): State {
   // Golden Week and New Year are long, but not that long.
   for (let i = 0; i < 20 && !hours.length; i++) hours = sessions(it, (then = later(then, 1)));
   return { open: false, until: moment(it.zone, then, hours[0]?.[0] ?? 0), lunch: false, ...about };
+}
+
+/** A moment, the way people talk about it: only the time if it is today, then tomorrow, then what day of the week. */
+export function when(t: number, now: number): string {
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(t).setHours(0, 0, 0, 0) - midnight) / DAY);
+  if (days === 0) return time(t);
+  return `${days === 1 ? 'tomorrow' : dated(t, days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' })}, ${time(t)}`;
+}
+
+/** What there is to say about an exchange: what it is right now, and what comes next. */
+export function said({ open, until, lunch, special, unsure }: State, now: number): [is: string, then: string] {
+  const then = `until ${when(until, now)}`;
+  if (lunch) return ['At lunch', then];
+  if (open) return ['Open', special ? `only ${then}, because of ${special.name}` : then];
+  // Nobody has written down the holidays of that year yet.
+  if (unsure) return ['Closed', `${then}, unless that is a holiday`];
+  return [special && special.until === undefined ? `Closed for ${special.name}` : 'Closed', then];
 }

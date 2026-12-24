@@ -18,9 +18,6 @@ export interface Tool {
 }
 
 export const tools = [
-  { id: 'gold', name: 'Gold and silver', text: 'What an ounce costs right now, and what yours is worth.' },
-  { id: 'bitcoin', name: 'Bitcoin', text: 'What it costs right now, trade by trade.' },
-  { id: 'cycles', name: 'Bitcoin cycles', text: 'The price next to its realized, balanced and terminal price, since the beginning.', wide: true },
   { id: 'random', name: 'Random number', text: 'Pick two numbers. The drum picks one in between.' },
   { id: 'pdf', name: 'Picture to PDF', text: 'A picture becomes a page. A few of them can share one.' },
   { id: 'crop', name: 'Crop', text: 'Cut a picture to size.', wide: true },

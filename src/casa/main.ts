@@ -33,6 +33,7 @@ const rooms: Rooms = {
   workshop: () => import('../workshop/room'),
   gym: () => import('../gym/room'),
   music: () => import('../music/room'),
+  finance: () => import('../finance/room'),
 };
 
 const [at, sheet] = root.dataset.at!.split('/');
@@ -42,6 +43,7 @@ const room = at! in rooms ? at! : '';
 // What is on a sheet of paper does not have to wait for the room around it.
 if (room === 'workshop' && sheet) void import('../workshop/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'finance' && sheet) void import('../finance/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 
 const gl = renderer();
