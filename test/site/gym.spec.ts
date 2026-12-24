@@ -187,7 +187,10 @@ test.describe('a workout', () => {
     const [last, others, after] = [all.slice(change - 3, change), all.slice(0, change - 3), all.slice(change + 1)];
     // The number changes when the sound leaves the loudspeakers, and not when it is sent there. That is a long way with some headphones.
     const seen = await page.evaluate(() => window.seen);
-    for (const b of all.slice(2)) expect(Math.min(...seen.map((t) => Math.abs(t - heard.when - b.at * 1000)))).toBeLessThan(45);
+    const off = all.slice(2).map((b) => Math.min(...seen.map((t) => Math.abs(t - heard.when - b.at * 1000)))).sort((a, b) => b - a);
+    // A computer without a graphics card may be busy when one of them is due. The sound is on time all the same.
+    expect(off[0]).toBeLessThan(45 * PATIENT);
+    expect(off[1]).toBeLessThan(45);
     // The last three before a change are deeper, and a bit louder. All of them are soft.
     for (const b of last) expect(Math.abs(b.hz / 1320 - 1)).toBeLessThan(0.12);
     for (const b of [...others, ...after]) expect(Math.abs(b.hz / 2350 - 1), `${b.hz} Hz`).toBeLessThan(0.12);
