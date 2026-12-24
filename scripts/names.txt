@@ -1,0 +1,648 @@
+# What everybody should be able to find in the finance room, written by hand. Each line has the exchange and what it is
+# called there, its name, other words people look for it by, and where it has a live price, if that cannot be guessed.
+# There is a tab between them. The order counts: of two that fit equally well, the first one is found first.
+#
+# scripts/refresh-market.mjs adds the American companies from Wikidata to it, and says so when something in here is not
+# traded any more.
+
+# The indices. The big American ones may not be shown by themselves, only the prices brokers make for them.
+FOREXCOM:SPXUSD	S&P 500	index america 500
+FOREXCOM:NSXUSD	Nasdaq 100	index america technology
+FOREXCOM:DJI	Dow Jones	index industrial average america
+FOREXCOM:US2000	Russell 2000	index small america
+CAPITALCOM:VIX	VIX	volatility fear index
+CAPITALCOM:DXY	US dollar index	dxy currency
+INDEX:SX5E	Euro Stoxx 50	index europe
+EURONEXT:PSI20	PSI	index portugal lisbon psi20
+INDEX:DEU40	DAX	index germany frankfurt
+EURONEXT:PX1	CAC 40	index france paris
+FOREXCOM:UKXGBP	FTSE 100	index britain london footsie
+BME:IBC	IBEX 35	index spain madrid
+EURONEXT:AEX	AEX	index netherlands amsterdam
+EURONEXT:BEL20	BEL 20	index belgium brussels
+INDEX:NKY	Nikkei 225	index japan tokyo
+INDEX:HSI	Hang Seng	index hong kong china
+
+# Funds in New York
+AMEX:SPY	SPDR S&P 500	etf index fund
+AMEX:VOO	Vanguard S&P 500	etf index fund
+AMEX:IVV	iShares Core S&P 500	etf index fund
+NASDAQ:QQQ	Invesco QQQ, Nasdaq 100	etf index fund
+NASDAQ:QQQM	Invesco Nasdaq 100, the cheaper one	etf index fund
+AMEX:VTI	Vanguard Total Stock Market	etf index fund america
+AMEX:VT	Vanguard Total World Stock	etf index fund world
+NASDAQ:VXUS	Vanguard Total International Stock	etf index fund world
+AMEX:DIA	SPDR Dow Jones	etf index fund
+AMEX:IWM	iShares Russell 2000	etf index fund small
+AMEX:VEA	Vanguard Developed Markets	etf index fund
+AMEX:VWO	Vanguard Emerging Markets	etf index fund
+AMEX:EEM	iShares MSCI Emerging Markets	etf index fund
+AMEX:EFA	iShares MSCI EAFE	etf index fund europe asia
+AMEX:EWJ	iShares MSCI Japan	etf index fund nikkei
+AMEX:EWZ	iShares MSCI Brazil	etf index fund
+AMEX:EWG	iShares MSCI Germany	etf index fund
+AMEX:EWU	iShares MSCI United Kingdom	etf index fund
+AMEX:EWT	iShares MSCI Taiwan	etf index fund
+AMEX:EWY	iShares MSCI South Korea	etf index fund
+CBOE:INDA	iShares MSCI India	etf index fund
+AMEX:FXI	iShares China Large-Cap	etf index fund
+AMEX:KWEB	KraneShares China Internet	etf index fund
+AMEX:SCHD	Schwab US Dividend Equity	etf fund dividends
+AMEX:VIG	Vanguard Dividend Appreciation	etf fund dividends
+AMEX:VYM	Vanguard High Dividend Yield	etf fund dividends
+AMEX:VUG	Vanguard Growth	etf fund
+AMEX:VTV	Vanguard Value	etf fund
+AMEX:RSP	Invesco S&P 500 Equal Weight	etf fund
+AMEX:VNQ	Vanguard Real Estate	etf fund houses reit
+AMEX:XLK	Technology Select Sector SPDR	etf fund
+AMEX:XLF	Financial Select Sector SPDR	etf fund banks
+AMEX:XLE	Energy Select Sector SPDR	etf fund oil
+AMEX:XLV	Health Care Select Sector SPDR	etf fund
+AMEX:XBI	SPDR S&P Biotech	etf fund
+NASDAQ:SMH	VanEck Semiconductor	etf fund chips
+NASDAQ:SOXX	iShares Semiconductor	etf fund chips
+CBOE:ARKK	ARK Innovation	etf fund
+NASDAQ:TLT	iShares 20+ Year Treasury Bond	etf fund bonds
+NASDAQ:BND	Vanguard Total Bond Market	etf fund bonds
+AMEX:AGG	iShares Core US Aggregate Bond	etf fund bonds
+NYSE:SGOV	iShares 0-3 Month Treasury Bond	etf fund bonds cash
+AMEX:GLD	SPDR Gold Shares	etf fund
+AMEX:IAU	iShares Gold Trust	etf fund
+AMEX:SLV	iShares Silver Trust	etf fund
+AMEX:GDX	VanEck Gold Miners	etf fund
+NASDAQ:IBIT	iShares Bitcoin Trust	etf fund crypto
+NASDAQ:ETHA	iShares Ethereum Trust	etf fund crypto eth
+
+# Funds in Europe
+XETR:VWCE	Vanguard FTSE All-World, accumulating	etf index fund world
+EURONEXT:VWRL	Vanguard FTSE All-World, distributing	etf index fund world vgwl
+EURONEXT:IWDA	iShares Core MSCI World	etf index fund world eunl swda
+XETR:EUNL	iShares Core MSCI World	etf index fund world iwda swda
+XETR:SXR8	iShares Core S&P 500	etf index fund cspx
+EURONEXT:CSPX	iShares Core S&P 500	etf index fund sxr8
+XETR:VUAA	Vanguard S&P 500, accumulating	etf index fund
+EURONEXT:VUSA	Vanguard S&P 500, distributing	etf index fund
+XETR:SXRV	iShares Nasdaq 100	etf index fund cndx
+XETR:EQQQ	Invesco Nasdaq-100	etf index fund
+XETR:IS3N	iShares Core MSCI Emerging Markets IMI	etf index fund emim eimi
+EURONEXT:EMIM	iShares Core MSCI Emerging Markets IMI	etf index fund is3n eimi
+XETR:VFEM	Vanguard FTSE Emerging Markets	etf index fund
+XETR:IUSQ	iShares MSCI ACWI	etf index fund world ssac
+XETR:SPYI	SPDR MSCI ACWI IMI	etf index fund world
+XETR:WEBN	Amundi Prime All Country World	etf index fund world
+XETR:XDWD	Xtrackers MSCI World	etf index fund world
+XETR:SPPW	SPDR MSCI World	etf index fund world
+EURONEXT:CW8	Amundi MSCI World	etf index fund world pea
+XETR:IUSN	iShares MSCI World Small Cap	etf index fund wsml
+XETR:ZPRV	SPDR MSCI USA Small Cap Value	etf index fund
+XETR:ZPRX	SPDR MSCI Europe Small Cap Value	etf index fund
+XETR:EUNK	iShares Core MSCI Europe	etf index fund imae
+XETR:VGEU	Vanguard FTSE Developed Europe	etf index fund veur
+XETR:EXW1	iShares Core Euro Stoxx 50	etf index fund
+XETR:EXS1	iShares Core DAX	etf index fund
+EURONEXT:VHYL	Vanguard FTSE All-World High Dividend Yield	etf fund dividends
+EURONEXT:TDIV	VanEck Developed Markets Dividend Leaders	etf fund dividends
+XETR:VVSM	VanEck Semiconductor	etf fund chips smh
+XETR:IQQH	iShares Global Clean Energy	etf fund inrg
+XETR:VAGF	Vanguard Global Aggregate Bond	etf fund bonds
+XETR:XEON	Xtrackers EUR Overnight Rate Swap	etf fund cash money market
+XETR:4GLD	Xetra-Gold	etc fund
+
+# New York and the Nasdaq
+NASDAQ:AAPL	Apple	iphone mac
+NASDAQ:MSFT	Microsoft	windows xbox azure openai
+NASDAQ:NVDA	Nvidia	chips ai
+NASDAQ:GOOGL	Alphabet	google youtube
+NASDAQ:GOOG	Alphabet, without a vote	google youtube
+NASDAQ:AMZN	Amazon	aws
+NASDAQ:META	Meta	facebook instagram whatsapp
+NASDAQ:TSLA	Tesla	elon musk cars
+NASDAQ:AVGO	Broadcom	chips vmware
+NYSE:BRK.B	Berkshire Hathaway	warren buffett
+NYSE:TSM	TSMC	taiwan semiconductor chips
+NYSE:JPM	JPMorgan Chase	bank
+NYSE:V	Visa	cards
+NYSE:MA	Mastercard	cards
+NASDAQ:NFLX	Netflix	films
+NYSE:LLY	Eli Lilly	mounjaro zepbound
+NYSE:XOM	ExxonMobil	oil esso
+NASDAQ:COST	Costco	shop
+NYSE:DIS	Disney	pixar marvel star wars
+NYSE:KO	Coca-Cola	coke
+NASDAQ:PEP	PepsiCo	pepsi lays
+NYSE:MCD	McDonald’s	burger
+NYSE:NKE	Nike	shoes
+NASDAQ:AMD	AMD	advanced micro devices chips
+NASDAQ:INTC	Intel	chips
+NYSE:ORCL	Oracle	java
+NYSE:CRM	Salesforce	slack
+NASDAQ:ADBE	Adobe	photoshop
+NASDAQ:PLTR	Palantir
+NASDAQ:ARM	Arm	chips
+NASDAQ:COIN	Coinbase	crypto bitcoin
+NASDAQ:MSTR	Strategy	microstrategy bitcoin saylor
+NASDAQ:HOOD	Robinhood
+NYSE:SPOT	Spotify	music
+NYSE:UBER	Uber
+NASDAQ:ABNB	Airbnb
+NASDAQ:SPCX	SpaceX	starlink rockets elon musk
+NYSE:GS	Goldman Sachs	bank
+NYSE:BLK	BlackRock	ishares
+NASDAQ:PYPL	PayPal	venmo
+NYSE:XYZ	Block	square cash app
+NYSE:GME	GameStop
+NYSE:PFE	Pfizer
+NYSE:JNJ	Johnson & Johnson
+NYSE:PG	Procter & Gamble	gillette pampers ariel
+NYSE:HD	The Home Depot
+NASDAQ:WMT	Walmart	shop
+NYSE:BAC	Bank of America
+NYSE:WFC	Wells Fargo	bank
+NYSE:MS	Morgan Stanley	bank
+NYSE:C	Citigroup	bank citi
+NYSE:AXP	American Express	cards amex
+NYSE:IBM	IBM
+NYSE:GE	GE Aerospace	general electric
+NYSE:BA	Boeing	planes
+NYSE:LMT	Lockheed Martin
+NYSE:CAT	Caterpillar
+NYSE:CVX	Chevron	oil
+NYSE:T	AT&T
+NYSE:VZ	Verizon
+NYSE:F	Ford	cars
+NASDAQ:GM	General Motors	cars
+NYSE:RACE	Ferrari, in New York	cars
+NYSE:TM	Toyota	cars japan
+NYSE:HMC	Honda	cars japan
+NYSE:SONY	Sony	playstation japan
+OTC:NTDOY	Nintendo	switch mario japan
+OTC:SFTBY	SoftBank	japan
+NYSE:MUFG	Mitsubishi UFJ	bank japan
+NYSE:TAK	Takeda	japan
+NYSE:BABA	Alibaba	aliexpress china
+OTC:TCEHY	Tencent	wechat china
+NASDAQ:PDD	PDD	temu pinduoduo china
+NASDAQ:JD	JD.com	china
+NASDAQ:BIDU	Baidu	china
+OTC:BYDDY	BYD	cars china
+OTC:XIACY	Xiaomi	china
+NYSE:NIO	NIO	cars china
+NASDAQ:LI	Li Auto	cars china
+NYSE:XPEV	XPeng	cars china
+NYSE:INFY	Infosys	india
+NYSE:HDB	HDFC Bank	india
+NYSE:NU	Nubank	brazil bank
+NASDAQ:MELI	MercadoLibre	mercado livre
+NYSE:VALE	Vale	brazil
+NYSE:PBR	Petrobras	brazil oil
+NYSE:BP	BP	oil britain
+NYSE:HSBC	HSBC	bank britain
+NYSE:BCS	Barclays	bank britain
+NYSE:LYG	Lloyds	bank britain
+NYSE:NWG	NatWest	bank britain
+NYSE:GSK	GSK	glaxo britain
+NYSE:DEO	Diageo	guinness johnnie walker britain
+NYSE:BTI	British American Tobacco	britain
+NYSE:RIO	Rio Tinto	mines britain
+NYSE:NGG	National Grid	britain
+NASDAQ:VOD	Vodafone	britain
+NYSE:HLN	Haleon	sensodyne britain
+OTC:RYCEY	Rolls-Royce	engines britain
+OTC:BAESY	BAE Systems	britain
+OTC:TSCDY	Tesco	shop britain
+OTC:GLNCY	Glencore	mines
+NYSE:BHP	BHP	mines australia
+NASDAQ:RKLB	Rocket Lab	space
+NASDAQ:ASTS	AST SpaceMobile	space
+NASDAQ:STX	Seagate	disks	STXXUSDT
+NASDAQ:NDAQ	Nasdaq, the company	stock exchange
+NYSE:DOW	Dow, the company	chemicals
+NASDAQ:BKNG	Booking	booking.com priceline hotels
+NYSE:NVO	Novo Nordisk, in New York	ozempic wegovy denmark
+NYSE:PHG	Philips, in New York	netherlands
+NASDAQ:NWSA	News Corp	murdoch
+NASDAQ:NWS	News Corp, class B	murdoch
+NASDAQ:CART	Instacart	shop
+NYSE:TKO	TKO	wwe ufc wrestling
+NYSE:FICO	FICO	credit scores
+NASDAQ:ADP	ADP	payroll
+NYSE:BNS	Scotiabank	bank canada
+NYSE:SU	Suncor	oil canada
+NYSE:FMX	FEMSA	oxxo mexico
+NYSE:LTM	LATAM	planes chile brazil
+NYSE:WAB	Wabtec	trains
+NYSE:KEY	KeyCorp	bank
+NASDAQ:DAVE	Dave	bank
+NASDAQ:ALTO	Alto Ingredients
+NYSE:GOLD	Gold.com	coins
+
+# Lisbon
+EURONEXT:EDP	EDP	energias de portugal
+EURONEXT:EDPR	EDP Renováveis	energy renewables portugal
+EURONEXT:GALP	Galp	energia oil portugal
+EURONEXT:JMT	Jerónimo Martins	pingo doce biedronka portugal
+EURONEXT:BCP	Millennium bcp	banco comercial portugues portugal
+EURONEXT:SON	Sonae	continente worten portugal
+EURONEXT:NOS	NOS	zon optimus portugal
+EURONEXT:CTT	CTT	correios post portugal
+EURONEXT:RENE	REN	redes energeticas portugal
+EURONEXT:NVG	The Navigator Company	paper portucel portugal
+EURONEXT:COR	Corticeira Amorim	cork portugal
+EURONEXT:SEM	Semapa	secil portugal
+EURONEXT:ALTR	Altri	paper celbi portugal
+EURONEXT:EGL	Mota-Engil	portugal
+EURONEXT:IBS	Ibersol	portugal
+EURONEXT:RAM	Ramada	portugal
+EURONEXT:NBA	Novabase	portugal
+EURONEXT:TDSA	Teixeira Duarte	portugal
+EURONEXT:MAR	Martifer	portugal
+EURONEXT:IPR	Impresa	sic expresso portugal
+EURONEXT:PHR	Pharol	portugal
+EURONEXT:SLBEN	Benfica	football portugal
+EURONEXT:SCP	Sporting	football portugal
+EURONEXT:FCP	FC Porto	football portugal
+
+# Paris
+EURONEXT:MC	LVMH	louis vuitton moet hennessy france
+EURONEXT:RMS	Hermès	france
+EURONEXT:OR	L’Oréal	france
+EURONEXT:TTE	TotalEnergies	oil france
+EURONEXT:SAN	Sanofi	france
+EURONEXT:AIR	Airbus	planes france
+EURONEXT:SU	Schneider Electric	france
+EURONEXT:AI	Air Liquide	france
+EURONEXT:EL	EssilorLuxottica	ray-ban france
+EURONEXT:SAF	Safran	france
+EURONEXT:BNP	BNP Paribas	bank france
+EURONEXT:CS	AXA	insurance france
+EURONEXT:DG	Vinci	france
+EURONEXT:BN	Danone	france
+EURONEXT:KER	Kering	gucci france
+EURONEXT:CDI	Christian Dior	france
+EURONEXT:RI	Pernod Ricard	france
+EURONEXT:RNO	Renault	cars france
+EURONEXT:STLAP	Stellantis	cars peugeot citroen fiat opel jeep france
+EURONEXT:ML	Michelin	france
+EURONEXT:ORA	Orange	france
+EURONEXT:ENGI	Engie	france
+EURONEXT:VIE	Veolia	france
+EURONEXT:SGO	Saint-Gobain	france
+EURONEXT:HO	Thales	france
+EURONEXT:CAP	Capgemini	france
+EURONEXT:DSY	Dassault Systèmes	france
+EURONEXT:AM	Dassault Aviation	france
+EURONEXT:STMPA	STMicroelectronics	chips france
+EURONEXT:GLE	Société Générale	bank france
+EURONEXT:ACA	Crédit Agricole	bank france
+EURONEXT:CA	Carrefour	shop france
+EURONEXT:AC	Accor	hotels france
+EURONEXT:LR	Legrand	france
+EURONEXT:PUB	Publicis	france
+EURONEXT:EN	Bouygues	france
+EURONEXT:URW	Unibail-Rodamco-Westfield	france
+EURONEXT:BVI	Bureau Veritas	france
+EURONEXT:EDEN	Edenred	france
+EURONEXT:ERF	Eurofins	france
+EURONEXT:TEP	Teleperformance	france
+EURONEXT:AF	Air France-KLM	france
+EURONEXT:ALO	Alstom	trains france
+EURONEXT:UBI	Ubisoft	games france
+EURONEXT:VIV	Vivendi	france
+EURONEXT:WLN	Worldline	france
+EURONEXT:ATO	Atos	france
+EURONEXT:SW	Sodexo	france
+EURONEXT:FR	Valeo	france
+EURONEXT:GET	Getlink	eurotunnel france
+EURONEXT:ADP	Aéroports de Paris	france
+EURONEXT:BB	BIC	pens france
+EURONEXT:SK	SEB	tefal france
+EURONEXT:FDJU	FDJ United	france
+EURONEXT:ENX	Euronext	stock exchange france
+
+# Amsterdam
+EURONEXT:ASML	ASML	chips netherlands
+EURONEXT:PRX	Prosus	olx netherlands
+EURONEXT:SHELL	Shell	oil netherlands
+EURONEXT:UNA	Unilever	dove magnum netherlands
+EURONEXT:INGA	ING	bank netherlands
+EURONEXT:ADYEN	Adyen	netherlands
+EURONEXT:PHIA	Philips	netherlands
+EURONEXT:HEIA	Heineken	beer netherlands
+EURONEXT:AD	Ahold Delhaize	albert heijn shop netherlands
+EURONEXT:WKL	Wolters Kluwer	netherlands
+EURONEXT:REN	RELX	netherlands
+EURONEXT:UMG	Universal Music Group	netherlands
+EURONEXT:ASM	ASM International	chips netherlands
+EURONEXT:BESI	BE Semiconductor	chips netherlands
+EURONEXT:ABN	ABN AMRO	bank netherlands
+EURONEXT:NN	NN Group	netherlands
+EURONEXT:AKZA	AkzoNobel	paint netherlands
+EURONEXT:DSFIR	dsm-firmenich	netherlands
+EURONEXT:KPN	KPN	netherlands
+EURONEXT:MT	ArcelorMittal	steel netherlands
+EURONEXT:EXO	Exor	agnelli netherlands
+EURONEXT:RAND	Randstad	netherlands
+EURONEXT:IMCD	IMCD	netherlands
+EURONEXT:BFIT	Basic-Fit	gym netherlands
+EURONEXT:LIGHT	Signify	netherlands
+EURONEXT:MICC	The Magnum Ice Cream Company	ben jerrys netherlands
+
+# Brussels and Dublin
+EURONEXT:ABI	AB InBev	beer budweiser corona stella
+EURONEXT:KBC	KBC	bank
+EURONEXT:UCB	UCB
+EURONEXT:ARGX	argenx
+EURONEXT:SOLB	Solvay
+EURONEXT:SYENS	Syensqo
+EURONEXT:UMI	Umicore
+EURONEXT:LOTB	Lotus Bakeries	biscoff
+EURONEXT:PROX	Proximus
+EURONEXT:AGS	Ageas
+EURONEXT:GBLB	Groupe Bruxelles Lambert
+EURONEXT:RYA	Ryanair	planes
+EURONEXT:A5G	AIB	bank
+EURONEXT:BIRG	Bank of Ireland
+EURONEXT:KRZ	Kerry Group
+EURONEXT:KRX	Kingspan
+
+# Frankfurt
+XETR:SAP	SAP	germany
+XETR:SIE	Siemens	germany
+XETR:ALV	Allianz	insurance germany
+XETR:DTE	Deutsche Telekom	t-mobile germany
+XETR:MUV2	Munich Re	insurance germany
+XETR:RHM	Rheinmetall	germany
+XETR:MBG	Mercedes-Benz	cars daimler germany
+XETR:BMW	BMW	cars mini germany
+XETR:VOW3	Volkswagen	cars vw audi seat skoda germany
+XETR:P911	Porsche	cars germany
+XETR:PAH3	Porsche SE	cars germany
+XETR:ADS	adidas	shoes germany
+XETR:PUM	Puma	shoes germany
+XETR:BAS	BASF	germany
+XETR:BAYN	Bayer	aspirin germany
+XETR:DBK	Deutsche Bank	germany
+XETR:CBK	Commerzbank	bank germany
+XETR:DB1	Deutsche Börse	stock exchange germany
+XETR:DHL	DHL	post germany
+XETR:LHA	Lufthansa	planes germany
+XETR:IFX	Infineon	chips germany
+XETR:ENR	Siemens Energy	germany
+XETR:SHL	Siemens Healthineers	germany
+XETR:EOAN	E.ON	germany
+XETR:RWE	RWE	germany
+XETR:MRK	Merck KGaA	germany
+XETR:BEI	Beiersdorf	nivea germany
+XETR:HEN3	Henkel	persil germany
+XETR:HEI	Heidelberg Materials	cement germany
+XETR:DTG	Daimler Truck	germany
+XETR:CON	Continental	tyres germany
+XETR:FRE	Fresenius	germany
+XETR:FME	Fresenius Medical Care	germany
+XETR:HNR1	Hannover Re	insurance germany
+XETR:MTX	MTU Aero Engines	germany
+XETR:QIA	Qiagen	germany
+XETR:SY1	Symrise	germany
+XETR:VNA	Vonovia	houses germany
+XETR:ZAL	Zalando	shop germany
+XETR:G1A	GEA	germany
+XETR:BNR	Brenntag	germany
+XETR:SRT3	Sartorius	germany
+XETR:G24	Scout24	germany
+XETR:HAG	Hensoldt	germany
+XETR:TKA	thyssenkrupp	steel germany
+XETR:TKMS	TKMS	submarines germany
+XETR:BOSS	Hugo Boss	germany
+XETR:DHER	Delivery Hero	germany
+XETR:HFG	HelloFresh	germany
+XETR:TUI1	TUI	travel germany
+XETR:BVB	Borussia Dortmund	football germany
+XETR:NEM	Nemetschek	germany
+XETR:TMV	TeamViewer	germany
+XETR:FRA	Fraport	airport germany
+
+# Madrid
+BME:ITX	Inditex	zara massimo dutti spain
+BME:SAN	Santander	bank spain
+BME:BBVA	BBVA	bank spain
+BME:IBE	Iberdrola	spain
+BME:TEF	Telefónica	spain
+BME:REP	Repsol	oil spain
+BME:CABK	CaixaBank	bank bpi spain
+BME:AMS	Amadeus	travel spain
+BME:AENA	Aena	airports spain
+BME:FER	Ferrovial	spain
+BME:ACS	ACS	spain
+BME:CLNX	Cellnex	spain
+BME:IAG	IAG	british airways iberia vueling planes spain
+BME:ELE	Endesa	spain
+BME:NTGY	Naturgy	spain
+BME:RED	Redeia	spain
+BME:SAB	Sabadell	bank spain
+BME:BKT	Bankinter	bank spain
+BME:MAP	Mapfre	insurance spain
+BME:ANA	Acciona	spain
+BME:GRF	Grifols	spain
+BME:IDR	Indra	spain
+BME:PUIG	Puig	spain
+BME:MEL	Meliá	hotels spain
+
+# Milan
+MIL:RACE	Ferrari	cars italy
+MIL:ENI	Eni	oil italy
+MIL:ENEL	Enel	italy
+MIL:ISP	Intesa Sanpaolo	bank italy
+MIL:UCG	UniCredit	bank italy
+MIL:G	Generali	insurance italy
+MIL:PRY	Prysmian	italy
+MIL:LDO	Leonardo	italy
+MIL:MONC	Moncler	italy
+MIL:TIT	Telecom Italia	tim italy
+MIL:PST	Poste Italiane	italy
+MIL:PIRC	Pirelli	tyres italy
+MIL:CPR	Campari	aperol italy
+MIL:TEN	Tenaris	italy
+MIL:SRG	Snam	italy
+MIL:TRN	Terna	italy
+MIL:BAMI	Banco BPM	bank italy
+MIL:BC	Brunello Cucinelli	italy
+MIL:PIA	Piaggio	vespa italy
+MIL:JUVE	Juventus	football italy
+
+# Zurich
+SIX:NESN	Nestlé	nespresso switzerland
+SIX:ROG	Roche	switzerland
+SIX:NOVN	Novartis	switzerland
+SIX:UBSG	UBS	bank credit suisse switzerland
+SIX:ABBN	ABB	switzerland
+SIX:CFR	Richemont	cartier switzerland
+SIX:ZURN	Zurich Insurance	switzerland
+SIX:HOLN	Holcim	cement switzerland
+SIX:LONN	Lonza	switzerland
+SIX:SIKA	Sika	switzerland
+SIX:GIVN	Givaudan	switzerland
+SIX:ALC	Alcon	switzerland
+SIX:SREN	Swiss Re	insurance switzerland
+SIX:SCMN	Swisscom	switzerland
+SIX:LOGN	Logitech	switzerland
+SIX:UHR	Swatch	omega watches switzerland
+SIX:LISN	Lindt	chocolate switzerland
+SIX:KNIN	Kuehne+Nagel	switzerland
+SIX:PGHN	Partners Group	switzerland
+SIX:GEBN	Geberit	switzerland
+SIX:SDZ	Sandoz	switzerland
+SIX:SOON	Sonova	switzerland
+
+# Stockholm, Copenhagen, Helsinki and Oslo
+OMXCOP:NOVO_B	Novo Nordisk	ozempic wegovy denmark
+OMXCOP:MAERSK_B	Maersk	ships denmark
+OMXCOP:DSV	DSV	denmark
+OMXCOP:VWS	Vestas	wind denmark
+OMXCOP:ORSTED	Ørsted	orsted wind denmark
+OMXCOP:CARL_B	Carlsberg	beer denmark
+OMXCOP:COLO_B	Coloplast	denmark
+OMXCOP:DANSKE	Danske Bank	denmark
+OMXCOP:PNDORA	Pandora	jewellery denmark
+OMXCOP:GMAB	Genmab	denmark
+OMXSTO:VOLV_B	Volvo	trucks sweden
+OMXSTO:VOLCAR_B	Volvo Cars	sweden
+OMXSTO:ERIC_B	Ericsson	sweden
+OMXSTO:HM_B	H&M	hennes mauritz sweden
+OMXSTO:ATCO_A	Atlas Copco	sweden
+OMXSTO:INVE_B	Investor AB	wallenberg sweden
+OMXSTO:ASSA_B	Assa Abloy	locks sweden
+OMXSTO:SAND	Sandvik	sweden
+OMXSTO:SEB_A	SEB	bank sweden
+OMXSTO:SWED_A	Swedbank	bank sweden
+OMXSTO:SHB_A	Handelsbanken	bank sweden
+OMXSTO:ESSITY_B	Essity	sweden
+OMXSTO:HEXA_B	Hexagon	sweden
+OMXSTO:SAAB_B	Saab	gripen sweden
+OMXSTO:EVO	Evolution	sweden
+OMXSTO:TELIA	Telia	sweden
+OMXSTO:ELUX_B	Electrolux	sweden
+OMXSTO:SKF_B	SKF	sweden
+OMXSTO:AZN	AstraZeneca	britain sweden
+OMXSTO:EQT	EQT	sweden
+OMXHEX:NOKIA	Nokia	finland
+OMXHEX:NDA_FI	Nordea	bank finland
+OMXHEX:NESTE	Neste	finland
+OMXHEX:KNEBV	Kone	lifts finland
+OMXHEX:SAMPO	Sampo	insurance finland
+OMXHEX:UPM	UPM	paper finland
+OMXHEX:STERV	Stora Enso	paper finland
+OMXHEX:FORTUM	Fortum	finland
+OMXHEX:FIA1S	Finnair	planes finland
+OSL:EQNR	Equinor	statoil oil norway
+OSL:DNB	DNB	bank norway
+OSL:TEL	Telenor	norway
+OSL:NHY	Norsk Hydro	aluminium norway
+OSL:YAR	Yara	norway
+OSL:MOWI	Mowi	salmon norway
+OSL:ORK	Orkla	norway
+OSL:AKRBP	Aker BP	oil norway
+OSL:KOG	Kongsberg	norway
+OSL:NAS	Norwegian	planes norway
+OSL:SALM	SalMar	salmon norway
+
+# Vienna, Athens and Warsaw
+VIE:EBS	Erste Group	bank austria
+VIE:OMV	OMV	oil austria
+VIE:VER	Verbund	austria
+VIE:VOE	voestalpine	steel austria
+VIE:RBI	Raiffeisen Bank International	austria
+VIE:ANDR	Andritz	austria
+ATHEX:ETE	National Bank of Greece	greece
+ATHEX:EUROB	Eurobank	greece
+ATHEX:ALPHA	Alpha Bank	greece
+ATHEX:PPC	Public Power Corporation	greece dei
+ATHEX:HTO	OTE	greece telekom
+GPW:PKN	Orlen	oil poland
+GPW:PKO	PKO Bank Polski	poland
+GPW:PZU	PZU	insurance poland
+GPW:KGH	KGHM	copper poland
+GPW:DNP	Dino	shop poland
+GPW:CDR	CD Projekt	witcher cyberpunk games poland
+GPW:ALE	Allegro	shop poland
+
+# Further away
+TSX:RY	Royal Bank of Canada	canada
+TSX:TD	Toronto-Dominion Bank	canada
+TSX:ENB	Enbridge	canada
+TSX:CNR	Canadian National Railway	trains canada
+TSX:BN	Brookfield	canada
+TSX:SHOP	Shopify, in Toronto	canada
+TSX:ABX	Barrick	gold mines canada
+TSX:BB	BlackBerry	canada
+ASX:CBA	Commonwealth Bank	australia
+ASX:BHP	BHP, in Sydney	mines australia
+ASX:CSL	CSL	australia
+ASX:WBC	Westpac	bank australia
+ASX:NAB	National Australia Bank	australia
+ASX:ANZ	ANZ	bank australia
+ASX:WES	Wesfarmers	bunnings australia
+ASX:WOW	Woolworths	shop australia
+ASX:MQG	Macquarie	bank australia
+ASX:FMG	Fortescue	mines australia
+ASX:TLS	Telstra	australia
+ASX:QAN	Qantas	planes australia
+BMFBOVESPA:PETR4	Petrobras, in São Paulo	brazil oil
+BMFBOVESPA:VALE3	Vale, in São Paulo	brazil mines
+BMFBOVESPA:ITUB4	Itaú	bank brazil
+BMFBOVESPA:BBDC4	Bradesco	bank brazil
+BMFBOVESPA:BBAS3	Banco do Brasil	brazil
+BMFBOVESPA:ABEV3	Ambev	beer brazil
+BMFBOVESPA:WEGE3	WEG	brazil
+BMFBOVESPA:MGLU3	Magazine Luiza	magalu shop brazil
+SSE:600519	Kweichow Moutai	china
+SZSE:300750	CATL	batteries china
+SZSE:002594	BYD, in Shenzhen	cars china
+
+# Korea and China. Their exchanges do not let anybody pass their prices on, so these are the contracts that follow them, in dollars.
+BINANCE:SAMSUNGUSDT.P	Samsung Electronics	galaxy korea	SAMSUNGUSDT
+BINANCE:SKHYNIXUSDT.P	SK Hynix	chips memory korea	SKHYNIXUSDT
+BINANCE:HYUNDAIUSDT.P	Hyundai	cars korea	HYUNDAIUSDT
+BINANCE:LGELECTRONICSUSDT.P	LG Electronics	korea	LGELECTRONICSUSDT
+BINANCE:NAVERUSDT.P	Naver	line korea	NAVERUSDT
+BINANCE:TENCENTUSDT.P	Tencent, in Hong Kong	wechat china	TENCENTUSDT
+BINANCE:XIAOMIUSDT.P	Xiaomi, in Hong Kong	china	XIAOMIUSDT
+BINANCE:BYDUSDT.P	BYD, in Hong Kong	cars china	BYDUSDT
+BINANCE:MEITUANUSDT.P	Meituan	china	MEITUANUSDT
+BINANCE:POPMARTUSDT.P	Pop Mart	labubu toys china	POPMARTUSDT
+BINANCE:TSMCUSDT.P	TSMC, in Taipei	taiwan semiconductor chips	TSMCUSDT
+BINANCE:FOXCONNUSDT.P	Foxconn	hon hai taiwan	FOXCONNUSDT
+BINANCE:MEDIATEKUSDT.P	MediaTek	chips taiwan	MEDIATEKUSDT
+
+# What comes out of the ground
+OANDA:XAUUSD	Gold	ounce metal xau	XAUUSDT
+OANDA:XAGUSD	Silver	ounce metal xag	XAGUSDT
+OANDA:XPTUSD	Platinum	ounce metal xpt	XPTUSDT
+OANDA:XPDUSD	Palladium	ounce metal xpd	XPDUSDT
+OANDA:XCUUSD	Copper	metal	COPPERUSDT
+OANDA:BCOUSD	Brent oil	crude petrol barrel	BZUSDT
+OANDA:WTICOUSD	WTI oil	crude petrol barrel texas	CLUSDT
+OANDA:NATGASUSD	Natural gas		NATGASUSDT
+OANDA:WHEATUSD	Wheat	bread
+OANDA:SUGARUSD	Sugar
+
+# Money. The name says what one of the first is worth.
+FX:EURUSD	Euro in dollars	eur usd currency	EURUSDUSDC
+FX:GBPUSD	Pound in dollars	gbp usd currency sterling	GBPUSDUSDC
+FX:USDJPY	Dollar in yen	usd jpy currency	USDJPYUSDC
+FX:EURGBP	Euro in pounds	eur gbp currency sterling
+FX:EURCHF	Euro in francs	eur chf currency swiss
+FX:EURJPY	Euro in yen	eur jpy currency
+FX_IDC:EURBRL	Euro in reais	eur brl currency brazil
+FX_IDC:USDBRL	Dollar in reais	usd brl currency brazil	USDBRLUSDT
+FX_IDC:EURPLN	Euro in złoty	eur pln currency poland
+FX:USDCHF	Dollar in francs	usd chf currency swiss
+FX:USDCAD	Dollar in Canadian dollars	usd cad currency
+FX:AUDUSD	Australian dollar in dollars	aud usd currency
+BITSTAMP:BTCUSD	Bitcoin	btc crypto coin satoshi	BTCUSDT
+BITSTAMP:ETHUSD	Ether	eth ethereum crypto coin	ETHUSDT
+COINBASE:SOLUSD	Solana	sol crypto coin	SOLUSDT
+BITSTAMP:XRPUSD	XRP	ripple crypto coin	XRPUSDT
+BINANCE:BNBUSDT	BNB	binance crypto coin	BNBUSDT
+COINBASE:ADAUSD	Cardano	ada crypto coin	ADAUSDT
+COINBASE:DOGEUSD	Dogecoin	doge crypto coin	DOGEUSDT
+BITSTAMP:LTCUSD	Litecoin	ltc crypto coin	LTCUSDT

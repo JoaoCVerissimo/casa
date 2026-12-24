@@ -1,0 +1,162 @@
+import type { Page } from '@playwright/test';
+import axe from 'axe-core';
+import { pages, rooms } from './addresses';
+import { kept, painted, picture, text } from './files';
+import { expect, land, PATIENT, settled, tab, test } from './kit';
+import { lips } from './voices';
+import { world, ways } from './world';
+import { youtube } from './youtube';
+
+/**
+ * Whoever cannot see well, has the page read to them, or uses nothing but a keyboard should get along here as well.
+ * axe knows the rules that a computer can check: enough contrast, a name for every key, headings in order.
+ */
+const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+async function fair(page: Page): Promise<void> {
+  // What is still fading in has too little contrast for a moment.
+  await page.waitForTimeout(700);
+  await settled(page);
+  await page.evaluate(axe.source);
+  const broken = await page.evaluate(async (values) => {
+    // What is inside a frame belongs to somebody else.
+    const { violations } = await window.axe.run(document, { runOnly: { type: 'tag', values }, iframes: false });
+    return violations.map(({ id, nodes }) => `${id}: ${nodes.slice(0, 4).map((n) => `${n.target.join(' ')} (${n.any[0]?.message ?? n.none[0]?.message ?? ''})`).join(', ')}`);
+  }, RULES);
+  expect(broken).toEqual([]);
+  // Nothing sticks out of the window, or a phone would wobble from side to side.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+}
+
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+for (const [name, viewport] of Object.entries({ computer: { width: 1280, height: 800 }, phone: { width: 390, height: 664 } })) {
+  test.describe(`on a ${name}`, () => {
+    test.use({ viewport });
+
+    for (const id of pages) {
+      test(`/${id}`, async ({ visit, page }) => {
+        await visit(id && `${id}/`, ways(id));
+        await fair(page);
+      });
+    }
+
+    test('a volume from the shelf', async ({ visit, page }) => {
+      await visit('shelf/');
+      await page.locator('.shelf .spine').first().click();
+      await expect(page.locator('.reader')).toBeVisible();
+      await fair(page);
+    });
+
+    test('a page of the book', async ({ visit, page }) => {
+      await visit('book/');
+      await page.locator('.place.book').getByRole('link', { name: 'Open the book' }).click();
+      await fair(page);
+    });
+
+    test('a film on the record player, and a line for the next one', async ({ visit, page }) => {
+      const { answers } = youtube({ 'a-Song_0001': { title: 'Somebody - A Song', by: 'Somebody', seconds: 200 } });
+      await visit('music/player/', { answers });
+      const sheet = page.locator('[data-music=player]');
+      await sheet.getByRole('button', { name: 'Paste a link from YouTube' }).click();
+      await page.keyboard.type('nothing');
+      await page.keyboard.press('Enter');
+      await fair(page);
+      await sheet.getByLabel('A link from YouTube').fill('https://youtu.be/a-Song_0001');
+      await page.keyboard.press('Enter');
+      await expect(sheet.locator('.on h3')).toHaveText('A Song', { timeout: 15_000 * PATIENT });
+      await fair(page);
+    });
+
+    test('a workout, and what comes after it', async ({ visit, page }) => {
+      await visit('gym/workout/');
+      const sheet = page.locator('[data-gym=workout]');
+      await sheet.getByRole('button', { name: 'Start' }).click();
+      await fair(page);
+      await sheet.getByRole('button', { name: 'Stop', exact: true }).click();
+      await fair(page);
+    });
+
+    for (const [id, file] of [['pdf', 'a.jpg'], ['crop', 'a.jpg'], ['convert', 'a.png'], ['metadata', 'a.jpg'], ['hide', 'a.png'], ['xray', 'a.png'], ['lock', 'a.txt']] as const) {
+      test(`the ${id} tool, once it has got something to do`, async ({ visit, page }) => {
+        await visit(`workshop/${id}/`);
+        const tool = page.locator(`[data-tool=${id}]`);
+        const given = id === 'lock' ? text(file, 'A secret.') : await picture(file, painted(640, 420));
+        const before = await tool.innerText();
+        await tool.locator('.drop:visible input').first().setInputFiles([given]);
+        await expect.poll(() => tool.innerText()).not.toBe(before);
+        await page.waitForTimeout(1200);
+        await fair(page);
+      });
+    }
+
+    test('a book that somebody reads aloud, and every card on it', async ({ visit, page }) => {
+      await lips(page, { word: 400 });
+      await page.addInitScript(() => localStorage.setItem('reading:teller', JSON.stringify({ by: { 'a-christmas-carol': 'voice' } })));
+      await visit('reading/book/');
+      const book = page.locator('.volume');
+      await book.getByRole('button', { name: 'Listen' }).click();
+      await expect(book.locator('.marks .word')).toHaveCount(1);
+      await fair(page);
+      for (const name of ['Contents', 'Search this book', 'The letters', 'The voice']) {
+        await book.getByRole('button', { name, exact: true }).click();
+        await expect(book.getByRole('dialog', { name, exact: true })).toBeVisible();
+        if (name === 'Search this book') {
+          await page.keyboard.type('Scrooge');
+          await expect(book.locator('.hits a').first()).toBeVisible();
+        }
+        await fair(page);
+        await page.keyboard.press('Escape');
+      }
+    });
+
+    test('a book that somebody has brought along, and wants to throw away', async ({ visit, page }) => {
+      await visit('reading/books/');
+      const sheet = page.locator('[data-reading=books]');
+      await sheet.locator('.bring input').setInputFiles([text('a-letter.txt', 'A letter\n\nThere is not much in it. But it is long enough.\n')]);
+      await expect(sheet.locator('.chosen')).toContainText('that you brought here on');
+      await fair(page);
+      await sheet.getByRole('button', { name: 'Throw it away', exact: true }).click();
+      await fair(page);
+    });
+
+    test('the converter with a film', async ({ visit, page }) => {
+      await visit('workshop/convert/');
+      const tool = page.locator('[data-tool=convert]');
+      await tool.locator('.drop:visible input').first().setInputFiles([kept('film.mp4')]);
+      await expect(tool.getByRole('button').nth(2)).toBeVisible();
+      await fair(page);
+    });
+  });
+}
+
+test('every place in every room can be reached with the Tab key, and left with Escape', async ({ visit, page }) => {
+  test.slow();
+  await visit('', { answers: world });
+  for (const room of rooms) {
+    await page.evaluate((to) => window.casa.go(to), room);
+    await land(page, room);
+    const places = await page.locator('.place.here [data-spot]').evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.spot!));
+    expect(places.length).toBeGreaterThan(1);
+    const reached = new Set<string>();
+    for (let i = 0; i < places.length + 6; i++) {
+      await tab(page);
+      // Where there are words, those are the links. Where there are none, the things themselves are, and show their name.
+      const id = await page.evaluate(() => {
+        const it = document.activeElement as HTMLElement | null;
+        return it?.dataset.to ?? it?.dataset.spot;
+      });
+      if (!id) continue;
+      const seen = () =>
+        page.evaluate(() => {
+          const it = document.activeElement!;
+          const { outlineStyle, outlineWidth } = getComputedStyle(it);
+          const label = it.querySelector('.label');
+          return label ? Number(getComputedStyle(label).opacity) > 0.9 : outlineStyle !== 'none' && parseFloat(outlineWidth) > 0;
+        });
+      await expect.poll(seen, { message: `${id} shows that it has the focus`, timeout: 1500 * PATIENT, intervals: [50] }).toBe(true);
+      reached.add(id);
+    }
+    expect([...reached].sort()).toEqual([...places].sort());
+  }
+});

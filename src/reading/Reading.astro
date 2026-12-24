@@ -1,0 +1,62 @@
+---
+import '@fontsource-variable/besley';
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+import { BOOKS } from './books';
+import { sheets } from './pages';
+import './style.css';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Hall room="reading" name="the reading room" title={`The reading room, ${person.name}`} here={at === 'reading'} things={sheets.map((s) => ({ id: `reading/${s.id}`, label: s.name }))}>
+  <h2 slot="name" class="aside" tabindex="-1">The reading room</h2>
+  <nav aria-label="In the reading room">
+    {sheets.map((s) => <a data-to={`reading/${s.id}`} href={`${base}reading/${s.id}/`}>{s.name}</a>)}
+  </nav>
+</Hall>
+<section class:list={['place', 'volume', { here: at === 'reading/book' }]} data-reading="book" data-title={`${sheets[1].name}, ${person.name}`}>
+  <h2 class="aside" tabindex="-1">{sheets[1].name}</h2>
+  <div class="body">
+    <noscript>
+      <p>The books get opened in your browser, so this page needs JavaScript.</p>
+    </noscript>
+  </div>
+</section>
+{
+  sheets.filter((s) => s.id !== 'book').map((s) => (
+    <section class:list={['place', 'tool', { here: at === `reading/${s.id}` }]} data-reading={s.id} data-title={`${s.name}, ${person.name}`} data-radio={`${base}reading/radio/`}>
+      <div class="touch" aria-hidden="true" />
+      <div class="sheet">
+        <h2 tabindex="-1">{s.name}</h2>
+        <p class="what">{s.text}</p>
+        <div class="body">
+          <noscript>
+            <p>The books get opened in your browser, so this page needs JavaScript.</p>
+          </noscript>
+        </div>
+        {s.id === 'books' && (
+          <>
+            <h3>All of them</h3>
+            <ol class="covers">
+              {BOOKS.map((b) => (
+                <li>
+                  <a href={`#${b.id}`} lang={b.lang}>
+                    <b>{b.title}</b>
+                    <span>{b.author}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+            <div class="bring" />
+          </>
+        )}
+      </div>
+    </section>
+  ))
+}

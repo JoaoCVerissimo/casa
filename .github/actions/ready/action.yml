@@ -1,0 +1,29 @@
+name: Get ready
+description: Fetches what the house is built with, and another browser if somebody asks for one. Chrome is there already.
+
+inputs:
+  browser:
+    description: webkit or firefox
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - if: inputs.browser
+      run: pnpm exec playwright install --with-deps ${{ inputs.browser }}
+      shell: bash
+    # Without a loudspeaker, Firefox never begins to play anything. So it gets one that nobody hears.
+    # And it gets a few screens that nobody sees, see playwright.config.ts.
+    - if: inputs.browser == 'firefox'
+      run: |
+        sudo apt-get install --yes --no-install-recommends pulseaudio xvfb > /dev/null
+        pulseaudio --start --exit-idle-time=-1
+        for n in 90 91 92 93; do Xvfb :$n -screen 0 1920x1200x24 -nolisten tcp > /dev/null 2>&1 & done
+        echo "SCREENS=90" >> "$GITHUB_ENV"
+      shell: bash

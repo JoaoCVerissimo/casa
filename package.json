@@ -6,30 +6,50 @@
   "description": "João Veríssimo's home on the web: the portfolio, and the place to build everything that comes after it.",
   "packageManager": "pnpm@10.32.1",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
-    "preview": "astro preview",
+    "preview": "node --experimental-strip-types --no-warnings scripts/serve.ts",
     "test": "vitest run",
-    "refresh": "node scripts/refresh-github.mjs"
+    "test:site": "astro build && playwright test --project=heard",
+    "test:speed": "astro build && playwright test --project=speed --no-deps",
+    "test:live": "astro build && playwright test --project=live",
+    "bake": "node --experimental-strip-types --no-warnings scripts/bake.ts",
+    "postcards": "node --experimental-strip-types --no-warnings scripts/postcards.ts",
+    "press": "node --experimental-strip-types --no-warnings scripts/press.ts",
+    "bind": "node --experimental-strip-types --no-warnings scripts/bind.ts",
+    "hear": "node --experimental-strip-types --no-warnings scripts/hear.ts",
+    "refresh": "node scripts/refresh-github.mjs && node scripts/refresh-prices.mjs && node scripts/refresh-market.mjs && node scripts/refresh-space.mjs"
   },
   "dependencies": {
+    "@ffmpeg/core": "0.12.10",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/besley": "^5.3.1",
     "@fontsource-variable/eb-garamond": "^5.3.1",
-    "@fontsource-variable/martian-mono": "^5.3.1",
-    "@fontsource/diplomata-sc": "^5.3.1",
-    "@fontsource/old-standard-tt": "^5.3.1",
-    "@fontsource/pinyon-script": "^5.3.1",
+    "@imagemagick/magick-wasm": "0.0.46",
+    "@mediabunny/aac-encoder": "1.66.5",
+    "@mediabunny/flac-encoder": "1.66.5",
+    "@mediabunny/mp3-encoder": "1.66.5",
+    "age-encryption": "0.3.1",
     "astro": "^6.4.8",
+    "astronomy-engine": "2.1.19",
+    "exifreader": "4.57.0",
+    "fflate": "0.8.4",
+    "gifenc": "1.0.3",
+    "mediabunny": "1.66.5",
+    "pdfjs-dist": "6.5.438",
+    "satellite.js": "7.2.0",
     "three": "^0.188.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.19.0",
     "@types/three": "^0.188.0",
+    "axe-core": "^4.14.1",
+    "sharp": "^0.34.5",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
@@ -37,6 +57,9 @@
     "onlyBuiltDependencies": [
       "esbuild",
       "sharp"
+    ],
+    "ignoredOptionalDependencies": [
+      "@napi-rs/canvas"
     ]
   }
 }

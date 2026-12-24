@@ -1,6 +1,6 @@
 /**
- * The one place the facts live. Every version of the site reads from here, so a new job or
- * project is one edit, not five.
+ * The one place the facts live. The shelf, the book and the television all read from here, so a new
+ * job or project is one edit.
  *
  * Only things already public on LinkedIn or GitHub belong in this file.
  */
@@ -21,7 +21,8 @@ export const links = {
 } as const;
 
 export interface Chapter {
-  id: 'shop' | 'tomar' | 'paper' | 'rowing' | 'platform' | 'stage' | 'now';
+  /** Also its address: `/book/#shop`, `/shelf/#shop`. */
+  id: string;
   /** First and last month, as YYYY-MM. `to` is null while it is still going on. */
   from: string;
   to: string | null;

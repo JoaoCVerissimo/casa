@@ -1,0 +1,76 @@
+import * as THREE from 'three';
+import { Casa, type Open, type Rooms } from './casa';
+import { untouched } from './screen';
+import { ahead } from './shaders';
+
+const root = document.querySelector<HTMLElement>('.casa')!;
+
+/** The house needs WebGL. Without it, what is left is a page to read, which is fine too. */
+function renderer(): THREE.WebGLRenderer | null {
+  try {
+    const it = untouched(new THREE.WebGLRenderer({
+      canvas: root.querySelector<HTMLCanvasElement>('.scene')!,
+      antialias: true,
+      powerPreference: 'high-performance',
+      // Most of the time only something small moves. Then the rest of the picture stays the way it is.
+      preserveDrawingBuffer: true,
+    }));
+    it.shadowMap.enabled = true;
+    it.shadowMap.type = THREE.PCFShadowMap;
+    // Asking whether a shader is fine takes longer than using it, and only helps whoever wrote it.
+    it.debug.checkShaderErrors = import.meta.env.DEV;
+    // three.js remembers the answer. Later on, the graphics card has other things to do than to answer questions.
+    it.capabilities.getMaxAnisotropy();
+    return it;
+  } catch {
+    return null;
+  }
+}
+
+/** The rooms there are. Nobody downloads one before they are about to walk in, except for the first one. */
+const rooms: Rooms = {
+  '': () => import('../library/room'),
+  workshop: () => import('../workshop/room'),
+  gym: () => import('../gym/room'),
+  music: () => import('../music/room'),
+  finance: () => import('../finance/room'),
+  planetarium: () => import('../planetarium/room'),
+  reading: () => import('../reading/room'),
+};
+
+const [at, sheet] = root.dataset.at!.split('/');
+/** Where somebody comes in. The shelf, the book and the television are all in the library. */
+const room = at! in rooms ? at! : '';
+
+// What is on a sheet of paper does not have to wait for the room around it.
+if (room === 'workshop' && sheet) void import('../workshop/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'finance' && sheet) void import('../finance/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'planetarium' && sheet) void import('../planetarium/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'reading' && sheet) void import('../reading/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+
+const gl = renderer();
+// Only the library and the reading room have old books in them.
+if (gl) ahead(gl, ['plain', 'pattern', ...(room && room !== 'reading' ? [] : ['bound' as const])]);
+const casa = gl && new Casa(root, gl, rooms, root.dataset.base!);
+if (!casa) document.documentElement.classList.remove('live');
+// The console can walk around as well: `casa.go('gym')`. The tests use it to look behind the scenes.
+Object.assign(window, { casa });
+
+/** Opens the house. The page has brought the first room along, see `Casa.astro`. */
+export function begin(open: Open): void {
+  rooms[room] = () => Promise.resolve({ open });
+  casa?.start(root.dataset.at!).then(() => {
+    // All of it got here, so the next time something gets lost is worth another try. See `Casa.astro`.
+    try {
+      sessionStorage.removeItem('lost');
+    } catch {
+      // Some browsers do not let anybody write anything down.
+    }
+  }, (why: unknown) => {
+    // No connection, perhaps. There is still something to read.
+    document.documentElement.classList.remove('live');
+    throw why;
+  });
+}

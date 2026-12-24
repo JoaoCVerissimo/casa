@@ -1,0 +1,143 @@
+---
+import { person } from '../../data/profile';
+import { candles, last, monthName, peak } from '../../lib/market';
+import { chart, region, wide } from './layout';
+import { books, GOLD, volumes } from './volumes';
+import './style.css';
+
+interface Props {
+  /** This is the page somebody asked for. */
+  here: boolean;
+}
+const { here } = Astro.props;
+
+const yearAgo = candles[candles.length - 13]!;
+const low = candles.slice(30).reduce((a, c) => (c.close < a.close ? c : a));
+const years = candles.flatMap((c, i) => (c.month.endsWith('-01') ? [{ year: c.month.slice(0, 4), at: i / candles.length }] : []));
+/** The height of every month a volume covers, for the little chart inside it. */
+const bars = (from: string, to: string) =>
+  candles.filter((c) => c.month >= from && c.month <= to).map((c) => Math.max(2, Math.round((c.close / peak) * 100))).join(' ');
+
+/** Metres on the wall to a length on the screen. `--s` is how many pixels a metre gets. */
+const x = (along: number) => `calc(${(along - region.left).toFixed(4)}px * var(--s))`;
+const y = (up: number) => `calc(${(region.top - up).toFixed(4)}px * var(--s))`;
+const m = (metres: number) => `calc(${metres.toFixed(4)}px * var(--s))`;
+const foot = chart.row.foot;
+const quiet = chart.along + wide * (candles.findIndex((c) => c.month === '2023-03') / candles.length);
+---
+
+<section class:list={['place', 'shelf', { here }]} data-title={`The shelf, ${person.name}`} aria-labelledby="shelf-title">
+  <div class="scroll">
+    <div class="span">
+      <div class="view">
+        <div class="wall">
+          <div class="intro">
+            <h2 id="shelf-title" tabindex="-1">The shelf</h2>
+            <p>
+              Every spine up here is a month. The more GitHub contributions I had made in the year before it, the taller
+              it is, which is as close as I will ever get to a share price. It stands at {last.close}, {last.close < yearAgo.close ? 'down' : 'up'} from
+              {yearAgo.close} a year ago.
+            </p>
+          </div>
+          <p class="quiet" style={`left:${x(quiet)};bottom:calc(-1 * ${y(foot + 0.118)});width:${m(0.66)}`}>
+            Quiet here, busy at work. Client code lives in private repositories, where GitHub cannot count it.
+          </p>
+
+          <div
+            class="months"
+            style={`left:${x(chart.along)};top:${y(foot + 0.72)};width:${m(wide)};height:${m(0.72)}`}
+            role="img"
+            aria-label={`GitHub contributions in the twelve months up to each month: ${candles[0]!.close} in ${monthName(candles[0]!.month)}, a low of ${low.close} in ${monthName(low.month)}, and ${last.close} in ${monthName(last.month)}.`}
+          ></div>
+          <div class="years" style={`left:${x(chart.along)};top:${y(foot)};width:${m(wide)}`} aria-hidden="true">
+            {years.map((t) => <span style={`left:${(t.at * 100).toFixed(2)}%`}>{t.year}</span>)}
+          </div>
+
+          <ol class="library" aria-label="Everything I have made, one book each">
+            {
+              volumes.map((v) => (
+                <li
+                  class="slot"
+                  id={v.id}
+                  data-from={v.from}
+                  data-bars={bars(v.from, v.to)}
+                  style={`--c:${v.colour};--k:${GOLD}`}
+                >
+                  <button type="button" class="spine" aria-haspopup="dialog">{v.spine}</button>
+                  <article>
+                    <h3>{v.title}</h3>
+                    <p class="by">{v.by}</p>
+                    <p class="figure">
+                      <b>{v.figure.value}</b> {v.figure.unit}
+                    </p>
+                    <p class="text">{v.text}</p>
+                    {v.facts.length > 0 && (
+                      <ul>
+                        {v.facts.map((f) => (
+                          <li>{f}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {v.link && (
+                      <p class="go">
+                        <a href={v.link.href}>{v.link.label}</a>
+                      </p>
+                    )}
+                  </article>
+                </li>
+              ))
+            }
+            <li class="gap">The next one</li>
+          </ol>
+          <div class="subjects" aria-hidden="true"></div>
+
+          {
+            books.length > 0 && (
+              <ol class="read" aria-label="What I read">
+                {books.map((b) => (
+                  <li title={b.note}>
+                    {b.title}, <i>{b.author}</i>
+                  </li>
+                ))}
+              </ol>
+            )
+          }
+
+          <p class="sort" role="group" aria-label="Arrange the shelf" style={`top:${y(region.bottom)}`}>
+            Arranged by
+            <button type="button" data-sort="date" aria-pressed="true">date</button>
+            <button type="button" data-sort="subject" aria-pressed="false">subject</button>
+            <button type="button" data-sort="title" aria-pressed="false">title</button>
+            <button type="button" data-sort="size" aria-pressed="false">size</button>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" aria-hidden="true" hidden></div>
+
+  <dialog class="reader" aria-labelledby="open-title">
+    <div class="desk">
+      <div class="tome">
+        <div class="backbone"><span></span></div>
+        <div class="leaf" tabindex="0" autofocus></div>
+        <div class="cover">
+          <div class="front">
+            <p class="author">{person.name}</p>
+            <p class="heading"></p>
+            <p class="stamp"></p>
+          </div>
+          <div class="back">
+            <p class="number"></p>
+            <div class="slice"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="turn">
+      <button type="button" data-go="-1">Previous</button>
+      <button type="button" data-go="0">Put it back</button>
+      <button type="button" data-go="1">Next</button>
+    </div>
+  </dialog>
+</section>

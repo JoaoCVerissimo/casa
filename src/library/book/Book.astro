@@ -1,0 +1,93 @@
+---
+import '@fontsource-variable/besley';
+import { chapters, links, person, projects } from '../../data/profile';
+import { spreads } from './scenes';
+import './style.css';
+
+interface Props {
+  /** This is the page somebody asked for. */
+  here: boolean;
+}
+const { here } = Astro.props;
+
+const NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+const many = NUMBERS[spreads.length] ?? spreads.length;
+
+/** One page only fits so many. The newest ones get it; the shelf has them all. */
+const FIT = 14;
+const newest = [...projects].sort((a, b) => b.since.localeCompare(a.since)).slice(0, FIT);
+const rest = projects.length - newest.length;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<section class:list={['place', 'book', { here }]} data-title={`The pop-up book, ${person.name}`} aria-labelledby="book-title">
+  <nav class="marks" aria-label="Chapters">
+    <ol>
+      {spreads.map((s) => <li><a href={`#${s.id}`}>{s.mark}</a></li>)}
+    </ol>
+  </nav>
+
+  <div class="pages">
+    <div class="spread first">
+      <div class="words">
+        <h2 id="book-title" tabindex="-1">From the shop floor to here, in {many} paper scenes</h2>
+        <p class="story">Turn the page to see how I got here.</p>
+        <p class="turn"><a href={`#${spreads[0]!.id}`}>Open the book</a></p>
+      </div>
+    </div>
+
+    {
+      chapters.map((c) => (
+        <article class="spread">
+          <div class="words">
+            <div>
+              <h3>{c.title}</h3>
+              <p class="when">
+                <span>{c.role}</span>
+                <span>{c.id === 'shop' ? `${c.org}, ${c.place}` : c.org}</span>
+                <span>{c.when}</span>
+              </p>
+            </div>
+            <p class="story">{c.story}</p>
+            <ul>
+              {c.facts.map((f) => (
+                <li>{c.id === 'paper' && f.startsWith('Peer') ? <a href={links.paper}>{f}</a> : f}</li>
+              ))}
+            </ul>
+          </div>
+        </article>
+      ))
+    }
+
+    <article class="spread">
+      <div class="words">
+        <div>
+          <h3>After hours</h3>
+          <p class="when"><span>Side projects</span><span>Mostly 2026</span></p>
+        </div>
+        <p class="story">
+          What I build when nobody asked. Most of it is about money, learning, or making the computer quieter. The
+          candles behind the blocks are my real GitHub activity.
+        </p>
+        <p class="works">
+          {newest.map((p) => <a href={p.url} title={p.line}>{p.name}</a>)}
+          {rest > 0 && <a href={`${base}shelf/`}>and {rest} more, on the shelf</a>}
+        </p>
+      </div>
+    </article>
+
+    <article class="spread">
+      <div class="words">
+        <div>
+          <h3>Still paper</h3>
+          <p class="when">Not printed yet</p>
+        </div>
+        <p class="story">The next page is cut but not coloured in. If you have an idea for what goes on it, tell me.</p>
+        <p class="works">
+          <a href={links.linkedin}>LinkedIn</a>
+          <a href={links.github}>GitHub</a>
+        </p>
+      </div>
+    </article>
+  </div>
+</section>

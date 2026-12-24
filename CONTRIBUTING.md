@@ -1,0 +1,171 @@
+# Adding something to the house
+
+Everybody who can open a pull request is welcome to. This is how, from the smallest thing to the largest.
+
+```bash
+pnpm install && pnpm dev    # then look at http://localhost:4321
+pnpm test                   # before you open the pull request
+```
+
+If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and a quarter of an hour. GitHub does the same once the pull request is open, and in Safari's engine and Firefox too.
+
+## A record
+
+A record is a folder in `src/music/records/`. The name of the folder is its address: `quiet-please` is at `/music/player/#quiet-please`.
+
+```
+src/music/records/quiet-please/
+  record.json
+  cover.webp            square, 600 pixels or more, less than 0.4 MB. Your own
+  gymnopedie.mp3        mp3, m4a, ogg, opus, flac or wav, less than 20 MB
+  prelude-in-c.mp3
+```
+
+```json
+{
+  "title": "Quiet, Please",
+  "artist": "The house piano",
+  "year": "2026",
+  "added": "2026-12-23",
+  "text": "What there is to say about it, in a sentence or two.",
+  "speed": 33,
+  "vinyl": "#14110f",
+  "label": "#e7d6ad",
+  "ink": "#3a2317",
+  "sides": [
+    [{ "title": "Gymnopédie No. 1", "seconds": 209.7, "file": "gymnopedie.mp3" }],
+    [{ "title": "Prelude in C", "seconds": 135.8, "file": "prelude-in-c.mp3" }]
+  ],
+  "from": "Your name",
+  "rights": "Why this music may be here.",
+  "source": "https://where-it-comes-from.example"
+}
+```
+
+- `speed` is 33 or 45. One side can hold up to 12 pieces and 35 minutes. A record can also have only one side.
+- `vinyl` is what the record is made of, and the label is printed on `label` with `ink`.
+- `added` decides where it stands. The newest one is at the front of the crate.
+- `pnpm test` looks at the folder and says what is missing or wrong, down to how long each piece really takes.
+- Run `pnpm postcards music` in the end, because the new cover can be seen in the room.
+
+**Which music may be in here.** Your own, music under a licence that allows it, such as [CC BY](https://creativecommons.org/licenses/by/4.0/), and recordings nobody owns any more. An old composition is not enough: the recording has an owner too, and that is usually younger. Say in `rights` which of these it is, and link to where it says so in `source`. Everything else stays on your own computer: whoever wants to hear it can drop the files into the crate, and they stay where they are.
+
+Every version of a file stays in the repo for good, so please don't try out ten versions of an mp3 in ten commits. 128 to 192 kbit/s are plenty.
+
+**Music from YouTube.** A record can also be played by YouTube, and then nothing of it is stored here. Instead of `file`, every piece says which film it is, with the end of its address (`youtube.com/watch?v=…`):
+
+```json
+"sides": [
+  [{ "title": "The Fourth Doctor", "seconds": 47, "youtube": "1fnzcAFy8d8" }]
+]
+```
+
+- Only films that are on the channel of whoever owns the music. Say in `rights` whose channel that is, and link to it in `source`.
+- Either all pieces of a record come from YouTube, or none.
+- It doesn't need a cover, the house draws one. Please don't use the one of the real record, because it belongs to somebody.
+- Try it at `localhost`, not at `127.0.0.1`: YouTube doesn't play most music for an address that is made of numbers. Some films may only be played on YouTube itself, and the player says so then.
+
+`src/music/records/doctor-who/` is one of these.
+
+## A book
+
+A book is a folder in `src/reading/books/`. The name of the folder is its address: `the-time-machine` is at `/reading/book/#the-time-machine`.
+
+```
+src/reading/books/the-time-machine/
+  book.epub     nothing but the words, less than 1 MB
+  book.json
+  heard.json    only if somebody has recorded it
+```
+
+```bash
+pnpm bind the-file-you-have.epub the-time-machine
+```
+
+makes the first two out of an EPUB, a web page or a plain text. The cover, the page numbers and the pictures stay behind. Then fill in what is still empty in `book.json`:
+
+```json
+{
+  "title": "The Time Machine",
+  "author": "H. G. Wells",
+  "year": "1895",
+  "lang": "en-GB",
+  "added": "2026-12-24",
+  "text": "What there is to say about it, in a sentence or two.",
+  "cloth": "#234a55",
+  "foil": "#d8a45a",
+  "stamp": "M50 12A38 38 0 1 1 49.9 12M50 50L50 24",
+  "letters": 178975,
+  "from": "Your name",
+  "rights": "Why this book may be here.",
+  "source": "https://where-it-comes-from.example"
+}
+```
+
+- `cloth` is what it is bound in. The title and the `stamp` are printed on it with `foil`. The stamp is a drawing made of a few lines, in a square of 100 by 100, written like the `d` of a path in SVG.
+- `lang` decides which voice reads it aloud.
+- `more` is a second title, `by` is who translated it, and `short` is for the back of the book, if the title is too long for it.
+- `letters` is counted by `pnpm bind`, and `pnpm test` looks at everything else.
+
+**Which books may be in here.** Those that belong to nobody any more. In Europe that takes seventy years after the death of whoever wrote it, and of whoever translated it. In the United States it takes ninety-five years after it was printed. It has to be both. [Standard Ebooks](https://standardebooks.org) and [Project Gutenberg](https://www.gutenberg.org) have thousands of them. If it comes from Project Gutenberg, their name and their small print have to go: they ask for that, and `pnpm bind` does it for their plain texts.
+
+A book that still belongs to somebody can have a place on the shelf, but there can't be a copy of it in here. Write `"bring": true` instead of `letters`, and leave the `book.epub` out. Whoever has the book can put their own copy there, and it stays in their browser. `the-snowball` is one of these.
+
+**A person who reads it.** [LibriVox](https://librivox.org) has recordings of thousands of old books. `heard.json` says which file belongs to which part of the text, and `pnpm hear` writes it, see the top of `scripts/hear.ts`. If a computer has listened to the recording once, it also knows when each line is said, and the book marks them like it does for the computer's own voice.
+
+## A tool
+
+A tool is something on a bench in the workshop, and a sheet of paper next to it that does the work.
+
+1. **Its name.** Give it a line in `src/workshop/tools.ts`. That gives it a page, `/workshop/<id>/`, and a link in the workshop.
+2. **What it does.** `src/workshop/tools/<id>.ts` exports `mount({ body, tell })` and fills the sheet. It only gets loaded when somebody picks the tool up. Tell `src/workshop/desk.ts` where it is.
+3. **What it looks like.** `src/workshop/things/<id>.ts` builds the thing. Its place is in `SPOTS` in `src/workshop/plan.ts`, and `src/workshop/things/index.ts` has to know it.
+4. **The light on it.** `pnpm bake workshop`, then `pnpm postcards workshop`.
+5. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises. The most important one gets the tag `@daily`, and from then on somebody tries it every morning.
+
+`random.ts` is the smallest one, in both folders, and a good one to copy.
+
+What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `src/casa/chart.ts` draws a chart. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a progress bar, password fields, workers, and everything about pictures and films.
+
+A tool about money works the same way, but it belongs in `src/finance/`: its name is in `pages.ts`, the sheet in `sheets/`, the thing in `things/`, and prices come from `market/`.
+
+**Three promises every tool keeps.** Files never leave the computer. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
+
+**If it needs somebody new,** it begins with a line in `src/data/neighbours.ts`. Browsers let nobody through who is not on that list, and the house rules show it to everybody. Then it needs an answer that is made up, for `test/site/`, and a test in `test/live/neighbours.spec.ts` that asks for the real one. What that test is called is what the e-mail says on the day they stop answering.
+
+## A share, a fund or an index
+
+If the search in the finance room doesn't find it: add a line to `scripts/names.txt` and run `node scripts/refresh-market.mjs`. It checks that it is traded there, and finds out whether there is a live price. Then look it up in the room: not every exchange lets TradingView show its prices on other pages. London, Tokyo and Hong Kong don't.
+
+## A mission
+
+The table in the planetarium knows where everything we have sent to other worlds is, and where it was on any day since it left.
+
+1. Its path: a line in `SUN`, `EARTH` or `BEHIND` in `scripts/refresh-space.mjs`, with its number at [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the days that are known there. If it goes to an asteroid, that needs a path as well, in `GOALS`. Then run the script.
+2. Its story: an entry with the same id in `src/planetarium/missions.ts`, with what happened when. Horizons has notes about most of them. Please don't write down what you only remember.
+
+`pnpm test` compares the two: whoever is supposed to fly past Venus on some day has to be there on that day.
+
+## An exercise
+
+1. How it moves: a move in `src/gym/coach/moves/`, made of poses. The bones know how long they are, so hands and feet end up where they belong.
+2. What it is called and what it is good for: a line in `EXERCISES` in `src/gym/training/exercises.ts`, under the same id.
+3. When the coach picks it: its id in `BEST`, further down in the same file. The best ones come first, because whoever has little time only gets those.
+
+`pnpm test` checks that no joint bends further than it goes, that nobody ends up in the floor, that the exercise has what it says it needs, and that every kind of workout still fits into every amount of time. Please be careful with `rough` and `impact`: people with loose joints rely on them.
+
+## A room
+
+Rooms are more work, so please ask first. A room is a folder in `src/` like the others, and [docs/how-it-works.md](docs/how-it-works.md) goes through what is in it.
+
+## The rest
+
+**How it should look.** Classic and warm: wood, brass, leather, paper. Nothing white, nothing that glows for no reason. New materials go into `src/casa/skins.ts`.
+
+**How it should sound.** First person, plain and dry. No exclamation marks, and nothing made up: no invented numbers, reviews or clients.
+
+**How it should move.** Only what moves gets drawn again, so a thing's `update` returns a box whenever it can, and `false` when it is done. Whoever has asked their computer for less motion gets there without any.
+
+**For everybody.** Everything works with a keyboard and with a screen reader, and there is something to read without JavaScript. The tests check that on every page.
+
+**Style sheets.** All rooms are on every page. So every rule in a room's sheet begins with the name of that room, and what several rooms share is in `src/casa/sheet.css`.

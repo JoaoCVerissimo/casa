@@ -1,0 +1,2572 @@
+FOREXCOM:SPXUSD	S&P 500	index america 500
+FOREXCOM:NSXUSD	Nasdaq 100	index america technology
+FOREXCOM:DJI	Dow Jones	index industrial average america
+FOREXCOM:US2000	Russell 2000	index small america
+CAPITALCOM:VIX	VIX	volatility fear index
+CAPITALCOM:DXY	US dollar index	dxy currency
+INDEX:SX5E	Euro Stoxx 50	index europe
+EURONEXT:PSI20	PSI	index portugal lisbon psi20
+INDEX:DEU40	DAX	index germany frankfurt
+EURONEXT:PX1	CAC 40	index france paris
+FOREXCOM:UKXGBP	FTSE 100	index britain london footsie
+BME:IBC	IBEX 35	index spain madrid
+EURONEXT:AEX	AEX	index netherlands amsterdam
+EURONEXT:BEL20	BEL 20	index belgium brussels
+INDEX:NKY	Nikkei 225	index japan tokyo
+INDEX:HSI	Hang Seng	index hong kong china
+AMEX:SPY	SPDR S&P 500	etf index fund	*
+AMEX:VOO	Vanguard S&P 500	etf index fund
+AMEX:IVV	iShares Core S&P 500	etf index fund	*
+NASDAQ:QQQ	Invesco QQQ, Nasdaq 100	etf index fund	*
+NASDAQ:QQQM	Invesco Nasdaq 100, the cheaper one	etf index fund
+AMEX:VTI	Vanguard Total Stock Market	etf index fund america
+AMEX:VT	Vanguard Total World Stock	etf index fund world
+NASDAQ:VXUS	Vanguard Total International Stock	etf index fund world
+AMEX:DIA	SPDR Dow Jones	etf index fund
+AMEX:IWM	iShares Russell 2000	etf index fund small	*
+AMEX:VEA	Vanguard Developed Markets	etf index fund
+AMEX:VWO	Vanguard Emerging Markets	etf index fund
+AMEX:EEM	iShares MSCI Emerging Markets	etf index fund
+AMEX:EFA	iShares MSCI EAFE	etf index fund europe asia
+AMEX:EWJ	iShares MSCI Japan	etf index fund nikkei	*
+AMEX:EWZ	iShares MSCI Brazil	etf index fund	*
+AMEX:EWG	iShares MSCI Germany	etf index fund
+AMEX:EWU	iShares MSCI United Kingdom	etf index fund
+AMEX:EWT	iShares MSCI Taiwan	etf index fund	*
+AMEX:EWY	iShares MSCI South Korea	etf index fund	*
+CBOE:INDA	iShares MSCI India	etf index fund
+AMEX:FXI	iShares China Large-Cap	etf index fund
+AMEX:KWEB	KraneShares China Internet	etf index fund
+AMEX:SCHD	Schwab US Dividend Equity	etf fund dividends
+AMEX:VIG	Vanguard Dividend Appreciation	etf fund dividends
+AMEX:VYM	Vanguard High Dividend Yield	etf fund dividends
+AMEX:VUG	Vanguard Growth	etf fund
+AMEX:VTV	Vanguard Value	etf fund
+AMEX:RSP	Invesco S&P 500 Equal Weight	etf fund
+AMEX:VNQ	Vanguard Real Estate	etf fund houses reit
+AMEX:XLK	Technology Select Sector SPDR	etf fund
+AMEX:XLF	Financial Select Sector SPDR	etf fund banks
+AMEX:XLE	Energy Select Sector SPDR	etf fund oil	*
+AMEX:XLV	Health Care Select Sector SPDR	etf fund
+AMEX:XBI	SPDR S&P Biotech	etf fund	*
+NASDAQ:SMH	VanEck Semiconductor	etf fund chips	*
+NASDAQ:SOXX	iShares Semiconductor	etf fund chips	*
+CBOE:ARKK	ARK Innovation	etf fund
+NASDAQ:TLT	iShares 20+ Year Treasury Bond	etf fund bonds
+NASDAQ:BND	Vanguard Total Bond Market	etf fund bonds
+AMEX:AGG	iShares Core US Aggregate Bond	etf fund bonds
+NYSE:SGOV	iShares 0-3 Month Treasury Bond	etf fund bonds cash
+AMEX:GLD	SPDR Gold Shares	etf fund
+AMEX:IAU	iShares Gold Trust	etf fund
+AMEX:SLV	iShares Silver Trust	etf fund
+AMEX:GDX	VanEck Gold Miners	etf fund	*
+NASDAQ:IBIT	iShares Bitcoin Trust	etf fund crypto	*
+NASDAQ:ETHA	iShares Ethereum Trust	etf fund crypto eth
+XETR:VWCE	Vanguard FTSE All-World, accumulating	etf index fund world
+EURONEXT:VWRL	Vanguard FTSE All-World, distributing	etf index fund world vgwl
+EURONEXT:IWDA	iShares Core MSCI World	etf index fund world eunl swda
+XETR:EUNL	iShares Core MSCI World	etf index fund world iwda swda
+XETR:SXR8	iShares Core S&P 500	etf index fund cspx
+EURONEXT:CSPX	iShares Core S&P 500	etf index fund sxr8
+XETR:VUAA	Vanguard S&P 500, accumulating	etf index fund
+EURONEXT:VUSA	Vanguard S&P 500, distributing	etf index fund
+XETR:SXRV	iShares Nasdaq 100	etf index fund cndx
+XETR:EQQQ	Invesco Nasdaq-100	etf index fund
+XETR:IS3N	iShares Core MSCI Emerging Markets IMI	etf index fund emim eimi
+EURONEXT:EMIM	iShares Core MSCI Emerging Markets IMI	etf index fund is3n eimi
+XETR:VFEM	Vanguard FTSE Emerging Markets	etf index fund
+XETR:IUSQ	iShares MSCI ACWI	etf index fund world ssac
+XETR:SPYI	SPDR MSCI ACWI IMI	etf index fund world
+XETR:WEBN	Amundi Prime All Country World	etf index fund world
+XETR:XDWD	Xtrackers MSCI World	etf index fund world
+XETR:SPPW	SPDR MSCI World	etf index fund world
+EURONEXT:CW8	Amundi MSCI World	etf index fund world pea
+XETR:IUSN	iShares MSCI World Small Cap	etf index fund wsml
+XETR:ZPRV	SPDR MSCI USA Small Cap Value	etf index fund
+XETR:ZPRX	SPDR MSCI Europe Small Cap Value	etf index fund
+XETR:EUNK	iShares Core MSCI Europe	etf index fund imae
+XETR:VGEU	Vanguard FTSE Developed Europe	etf index fund veur
+XETR:EXW1	iShares Core Euro Stoxx 50	etf index fund
+XETR:EXS1	iShares Core DAX	etf index fund
+EURONEXT:VHYL	Vanguard FTSE All-World High Dividend Yield	etf fund dividends
+EURONEXT:TDIV	VanEck Developed Markets Dividend Leaders	etf fund dividends
+XETR:VVSM	VanEck Semiconductor	etf fund chips smh
+XETR:IQQH	iShares Global Clean Energy	etf fund inrg
+XETR:VAGF	Vanguard Global Aggregate Bond	etf fund bonds
+XETR:XEON	Xtrackers EUR Overnight Rate Swap	etf fund cash money market
+XETR:4GLD	Xetra-Gold	etc fund
+NASDAQ:AAPL	Apple	iphone mac	*
+NASDAQ:MSFT	Microsoft	windows xbox azure openai	*
+NASDAQ:NVDA	Nvidia	chips ai	*
+NASDAQ:GOOGL	Alphabet	google youtube	*
+NASDAQ:GOOG	Alphabet, without a vote	google youtube
+NASDAQ:AMZN	Amazon	aws	*
+NASDAQ:META	Meta	facebook instagram whatsapp	*
+NASDAQ:TSLA	Tesla	elon musk cars	*
+NASDAQ:AVGO	Broadcom	chips vmware	*
+NYSE:BRK.B	Berkshire Hathaway	warren buffett	*
+NYSE:TSM	TSMC	taiwan semiconductor chips	*
+NYSE:JPM	JPMorgan Chase	bank	*
+NYSE:V	Visa	cards	*
+NYSE:MA	Mastercard	cards
+NASDAQ:NFLX	Netflix	films	*
+NYSE:LLY	Eli Lilly	mounjaro zepbound	*
+NYSE:XOM	ExxonMobil	oil esso	*
+NASDAQ:COST	Costco	shop	*
+NYSE:DIS	Disney	pixar marvel star wars	*
+NYSE:KO	Coca-Cola	coke	*
+NASDAQ:PEP	PepsiCo	pepsi lays
+NYSE:MCD	McDonald’s	burger	*
+NYSE:NKE	Nike	shoes	*
+NASDAQ:AMD	AMD	advanced micro devices chips	*
+NASDAQ:INTC	Intel	chips	*
+NYSE:ORCL	Oracle	java	*
+NYSE:CRM	Salesforce	slack	*
+NASDAQ:ADBE	Adobe	photoshop	*
+NASDAQ:PLTR	Palantir		*
+NASDAQ:ARM	Arm	chips	*
+NASDAQ:COIN	Coinbase	crypto bitcoin	*
+NASDAQ:MSTR	Strategy	microstrategy bitcoin saylor	*
+NASDAQ:HOOD	Robinhood		*
+NYSE:SPOT	Spotify	music
+NYSE:UBER	Uber		*
+NASDAQ:ABNB	Airbnb
+NASDAQ:SPCX	SpaceX	starlink rockets elon musk	*
+NYSE:GS	Goldman Sachs	bank	*
+NYSE:BLK	BlackRock	ishares
+NASDAQ:PYPL	PayPal	venmo	*
+NYSE:XYZ	Block	square cash app
+NYSE:GME	GameStop		*
+NYSE:PFE	Pfizer		*
+NYSE:JNJ	Johnson & Johnson		*
+NYSE:PG	Procter & Gamble	gillette pampers ariel
+NYSE:HD	The Home Depot		*
+NASDAQ:WMT	Walmart	shop	*
+NYSE:BAC	Bank of America		*
+NYSE:WFC	Wells Fargo	bank
+NYSE:MS	Morgan Stanley	bank
+NYSE:C	Citigroup	bank citi
+NYSE:AXP	American Express	cards amex
+NYSE:IBM	IBM		*
+NYSE:GE	GE Aerospace	general electric
+NYSE:BA	Boeing	planes
+NYSE:LMT	Lockheed Martin
+NYSE:CAT	Caterpillar		*
+NYSE:CVX	Chevron	oil
+NYSE:T	AT&T
+NYSE:VZ	Verizon
+NYSE:F	Ford	cars
+NASDAQ:GM	General Motors	cars
+NYSE:RACE	Ferrari, in New York	cars
+NYSE:TM	Toyota	cars japan
+NYSE:HMC	Honda	cars japan
+NYSE:SONY	Sony	playstation japan	*
+OTC:NTDOY	Nintendo	switch mario japan
+OTC:SFTBY	SoftBank	japan
+NYSE:MUFG	Mitsubishi UFJ	bank japan
+NYSE:TAK	Takeda	japan
+NYSE:BABA	Alibaba	aliexpress china	*
+OTC:TCEHY	Tencent	wechat china
+NASDAQ:PDD	PDD	temu pinduoduo china	*
+NASDAQ:JD	JD.com	china
+NASDAQ:BIDU	Baidu	china
+OTC:BYDDY	BYD	cars china
+OTC:XIACY	Xiaomi	china
+NYSE:NIO	NIO	cars china	*
+NASDAQ:LI	Li Auto	cars china
+NYSE:XPEV	XPeng	cars china
+NYSE:INFY	Infosys	india
+NYSE:HDB	HDFC Bank	india
+NYSE:NU	Nubank	brazil bank	*
+NASDAQ:MELI	MercadoLibre	mercado livre	*
+NYSE:VALE	Vale	brazil
+NYSE:PBR	Petrobras	brazil oil
+NYSE:BP	BP	oil britain
+NYSE:HSBC	HSBC	bank britain
+NYSE:BCS	Barclays	bank britain
+NYSE:LYG	Lloyds	bank britain
+NYSE:NWG	NatWest	bank britain
+NYSE:GSK	GSK	glaxo britain
+NYSE:DEO	Diageo	guinness johnnie walker britain
+NYSE:BTI	British American Tobacco	britain
+NYSE:RIO	Rio Tinto	mines britain
+NYSE:NGG	National Grid	britain
+NASDAQ:VOD	Vodafone	britain
+NYSE:HLN	Haleon	sensodyne britain
+OTC:RYCEY	Rolls-Royce	engines britain
+OTC:BAESY	BAE Systems	britain
+OTC:TSCDY	Tesco	shop britain
+OTC:GLNCY	Glencore	mines
+NYSE:BHP	BHP	mines australia
+NASDAQ:RKLB	Rocket Lab	space	*
+NASDAQ:ASTS	AST SpaceMobile	space	*
+NASDAQ:STX	Seagate	disks	STXXUSDT
+NASDAQ:NDAQ	Nasdaq, the company	stock exchange
+NYSE:DOW	Dow, the company	chemicals
+NASDAQ:BKNG	Booking	booking.com priceline hotels
+NYSE:NVO	Novo Nordisk, in New York	ozempic wegovy denmark	*
+NYSE:PHG	Philips, in New York	netherlands
+NASDAQ:NWSA	News Corp	murdoch
+NASDAQ:NWS	News Corp, class B	murdoch
+NASDAQ:CART	Instacart	shop
+NYSE:TKO	TKO	wwe ufc wrestling
+NYSE:FICO	FICO	credit scores
+NASDAQ:ADP	ADP	payroll
+NYSE:BNS	Scotiabank	bank canada
+NYSE:SU	Suncor	oil canada
+NYSE:FMX	FEMSA	oxxo mexico
+NYSE:LTM	LATAM	planes chile brazil
+NYSE:WAB	Wabtec	trains
+NYSE:KEY	KeyCorp	bank
+NASDAQ:DAVE	Dave	bank
+NASDAQ:ALTO	Alto Ingredients
+NYSE:GOLD	Gold.com	coins
+EURONEXT:EDP	EDP	energias de portugal
+EURONEXT:EDPR	EDP Renováveis	energy renewables portugal
+EURONEXT:GALP	Galp	energia oil portugal
+EURONEXT:JMT	Jerónimo Martins	pingo doce biedronka portugal
+EURONEXT:BCP	Millennium bcp	banco comercial portugues portugal
+EURONEXT:SON	Sonae	continente worten portugal
+EURONEXT:NOS	NOS	zon optimus portugal
+EURONEXT:CTT	CTT	correios post portugal
+EURONEXT:RENE	REN	redes energeticas portugal
+EURONEXT:NVG	The Navigator Company	paper portucel portugal
+EURONEXT:COR	Corticeira Amorim	cork portugal
+EURONEXT:SEM	Semapa	secil portugal
+EURONEXT:ALTR	Altri	paper celbi portugal
+EURONEXT:EGL	Mota-Engil	portugal
+EURONEXT:IBS	Ibersol	portugal
+EURONEXT:RAM	Ramada	portugal
+EURONEXT:NBA	Novabase	portugal
+EURONEXT:TDSA	Teixeira Duarte	portugal
+EURONEXT:MAR	Martifer	portugal
+EURONEXT:IPR	Impresa	sic expresso portugal
+EURONEXT:PHR	Pharol	portugal
+EURONEXT:SLBEN	Benfica	football portugal
+EURONEXT:SCP	Sporting	football portugal
+EURONEXT:FCP	FC Porto	football portugal
+EURONEXT:MC	LVMH	louis vuitton moet hennessy france
+EURONEXT:RMS	Hermès	france
+EURONEXT:OR	L’Oréal	france
+EURONEXT:TTE	TotalEnergies	oil france
+EURONEXT:SAN	Sanofi	france
+EURONEXT:AIR	Airbus	planes france
+EURONEXT:SU	Schneider Electric	france
+EURONEXT:AI	Air Liquide	france
+EURONEXT:EL	EssilorLuxottica	ray-ban france
+EURONEXT:SAF	Safran	france
+EURONEXT:BNP	BNP Paribas	bank france
+EURONEXT:CS	AXA	insurance france
+EURONEXT:DG	Vinci	france
+EURONEXT:BN	Danone	france
+EURONEXT:KER	Kering	gucci france
+EURONEXT:CDI	Christian Dior	france
+EURONEXT:RI	Pernod Ricard	france
+EURONEXT:RNO	Renault	cars france
+EURONEXT:STLAP	Stellantis	cars peugeot citroen fiat opel jeep france
+EURONEXT:ML	Michelin	france
+EURONEXT:ORA	Orange	france
+EURONEXT:ENGI	Engie	france
+EURONEXT:VIE	Veolia	france
+EURONEXT:SGO	Saint-Gobain	france
+EURONEXT:HO	Thales	france
+EURONEXT:CAP	Capgemini	france
+EURONEXT:DSY	Dassault Systèmes	france
+EURONEXT:AM	Dassault Aviation	france
+EURONEXT:STMPA	STMicroelectronics	chips france
+EURONEXT:GLE	Société Générale	bank france
+EURONEXT:ACA	Crédit Agricole	bank france
+EURONEXT:CA	Carrefour	shop france
+EURONEXT:AC	Accor	hotels france
+EURONEXT:LR	Legrand	france
+EURONEXT:PUB	Publicis	france
+EURONEXT:EN	Bouygues	france
+EURONEXT:URW	Unibail-Rodamco-Westfield	france
+EURONEXT:BVI	Bureau Veritas	france
+EURONEXT:EDEN	Edenred	france
+EURONEXT:ERF	Eurofins	france
+EURONEXT:TEP	Teleperformance	france
+EURONEXT:AF	Air France-KLM	france
+EURONEXT:ALO	Alstom	trains france
+EURONEXT:UBI	Ubisoft	games france
+EURONEXT:VIV	Vivendi	france
+EURONEXT:WLN	Worldline	france
+EURONEXT:ATO	Atos	france
+EURONEXT:SW	Sodexo	france
+EURONEXT:FR	Valeo	france
+EURONEXT:GET	Getlink	eurotunnel france
+EURONEXT:ADP	Aéroports de Paris	france
+EURONEXT:BB	BIC	pens france
+EURONEXT:SK	SEB	tefal france
+EURONEXT:FDJU	FDJ United	france
+EURONEXT:ENX	Euronext	stock exchange france
+EURONEXT:ASML	ASML	chips netherlands
+EURONEXT:PRX	Prosus	olx netherlands
+EURONEXT:SHELL	Shell	oil netherlands
+EURONEXT:UNA	Unilever	dove magnum netherlands
+EURONEXT:INGA	ING	bank netherlands
+EURONEXT:ADYEN	Adyen	netherlands
+EURONEXT:PHIA	Philips	netherlands
+EURONEXT:HEIA	Heineken	beer netherlands
+EURONEXT:AD	Ahold Delhaize	albert heijn shop netherlands
+EURONEXT:WKL	Wolters Kluwer	netherlands
+EURONEXT:REN	RELX	netherlands
+EURONEXT:UMG	Universal Music Group	netherlands
+EURONEXT:ASM	ASM International	chips netherlands
+EURONEXT:BESI	BE Semiconductor	chips netherlands
+EURONEXT:ABN	ABN AMRO	bank netherlands
+EURONEXT:NN	NN Group	netherlands
+EURONEXT:AKZA	AkzoNobel	paint netherlands
+EURONEXT:DSFIR	dsm-firmenich	netherlands
+EURONEXT:KPN	KPN	netherlands
+EURONEXT:MT	ArcelorMittal	steel netherlands
+EURONEXT:EXO	Exor	agnelli netherlands
+EURONEXT:RAND	Randstad	netherlands
+EURONEXT:IMCD	IMCD	netherlands
+EURONEXT:BFIT	Basic-Fit	gym netherlands
+EURONEXT:LIGHT	Signify	netherlands
+EURONEXT:MICC	The Magnum Ice Cream Company	ben jerrys netherlands
+EURONEXT:ABI	AB InBev	beer budweiser corona stella
+EURONEXT:KBC	KBC	bank
+EURONEXT:UCB	UCB
+EURONEXT:ARGX	argenx
+EURONEXT:SOLB	Solvay
+EURONEXT:SYENS	Syensqo
+EURONEXT:UMI	Umicore
+EURONEXT:LOTB	Lotus Bakeries	biscoff
+EURONEXT:PROX	Proximus
+EURONEXT:AGS	Ageas
+EURONEXT:GBLB	Groupe Bruxelles Lambert
+EURONEXT:RYA	Ryanair	planes
+EURONEXT:A5G	AIB	bank
+EURONEXT:BIRG	Bank of Ireland
+EURONEXT:KRZ	Kerry Group
+EURONEXT:KRX	Kingspan
+XETR:SAP	SAP	germany
+XETR:SIE	Siemens	germany
+XETR:ALV	Allianz	insurance germany
+XETR:DTE	Deutsche Telekom	t-mobile germany
+XETR:MUV2	Munich Re	insurance germany
+XETR:RHM	Rheinmetall	germany
+XETR:MBG	Mercedes-Benz	cars daimler germany
+XETR:BMW	BMW	cars mini germany
+XETR:VOW3	Volkswagen	cars vw audi seat skoda germany
+XETR:P911	Porsche	cars germany
+XETR:PAH3	Porsche SE	cars germany
+XETR:ADS	adidas	shoes germany
+XETR:PUM	Puma	shoes germany
+XETR:BAS	BASF	germany
+XETR:BAYN	Bayer	aspirin germany
+XETR:DBK	Deutsche Bank	germany
+XETR:CBK	Commerzbank	bank germany
+XETR:DB1	Deutsche Börse	stock exchange germany
+XETR:DHL	DHL	post germany
+XETR:LHA	Lufthansa	planes germany
+XETR:IFX	Infineon	chips germany
+XETR:ENR	Siemens Energy	germany
+XETR:SHL	Siemens Healthineers	germany
+XETR:EOAN	E.ON	germany
+XETR:RWE	RWE	germany
+XETR:MRK	Merck KGaA	germany
+XETR:BEI	Beiersdorf	nivea germany
+XETR:HEN3	Henkel	persil germany
+XETR:HEI	Heidelberg Materials	cement germany
+XETR:DTG	Daimler Truck	germany
+XETR:CON	Continental	tyres germany
+XETR:FRE	Fresenius	germany
+XETR:FME	Fresenius Medical Care	germany
+XETR:HNR1	Hannover Re	insurance germany
+XETR:MTX	MTU Aero Engines	germany
+XETR:QIA	Qiagen	germany
+XETR:SY1	Symrise	germany
+XETR:VNA	Vonovia	houses germany
+XETR:ZAL	Zalando	shop germany
+XETR:G1A	GEA	germany
+XETR:BNR	Brenntag	germany
+XETR:SRT3	Sartorius	germany
+XETR:G24	Scout24	germany
+XETR:HAG	Hensoldt	germany
+XETR:TKA	thyssenkrupp	steel germany
+XETR:TKMS	TKMS	submarines germany
+XETR:BOSS	Hugo Boss	germany
+XETR:DHER	Delivery Hero	germany
+XETR:HFG	HelloFresh	germany
+XETR:TUI1	TUI	travel germany
+XETR:BVB	Borussia Dortmund	football germany
+XETR:NEM	Nemetschek	germany
+XETR:TMV	TeamViewer	germany
+XETR:FRA	Fraport	airport germany
+BME:ITX	Inditex	zara massimo dutti spain
+BME:SAN	Santander	bank spain
+BME:BBVA	BBVA	bank spain
+BME:IBE	Iberdrola	spain
+BME:TEF	Telefónica	spain
+BME:REP	Repsol	oil spain
+BME:CABK	CaixaBank	bank bpi spain
+BME:AMS	Amadeus	travel spain
+BME:AENA	Aena	airports spain
+BME:FER	Ferrovial	spain
+BME:ACS	ACS	spain
+BME:CLNX	Cellnex	spain
+BME:IAG	IAG	british airways iberia vueling planes spain
+BME:ELE	Endesa	spain
+BME:NTGY	Naturgy	spain
+BME:RED	Redeia	spain
+BME:SAB	Sabadell	bank spain
+BME:BKT	Bankinter	bank spain
+BME:MAP	Mapfre	insurance spain
+BME:ANA	Acciona	spain
+BME:GRF	Grifols	spain
+BME:IDR	Indra	spain
+BME:PUIG	Puig	spain
+BME:MEL	Meliá	hotels spain
+MIL:RACE	Ferrari	cars italy
+MIL:ENI	Eni	oil italy
+MIL:ENEL	Enel	italy
+MIL:ISP	Intesa Sanpaolo	bank italy
+MIL:UCG	UniCredit	bank italy
+MIL:G	Generali	insurance italy
+MIL:PRY	Prysmian	italy
+MIL:LDO	Leonardo	italy
+MIL:MONC	Moncler	italy
+MIL:TIT	Telecom Italia	tim italy
+MIL:PST	Poste Italiane	italy
+MIL:PIRC	Pirelli	tyres italy
+MIL:CPR	Campari	aperol italy
+MIL:TEN	Tenaris	italy
+MIL:SRG	Snam	italy
+MIL:TRN	Terna	italy
+MIL:BAMI	Banco BPM	bank italy
+MIL:BC	Brunello Cucinelli	italy
+MIL:PIA	Piaggio	vespa italy
+MIL:JUVE	Juventus	football italy
+SIX:NESN	Nestlé	nespresso switzerland
+SIX:ROG	Roche	switzerland
+SIX:NOVN	Novartis	switzerland
+SIX:UBSG	UBS	bank credit suisse switzerland
+SIX:ABBN	ABB	switzerland
+SIX:CFR	Richemont	cartier switzerland
+SIX:ZURN	Zurich Insurance	switzerland
+SIX:HOLN	Holcim	cement switzerland
+SIX:LONN	Lonza	switzerland
+SIX:SIKA	Sika	switzerland
+SIX:GIVN	Givaudan	switzerland
+SIX:ALC	Alcon	switzerland
+SIX:SREN	Swiss Re	insurance switzerland
+SIX:SCMN	Swisscom	switzerland
+SIX:LOGN	Logitech	switzerland
+SIX:UHR	Swatch	omega watches switzerland
+SIX:LISN	Lindt	chocolate switzerland
+SIX:KNIN	Kuehne+Nagel	switzerland
+SIX:PGHN	Partners Group	switzerland
+SIX:GEBN	Geberit	switzerland
+SIX:SDZ	Sandoz	switzerland
+SIX:SOON	Sonova	switzerland
+OMXCOP:NOVO_B	Novo Nordisk	ozempic wegovy denmark
+OMXCOP:MAERSK_B	Maersk	ships denmark
+OMXCOP:DSV	DSV	denmark
+OMXCOP:VWS	Vestas	wind denmark
+OMXCOP:ORSTED	Ørsted	orsted wind denmark
+OMXCOP:CARL_B	Carlsberg	beer denmark
+OMXCOP:COLO_B	Coloplast	denmark
+OMXCOP:DANSKE	Danske Bank	denmark
+OMXCOP:PNDORA	Pandora	jewellery denmark
+OMXCOP:GMAB	Genmab	denmark
+OMXSTO:VOLV_B	Volvo	trucks sweden
+OMXSTO:VOLCAR_B	Volvo Cars	sweden
+OMXSTO:ERIC_B	Ericsson	sweden
+OMXSTO:HM_B	H&M	hennes mauritz sweden
+OMXSTO:ATCO_A	Atlas Copco	sweden
+OMXSTO:INVE_B	Investor AB	wallenberg sweden
+OMXSTO:ASSA_B	Assa Abloy	locks sweden
+OMXSTO:SAND	Sandvik	sweden
+OMXSTO:SEB_A	SEB	bank sweden
+OMXSTO:SWED_A	Swedbank	bank sweden
+OMXSTO:SHB_A	Handelsbanken	bank sweden
+OMXSTO:ESSITY_B	Essity	sweden
+OMXSTO:HEXA_B	Hexagon	sweden
+OMXSTO:SAAB_B	Saab	gripen sweden
+OMXSTO:EVO	Evolution	sweden
+OMXSTO:TELIA	Telia	sweden
+OMXSTO:ELUX_B	Electrolux	sweden
+OMXSTO:SKF_B	SKF	sweden
+OMXSTO:AZN	AstraZeneca	britain sweden
+OMXSTO:EQT	EQT	sweden
+OMXHEX:NOKIA	Nokia	finland
+OMXHEX:NDA_FI	Nordea	bank finland
+OMXHEX:NESTE	Neste	finland
+OMXHEX:KNEBV	Kone	lifts finland
+OMXHEX:SAMPO	Sampo	insurance finland
+OMXHEX:UPM	UPM	paper finland
+OMXHEX:STERV	Stora Enso	paper finland
+OMXHEX:FORTUM	Fortum	finland
+OMXHEX:FIA1S	Finnair	planes finland
+OSL:EQNR	Equinor	statoil oil norway
+OSL:DNB	DNB	bank norway
+OSL:TEL	Telenor	norway
+OSL:NHY	Norsk Hydro	aluminium norway
+OSL:YAR	Yara	norway
+OSL:MOWI	Mowi	salmon norway
+OSL:ORK	Orkla	norway
+OSL:AKRBP	Aker BP	oil norway
+OSL:KOG	Kongsberg	norway
+OSL:NAS	Norwegian	planes norway
+OSL:SALM	SalMar	salmon norway
+VIE:EBS	Erste Group	bank austria
+VIE:OMV	OMV	oil austria
+VIE:VER	Verbund	austria
+VIE:VOE	voestalpine	steel austria
+VIE:RBI	Raiffeisen Bank International	austria
+VIE:ANDR	Andritz	austria
+ATHEX:ETE	National Bank of Greece	greece
+ATHEX:EUROB	Eurobank	greece
+ATHEX:ALPHA	Alpha Bank	greece
+ATHEX:PPC	Public Power Corporation	greece dei
+ATHEX:HTO	OTE	greece telekom
+GPW:PKN	Orlen	oil poland
+GPW:PKO	PKO Bank Polski	poland
+GPW:PZU	PZU	insurance poland
+GPW:KGH	KGHM	copper poland
+GPW:DNP	Dino	shop poland
+GPW:CDR	CD Projekt	witcher cyberpunk games poland
+GPW:ALE	Allegro	shop poland
+TSX:RY	Royal Bank of Canada	canada
+TSX:TD	Toronto-Dominion Bank	canada
+TSX:ENB	Enbridge	canada
+TSX:CNR	Canadian National Railway	trains canada
+TSX:BN	Brookfield	canada
+TSX:SHOP	Shopify, in Toronto	canada
+TSX:ABX	Barrick	gold mines canada
+TSX:BB	BlackBerry	canada
+ASX:CBA	Commonwealth Bank	australia
+ASX:BHP	BHP, in Sydney	mines australia
+ASX:CSL	CSL	australia
+ASX:WBC	Westpac	bank australia
+ASX:NAB	National Australia Bank	australia
+ASX:ANZ	ANZ	bank australia
+ASX:WES	Wesfarmers	bunnings australia
+ASX:WOW	Woolworths	shop australia
+ASX:MQG	Macquarie	bank australia
+ASX:FMG	Fortescue	mines australia
+ASX:TLS	Telstra	australia
+ASX:QAN	Qantas	planes australia
+BMFBOVESPA:PETR4	Petrobras, in São Paulo	brazil oil
+BMFBOVESPA:VALE3	Vale, in São Paulo	brazil mines
+BMFBOVESPA:ITUB4	Itaú	bank brazil
+BMFBOVESPA:BBDC4	Bradesco	bank brazil
+BMFBOVESPA:BBAS3	Banco do Brasil	brazil
+BMFBOVESPA:ABEV3	Ambev	beer brazil
+BMFBOVESPA:WEGE3	WEG	brazil
+BMFBOVESPA:MGLU3	Magazine Luiza	magalu shop brazil
+SSE:600519	Kweichow Moutai	china
+SZSE:300750	CATL	batteries china
+SZSE:002594	BYD, in Shenzhen	cars china
+BINANCE:SAMSUNGUSDT.P	Samsung Electronics	galaxy korea	SAMSUNGUSDT
+BINANCE:SKHYNIXUSDT.P	SK Hynix	chips memory korea	SKHYNIXUSDT
+BINANCE:HYUNDAIUSDT.P	Hyundai	cars korea	HYUNDAIUSDT
+BINANCE:LGELECTRONICSUSDT.P	LG Electronics	korea	LGELECTRONICSUSDT
+BINANCE:NAVERUSDT.P	Naver	line korea	NAVERUSDT
+BINANCE:TENCENTUSDT.P	Tencent, in Hong Kong	wechat china	TENCENTUSDT
+BINANCE:XIAOMIUSDT.P	Xiaomi, in Hong Kong	china	XIAOMIUSDT
+BINANCE:BYDUSDT.P	BYD, in Hong Kong	cars china	BYDUSDT
+BINANCE:MEITUANUSDT.P	Meituan	china	MEITUANUSDT
+BINANCE:POPMARTUSDT.P	Pop Mart	labubu toys china	POPMARTUSDT
+BINANCE:TSMCUSDT.P	TSMC, in Taipei	taiwan semiconductor chips	TSMCUSDT
+BINANCE:FOXCONNUSDT.P	Foxconn	hon hai taiwan	FOXCONNUSDT
+BINANCE:MEDIATEKUSDT.P	MediaTek	chips taiwan	MEDIATEKUSDT
+OANDA:XAUUSD	Gold	ounce metal xau	XAUUSDT
+OANDA:XAGUSD	Silver	ounce metal xag	XAGUSDT
+OANDA:XPTUSD	Platinum	ounce metal xpt	XPTUSDT
+OANDA:XPDUSD	Palladium	ounce metal xpd	XPDUSDT
+OANDA:XCUUSD	Copper	metal	COPPERUSDT
+OANDA:BCOUSD	Brent oil	crude petrol barrel	BZUSDT
+OANDA:WTICOUSD	WTI oil	crude petrol barrel texas	CLUSDT
+OANDA:NATGASUSD	Natural gas		NATGASUSDT
+OANDA:WHEATUSD	Wheat	bread
+OANDA:SUGARUSD	Sugar
+FX:EURUSD	Euro in dollars	eur usd currency	EURUSDUSDC
+FX:GBPUSD	Pound in dollars	gbp usd currency sterling	GBPUSDUSDC
+FX:USDJPY	Dollar in yen	usd jpy currency	USDJPYUSDC
+FX:EURGBP	Euro in pounds	eur gbp currency sterling
+FX:EURCHF	Euro in francs	eur chf currency swiss
+FX:EURJPY	Euro in yen	eur jpy currency
+FX_IDC:EURBRL	Euro in reais	eur brl currency brazil
+FX_IDC:USDBRL	Dollar in reais	usd brl currency brazil	USDBRLUSDT
+FX_IDC:EURPLN	Euro in złoty	eur pln currency poland
+FX:USDCHF	Dollar in francs	usd chf currency swiss
+FX:USDCAD	Dollar in Canadian dollars	usd cad currency
+FX:AUDUSD	Australian dollar in dollars	aud usd currency
+BITSTAMP:BTCUSD	Bitcoin	btc crypto coin satoshi	BTCUSDT
+BITSTAMP:ETHUSD	Ether	eth ethereum crypto coin	ETHUSDT
+COINBASE:SOLUSD	Solana	sol crypto coin	SOLUSDT
+BITSTAMP:XRPUSD	XRP	ripple crypto coin	XRPUSDT
+BINANCE:BNBUSDT	BNB	binance crypto coin	BNBUSDT
+COINBASE:ADAUSD	Cardano	ada crypto coin	ADAUSDT
+COINBASE:DOGEUSD	Dogecoin	doge crypto coin	DOGEUSDT
+BITSTAMP:LTCUSD	Litecoin	ltc crypto coin	LTCUSDT
+NYSE:TV	Grupo Televisa
+NASDAQ:SBUX	Starbucks
+NASDAQ:EBAY	eBay		*
+NYSE:HPQ	Hewlett-Packard
+NYSE:DELL	Dell, class C		*
+NASDAQ:UAL	United Airlines
+NYSE:DAL	Delta Air Lines
+NASDAQ:AAL	American Airlines
+NASDAQ:CSCO	Cisco		*
+NASDAQ:ANT	Anthropic		*
+NYSE:COUR	Coursera
+NYSE:KODK	Eastman Kodak
+NASDAQ:JACK	Jack in the Box
+NASDAQ:ERIC	Ericsson, class B
+NYSE:VSXY	Victoria’s Secret
+NASDAQ:DPZ	Domino’s Pizza
+NASDAQ:QCOM	Qualcomm		*
+NASDAQ:TXN	Texas Instruments		*
+NASDAQ:XRX	Xerox
+NYSE:LUV	Southwest Airlines
+NASDAQ:CMCSA	Comcast
+NYSE:HOG	Harley-Davidson
+NYSE:ACN	Accenture		*
+NYSE:LEVI	Levi Strauss
+NASDAQ:WMG	Warner Music Group
+NYSE:ALK	Alaska Airlines
+NYSE:CL	Colgate-Palmolive
+NYSE:FDX	FedEx
+NASDAQ:MAT	Mattel
+NASDAQ:WEN	Wendy’s		*
+NYSE:NOC	Northrop Grumman
+NYSE:WU	Western Union
+NASDAQ:GT	Goodyear Tire and Rubber
+NASDAQ:MRNA	Moderna		*
+NASDAQ:ZM	Zoom Communications		*
+NYSE:DE	Deere
+NYSE:ING	ING Group
+NYSE:MMM	3M
+NYSE:UPS	United Parcel Service
+NASDAQ:BNTX	BioNTech
+NASDAQ:WDC	Western Digital		*
+NASDAQ:ASML	ASML Holding		*
+NASDAQ:GEN	Gen Digital
+NASDAQ:HAS	Hasbro
+NASDAQ:JBLU	JetBlue Airways
+NYSE:DD	DuPont
+NASDAQ:ADSK	Autodesk
+NASDAQ:TTWO	Take-Two Interactive		*
+NYSE:GD	General Dynamics
+NYSE:MRK	Merck		*
+NYSE:UA	Under Armour, class C
+NYSE:UAA	Under Armour
+NASDAQ:GPRO	GoPro		*
+NASDAQ:ULCC	Frontier Airlines
+NYSE:BUD	Anheuser-Busch InBev
+NYSE:CPA	Copa Airlines
+NYSE:GAP	Gap
+NYSE:GIS	General Mills
+NYSE:NET	Cloudflare		*
+NYSE:PM	Philip Morris International
+NYSE:TGT	Target
+NASDAQ:ETOR	eToro
+NASDAQ:MAR	Marriott International
+NASDAQ:VRSN	Verisign
+NYSE:AIG	American International Group
+NYSE:SPCE	Virgin Galactic
+NASDAQ:HON	Honeywell
+NYSE:ABT	Abbott Laboratories
+NYSE:HAL	Halliburton
+NASDAQ:MDLZ	Mondelez International
+NYSE:BBVA	Banco Bilbao Vizcaya Argentaria
+NYSE:HRL	Hormel
+NYSE:YUM	Yum! Brands
+NASDAQ:SNDK	Sandisk		*
+NYSE:GDDY	GoDaddy
+NASDAQ:SVA	Sinovac Biotech
+NASDAQ:TRIP	Tripadvisor
+NASDAQ:TRVG	Trivago
+NYSE:HLF	Herbalife
+NYSE:KHC	Kraft Heinz
+NYSE:MCO	Moody’s
+NYSE:WHR	Whirlpool
+NASDAQ:BILI	Bilibili
+NASDAQ:FOX	Fox, class B
+NASDAQ:FOXA	Fox
+NASDAQ:OPRA	Opera
+NYSE:COP	ConocoPhillips
+NYSE:IBN	ICICI Bank
+NYSE:TEVA	Teva Pharmaceutical Industries
+NYSE:UNH	UnitedHealth Group		*
+NASDAQ:ALGT	Allegiant Air
+NASDAQ:SHOP	Shopify		*
+NASDAQ:TRI	Thomson Reuters
+NYSE:BMO	Bank of Montreal
+NYSE:DLB	Dolby
+NYSE:PSO	Pearson
+NYSE:TKC	Turkcell
+NYSE:WLY	Wiley
+NYSE:WLYB	Wiley
+NASDAQ:ESLT	Elbit Systems
+NASDAQ:GILD	Gilead Sciences
+NASDAQ:MU	Micron Technology		*
+NYSE:BBY	Best Buy
+NYSE:BX	Blackstone		*
+NYSE:GRMN	Garmin Group
+NYSE:HSY	Hershey
+NASDAQ:CROX	Crocs
+NASDAQ:CRWD	CrowdStrike		*
+NASDAQ:NXPI	NXP Semiconductors
+NASDAQ:WIX	Wix.com
+NYSE:AA	Alcoa
+NYSE:AMX	América Móvil
+NYSE:ANF	Abercrombie & Fitch
+NYSE:MO	Altria
+NYSE:OTIS	Otis Worldwide
+NYSE:SLB	SLB
+NYSE:SMWB	Similarweb
+NASDAQ:AKAM	Akamai Technologies		*
+NASDAQ:DNUT	Krispy Kreme
+NASDAQ:HTZ	Hertz
+NASDAQ:NTES	NetEase
+NYSE:HPE	Hewlett Packard Enterprise		*
+NYSE:IT	Gartner
+NYSE:PKX	POSCO
+NASDAQ:AMGN	Amgen		*
+NASDAQ:PZZA	Papa John’s
+NYSE:BMY	Bristol-Myers Squibb
+NYSE:CMI	Cummins
+NYSE:ITUB	Itaú Unibanco
+NYSE:UIS	Unisys
+NASDAQ:GRPN	Groupon
+NASDAQ:HLT	Hilton Worldwide
+NASDAQ:LIN	Linde Group
+NASDAQ:PSNY	Polestar
+NYSE:ADM	Archer Daniels Midland
+NYSE:EL	Estée Lauder Companies
+NYSE:ENR	Energizer Holdings
+NYSE:KKR	Kohlberg Kravis Roberts
+NYSE:KR	Kroger
+NYSE:MFG	Mizuho Financial Group
+NYSE:TRV	Travelers Companies
+NASDAQ:CHKP	Check Point
+NASDAQ:FLEX	Flex		*
+NASDAQ:KMB	Kimberly-Clark
+NASDAQ:NTAP	NetApp
+NASDAQ:PCAR	PACCAR
+NASDAQ:TEAM	Atlassian		*
+NYSE:AEG	Aegon
+NYSE:CW	Curtiss-Wright
+NYSE:ETSY	Etsy
+NYSE:H	Hyatt Hotels
+NYSE:NYT	New York Times
+NYSE:PII	Polaris
+NYSE:RTX	RTX
+NYSE:SKM	SK Telecom
+NYSE:STT	State Street
+NYSE:TSN	Tyson Foods
+NYSE:VYX	NCR
+NYSE:WPP	WPP
+NASDAQ:CTSH	Cognizant Technology Solutions
+NASDAQ:GRAB	Grab
+NASDAQ:IQ	iQIYI
+NASDAQ:LYFT	Lyft
+NYSE:BNY	Bank of New York Mellon
+NYSE:CCL	Carnival
+NYSE:CVS	CVS Health
+NYSE:GLW	Corning		*
+NYSE:MAN	ManpowerGroup
+NYSE:MCK	McKesson
+NYSE:MET	MetLife
+NYSE:OSK	Oshkosh
+NYSE:RBLX	Roblox		*
+NYSE:RL	Ralph Lauren
+NYSE:SKYD	Skydance, class B
+NYSE:U	Unity Technologies
+NYSE:WIT	Wipro
+NASDAQ:FTNT	Fortinet		*
+NASDAQ:MRVL	Marvell Technology		*
+NASDAQ:NTGR	Netgear
+NASDAQ:NVAX	Novavax
+NASDAQ:RIVN	Rivian Automotive		*
+NASDAQ:SCHL	Scholastic
+NASDAQ:SOHU	Sohu
+NYSE:KT	KT
+NYSE:LOW	Lowe’s
+NYSE:LYV	Live Nation Entertainment
+NYSE:MSI	Motorola Solutions
+NYSE:PUK	Prudential
+NYSE:SPGI	S&P Global
+NYSE:SSTK	Shutterstock
+NASDAQ:BYND	Beyond Meat
+NASDAQ:CG	Carlyle Group
+NASDAQ:CHTR	Charter Communications
+NASDAQ:GEHC	GE HealthCare
+NASDAQ:ZD	Ziff Davis
+NYSE:A	Agilent Technologies
+NYSE:ABBV	AbbVie		*
+NYSE:BIRK	Birkenstock
+NYSE:ETN	Eaton		*
+NYSE:ITT	ITT
+NYSE:NMR	Nomura Holdings
+NYSE:PNC	PNC Financial Services
+NYSE:TXT	Textron
+NYSE:UMC	United Microelectronics
+NYSE:YELP	Yelp
+NYSE:ZIM	Zim Integrated Shipping Services
+NASDAQ:CPB	Campbell’s
+NASDAQ:DASH	DoorDash
+NASDAQ:INTU	Intuit
+NASDAQ:LCID	Lucid Motors
+NASDAQ:MCHP	Microchip Technology
+NASDAQ:SNPS	Synopsys		*
+NYSE:AS	Amer Sports
+NYSE:BAH	Booz Allen Hamilton
+NYSE:CARR	Carrier
+NYSE:LVS	Las Vegas Sands
+NYSE:MDT	Medtronic		*
+NYSE:SAN	Santander Group
+NYSE:USB	U.S. Bancorp
+NASDAQ:AMAT	Applied Materials		*
+NASDAQ:DJT	Trump Media & Technology Group		*
+NASDAQ:LUNR	Intuitive Machines
+NASDAQ:MORN	Morningstar
+NASDAQ:VEON	VEON
+NYSE:AGCO	AGCO
+NYSE:AMC	AMC Theatres		*
+NYSE:AON	Aon
+NYSE:CM	Canadian Imperial Bank of Commerce
+NYSE:COF	Capital One
+NYSE:CX	Cemex
+NYSE:DOLE	Dole
+NYSE:IP	International Paper
+NYSE:OXY	Occidental Petroleum		*
+NYSE:SNAP	Snap
+NYSE:YPF	YPF
+NASDAQ:GFS	GlobalFoundries
+NYSE:AEO	American Eagle Outfitters
+NYSE:APTV	Aptiv
+NYSE:CMG	Chipotle Mexican Grill
+NYSE:COTY	Coty
+NYSE:EMR	Emerson Electric
+NYSE:FCX	Freeport-McMoRan
+NYSE:JCI	Johnson Controls
+NYSE:PHI	PLDT
+NYSE:RCL	Royal Caribbean Group
+NYSE:RDY	Dr. Reddy’s Laboratories
+NYSE:SHAK	Shake Shack
+NYSE:SMFG	Sumitomo Mitsui Financial Group
+NYSE:SWK	Stanley Black & Decker
+NYSE:VLO	Valero Energy
+NASDAQ:ADI	Analog Devices
+NASDAQ:BIIB	Biogen
+NASDAQ:COLM	Columbia Sportswear
+NASDAQ:ILMN	Illumina
+NASDAQ:PANW	Palo Alto Networks		*
+NASDAQ:VRTX	Vertex Pharmaceuticals
+NYSE:BW	Babcock & Wilcox
+NYSE:CWK	Cushman & Wakefield
+NYSE:LHX	L3Harris Technologies
+NYSE:MGA	Magna International
+NYSE:MNSO	Miniso
+NYSE:PPG	PPG Industries
+NYSE:RGR	Sturm, Ruger
+NYSE:ROK	Rockwell Automation
+NYSE:TU	Telus Communications
+NASDAQ:AMCX	AMC Global Media
+NASDAQ:EH	EHang
+NASDAQ:TMUS	T-Mobile US
+NASDAQ:UPWK	Upwork
+NYSE:CI	Cigna Group
+NYSE:COR	Cencora
+NYSE:ICE	Intercontinental Exchange
+NYSE:ICL	Icl Group
+NYSE:KEP	Korea Electric Power
+NYSE:MGM	MGM Resorts International
+NYSE:NUE	Nucor
+NYSE:PRU	Prudential Financial
+NYSE:RCI	Rogers Communications
+NYSE:TLK	Telkom Indonesia
+NYSE:VFC	VF
+NASDAQ:BKR	Baker Hughes
+NASDAQ:CAKE	Cheesecake Factory
+NASDAQ:CDNS	Cadence Design Systems
+NASDAQ:CME	CME Group
+NASDAQ:DLTR	Dollar Tree
+NASDAQ:EXC	Exelon
+NASDAQ:EXPE	Expedia Group
+NASDAQ:FSLR	First Solar
+NASDAQ:LULU	Lululemon Athletica
+NASDAQ:RMBS	Rambus
+NASDAQ:WDAY	Workday
+NYSE:ACM	AECOM
+NYSE:ALSN	Allison Transmission
+NYSE:BEN	Franklin Templeton Investments
+NYSE:CAG	Conagra Brands
+NYSE:CAH	Cardinal Health
+NYSE:CBRE	CBRE Group
+NYSE:CCJ	Cameco		*
+NYSE:CHT	Chunghwa Telecom
+NYSE:CPNG	Coupang
+NYSE:CRH	CRH
+NYSE:GGB	Gerdau
+NYSE:JBL	Jabil
+NYSE:KSS	Kohl’s
+NYSE:LPL	LG Display
+NYSE:NEM	Newmont Mining
+NYSE:NSC	Norfolk Southern Railway
+NYSE:OMC	Omnicom Group
+NYSE:SCHW	Charles Schwab
+NYSE:SNOW	Snowflake		*
+NYSE:SSL	Sasol
+NASDAQ:EQIX	Equinix
+NASDAQ:FFIV	F5
+NASDAQ:IHRT	iHeartMedia
+NASDAQ:KLAC	KLA		*
+NASDAQ:LRCX	Lam Research		*
+NASDAQ:ON	onsemi
+NASDAQ:REGN	Regeneron Pharmaceuticals
+NASDAQ:SIRI	Sirius XM
+NASDAQ:SONO	Sonos
+NASDAQ:ZBRA	Zebra Technologies
+NYSE:ALV	Autoliv
+NYSE:BLCO	Bausch & Lomb
+NYSE:BOX	Box
+NYSE:CLX	Clorox
+NYSE:EC	Ecopetrol
+NYSE:EFX	Equifax
+NYSE:FTI	TechnipFMC
+NYSE:IMAX	IMAX
+NYSE:LAZ	Lazard
+NYSE:LYB	LyondellBasell
+NYSE:MFC	Manulife Financial
+NYSE:MKC	McCormick
+NYSE:PRGO	Perrigo
+NYSE:PSX	Phillips 66
+NYSE:PVH	PVH
+NYSE:TMO	Thermo Fisher Scientific
+NYSE:TWLO	Twilio
+NASDAQ:FNKO	Funko
+NASDAQ:MBLY	Mobileye
+NASDAQ:NICE	Nice
+NASDAQ:SCOR	Comscore
+NASDAQ:SMCI	Supermicro		*
+NASDAQ:SSYS	Stratasys
+NASDAQ:TRMB	Trimble
+NASDAQ:VTRS	Viatris
+NASDAQ:WYNN	Wynn Resorts
+NYSE:ALL	Allstate
+NYSE:ALLY	Ally Financial
+NYSE:APD	Air Products & Chemicals
+NYSE:APO	Apollo Global Management
+NYSE:ASH	Ashland
+NYSE:BAK	Braskem
+NYSE:BAX	Baxter International
+NYSE:BG	Bunge
+NYSE:BSX	Boston Scientific
+NYSE:BWA	BorgWarner
+NYSE:CACI	CACI
+NYSE:DUK	Duke Energy
+NYSE:LEA	Lear
+NYSE:MPC	Marathon Petroleum
+NYSE:MSCI	MSCI
+NYSE:MTD	Mettler Toledo
+NYSE:NOV	National Oilwell Varco
+NYSE:NOW	ServiceNow		*
+NYSE:PCG	Pacific Gas and Electric
+NYSE:PH	Parker Hannifin
+NYSE:QSR	Restaurant Brands International
+NYSE:SHW	Sherwin-Williams
+NYSE:TDC	Teradata
+NYSE:TEX	Terex
+NYSE:TJX	TJX Companies
+NYSE:VVV	Valvoline
+NYSE:WDS	Woodside Energy
+NYSE:ZH	Zhihu
+NASDAQ:AEP	American Electric Power
+NASDAQ:APA	APA
+NASDAQ:AVAV	AeroVironment
+NASDAQ:BMBL	Bumble
+NASDAQ:CRUS	Cirrus Logic
+NASDAQ:FISV	Fiserv
+NASDAQ:ISRG	Intuitive Surgical
+NASDAQ:KOSS	Koss
+NASDAQ:LUMN	Lumen Technologies
+NASDAQ:MNST	Monster Beverage
+NASDAQ:NWL	Newell Brands
+NASDAQ:QMCO	Quantum
+NASDAQ:ULTA	Ulta Beauty
+NASDAQ:URBN	Urban Outfitters
+NYSE:ARW	Arrow Electronics
+NYSE:BC	Brunswick
+NYSE:BMA	Macro Bank, class B
+NYSE:CB	Chubb
+NYSE:DHR	Danaher
+NYSE:DXC	DXC Technology
+NYSE:ELV	Elevance Health
+NYSE:HUM	Humana
+NYSE:KBR	KBR
+NYSE:NUS	Nu Skin Enterprises
+NYSE:PXED	University of Phoenix
+NYSE:RIG	Transocean
+NYSE:SID	Companhia Siderúrgica Nacional
+NYSE:SW	Smurfit Westrock Group
+NYSE:TFC	Truist Financial
+NYSE:UI	Ubiquiti
+NASDAQ:AXON	Axon Enterprise
+NASDAQ:CBRL	Cracker Barrel
+NASDAQ:CBRS	Cerebras		*
+NASDAQ:DDOG	Datadog		*
+NASDAQ:FAST	Fastenal
+NASDAQ:FOSL	Fossil
+NASDAQ:KDP	Keurig Dr Pepper
+NASDAQ:OKTA	Okta
+NASDAQ:TIGO	Millicom
+NYSE:ANET	Arista Networks		*
+NYSE:CLS	Celestica
+NYSE:CMCM	Cheetah Mobile
+NYSE:CXW	CoreCivic
+NYSE:DOCN	DigitalOcean
+NYSE:EMN	Eastman Chemical
+NYSE:EPAM	EPAM Systems
+NYSE:GIB	CGI Group
+NYSE:HCA	HCA Healthcare
+NYSE:IFF	International Flavors & Fragrances
+NYSE:IQV	IQVIA Holdings
+NYSE:IX	Orix
+NYSE:JLL	Jones Lang LaSalle
+NYSE:KEYS	Keysight Technologies
+NYSE:PL	Planet Labs
+NYSE:SQM	Sociedad Química y Minera de Chile
+NYSE:SYY	Sysco
+NYSE:TAP	Molson Coors Brewing, class B
+NYSE:WOLF	Wolfspeed
+NASDAQ:DOX	Amdocs
+NASDAQ:LSCC	Lattice Semiconductor
+NASDAQ:NTNX	Nutanix
+NASDAQ:OTLY	Oatly
+NASDAQ:SBGI	Sinclair Broadcast Group
+NASDAQ:SOUN	SoundHound
+NASDAQ:SPWR	SunPower
+NASDAQ:TROW	T. Rowe Price
+NASDAQ:TSEM	Tower Semiconductor
+NYSE:AER	AerCap
+NYSE:AMCR	Amcor
+NYSE:AOS	A. O. Smith
+NYSE:BBW	Build-A-Bear Workshop
+NYSE:BTU	Peabody Energy
+NYSE:CHH	Choice Hotels
+NYSE:DDD	3D Systems
+NYSE:DG	Dollar General
+NYSE:DLR	Digital Realty Trust
+NYSE:ED	Consolidated Edison
+NYSE:GEV	GE Vernova		*
+NYSE:HII	Huntington Ingalls Industries
+NYSE:INGM	Ingram Micro
+NYSE:LDOS	Leidos
+NYSE:NEE	NextEra Energy
+NYSE:PATH	UiPath		*
+NYSE:PGR	Progressive
+NYSE:SLF	Sunlife
+NYSE:SYK	Stryker
+NYSE:TEL	TE Connectivity
+NYSE:TEO	Telecom Argentina
+NYSE:TKR	Timken
+NYSE:WH	Wyndham Hotels & Resorts
+NASDAQ:BSY	Bentley Systems, class B
+NASDAQ:CAR	Avis Budget Group
+NASDAQ:DOCU	Docusign
+NASDAQ:ECHO	EchoStar
+NASDAQ:EXE	Expand Energy
+NASDAQ:FORR	Forrester
+NASDAQ:GRVY	Gravity
+NASDAQ:HBAN	Huntington Bancshares
+NASDAQ:HONA	Honeywell Aerospace
+NASDAQ:IDXX	IDEXX Laboratories
+NASDAQ:NTRS	Northern Trust
+NASDAQ:RXT	Rackspace Technology
+NASDAQ:SYNA	Synaptics
+NASDAQ:TXRH	Texas Roadhouse
+NASDAQ:VSAT	Viasat
+NASDAQ:WW	WW International
+NASDAQ:ZION	Zions Bancorporation
+NASDAQ:ZS	Zscaler		*
+NYSE:ACI	Albertsons
+NYSE:ADNT	Adient
+NYSE:AFL	Aflac
+NYSE:AMP	Ameriprise Financial
+NYSE:AN	AutoNation
+NYSE:APH	Amphenol
+NYSE:AU	AngloGold Ashanti
+NYSE:AVY	Avery Dennison
+NYSE:AZO	AutoZone
+NYSE:BCH	Banco de Chile
+NYSE:CFG	Citizens Financial Group
+NYSE:CNK	Cinemark
+NYSE:DAN	Dana
+NYSE:DBD	Diebold Nixdorf
+NYSE:ESAB	ESAB
+NYSE:FLR	Fluor
+NYSE:FMC	FMC
+NYSE:HUBS	HubSpot
+NYSE:J	Jacobs Engineering Group
+NYSE:MOV	Movado
+NYSE:OC	Owens Corning
+NYSE:PBI	Pitney Bowes
+NYSE:SBS	Sabesp
+NYSE:SDRL	Seadrill
+NYSE:SJM	J.M. Smucker
+NYSE:TDY	Teledyne Technologies
+NYSE:TRP	TC Energy
+NYSE:WY	Weyerhaeuser
+NASDAQ:AVT	Avnet
+NASDAQ:CEG	Constellation Energy		*
+NASDAQ:CHRW	C. H. Robinson Worldwide
+NASDAQ:CHSCP	CHS
+NASDAQ:CSX	CSX
+NASDAQ:EEFT	Euronet Worldwide
+NASDAQ:OTEX	Open Text
+NASDAQ:PAYX	Paychex
+NASDAQ:RRGB	Red Robin
+NASDAQ:SLAB	Silicon Laboratories
+NASDAQ:Z	Zillow, class C
+NASDAQ:ZG	Zillow
+NYSE:ALB	Albemarle
+NYSE:ARMK	Aramark
+NYSE:BALL	Ball
+NYSE:BHC	Bausch Health
+NYSE:BSAC	Banco Santander-Chile
+NYSE:CE	Celanese
+NYSE:D	Dominion Energy
+NYSE:DVN	Devon Energy
+NYSE:EIX	Edison International
+NYSE:EXPD	Expeditors International
+NYSE:FDS	FactSet
+NYSE:FIS	Fidelity National Information Services
+NYSE:FUBO	Fubo
+NYSE:FUN	Six Flags
+NYSE:G	Genpact
+NYSE:GIL	Gildan Activewear
+NYSE:HUN	Huntsman
+NYSE:IRM	Iron Mountain
+NYSE:ITW	Illinois Tool Works
+NYSE:IVZ	Invesco
+NYSE:JKS	Jinko Solar
+NYSE:KD	Kyndryl
+NYSE:KGC	Kinross Gold
+NYSE:KOF	Coca-Cola FEMSA
+NYSE:MICC	Magnum Ice Cream
+NYSE:MSA	MSA Safety
+NYSE:MTB	M&T Bank
+NYSE:NTR	Nutrien
+NYSE:O	Realty Income
+NYSE:PSFE	Paysafe Group
+NYSE:SE	Sea
+NYSE:SPB	Spectrum Brands
+NYSE:TME	Tencent Music
+NYSE:VRT	Vertiv		*
+NYSE:VSH	Vishay Intertechnology
+NYSE:ZTS	Zoetis
+NASDAQ:CAE	CAE
+NASDAQ:CDW	CDW
+NASDAQ:CGNX	Cognex
+NASDAQ:CSIQ	Canadian Solar
+NASDAQ:FCNCA	First Citizens BancShares
+NASDAQ:JBHT	J. B. Hunt
+NASDAQ:KSPI	Kaspi.kz Joint Stock
+NASDAQ:NIU	Niu Technologies
+NASDAQ:NXST	Nexstar Media Group
+NASDAQ:PFG	Principal Financial Group
+NASDAQ:SANM	Sanmina
+NASDAQ:SOFI	SoFi		*
+NASDAQ:TCOM	Trip.com Group
+NASDAQ:TCX	Tucows
+NASDAQ:WING	Wingstop
+NASDAQ:XEL	Xcel Energy
+NYSE:AEM	Agnico Eagle Mines
+NYSE:BCO	Brink’s
+NYSE:BF.B	Brown-Forman, class B
+NYSE:BSBR	Banco Santander
+NYSE:CF	CF Industries
+NYSE:CGAU	Centerra Gold
+NYSE:CNC	Centene
+NYSE:CNQ	Canadian Natural Resources
+NYSE:CPRI	Capri Holdings
+NYSE:DKS	Dick’s Sporting Goods
+NYSE:DRI	Darden Restaurants
+NYSE:DT	Dynatrace
+NYSE:ECL	Ecolab
+NYSE:FLUT	Flutter Entertainment
+NYSE:FRO	Frontline
+NYSE:KFY	Korn Ferry
+NYSE:MATX	Matson
+NYSE:MOS	Mosaic
+NYSE:PAC	Grupo Aeroportuario del Pacífico
+NYSE:RF	Regions Financial
+NYSE:S	SentinelOne
+NYSE:SNA	Snap-on
+NYSE:SNN	Smith & Nephew
+NYSE:SO	Southern
+NYSE:STZ	Constellation Brands
+NYSE:TECK	Teck Resources
+NYSE:TX	Ternium
+NYSE:UGP	Ultrapar
+NYSE:USFD	US Foods
+NYSE:VIV	Telefônica Brasil
+NYSE:WMB	Williams Companies
+NYSE:XPO	XPO
+NASDAQ:AMKR	Amkor Technology
+NASDAQ:ANGH	Anghami
+NASDAQ:CIGI	Colliers International
+NASDAQ:FSLY	Fastly
+NASDAQ:INCY	Incyte
+NASDAQ:LAUR	Laureate Education
+NASDAQ:MMYT	MakeMyTrip
+NASDAQ:NBIS	Nebius Group		*
+NASDAQ:PEGA	Pegasystems
+NASDAQ:PPC	Pilgrim’s
+NASDAQ:RJET	Republic Airways Holdings
+NASDAQ:RMCF	Rocky Mountain Chocolate
+NASDAQ:SEDG	SolarEdge
+NASDAQ:SFM	Sprouts Farmers Market
+NASDAQ:TSCO	Tractor Supply
+NASDAQ:VC	Visteon
+NASDAQ:VSNT	Versant
+NASDAQ:WKHS	Workhorse Group
+NASDAQ:WTW	Willis Towers Watson
+NYSE:ACCO	ACCO Brands
+NYSE:AJG	Arthur J. Gallagher
+NYSE:AMT	American Tower
+NYSE:ASR	Grupo Aeroportuario del Sureste
+NYSE:AWI	Armstrong World Industries
+NYSE:AXTA	Axalta Coating Systems
+NYSE:BCE	BCE
+NYSE:BDC	Belden
+NYSE:BDX	Becton Dickinson
+NYSE:BIO	Bio-Rad Laboratories
+NYSE:CBT	Cabot
+NYSE:CHD	Church & Dwight
+NYSE:CHGG	Chegg
+NYSE:CP	Canadian Pacific Kansas City
+NYSE:CTVA	Corteva
+NYSE:CVNA	Carvana		*
+NYSE:DOV	Dover
+NYSE:EPD	Enterprise Products
+NYSE:FE	FirstEnergy
+NYSE:GEO	GEO Group
+NYSE:HLI	Houlihan Lokey
+NYSE:IAG	Iamgold
+NYSE:JEF	Jefferies
+NYSE:JMIA	Jumia
+NYSE:KMX	CarMax
+NYSE:L	Loews
+NYSE:LMND	Lemonade
+NYSE:LZB	La-Z-Boy
+NYSE:M	Macy’s
+NYSE:NRG	NRG Energy
+NYSE:OLN	Olin
+NYSE:ORA	Ormat Technologies
+NYSE:OVV	Ovintiv
+NYSE:PAM	Pampa Energía
+NYSE:PLD	Prologis
+NYSE:PNR	Pentair
+NYSE:R	Ryder
+NYSE:RTO	Rentokil Initial
+NYSE:SAM	Boston Beer
+NYSE:SHG	Shinhan Financial Group
+NYSE:TIMB	TIM Brasil
+NYSE:TPR	Tapestry
+NYSE:TSQ	Townsquare Media
+NYSE:VICI	Vici Properties
+NYSE:WAT	Waters
+NYSE:WM	Waste Management
+NYSE:XYL	Xylem
+NYSE:ZBH	Zimmer Biomet Holdings
+NASDAQ:APP	AppLovin		*
+NASDAQ:ASTC	Astrotech
+NASDAQ:BLDP	Ballard Power Systems
+NASDAQ:BMRN	BioMarin Pharmaceutical
+NASDAQ:BRKR	Bruker
+NASDAQ:BSP	Bending Spoons		*
+NASDAQ:CTAS	Cintas
+NASDAQ:DXCM	Dexcom
+NASDAQ:EWBC	East West Bank
+NASDAQ:EXTR	Extreme Networks
+NASDAQ:FRHC	Freedom Holding		*
+NASDAQ:GGR	Gogoro
+NASDAQ:GLNG	Golar LNG
+NASDAQ:GTM	ZoomInfo
+NASDAQ:HAIN	Hain Celestial Group
+NASDAQ:HSIC	Henry Schein
+NASDAQ:HTHT	H World Group
+NASDAQ:JAKK	Jakks Pacific
+NASDAQ:KNDI	Kandi Technologies
+NASDAQ:LE	Lands’ End
+NASDAQ:LECO	Lincoln Electric
+NASDAQ:MEOH	Methanex
+NASDAQ:MTCH	Match Group
+NASDAQ:MTLS	Materialise
+NASDAQ:NEGG	Newegg
+NASDAQ:OMAB	Grupo Aeroportuario Centro Norte
+NASDAQ:PLUG	Plug Power
+NASDAQ:RDWR	Radware
+NASDAQ:ROP	Roper Technologies
+NASDAQ:SWKS	Skyworks Solutions
+NASDAQ:TBLA	Taboola
+NASDAQ:TER	Teradyne		*
+NASDAQ:TRMD	TORM
+NYSE:AAP	Advance Auto Parts
+NYSE:AB	AllianceBernstein
+NYSE:ADT	ADT
+NYSE:AEE	Ameren
+NYSE:AME	Ametek
+NYSE:BBWI	Bath & Body Works
+NYSE:BJ	BJ’s Wholesale Club
+NYSE:BURL	Burlington
+NYSE:CCI	Crown Castle International
+NYSE:CLF	Cleveland-Cliffs
+NYSE:CMBT	CMB.TECH
+NYSE:COHR	Coherent		*
+NYSE:CSTM	Constellium
+NYSE:CVE	Cenovus Energy
+NYSE:DECK	Deckers Outdoor
+NYSE:EGO	Eldorado Gold
+NYSE:EW	Edwards Lifesciences
+NYSE:FLG	Flagstar Financial
+NYSE:GOLF	Acushnet
+NYSE:GPN	Global Payments
+NYSE:GTN	Gray Media
+NYSE:HIG	Hartford
+NYSE:HMY	Harmony Gold
+NYSE:IONQ	IONQ		*
+NYSE:JHX	James Hardie
+NYSE:LII	Lennox International
+NYSE:MHK	Mohawk Industries
+NYSE:PAG	Penske Automotive Group
+NYSE:RJF	Raymond James Financial
+NYSE:SCL	Stepan
+NYSE:SG	Sweetgreen
+NYSE:SMG	Scotts Miracle-Gro
+NYSE:SRE	Sempra
+NYSE:SUNB	Sunbelt Rentals
+NYSE:TTC	Toro
+NYSE:UGI	UGI
+NYSE:UNFI	United Natural Foods
+NYSE:VEEV	Veeva Systems
+NYSE:VIRT	Virtu Financial
+NYSE:VMC	Vulcan Materials
+NYSE:VTOL	Bristow Helicopters
+NYSE:W	Wayfair
+NYSE:WGO	Winnebago Industries
+NASDAQ:ADTN	Adtran
+NASDAQ:CCOI	Cogent Communications
+NASDAQ:COKE	Coca-Cola Consolidated
+NASDAQ:CPRT	Copart
+NASDAQ:EGHT	8x8
+NASDAQ:FANG	Diamondback Energy
+NASDAQ:FHB	First Hawaiian Bank
+NASDAQ:FIVE	Five Below
+NASDAQ:FOXF	Fox Factory
+NASDAQ:FUTU	Futu Holdings
+NASDAQ:IMMR	Immersion
+NASDAQ:KELYA	Kelly Services
+NASDAQ:LOCO	El Pollo Loco
+NASDAQ:LSTR	Landstar System
+NASDAQ:MTEX	Mannatech
+NASDAQ:NATR	Nature’s Sunshine Products
+NASDAQ:PDFS	PDF Solutions
+NASDAQ:PENN	Penn Entertainment
+NASDAQ:PLTK	Playtika
+NASDAQ:PONY	Pony.ai
+NASDAQ:PRGS	Progress Software
+NASDAQ:SABR	Sabre
+NASDAQ:SMTC	Semtech
+NASDAQ:SNEX	StoneX
+NASDAQ:VRSK	Verisk Analytics
+NYSE:ABM	ABM Industries
+NYSE:ALLE	Allegion
+NYSE:AMG	Affiliated Managers Group
+NYSE:ATO	Atmos Energy
+NYSE:AYI	Acuity Brands
+NYSE:BAP	Credicorp
+NYSE:BE	Bloom Energy		*
+NYSE:BVN	Buenaventura
+NYSE:BYD	Boyd Gaming
+NYSE:CC	Chemours
+NYSE:CCK	Crown Holdings
+NYSE:CIEN	Ciena		*
+NYSE:CNP	CenterPoint Energy
+NYSE:CPS	Cooper-Standard Automotive
+NYSE:CR	Crane
+NYSE:CRI	Carter’s
+NYSE:EBS	Emergent BioSolutions
+NYSE:EDN	Edenor
+NYSE:EDU	New Oriental
+NYSE:ELAN	Elanco
+NYSE:EQH	Equitable Holdings
+NYSE:ETR	Entergy
+NYSE:EVTL	Vertical Aerospace
+NYSE:FTV	Fortive
+NYSE:GFI	Gold Fields
+NYSE:GTES	Gates
+NYSE:GWW	W. W. Grainger
+NYSE:HGV	Hilton Grand Vacations
+NYSE:INGR	Ingredion
+NYSE:KMI	Kinder Morgan
+NYSE:LNC	Lincoln National
+NYSE:LW	Lamb Weston
+NYSE:MTN	Vail Resorts
+NYSE:MUSA	Murphy USA
+NYSE:NI	NiSource
+NYSE:OKE	ONEOK
+NYSE:PEG	Public Service Enterprise Group
+NYSE:PFGC	Performance Food Group
+NYSE:RGA	Reinsurance Group of America
+NYSE:RHI	Robert Half
+NYSE:RSG	Republic Services
+NYSE:SBSW	Sibanye-Stillwater
+NYSE:SLGN	Silgan Holdings
+NYSE:SMR	NuScale		*
+NYSE:SON	Sonoco
+NYSE:SPG	Simon Property Group
+NYSE:TDOC	Teladoc
+NYSE:THO	Thor Industries
+NYSE:URI	United Rentals
+NYSE:USNA	USANA Health Sciences
+NYSE:VIPS	Vipshop
+NYSE:WFG	West Fraser Timber
+NYSE:WLK	Westlake
+NASDAQ:AFRM	Affirm
+NASDAQ:ALGN	Align Technology
+NASDAQ:ALLT	Allot
+NASDAQ:ALNY	Alnylam Pharmaceuticals
+NASDAQ:ARCC	Ares Management
+NASDAQ:BLZE	Backblaze
+NASDAQ:CALM	Cal-Maine
+NASDAQ:CASY	Casey’s General Stores
+NASDAQ:CATY	Cathay Bank
+NASDAQ:CRTO	Criteo
+NASDAQ:CSGP	CoStar Group
+NASDAQ:DAKT	Daktronics
+NASDAQ:DKNG	DraftKings		*
+NASDAQ:DRS	Leonardo DRS
+NASDAQ:FCEL	FuelCell Energy
+NASDAQ:GGAL	Galicia Financial Group, class B
+NASDAQ:GNTX	Gentex
+NASDAQ:GO	Grocery Outlet
+NASDAQ:HAPN	Happen Bank
+NASDAQ:IEP	Icahn Enterprises
+NASDAQ:IMKTA	Ingles
+NASDAQ:JAZZ	Jazz Pharmaceuticals
+NASDAQ:KALU	Kaiser Aluminum
+NASDAQ:KTCC	Key Tronic
+NASDAQ:LNT	Alliant Energy
+NASDAQ:MDB	MongoDB		*
+NASDAQ:MPWR	Monolithic Power Systems
+NASDAQ:MYGN	Myriad Genetics
+NASDAQ:NCTY	The9
+NASDAQ:NDLS	Noodles
+NASDAQ:NEON	Neonode
+NASDAQ:ODFL	Old Dominion Freight Line
+NASDAQ:ONB	Old National Bank
+NASDAQ:OPEN	Opendoor
+NASDAQ:PLAY	Dave & Buster’s
+NASDAQ:PSMT	PriceSmart
+NASDAQ:PTON	Peloton
+NASDAQ:RGS	Regis
+NASDAQ:SENEA	Seneca Foods
+NASDAQ:SENEB	Seneca Foods, class B
+NASDAQ:SFIX	Stitch Fix
+NASDAQ:SMSI	Smith Micro Software
+NASDAQ:UTSI	UTStarcom
+NASDAQ:XNET	Xunlei
+NASDAQ:ZUMZ	Zumiez
+NYSE:AIZ	Assurant
+NYSE:ARCO	Arcos Dorados Holdings
+NYSE:ARES	Ares Management
+NYSE:ARLO	Arlo Technologies
+NYSE:AWK	American Water Works
+NYSE:BIP	Brookfield Infrastructure Partners
+NYSE:BOH	Bank of Hawaii
+NYSE:BROS	Dutch Bros. Coffee
+NYSE:BWXT	BWX Technologies
+NYSE:CAL	Caleres
+NYSE:CHPT	ChargePoint
+NYSE:CMC	Commercial Metals
+NYSE:CMRE	Costamare
+NYSE:CPAY	Corpay
+NYSE:CRL	Charles River Laboratories
+NYSE:CYH	Community Health Systems
+NYSE:DGX	Quest Diagnostics
+NYSE:DHI	D. R. Horton
+NYSE:DK	Delek US
+NYSE:DTE	DTE Energy
+NYSE:EOG	EOG Resources
+NYSE:EPC	Edgewell Personal Care
+NYSE:ES	Eversource Energy
+NYSE:FHN	First Horizon Bank
+NYSE:FLO	Flowers Foods
+NYSE:FLS	Flowserve
+NYSE:FSS	Federal Signal
+NYSE:GBX	Greenbrier Companies
+NYSE:GPC	Genuine Parts
+NYSE:GPI	Group 1 Automotive
+NYSE:HAE	Haemonetics
+NYSE:HBB	Hamilton Beach Brands
+NYSE:HE	Hawaiian Electric Industries
+NYSE:HNI	HNI
+NYSE:HRB	H&R Block
+NYSE:HY	Hyster-Yale Materials Handling
+NYSE:IDT	IDT, class B
+NYSE:JELD	Jeld-Wen
+NYSE:JOBY	Joby Aviation
+NYSE:KMT	Kennametal
+NYSE:KNX	Knight-Swift Transportation
+NYSE:KOP	Koppers
+NYSE:KTB	Kontoor Brands
+NYSE:LAD	Lithia Motors
+NYSE:LEN	Lennar
+NYSE:LOMA	Loma Negra
+NYSE:MLM	Martin Marietta Materials
+NYSE:MTW	Manitowoc
+NYSE:MUR	Murphy Oil
+NYSE:NBR	Nabors Industries
+NYSE:NC	NACCO Industries
+NYSE:NTZ	Natuzzi
+NYSE:PBF	PBF Energy
+NYSE:PKG	Packaging Corporation of America
+NYSE:PLNT	Planet Fitness
+NYSE:PPL	PPL
+NYSE:PRKS	United Parks & Resorts
+NYSE:PSA	Public Storage
+NYSE:PSN	Parsons
+NYSE:QUAD	Quad
+NYSE:RMD	ResMed
+NYSE:RPM	RPM International
+NYSE:RRX	Regal Rexnord
+NYSE:SCCO	Southern Copper
+NYSE:SCI	Service Corporation International
+NYSE:SF	Stifel
+NYSE:SIG	Signet Jewelers
+NYSE:STE	Steris
+NYSE:STN	Stantec
+NYSE:SYF	Synchrony Financial
+NYSE:TAC	TransAlta
+NYSE:TFX	Teleflex
+NYSE:THC	Tenet Healthcare
+NYSE:TNC	Tennant
+NYSE:TRN	Trinity Industries
+NYSE:TROX	Tronox
+NYSE:TRU	TransUnion
+NYSE:UHS	Universal Health Services
+NYSE:VET	Vermilion Energy
+NYSE:VNO	Vornado Realty Trust
+NYSE:WCC	WESCO International
+NYSE:WRBY	Warby Parker
+NYSE:WWW	Wolverine World Wide
+NYSE:ZTO	ZTO Express
+AMEX:BTG	B2Gold
+NASDAQ:ACB	Aurora Cannabis
+NASDAQ:ACGL	Arch Capital Group
+NASDAQ:ACIW	ACI Worldwide
+NASDAQ:ARCT	Arcturus Therapeutics
+NASDAQ:BLKB	Blackbaud
+NASDAQ:BOKF	BOK Financial
+NASDAQ:CAN	Canaan Creative
+NASDAQ:CHDN	Churchill Downs
+NASDAQ:COO	Cooper Companies
+NASDAQ:CVLT	CommVault Systems
+NASDAQ:DIOD	Diodes
+NASDAQ:ENPH	Enphase Energy
+NASDAQ:ENTG	Entegris
+NASDAQ:EXEL	Exelixis
+NASDAQ:GILT	Gilat Satellite Networks
+NASDAQ:HIMX	Himax
+NASDAQ:HNST	Honest
+NASDAQ:HST	Host Hotels & Resorts
+NASDAQ:INTR	Inter&Co
+NASDAQ:IPGP	IPG Photonics
+NASDAQ:JJSF	J & J Snack Foods
+NASDAQ:JOUT	Johnson Outdoors
+NASDAQ:KTOS	Kratos Defense & Security Solutions
+NASDAQ:LAMR	Lamar Advertising
+NASDAQ:LFUS	Littelfuse
+NASDAQ:MTSI	M/A-COM Technology Solutions
+NASDAQ:NDSN	Nordson
+NASDAQ:OLED	Universal Display
+NASDAQ:OPK	Opko Health
+NASDAQ:OSPN	OneSpan
+NASDAQ:OZK	Bank OZK
+NASDAQ:QLYS	Qualys
+NASDAQ:QS	QuantumScape
+NASDAQ:RUN	Sunrun
+NASDAQ:SAIC	Science Applications International
+NASDAQ:SIMO	Silicon Motion
+NASDAQ:TLRY	Tilray
+NASDAQ:TTD	Trade Desk
+NASDAQ:TTEK	Tetra Tech
+NASDAQ:VRA	Vera Bradley
+NASDAQ:VUZI	Vuzix
+NASDAQ:WB	Weibo
+NASDAQ:WERN	Werner Enterprises
+NASDAQ:WRD	WeRide
+NASDAQ:WWD	Woodward
+NASDAQ:XRAY	Dentsply Sirona
+NYSE:AFG	American Financial Group
+NYSE:AIR	AAR
+NYSE:ALX	Alexander’s
+NYSE:ASB	Associated Banc-Corp
+NYSE:AVTR	Avantor
+NYSE:BCC	Boise Cascade
+NYSE:BGS	B&G Foods
+NYSE:BRC	Brady
+NYSE:BRO	Brown & Brown
+NYSE:CDE	Coeur Mining
+NYSE:CNA	CNA Financial
+NYSE:COMP	Compass RE
+NYSE:CSL	Carlisle Companies
+NYSE:DCI	Donaldson
+NYSE:EAT	Brinker International
+NYSE:EVC	Entravision Communications
+NYSE:FC	FranklinCovey
+NYSE:FCN	FTI Consulting
+NYSE:FNB	FNB
+NYSE:FNF	Fidelity National Financial
+NYSE:FNV	Franco-Nevada
+NYSE:GEF	Greif
+NYSE:GGG	Graco
+NYSE:GL	Globe Life
+NYSE:GNRC	Generac Holdings
+NYSE:GNW	Genworth Financial
+NYSE:HBM	HudBay Minerals
+NYSE:JBTM	JBT Marel
+NYSE:JOE	St. Joe
+NYSE:KBH	KB Home
+NYSE:KEN	Kenon Holdings
+NYSE:KIM	Kimco Realty
+NYSE:KMPR	Kemper
+NYSE:LH	LabCorp
+NYSE:LION	Lionsgate Studios
+NYSE:LNN	Lindsay Manufacturing
+NYSE:LPX	Louisiana-Pacific
+NYSE:LSPD	Lightspeed
+NYSE:MKL	Markel
+NYSE:NCLH	Norwegian Cruise Line Holdings
+NYSE:NE	Noble
+NYSE:NGVC	Natural Grocers
+NYSE:NRGV	Energy Vault
+NYSE:NTB	Butterfield Bank
+NYSE:OKLO	Oklo		*
+NYSE:PBA	Pembina Pipeline
+NYSE:PBH	Prestige Brands
+NYSE:PD	PagerDuty
+NYSE:PDS	Precision Drilling
+NYSE:PHM	PulteGroup
+NYSE:PIPR	Piper Sandler Companies
+NYSE:PNW	Pinnacle West Capital
+NYSE:POST	Post Holdings
+NYSE:RBRK	Rubrik
+NYSE:SNDR	Schneider National
+NYSE:SNX	TD SYNNEX
+NYSE:SPIR	Spire Global
+NYSE:SXT	Sensient Technologies
+NYSE:TDG	TransDigm Group
+NYSE:TDW	Tidewater
+NYSE:TGS	Transportadora de Gas del Sur
+NYSE:TOST	Toast
+NYSE:TR	Tootsie Roll Industries
+NYSE:UNP	Union Pacific
+NYSE:UVV	Universal
+NYSE:VMI	Valmont Industries
+NYSE:WEC	WEC Energy Group
+NYSE:WMK	Weis Markets
+NYSE:WOR	Worthington Industries
+NYSE:WSM	Williams-Sonoma
+NYSE:WT	WisdomTree Investments
+NYSE:WTRG	Essential Utilities
+NYSE:YUMC	Yum China
+AMEX:OBE	Obsidian Energy
+NASDAQ:ACLS	Axcelis Technologies
+NASDAQ:AEIS	Advanced Energy
+NASDAQ:AGEN	Agenus
+NASDAQ:AGIO	Agios Pharmaceuticals
+NASDAQ:AMSC	American Superconductor
+NASDAQ:AUDC	Audiocodes
+NASDAQ:BBGI	Beasley Broadcast Group
+NASDAQ:BPOP	Popular
+NASDAQ:BPYPP	Brookfield Property Partners
+NASDAQ:BUSE	Busey Bank
+NASDAQ:CBSH	Commerce Bancshares
+NASDAQ:CINF	Cincinnati Financial
+NASDAQ:CMPR	Cimpress
+NASDAQ:CRNT	Ceragon
+NASDAQ:CRSP	CRISPR Therapeutics
+NASDAQ:CTRN	Citi Trends
+NASDAQ:CWST	Casella Waste Systems
+NASDAQ:CZR	Caesars Entertainment
+NASDAQ:DLPN	Dolphin Entertainment
+NASDAQ:FIBK	First Interstate Bank
+NASDAQ:GYRO	Gyrodyne Company of America
+NASDAQ:HSAI	Hesai Technology
+NASDAQ:HWC	Hancock Whitney
+NASDAQ:ICFI	ICF International
+NASDAQ:IREN	IREN		*
+NASDAQ:ITRI	Itron
+NASDAQ:ITRN	Ituran
+NASDAQ:KRKR	36Kr
+NASDAQ:KRNT	Kornit Digital
+NASDAQ:LKQ	LKQ
+NASDAQ:MCRI	Atlantis Casino Resort Spa
+NASDAQ:MIDD	Middleby
+NASDAQ:MLCO	Melco PBL Holdings
+NASDAQ:NEOG	Neogen
+NASDAQ:NSIT	Insight Enterprises
+NASDAQ:NTCT	NetScout Systems
+NASDAQ:NVMI	Nova
+NASDAQ:OLLI	Ollie’s Bargain Outlet
+NASDAQ:PERI	Perion Network
+NASDAQ:PI	Impinj
+NASDAQ:PLUR	Pluri
+NASDAQ:QDEL	Quidel
+NASDAQ:RGLD	Royal Gold
+NASDAQ:SAIA	Saia
+NASDAQ:SBAC	SBA Communications
+NASDAQ:SILC	Silicom
+NASDAQ:SPSC	SPS Commerce
+NASDAQ:SRPT	Sarepta Therapeutics
+NASDAQ:SSNC	SS&C Technologies
+NASDAQ:STLD	Steel Dynamics
+NASDAQ:THRM	Gentherm
+NASDAQ:TILE	Interface
+NASDAQ:TITN	Titan Machinery
+NASDAQ:TZOO	Travelzoo
+NASDAQ:VALU	Value Line
+NASDAQ:VIAV	VIAVI Solutions
+NASDAQ:VRNS	Varonis Systems
+NASDAQ:WDFC	WD-40
+NASDAQ:WSBC	WesBanco
+NASDAQ:WSFS	WSFS Bank
+NYSE:ABG	Asbury Automotive Group
+NYSE:ACHR	Archer Aviation
+NYSE:AIT	Applied Industrial Technologies
+NYSE:AMR	Alpha Natural Resources
+NYSE:ASAN	Asana
+NYSE:BILL	Bill.com
+NYSE:BKE	Buckle
+NYSE:CHWY	Chewy
+NYSE:CLH	Clean Harbors
+NYSE:CPF	Central Pacific Bank
+NYSE:CRS	Carpenter Technology
+NYSE:CUBE	CubeSmart
+NYSE:CURV	Torrid
+NYSE:CWH	Camping World
+NYSE:CXM	Sprinklr
+NYSE:EG	Everest Re
+NYSE:EHC	Encompass Health
+NYSE:EME	EMCOR
+NYSE:ESI	Element Solutions
+NYSE:ETD	Ethan Allen
+NYSE:EVR	Evercore Partners
+NYSE:EXR	Extra Space Storage
+NYSE:FHI	Federated Hermes
+NYSE:GIC	Global Industrial
+NYSE:GLOB	Globant
+NYSE:GPK	Graphic Packaging
+NYSE:GWRE	Guidewire Software
+NYSE:HHH	Howard Hughes
+NYSE:HP	Helmerich & Payne
+NYSE:HUBB	Hubbell
+NYSE:HWM	Howmet Aerospace
+NYSE:IR	Ingersoll Rand
+NYSE:KEX	Kirby
+NYSE:KVYO	Klaviyo
+NYSE:LU	Lufax
+NYSE:MBI	MBIA
+NYSE:MDU	MDU Resources
+NYSE:MMS	Maximus
+NYSE:MOH	Molina Healthcare
+NYSE:MWA	Mueller Water Products
+NYSE:NMAX	Newsmax Media, class B
+NYSE:NPO	Enpro Industries
+NYSE:NVR	NVR
+NYSE:NWN	NW Natural
+NYSE:OGE	Oklahoma Gas & Electric
+NYSE:OPY	Oppenheimer Holdings
+NYSE:OWL	Blue Owl Capital
+NYSE:POR	Portland General Electric
+NYSE:RH	Restoration Hardware
+NYSE:RHP	Ryman Hospitality Properties
+NYSE:RNR	RenaissanceRe
+NYSE:RRC	Range Resources
+NYSE:RS	Reliance
+NYSE:RYN	Rayonier
+NYSE:SPXC	SPX Technologies
+NYSE:TAL	TAL Education Group
+NYSE:TDS	Telephone and Data Systems
+NYSE:TLYS	Tillys
+NYSE:TOL	Toll Brothers
+NYSE:TRC	Tejon Ranch
+NYSE:TRGP	Targa Resources
+NYSE:TYL	Tyler Technologies
+NYSE:UNM	Unum
+NYSE:UTI	Universal Technical Institute
+NYSE:VIA	Via
+NYSE:VMRK	Vivmark Residential
+NYSE:VTR	Ventas
+NYSE:WAL	Western Alliance Bancorporation
+NYSE:WK	Workiva
+NYSE:WNC	Wabash National
+NYSE:WPC	W. P. Carey
+NYSE:WRB	W. R. Berkley
+NYSE:YETI	YETI
+NYSE:YEXT	Yext
+NASDAQ:AAON	AAON
+NASDAQ:ACHC	Acadia Healthcare
+NASDAQ:ALAB	Astera Labs		*
+NASDAQ:AMRN	Amarin
+NASDAQ:AUR	Aurora Innovation
+NASDAQ:BAND	Bandwidth.com
+NASDAQ:BCRX	BioCryst Pharmaceuticals
+NASDAQ:BEAM	Beam Therapeutics
+NASDAQ:BHF	Brighthouse Financial
+NASDAQ:BLMN	Bloomin’ Brands
+NASDAQ:BLRX	Bioline Rx
+NASDAQ:BSET	Bassett Furniture
+NASDAQ:BWAY	Brainsway
+NASDAQ:CGEN	Compugen
+NASDAQ:CLLS	Cellectis
+NASDAQ:CPHC	Canterbury Park
+NASDAQ:DBVT	DBV Technologies
+NASDAQ:DJCO	Daily Journal
+NASDAQ:DMRC	Digimarc
+NASDAQ:ERIE	Erie Insurance Group
+NASDAQ:ERII	Energy Recovery
+NASDAQ:EVGN	Evogene
+NASDAQ:EVRG	Evergy
+NASDAQ:EXLS	EXL
+NASDAQ:EXPO	Exponent
+NASDAQ:FORTY	Formula Systems (1985)
+NASDAQ:GAIA	Gaia
+NASDAQ:GERN	Geron
+NASDAQ:GIGM	GigaMedia
+NASDAQ:GLPI	Gaming and Leisure Properties
+NASDAQ:HAFC	Hanmi Bank
+NASDAQ:HALO	Halozyme
+NASDAQ:HLIT	Harmonic
+NASDAQ:JKHY	Jack Henry & Associates
+NASDAQ:LEE	Lee Enterprises
+NASDAQ:LFVN	LifeVantage
+NASDAQ:LINC	Lincoln Group of Schools
+NASDAQ:LPLA	LPL Financial
+NASDAQ:MNDO	Mind CTI
+NASDAQ:MXL	MaxLinear
+NASDAQ:NAVI	Navient
+NASDAQ:NBIX	Neurocrine Biosciences
+NASDAQ:NBTB	NBT Bank
+NASDAQ:NKTR	Nektar Therapeutics
+NASDAQ:NTLA	Intellia Therapeutics
+NASDAQ:ORMP	Oramed Pharmaceuticals
+NASDAQ:OUST	Ouster
+NASDAQ:PFBC	Preferred Bank
+NASDAQ:PGY	Pagaya technologies
+NASDAQ:PRAA	PRA Group
+NASDAQ:PTCT	PTC Therapeutics
+NASDAQ:PTEN	Patterson-UTI Energy
+NASDAQ:RAIL	FreightCar America
+NASDAQ:RDCM	Radcom
+NASDAQ:REG	Regency Centers
+NASDAQ:SWVL	Swvl
+NASDAQ:TATT	Tat Technologies
+NASDAQ:TEM	Tempus AI		*
+NASDAQ:THRY	Thryv
+NASDAQ:TTGT	TechTarget
+NASDAQ:VCTR	Victory Capital
+NASDAQ:VECO	Veeco
+NASDAQ:VHC	VirnetX
+NASDAQ:VICR	Vicor
+NASDAQ:WAFD	WaFd Bank
+NASDAQ:WLTH	Wealthfront
+NASDAQ:WTFC	Wintrust Financial
+NASDAQ:WVVI	Willamette Valley Vineyards
+NASDAQ:YTRA	Yatra.com
+NYSE:ADX	Adams Express
+NYSE:AG	First Majestic Silver
+NYSE:AGM	Federal Agricultural Mortgage
+NYSE:AIN	Albany International
+NYSE:AMH	American Homes 4 Rent
+NYSE:AP	Ampco Pittsburgh
+NYSE:APAM	Artisan Partners
+NYSE:AR	Antero Resources
+NYSE:ARE	Alexandria Real Estate Equities
+NYSE:ATEN	A10 Networks
+NYSE:ATR	Aptar
+NYSE:AVA	Avista
+NYSE:AVNT	Avient
+NYSE:BALY	Bally’s
+NYSE:BBUC	Brookfield Business
+NYSE:BDN	Brandywine Realty Trust
+NYSE:BEP	Brookfield Renewable
+NYSE:BEPC	Brookfield Renewable
+NYSE:BFAM	Bright Horizons
+NYSE:BKD	Brookdale Senior Living
+NYSE:BR	Broadridge Financial Solutions
+NYSE:BTE	Baytex Energy
+NYSE:BXC	BlueLinx
+NYSE:CAVA	Cava Group
+NYSE:CINT	CI&T
+NYSE:CLB	Core Laboratories
+NYSE:CMP	Compass Minerals
+NYSE:CMS	CMS Energy
+NYSE:CNX	CNX Resources
+NYSE:CYD	China Yuchai International
+NYSE:DCO	Ducommun
+NYSE:DIN	Dine Brands Global
+NYSE:DNA	Ginkgo Bioworks
+NYSE:DQ	DAQO
+NYSE:DRD	DRDGOLD
+NYSE:DVA	DaVita
+NYSE:EAF	GrafTech
+NYSE:ENS	EnerSys
+NYSE:ESTC	Elastic
+NYSE:FERG	Ferguson Enterprises
+NYSE:FND	Floor & Decor
+NYSE:FUL	H.B. Fuller
+NYSE:GCO	Genesco
+NYSE:GDOT	Green Dot
+NYSE:GXO	GXO
+NYSE:HKD	AMTD Digital
+NYSE:HL	Hecla Mining
+NYSE:HPP	Hudson Pacific Properties
+NYSE:HXL	Hexcel
+NYSE:IEX	IDEX
+NYSE:INVH	Invitation Homes
+NYSE:KWR	Quaker Chemical
+NYSE:MAC	Macerich
+NYSE:MAS	Masco
+NYSE:MLP	Maui Land & Pineapple
+NYSE:MSM	MSC Industrial Direct
+NYSE:MTRN	Materion
+NYSE:NEU	NewMarket
+NYSE:NFG	National Fuel Gas
+NYSE:OFG	OFG Bancorp
+NYSE:OSCR	Oscar Health
+NYSE:OUT	Outfront Media
+NYSE:OXM	Oxford Industries
+NYSE:PCOR	Procore
+NYSE:PK	Park Hotels & Resorts
+NYSE:PRI	Primerica
+NYSE:PWR	Quanta Services
+NYSE:RNG	RingCentral
+NYSE:RNST	Renasant Bank
+NYSE:ROG	Rogers
+NYSE:ROL	Rollins
+NYSE:RSKD	Riskified
+NYSE:SBH	Sally Beauty Holdings
+NYSE:SKT	Tanger
+NYSE:SLG	SL Green Realty
+NYSE:SOLV	Solventum
+NYSE:SWX	Southwest Gas
+NYSE:TE	TECO Energy
+NYSE:TFII	TFI International
+NYSE:TREX	Trex
+NYSE:TWI	Titan Tire
+NYSE:UNF	UniFirst
+NYSE:UP	Wheels Up
+NYSE:VLN	Valens Semiconductor
+NYSE:VOYA	Voya Financial
+NYSE:VST	Vistra		*
+NYSE:WBX	Wallbox
+NYSE:WELL	Welltower
+NYSE:WSO	Watsco
+NYSE:WTM	White Mountains Insurance Group
+NYSE:ZVIA	Zevia
+AMEX:OPTT	Ocean Power Technologies Australasia
+NASDAQ:ACTG	Acacia Research
+NASDAQ:AGYS	Agilysys
+NASDAQ:ALCO	Alico
+NASDAQ:ALGM	Allegro MicroSystems
+NASDAQ:ALKS	Alkermes
+NASDAQ:ALRM	Alarm.com
+NASDAQ:AMBA	Ambarella
+NASDAQ:APPN	Appian
+NASDAQ:ASUR	Asure Software
+NASDAQ:BANF	BancFirst
+NASDAQ:BL	BlackLine
+NASDAQ:BLNK	Blink
+NASDAQ:BTDR	Bitdeer
+NASDAQ:CACC	Credit Acceptance
+NASDAQ:CDXS	Codexis
+NASDAQ:CENX	Century Aluminum
+NASDAQ:CLMT	Calumet Lubricants
+NASDAQ:CRAI	CRA International
+NASDAQ:CRCT	Cricut
+NASDAQ:CRNC	Cerence
+NASDAQ:CTW	CTW
+NASDAQ:CYN	CYNGN
+NASDAQ:DAIO	Data I/O
+NASDAQ:DGII	Digi International
+NASDAQ:EDIT	Editas Medicine
+NASDAQ:FBNC	First Bancorp
+NASDAQ:FIZZ	National Beverage
+NASDAQ:FLWS	1-800-Flowers
+NASDAQ:FRME	First Merchants
+NASDAQ:FROG	JFrog
+NASDAQ:FRPT	Freshpet
+NASDAQ:FULT	Fulton Financial
+NASDAQ:GDRX	GoodRx
+NASDAQ:GEVO	Gevo
+NASDAQ:GH	Guardant Health
+NASDAQ:GLIBA	GCI
+NASDAQ:GTLB	GitLab		*
+NASDAQ:HBIO	Harvard Bioscience
+NASDAQ:HELE	Helen of Troy
+NASDAQ:HHS	Harte Hanks
+NASDAQ:HLNE	Hamilton Lane
+NASDAQ:HUBG	Hub Group
+NASDAQ:IBCP	Independent Financial
+NASDAQ:ICUI	ICU Medical
+NASDAQ:IESC	Integrated Electrical Services
+NASDAQ:INBK	First Internet Bank of Indiana
+NASDAQ:JWEL	Jowell Global
+NASDAQ:KLIC	Kulicke & Soffa Industries
+NASDAQ:LIND	Lindblad Expeditions Holdings
+NASDAQ:LXRX	Lexicon Pharmaceuticals
+NASDAQ:LZ	LegalZoom
+NASDAQ:MAYS	J.W. Mays
+NASDAQ:MBUU	Malibu Boats
+NASDAQ:MNKD	MannKind
+NASDAQ:MRTN	Marten Transport
+NASDAQ:NAII	Natural Alternatives International
+NASDAQ:NAVN	Navan
+NASDAQ:NCMI	National CineMedia
+NASDAQ:NMRK	Newmark Group
+NASDAQ:NTRA	Natera
+NASDAQ:OCC	Optical Cable
+NASDAQ:OCFC	OceanFirst Bank
+NASDAQ:OSIS	OSI Systems
+NASDAQ:OTTR	Otter Tail
+NASDAQ:PACB	Pacific Biosciences
+NASDAQ:PLXS	Plexus
+NASDAQ:POWL	Powell Industries
+NASDAQ:PXLW	Pixelworks
+NASDAQ:RBCAA	Republic Bank & Trust
+NASDAQ:RENT	Rent The Runway
+NASDAQ:RKDA	Arcadia Biosciences
+NASDAQ:ROIV	Roivant
+NASDAQ:SEIC	SEI Investments
+NASDAQ:SERV	Serve Robotics
+NASDAQ:SITM	SiTime
+NASDAQ:SKYW	SkyWest
+NASDAQ:SLM	SLM
+NASDAQ:SOPH	Sophia Genetics
+NASDAQ:SYM	Symbotic
+NASDAQ:TDUP	Thredup
+NASDAQ:TLN	Talen Energy
+NASDAQ:TNDM	Tandem Diabetes Care
+NASDAQ:TREE	LendingTree
+NASDAQ:TRST	TrustCo Bank
+NASDAQ:TTMI	TTM Technologies
+NASDAQ:TWST	Twist Bioscience		*
+NASDAQ:TXG	10X Genomics
+NASDAQ:UFPI	Universal Forest Products
+NASDAQ:UMBF	UMB Financial
+NASDAQ:UONE	Urban One
+NASDAQ:UONEK	Urban One, class D
+NASDAQ:USCB	U.S. Century Bank
+NASDAQ:VRM	vroom.com
+NASDAQ:VSEC	VSE
+NASDAQ:WABC	Westamerica Bank
+NASDAQ:WINA	Winmark
+NASDAQ:WLDN	Willdan Group
+NASDAQ:XOS	Xos
+NASDAQ:XP	XP
+NASDAQ:YORW	York Water
+NASDAQ:ZYME	Zymeworks
+NYSE:AGI	Alamos Gold
+NYSE:AGRO	Adecoagro
+NYSE:AUB	Atlantic Union Bank
+NYSE:AWR	American States Water
+NYSE:AX	Axos Financial
+NYSE:AXS	AXIS Capital
+NYSE:BH	Biglari Holdings, class B
+NYSE:BKSY	BlackSky
+NYSE:BKU	BankUnited
+NYSE:BLDR	Builders FirstSource
+NYSE:BNED	Barnes & Noble College Booksellers
+NYSE:BRX	Brixmor Property Group
+NYSE:BUR	Burford Capital
+NYSE:CALX	Calix
+NYSE:CATO	Cato
+NYSE:CBL	CBL Properties
+NYSE:CNO	CNO Financial Group
+NYSE:CPK	Chesapeake Utilities
+NYSE:CPT	Camden Property Trust
+NYSE:CRBG	Corebridge Financial
+NYSE:DOC	Healthpeak Properties
+NYSE:EGY	Vaalco Energy
+NYSE:ESS	Essex Property Trust
+NYSE:EXP	Eagle Materials
+NYSE:FBP	First BanCorp
+NYSE:FIGS	FIGS
+NYSE:FIRY	Firy
+NYSE:FIX	Comfort Systems USA
+NYSE:FRT	Federal Realty Investment Trust
+NYSE:GFF	Griffon
+NYSE:GSL	Global Ship Lease
+NYSE:GVA	Granite Construction
+NYSE:HEI	HEICO
+NYSE:HIMS	Hims & Hers Health		*
+NYSE:IOT	Samsara
+NYSE:IPI	Intrepid Potash
+NYSE:JBGS	JBG Smith
+NYSE:LAC	Lithium Corporation of America
+NYSE:LVWR	LiveWire
+NYSE:MANU	Manchester United
+NYSE:MCS	Marcus
+NYSE:MED	Medifast
+NYSE:MP	MP Materials		*
+NYSE:MTH	Meritage Homes
+NYSE:MTZ	MasTec
+NYSE:NJR	New Jersey Resources
+NYSE:NLY	Annaly Capital Management
+NYSE:NNI	Nelnet
+NYSE:NOAH	Noah Holdings
+NYSE:NPK	National Presto Industries
+NYSE:OMF	OneMain Financial
+NYSE:ORI	Old Republic International
+NYSE:PAAS	Pan American Silver
+NYSE:PNFP	Pinnacle Financial Partners
+NYSE:PRLB	Proto Labs
+NYSE:RDN	Radian Group
+NYSE:REX	REX American Resources
+NYSE:RKT	Rocket Companies
+NYSE:RLI	RLI
+NYSE:RVTY	Revvity
+NYSE:SAH	Sonic Automotive
+NYSE:SM	SM Energy
+NYSE:SSB	SouthState Bank
+NYSE:STVN	Stevanato Group
+NYSE:SUI	Sun Communities
+NYSE:TG	Tredegar
+NYSE:THG	Hanover Insurance
+NYSE:TPC	Tutor Perini
+NYSE:UDR	UDR
+NYSE:UTL	Unitil
+NYSE:VNT	Vontier
+NYSE:WMS	Advanced Drainage Systems
+NYSE:WST	West Pharmaceutical Services
+NYSE:XHR	Xenia Hotels and Resorts
+NYSE:XTND	Xtend AI Robotics
+NYSE:YOU	Clear Secure
+NYSE:ZIP	ZipRecruiter
+AMEX:ELLO	Ellomay Capital
+AMEX:MHH	Mastech Digital
+AMEX:SVM	Silvercorp Metals
+NASDAQ:ABUS	Arbutus Biopharma
+NASDAQ:ACAD	Acadia Pharmaceuticals
+NASDAQ:AEVA	Aeva
+NASDAQ:AMLX	Amylyx Pharmaceuticals
+NASDAQ:AMRX	Amneal Pharmaceuticals
+NASDAQ:ANDE	Andersons
+NASDAQ:ANTA	Antalpha Platform Holding
+NASDAQ:AOSL	Alpha & Omega Semiconductor
+NASDAQ:APPF	AppFolio
+NASDAQ:ARWR	Arrowhead Research
+NASDAQ:ASRV	AmeriServ Financial
+NASDAQ:ATNI	Atlantic Tele-Network
+NASDAQ:ATRO	Astronics
+NASDAQ:AUBN	Auburn National Bancorporation
+NASDAQ:AVNW	Aviat Networks
+NASDAQ:AWRE	Aware
+NASDAQ:BNTC	Benitec Biopharma
+NASDAQ:BOSC	B.O.S. Better Online Solutions
+NASDAQ:CAAS	China Automotive Systems
+NASDAQ:CARG	CarGurus
+NASDAQ:CASH	Pathward
+NASDAQ:CFFN	Capitol Federal Savings Bank
+NASDAQ:CHRD	Chord Energy
+NASDAQ:CLIR	ClearSign Combustion
+NASDAQ:CLOV	Clover Health
+NASDAQ:CMPS	Compass Pathways
+NASDAQ:CNTY	Century Casinos
+NASDAQ:CNXN	PC Connection
+NASDAQ:CORT	Corcept Therapeutics
+NASDAQ:CRVL	CorVel
+NASDAQ:CTRM	Castor Maritime
+NASDAQ:CTSO	Cytosorbents
+NASDAQ:CWBC	Community West Bancshares
+NASDAQ:CYTK	Cytokinetics
+NASDAQ:DBX	Dropbox
+NASDAQ:DSGX	Descartes Systems Group
+NASDAQ:DTIL	Precision BioSciences
+NASDAQ:DXLG	Destination XL Group
+NASDAQ:EBC	Eastern Bank
+NASDAQ:ECPG	Encore Capital Group
+NASDAQ:EGAN	eGain
+NASDAQ:ESEA	Euroseas
+NASDAQ:EVER	EverQuote
+NASDAQ:EZPW	EZCorp
+NASDAQ:FCBC	First Community Bancshares
+NASDAQ:FCFS	FirstCash
+NASDAQ:FFBC	First Financial Bancorp
+NASDAQ:FLL	Full House Resorts
+NASDAQ:FRBT	Forbright Bank
+NASDAQ:GCL	GCL
+NASDAQ:GDEV	GDEV
+NASDAQ:GEOS	Geospace Technologies
+NASDAQ:GPRE	Green Plains Renewable Energy
+NASDAQ:GRAL	GRAIL
+NASDAQ:HROW	Harrow Health
+NASDAQ:HURN	Huron Consulting Group
+NASDAQ:ICCM	IceCure Medical
+NASDAQ:ICLR	ICON
+NASDAQ:IDCC	InterDigital
+NASDAQ:IMMP	Immutep
+NASDAQ:INOD	Innodata
+NASDAQ:INVZ	Innoviz Technologies
+NASDAQ:IOSP	Innospec
+NASDAQ:IOVA	Iovance Biotherapeutics
+NASDAQ:IRWD	Ironwood Pharmaceuticals
+NASDAQ:KINS	Kingstone Companies
+NASDAQ:KOPN	Kopin
+NASDAQ:LGIH	LGI Homes
+NASDAQ:LOPE	Grand Canyon Education
+NASDAQ:LOVE	LoveSac
+NASDAQ:LWAY	Lifeway Foods
+NASDAQ:MAKO	MAKO Surgical
+NASDAQ:MANH	Manhattan Associates
+NASDAQ:MCBS	Metro City Bank
+NASDAQ:MEDP	Medpace
+NASDAQ:MESO	Mesoblast
+NASDAQ:MGEE	MGE Energy
+NASDAQ:MNTS	Momentus Space
+NASDAQ:MSEX	Middlesex Water
+NASDAQ:NBN	Northeast Bank
+NASDAQ:NEO	NeoGenomics
+NASDAQ:NLST	Netlist
+NASDAQ:NNDM	Nano Dimension
+NASDAQ:NNOX	Nano-X Imaging
+NASDAQ:NVCR	Novocure
+NASDAQ:NVTS	Navitas Semiconductor
+NASDAQ:NWBI	Northwest Bank
+NASDAQ:ONCY	Oncolytics Biotech
+NASDAQ:ONDS	Ondas		*
+NASDAQ:PAGP	Plains GP Holdings
+NASDAQ:PAYP	PayPay		*
+NASDAQ:PBYI	Puma Biotechnology
+NASDAQ:PCTY	Paylocity
+NASDAQ:PETS	PetMed Express
+NASDAQ:PGEN	Precigen
+NASDAQ:PGNY	Progyny
+NASDAQ:PHUN	Phunware
+NASDAQ:PLAB	Photronics
+NASDAQ:PLUS	EPlus
+NASDAQ:PNBK	Patriot National Bancorp
+NASDAQ:POOL	Pool
+NASDAQ:QCRH	QCR Holdings
+NASDAQ:QNST	QuinStreet
+NASDAQ:RBBN	Ribbon Communications
+NASDAQ:RCKY	Rocky Brands
+NASDAQ:REAL	RealReal
+NASDAQ:RGEN	Repligen
+NASDAQ:RICK	RCI Hospitality Holdings
+NASDAQ:RILY	BRC Group Holdings
+NASDAQ:RIOT	Riot Platforms
+NASDAQ:RMTI	Rockwell Medical
+NASDAQ:RPD	Rapid7
+NASDAQ:RUSHA	Rush Enterprises
+NASDAQ:RXRX	Recursion Pharmaceuticals
+NASDAQ:SDGR	Schrödinger
+NASDAQ:SEZL	Sezzle
+NASDAQ:SFNC	Simmons Bank
+NASDAQ:SLS	SELLAS Life Sciences
+NASDAQ:SSRM	SSR Mining
+NASDAQ:STIM	Neuronetics
+NASDAQ:THFF	First Financial Bank
+NASDAQ:TKLF	Tokyo Lifestyle
+NASDAQ:TLF	Tandy Leather Factory
+NASDAQ:TLS	Telos
+NASDAQ:TNMG	TNL Mediagene
+NASDAQ:TNXP	Tonix Pharmaceuticals
+NASDAQ:TOWN	TowneBank
+NASDAQ:TRUP	Trupanion
+NASDAQ:TTEC	TTEC
+NASDAQ:TW	Tradeweb
+NASDAQ:TWIN	Twin Disc
+NASDAQ:UBSI	United Bank
+NASDAQ:UFPT	UFP Technologies
+NASDAQ:UPBD	Upbound Group
+NASDAQ:UPST	Upstart Holdings
+NASDAQ:USAR	USA Rare Earth		*
+NASDAQ:VCEL	Vericel
+NASDAQ:VERI	Veritone
+NASDAQ:VITL	Vital Farms
+NASDAQ:VSTM	Verastem Oncology
+NYSE:ABCB	Ameris Bancorp
+NYSE:AI	C3.ai
+NYSE:AKR	Acadia Realty Trust
+NYSE:ALIT	Alight Solutions
+NYSE:AMPY	Amplify Energy
+NYSE:ATHM	Autohome
+NYSE:AXR	Amrep
+NYSE:BHE	Benchmark Electronics
+NYSE:BKKT	Bakkt
+NYSE:BRCC	Black Rifle Coffee
+NYSE:BSM	Black Stone Minerals
+NYSE:BY	Byline Bank
+NYSE:CAAP	Corporacion America Airports
+NYSE:CARS	cars.com
+NYSE:CLW	Clearwater Paper
+NYSE:CNM	Core & Main
+NYSE:CNMD	CONMED
+NYSE:CNS	Cohen & Steers
+NYSE:CODI	Compass Diversified
+NYSE:COLD	Americold
+NYSE:CPAC	Cementos Pacasmayo
+NYSE:CRC	California Resources
+NYSE:CUZ	Cousins Properties
+NYSE:CVEO	Civeo
+NYSE:DFIN	Donnelley Financial Solutions
+NYSE:DLX	Deluxe
+NYSE:DOCS	Doximity
+NYSE:EPR	EPR Properties
+NYSE:FCF	First Commonwealth Bank
+NYSE:FDXF	FedEx Freight
+NYSE:FET	Forum Energy Technologies
+NYSE:FF	FutureFuel
+NYSE:FOR	Forestar Group
+NYSE:GBCI	Glacier Bancorp
+NYSE:GMED	Globus Medical
+NYSE:GNE	Genie Energy, class B
+NYSE:GRC	Gorman-Rupp
+NYSE:HOMB	Home BancShares
+NYSE:IBTA	Ibotta
+NYSE:IDA	Idacorp
+NYSE:JILL	J.Jill
+NYSE:KAI	Kadant
+NYSE:KOS	Kosmos Energy
+NYSE:LDI	LoanDepot
+NYSE:LOB	Live Oak Bank
+NYSE:LRN	Stride
+NYSE:MAIN	Main Street Capital
+NYSE:MC	Moelis
+NYSE:MCY	Mercury Insurance Group
+NYSE:MD	Pediatrix Medical Group
+NYSE:MEI	Methode Electronics
+NYSE:MLI	Mueller Industries
+NYSE:MLR	Miller Industries
+NYSE:MMI	Marcus & Millichap
+NYSE:NIC	Nicolet Bankshares
+NYSE:NRUC	National Rural Utilities Cooperative Finance
+NYSE:NSP	Insperity
+NYSE:OGS	ONE Gas
+NYSE:OIS	Oil States International
+NYSE:ONON	On Holding
+NYSE:ONTO	Onto Innovation
+NYSE:OOMA	Ooma
+NYSE:OR	OR Royalties
+NYSE:PACK	Ranpak
+NYSE:PAYC	Paycom
+NYSE:PB	Prosperity Bancshares
+NYSE:PEO	Petroleum & Resources
+NYSE:PHR	Phreesia
+NYSE:PINS	Pinterest
+NYSE:PJT	PJT Partners
+NYSE:PKE	Park Electrochemical
+NYSE:PRIM	Primoris Services
+NYSE:Q	Qnity
+NYSE:RDW	Redwire		*
+NYSE:REZI	Resideo
+NYSE:RITM	Rithm Capital
+NYSE:RLX	RLX Technology
+NYSE:RYAM	Rayonier Advanced Materials
+NYSE:SD	SandRidge Energy
+NYSE:SNDA	Sonida Senior Living
+NYSE:SR	Spire
+NYSE:SSD	Simpson Manufacturing
+NYSE:STC	Stewart Information Services
+NYSE:SXI	Standex International
+NYSE:TALO	Talos Energy
+NYSE:TPL	Texas Pacific Land Trust
+NYSE:UMH	UMH Properties
+NYSE:UWMC	United Wholesale Mortgage
+NYSE:VAC	Marriott Vacations Worldwide
+NYSE:VHI	Valhi
+NYSE:VLTO	Veralto
+NYSE:VRTS	Virtus Investment Partners
+NYSE:WD	Walker & Dunlop
+NYSE:ZETA	Zeta Global
+AMEX:CANF	Can Fite Biopharma
+AMEX:CVM	Cel-Sci
+AMEX:LCTX	Lineage Cell Therapeutics
+AMEX:SLI	Standard Lithium
+NASDAQ:AAOI	Applied Optoelectronics		*
+NASDAQ:ADPT	Adaptive Biotechnologies
+NASDAQ:AEHR	Aehr Test Systems
+NASDAQ:AEMD	Aethlon Medical
+NASDAQ:ALKT	Alkami Technology
+NASDAQ:ALT	Altimmune
+NASDAQ:APEI	American Public Education
+NASDAQ:API	Agora
+NASDAQ:APPS	Digital Turbine
+NASDAQ:ARBK	Argo Blockchain
+NASDAQ:ARCB	ArcBest
+NASDAQ:AROW	Arrow Financial
+NASDAQ:ATRA	Atara Biotherapeutics
+NASDAQ:AUTL	Autolus Therapeutics
+NASDAQ:AXSM	Axsome Therapeutics
+NASDAQ:BBIO	BridgeBio
+NASDAQ:BFC	Bank First
+NASDAQ:BHRB	Burke & Herbert Bank
+NASDAQ:BLLN	BillionToOne
+NASDAQ:BNGO	BioNano Genomics
+NASDAQ:BOT	RoboStrategy		*
+NASDAQ:BSRR	Bank of the Sierra
+NASDAQ:CAC	Camden National
+NASDAQ:CADL	Candel Therapeutics
+NASDAQ:CAI	Caris Life Sciences
+NASDAQ:CBAT	CBAK Energy Technology
+NASDAQ:CDLX	Cardlytics
+NASDAQ:CDRO	Codere Online
+NASDAQ:CGEM	Cullinan Oncology
+NASDAQ:CLDX	Celldex Therapeutics
+NASDAQ:CLFD	Clearfield
+NASDAQ:CLSK	CleanSpark
+NASDAQ:CMTL	Comtech
+NASDAQ:CRBP	Corbus Pharmaceuticals
+NASDAQ:CRON	Cronos Group
+NASDAQ:CSHR	CoinShares
+NASDAQ:CVGI	Commercial Vehicle Group
+NASDAQ:DSP	Viant Technology
+NASDAQ:DUOL	Duolingo
+NASDAQ:ENLV	Enlivex
+NASDAQ:ENSC	Ensysce Biosciences
+NASDAQ:ENVX	Enovix
+NASDAQ:FDMT	4D Molecular Therapeutics
+NASDAQ:FIVN	Five9
+NASDAQ:FLGT	Fulgent Genetics
+NASDAQ:FRMI	Fermi
+NASDAQ:FRSX	foresight automotive
+NASDAQ:FSUN	FirstSun Capital
+NASDAQ:FTDR	Frontdoor
+NASDAQ:GDYN	Grid Dynamics Holdings
+NASDAQ:GLUE	Monte Rosa Therapeutics
+NASDAQ:GOW	GOWell Energy Technology
+NASDAQ:HIVE	HIVE Digital Technologies
+NASDAQ:HOLO	MicroCloud Hologram
+NASDAQ:HUT	Hut 8		*
+NASDAQ:HYFT	MindWalk Holdings
+NASDAQ:IMTX	Immatics Biotechnologies
+NASDAQ:KRUS	Kura Sushi USA
+NASDAQ:KRYS	Krystal Biotech
+NASDAQ:KURA	Kura Oncology
+NASDAQ:KYMR	Kymera Therapeutics
+NASDAQ:LAKE	Lakeland Industries
+NASDAQ:LEGN	Legend Biotech
+NASDAQ:LITE	Lumentum		*
+NASDAQ:LMB	Limbach Holdings
+NASDAQ:LQDA	Liquidia
+NASDAQ:MASS	908 Devices
+NASDAQ:MATW	Matthews International
+NASDAQ:MCHX	Marchex, class B
+NASDAQ:MDWD	MediWound
+NASDAQ:MIRM	Mirum Pharmaceuticals
+NASDAQ:MNPR	Monopar Therapeutics
+NASDAQ:MRBK	Meridian
+NASDAQ:MRCY	Mercury Systems
+NASDAQ:MRDN	Meridian Holdings
+NASDAQ:MXCT	MaxCyte
+NASDAQ:NBBK	NB Bancorp
+NASDAQ:NFE	New Fortress Energy
+NASDAQ:NKTX	Nkarta Therapeutics
+NASDAQ:NMRA	Neumora Therapeutics
+NASDAQ:NXDR	Nextdoor
+NASDAQ:NYXH	Nyxoah
+NASDAQ:OCGN	Ocugen
+NASDAQ:OSS	One Stop Systems
+NASDAQ:PESI	Perma-Fix Environmental Services
+NASDAQ:PFAI	Pinnacle Food Group
+NASDAQ:PODD	Insulet
+NASDAQ:POET	POET Technologies
+NASDAQ:PRCH	Porch Group
+NASDAQ:PRPL	Purple Innovation
+NASDAQ:PRTS	CarParts.com
+NASDAQ:PURR	Hyperliquid Strategies
+NASDAQ:QBTS	D-Wave Quantum
+NASDAQ:RCKT	Rocket Pharmaceuticals
+NASDAQ:REAX	Real Brokerage
+NASDAQ:RELL	Richardson Electronics
+NASDAQ:REYN	Reynolds Consumer Products
+NASDAQ:RGC	Regencell Bioscience
+NASDAQ:RGCO	RGC Resources
+NASDAQ:RLAY	Relay Therapeutics
+NASDAQ:RMR	RMR Group
+NASDAQ:ROCK	Gibraltar Industries
+NASDAQ:RR	Richtech Robotics, class B
+NASDAQ:RVSN	Rail Vision
+NASDAQ:RYTM	Rhythm
+NASDAQ:RZLV	Rezolve AI
+NASDAQ:SCSC	Scansource
+NASDAQ:SEER	Seer
+NASDAQ:SERA	Sera Prognostics
+NASDAQ:SGRY	Surgery Partners
+NASDAQ:SIDU	Sidus Space
+NASDAQ:SLDP	Solid Power
+NASDAQ:SMMT	Summit Therapeutics
+NASDAQ:SMPL	Simply Good
+NASDAQ:SPRC	SciSparc
+NASDAQ:STNE	StoneCo
+NASDAQ:TCBK	TriCo Bancshares
+NASDAQ:TGTX	TG Therapeutics
+NASDAQ:TMS	Teamshares
+NASDAQ:ULBI	Ultralife
+NASDAQ:UNIT	Uniti
+NASDAQ:VKTX	Viking Therapeutics		*
+NASDAQ:WCCB	West Coast Community Bancorp
+NASDAQ:WRAP	WRAP Technologies
+NASDAQ:WVE	Wave Life Sciences
+NASDAQ:XGN	Exagen
+NASDAQ:XTLB	XTL Bio
+NASDAQ:ZLAB	Zai Lab
+NYSE:AGX	Argan
+NYSE:ALG	Alamo Group
+NYSE:AMRC	Ameresco
+NYSE:BBAI	BigBear.ai
+NYSE:BHR	Braemar Hotels & Resorts
+NYSE:BHVN	Biohaven Pharmaceuticals
+NYSE:BMNR	BitMine Immersion		*
+NYSE:CANG	Cango
+NYSE:CSW	CSW Industrials
+NYSE:CTEV	Claritev
+NYSE:EIG	Employers Holdings
+NYSE:ESRT	Empire State Realty Trust
+NYSE:FIG	Figma
+NYSE:FITB	Fifth Third Bancorp
+NYSE:FVRR	Fiverr International
+NYSE:GRND	Grindr
+NYSE:HAYW	Hayward Industries
+NYSE:HRI	Herc Holdings
+NYSE:KFRC	Kforce
+NYSE:LUXE	LuxExperience
+NYSE:MHO	M/I Homes
+NYSE:MIR	Mirion Technologies
+NYSE:MPLX	MPLX
+NYSE:MUX	McEwen Mining
+NYSE:NRDY	Nerdy
+NYSE:NVST	Envista Holdings
+NYSE:OPFI	OppFi
+NYSE:PFLT	PennantPark Investment
+NYSE:PR	Permian Resources
+NYSE:RCUS	Arcus Biosciences
+NYSE:RDDT	Reddit		*
+NYSE:RHLD	Resolute Holdings Management
+NYSE:SBSI	Southside Bank
+NYSE:SFL	SFL
+NYSE:SRG	Seritage Growth Properties
+NYSE:STWD	Starwood Property Trust
+NYSE:TBBB	BBB Foods
+NYSE:TBI	TrueBlue
+NYSE:TPB	Turning Point Brands
+NYSE:UHAL	U-Haul Holding
+NYSE:UHAL.B	U-Haul Holding
+NYSE:VPG	Vishay Precision Group
+NYSE:VSTS	Vestis
+NYSE:WHD	Cactus
+NYSE:WHG	Westwood Holdings Group
+NYSE:ZEPP	Zepp Health

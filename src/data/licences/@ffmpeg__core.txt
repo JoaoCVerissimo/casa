@@ -1,0 +1,8 @@
+name: @ffmpeg/core
+licence: GPL-2.0-or-later
+
+This is FFmpeg, made into a program that runs in a browser, together with the libraries it needs. It is here
+as it was published, only packed so that it is smaller. And it is a program of its own: the converter only starts
+it when nothing else can open a file.
+
+Everything it was made of, and how to make it again, is at https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v12.15

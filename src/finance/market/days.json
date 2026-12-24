@@ -1,0 +1,41 @@
+{
+  "hongKong": {
+    "until": 2027,
+    "days": {
+      "2026-01-01": "New Year’s Day",
+      "2026-02-17": "Lunar New Year’s Day",
+      "2026-02-18": "the second day of Lunar New Year",
+      "2026-02-19": "the third day of Lunar New Year",
+      "2026-04-03": "Good Friday",
+      "2026-04-04": "the day after Good Friday",
+      "2026-04-06": "the day after the Ching Ming Festival",
+      "2026-04-07": "the day after Easter Monday",
+      "2026-05-01": "Labour Day",
+      "2026-05-25": "the day after the Birthday of the Buddha",
+      "2026-06-19": "Tuen Ng Festival",
+      "2026-07-01": "Establishment Day",
+      "2026-09-26": "the day after the Mid-Autumn Festival",
+      "2026-10-01": "National Day",
+      "2026-10-19": "the day after the Chung Yeung Festival",
+      "2026-12-25": "Christmas Day",
+      "2026-12-26": "the first weekday after Christmas Day",
+      "2027-01-01": "New Year’s Day",
+      "2027-02-06": "Lunar New Year’s Day",
+      "2027-02-08": "the third day of Lunar New Year",
+      "2027-02-09": "the fourth day of Lunar New Year",
+      "2027-03-26": "Good Friday",
+      "2027-03-27": "the day after Good Friday",
+      "2027-03-29": "Easter Monday",
+      "2027-04-05": "Ching Ming Festival",
+      "2027-05-01": "Labour Day",
+      "2027-05-13": "the Birthday of the Buddha",
+      "2027-06-09": "Tuen Ng Festival",
+      "2027-07-01": "Establishment Day",
+      "2027-09-16": "the day after the Mid-Autumn Festival",
+      "2027-10-01": "National Day",
+      "2027-10-08": "Chung Yeung Festival",
+      "2027-12-25": "Christmas Day",
+      "2027-12-27": "the first weekday after Christmas Day"
+    }
+  }
+}

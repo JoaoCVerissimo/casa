@@ -1,0 +1,28 @@
+---
+import Hall from '../casa/Hall.astro';
+import { links } from '../data/profile';
+
+interface Props {
+  here: boolean;
+}
+
+/** Everything in the library that can be touched. Nothing explains it: that is for whoever visits to find out. */
+const things = [
+  { id: 'shelf', label: 'The shelf' },
+  { id: 'book', label: 'The pop-up book' },
+  { id: 'tv', label: 'The television' },
+  { id: 'workshop', label: 'The workshop' },
+  { id: 'gym', label: 'The gym' },
+  { id: 'music', label: 'The music room' },
+  { id: 'finance', label: 'The finance room' },
+  { id: 'planetarium', label: 'The planetarium' },
+  { id: 'reading', label: 'The reading room' },
+  { id: 'rules', label: 'House rules' },
+  { id: 'cat', label: 'GitHub', out: links.github },
+  { id: 'owl', label: 'LinkedIn', out: links.linkedin, over: true },
+];
+---
+
+<Hall room="" name="the library" title="Tardis" here={Astro.props.here} things={things}>
+  <h1 slot="name" class="aside">Tardis</h1>
+</Hall>

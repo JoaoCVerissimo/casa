@@ -1,0 +1,29 @@
+{
+  "title": "Quiet, Please",
+  "artist": "The house piano",
+  "year": "2026",
+  "added": "2026-12-23",
+  "text": "Two old pieces for a piano with felt between its hammers and its strings. It is what people do when somebody next door is asleep, or reading.",
+  "speed": 33,
+  "vinyl": "#14110f",
+  "label": "#e7d6ad",
+  "ink": "#3a2317",
+  "sides": [
+    [
+      {
+        "title": "Gymnopédie No. 1",
+        "seconds": 209.7,
+        "file": "gymnopedie.mp3"
+      }
+    ],
+    [
+      {
+        "title": "Prelude in C",
+        "seconds": 135.8,
+        "file": "prelude-in-c.mp3"
+      }
+    ]
+  ],
+  "from": "Casa",
+  "rights": "Erik Satie published the first piece in 1888, and Johann Sebastian Bach wrote the second one down in 1722, so both belong to everybody. The piano is made of code."
+}

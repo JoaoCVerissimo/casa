@@ -2,53 +2,133 @@
 
 João Veríssimo's home on the web: the portfolio, and the place where the next things get built, so that they don't each need a repo of their own.
 
-Right now it holds five candidates for the front page. The page at `/` puts them side by side; one of them, or a mix, becomes the real one.
+It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something.
+
+![The library, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, and an open book](docs/the-house.webp)
 
 | Page | What it is |
 | --- | --- |
-| `/pop-up/` | A paper pop-up book in WebGL. Each chapter folds up as the page turns. |
-| `/proof-of-work/` | The CV as a real hash chain. The browser mines it, and visitors can break it or add a block. |
-| `/bearer/` | An engraved share certificate, with coupons to clip and a UV lamp. |
-| `/shelf/` | A bookshelf whose spines draw a price chart. Every job and project is a volume. |
-| `/teletext/` | A teletext channel on a tube television, remote included. |
+| `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. |
+| `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
+| `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
+| `/tv/` | A tube television with a teletext channel, remote included. |
+| `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
+| `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
+| `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
+| `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles. |
+| `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
+| `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. |
 
 ## Running it
 
+It needs Node 22.13 or newer, and [pnpm](https://pnpm.io).
+
 ```bash
 pnpm install
-pnpm dev       # http://localhost:4321
-pnpm test
-pnpm build     # checks the types, then writes the site to dist/
-pnpm refresh   # fetches the latest GitHub activity, using the gh CLI you are signed in to
+pnpm dev          # http://localhost:4321
+pnpm build        # checks the types, then writes the site to dist/
+pnpm preview      # shows what is in dist/, the way it is going to be online
 ```
 
-It needs Node 22.12 or newer. The result is static files, so any static host will do.
+Add `?at=2026-06-21T12:00` to any address to see the house at another moment. A click on a clock plays a whole day.
+
+## Checking it
+
+```bash
+pnpm test         # sums, facts and folders. A quarter of a minute
+pnpm test:site    # builds the site and tries every room and every tool in Chrome. A quarter of an hour
+pnpm test:speed   # how long things take, and whether they move smoothly. Needs a graphics card, and nothing else going on
+pnpm test:live    # goes through the house once, and asks everybody else for real. Two minutes
+```
+
+The browser tests use the Chrome that is installed on the computer. Apart from the last ones, they never ask anybody on the internet anything: prices and TradingView are made up in `test/site/market.ts`, launches, satellites and news in `test/site/space.ts`, all of YouTube in `test/site/youtube.ts`, and whoever reads aloud in `test/site/voices.ts`.
+
+A new page, tool, record, book or exercise gets most of its tests by itself, because they go through the same lists as the site does. That includes whether everybody can use it: with a keyboard, with a screen reader, on a small phone, without animations, and without JavaScript.
+
+With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tries the house at that address, and not the one on this computer. `--project=safari` and `--project=firefox` do all of it in the other two kinds of browsers, once `pnpm exec playwright install webkit firefox` has fetched them.
+
+### Who does it when nobody thinks of it
+
+| When | What | Where |
+| --- | --- | --- |
+| For every pull request, and whenever something gets into `main` | All tests, in Chrome, in Safari's engine and in Firefox. Only the ones for speed stay at home, because GitHub's computers have no graphics card. | `check.yml` |
+| Every morning | A visit to the house that is online: every page, every neighbour, and what steps in when one of them does not answer. Then the features. If something does not work any more, there is an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. | `daily.yml` |
+| Once a month | Newer versions of what this is built with, as a pull request that has to pass all of the above. | `dependabot.yml` |
+
+In a public repository all of this is free. In a private one GitHub only gives away so many minutes a month. So there the daily visit tries the most important features, and all the others only on Mondays, and Safari's engine and Firefox never get to see more than the most important ones. Those are the tests with `@daily` in their name.
+
+The daily visit also says when something is about to run out, like the holidays in Hong Kong or the path of a mission. If nothing happens in a public repository for two months, GitHub stops such visits. They can be switched on again under Actions.
+
+## Keeping it up to date
+
+```bash
+pnpm refresh            # the latest GitHub activity, old prices, new shares and the paths of the missions. Needs the gh CLI
+pnpm bake [room]        # works out the light again, after something in a room was moved
+pnpm postcards [room]   # takes new pictures of the rooms, after they look different
+pnpm press [record]     # makes the records that are made of code. Needs ffmpeg and Chrome
+pnpm bind <file> <name> # makes a book for the reading room out of an e-book, a web page or a text
+```
+
+## Putting it online
+
+The result of `pnpm build` is nothing but files, so any host for static files will do. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
+
+- Vercel builds `main` by itself, and every other branch at an address of its own.
+- The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
+- The daily check goes to the address in the “Website” field of the repository.
 
 ## Where things are
 
-- `src/data/profile.ts` holds every fact: jobs, projects, writing, links. All five versions read from it.
-- `src/data/contributions.json` holds the GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months, on every day since October 2019.
-- `src/pages/` has one file per page, and `src/versions/` has the styles and scripts behind each version.
-- `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
+| Folder | What is in it |
+| --- | --- |
+| `src/data/profile.ts` | Every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it. |
+| `src/data/neighbours.ts` | Everybody the house asks for something. No page gets through to anybody else. |
+| `src/data/contributions.json` | The GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months. |
+| `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
+| `src/library/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/` | The rooms. |
+| `src/pages/` | The addresses. |
+| `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
+| `test/` | The tests that look at more than one file: `site/` with made-up neighbours, `live/` with the real ones. The others are next to what they test. |
 
-## Adding to it
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to add a record, a book, a tool, an exercise or a room. [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are.
 
-**A project:** add it to `projects` in `profile.ts`. It turns up in all five versions.
+## Adding to the portfolio
 
-**A job:** add it to `chapters` in `profile.ts`, and its id to the `Chapter` type. Four versions pick it up by themselves. Pop-up needs a paper scene drawn for it, in `src/versions/popup/scenes.ts`, and a place in `order` and `marks` in `src/pages/pop-up.astro`.
+**A project, a job or an article:** add it to `projects`, `chapters` or `writing` in `profile.ts`. It turns up on the shelf and on the television by itself, and a job gets a page in the book too.
 
-**An article:** add it to `writing`. It becomes a volume on The Shelf.
+**Books you have read:** fill in `reading`. They get a shelf of their own as soon as there is one.
 
-**Books:** fill in `reading`. The Shelf gives them a row of their own as soon as there is one.
+**A scene for a new job:** until it is drawn, its page in the book is blank paper. Draw it in `src/library/book/scenes.ts`, under the same `id`, and add it to `drawn`.
 
-**A new page or experiment:** add `src/pages/<name>.astro`, or a folder there if it needs several pages. Leave out the `version` prop on `<Base>` and it gets no switcher at the top. Plain TypeScript has been enough so far; if something calls for React, `pnpm astro add react` sets it up.
+**A teletext page:** add a `page(...)` call in `src/library/tv/pages.ts`. Numbers 701 to 799 are free.
 
-**A teletext page:** add a `page(...)` call in `src/versions/teletext/pages.ts`. Numbers 701 to 799 are free.
+Only what is already public somewhere else belongs in `profile.ts`: no clients that nobody has named, and no private repositories. `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
 
-Only what is already public belongs in `profile.ts`. Client names and private repositories stay out.
+## Other people's work in here
 
-## Once a version wins
+Most of what this is built on is under the MIT licence: [three.js](https://threejs.org), [Astro](https://astro.build), [Astronomy Engine](https://github.com/cosinekitty/astronomy), satellite.js, fflate, gifenc. Some of it asks for more:
 
-1. Delete the pages in `src/pages/` and the folders in `src/versions/` that lost.
-2. Delete `src/pages/index.astro`, `src/data/versions.ts`, `src/components/CompareBar.astro` and `public/stills/`, and take the switcher out of `src/layouts/Base.astro`.
-3. Rename the winner's page to `src/pages/index.astro`.
+| What | Licence | For |
+| --- | --- | --- |
+| [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) | GPL 2.0 or later | Old video formats. It is a program of its own, and only gets loaded when nothing else can open a file. |
+| [Mediabunny](https://github.com/Vanilagy/mediabunny) | MPL 2.0 | Films and sounds. Its encoders contain FFmpeg's AAC and LAME (LGPL), and libFLAC (BSD). |
+| [ExifReader](https://github.com/mattiasw/ExifReader) | MPL 2.0 | What a photo knows about itself. |
+| [magick-wasm](https://github.com/dlemstra/magick-wasm) | Apache 2.0 | Picture formats. |
+| [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 | Reading somebody's PDF. It only gets loaded for that. |
+| [age-encryption](https://github.com/FiloSottile/typage) | BSD | Locking files. |
+| [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD | The stars, their names, the lines between them and the Milky Way. |
+| [world-atlas](https://github.com/topojson/world-atlas) | ISC | The coasts on the globe. |
+| EB Garamond, Besley, Archivo | OFL 1.1 | Everything there is to read. |
+
+All of them want their own words to go along. The build puts these together at `/licences.txt`, see `src/lib/licences.ts`, and a test complains when something new comes without any.
+
+Every record says in its `record.json` whom the music belongs to, and why it may be here. Every book does the same in its `book.json`.
+
+## The five that came before
+
+This started as five separate versions, and the library is made of three of them. All five still run at commit `bfa24d6`:
+
+```bash
+git worktree add ../casa-five bfa24d6 && cd ../casa-five && pnpm install && pnpm dev
+```

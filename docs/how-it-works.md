@@ -1,0 +1,167 @@
+# How the house works
+
+The files say what they do at the top. This is what one has to know before opening any of them.
+
+## One page, one house
+
+Every address is a page of its own, made by Astro, and every page contains the whole house: the HTML of all rooms, and one `<canvas>`. Walking around changes the address, but it never loads another page. So whatever has an address can be linked to, printed, and read without JavaScript.
+
+An address is an id: `''` is the library, `tv` is something in it, `workshop/crop` is a tool in the workshop. `casa.go('workshop/crop')` in the console walks there.
+
+`src/casa/casa.ts` runs all of it: who is where, what time it is, and when there is something to draw. The first room comes with the page. The others are only loaded when somebody is about to walk in.
+
+## A room
+
+A room is a folder in `src/`, and `src/<room>/room.ts` puts it together. Its `open(casa)` returns a `Room` (see `src/casa/room.ts`): a stage, a place to stand, a door, a clock, and things. A thing is anything you can touch, and a place is a thing you can walk up to.
+
+| File | What is in it |
+| --- | --- |
+| `plan.ts` | The walls and the furniture, in metres. Nothing in here needs a browser. |
+| `stuff.ts` | What the materials of this room have in common. |
+| `<room>.ts` | Builds what is in the plan. |
+| `room.ts` | Puts the things in it, and opens the door. |
+| `<Room>.astro`, `style.css` | What there is to read, and how it looks. |
+| `light.webp`, `light.json` | How light settles in here. `pnpm bake` makes them. |
+
+A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/finance/` is the best one to copy. Its walls, doors and cornices are three lines, thanks to `src/casa/joinery.ts`.
+
+All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
+
+## Light
+
+Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. What it does work out by itself is the sun, with real shadows, because that moves.
+
+- `Plan.box`, `Plan.piece` and the others put something into the plan, and with it into that light. After moving any of it, `pnpm bake <room>`.
+- Things that move can't be in there. They take their light from a `probe`: a spot in the plan where it was measured from all sides. Whoever walks around, like the cat, mixes a few of them (`Probe.set` in `src/casa/probe.ts`).
+- `src/casa/light.ts` says how bright the sky and the lamps are at any time of day.
+
+## Materials
+
+`made({ skin, ... })` in a room's `stuff.ts` makes a material, and `src/casa/skins.ts` has the skins: walnut, oak, brass, leather. `Bright` is for what glows by itself or has its light painted on already. `stage.solid(it)` puts something into the room and has it throw a shadow, and `stage.large(it)` has it show up in whatever is polished.
+
+**There are very few shaders, on purpose.** A shader is a small program for the graphics card, and the card translates each one the first time it sees it. That takes a tenth of a second or more, and nobody notices on their own computer, because it remembers. Whoever comes for the first time waits for all of them. The library alone once had 32 of them, and a first visit took up to seven seconds in Safari's engine. Now nearly everything shares three versions of one text, in `src/casa/lit.ts`, and materials only differ in the numbers they hand over.
+
+- If something needs a trick of its own, `made({ also: { ... } })` adds a few lines to that text. That makes a new shader, so several tricks share one, as in `src/music/special.ts`.
+- `ahead` in `src/casa/shaders.ts` hands the shared ones over before the room is even there.
+- A corner can't bring more than 16 lists of numbers, and those are taken.
+- `test/site/thrift.spec.ts` counts the shaders, and complains when there are too many, or when touching something needs a new one.
+
+## Drawing
+
+Nothing is drawn while nothing moves. When something does, `update` says so:
+
+- `false`: I'm done.
+- a `Box3`: I moved in here, so draw this part again. That is what a cat or a clock says.
+- a number: nothing to see for so many seconds.
+- `true`: everything has to be drawn again. That is only for whoever changes the light of a whole room.
+
+After something has changed from outside, `casa.next()` has everybody asked once. `casa.wake()` draws all of it, which is rarely necessary.
+
+`src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get a little coarser until somebody arrives. `src/casa/patience.ts` takes care of computers without any: if a single picture takes long, everything waits for it, so that nobody misses anything, but if all of them do, time goes on.
+
+`casa.spare(chore)` is for what can wait until nobody is moving, such as getting something ready that is far away.
+
+The open pop-up book moves all the time, and it covers half the window. `src/casa/backdrop.ts` keeps a picture of the room behind it, so that only the book gets drawn.
+
+## Arriving
+
+What somebody waits for has a budget: `SENT` in `test/site/thrift.spec.ts`. Until the room is there, they see a postcard of it (`src/casa/postcards/`), taken at about that time of the day and the year. `pnpm postcards` takes them again. The sun and whoever is alive are left out, because they would never fit.
+
+The light of the first room is what takes longest, so the page asks for it before any script is there. `bring` in `src/lib/bring.ts` picks it up from there. (A `<link rel="preload">` would do the same, but Safari then loads it twice.)
+
+If a file gets lost on the way, `bring` asks for it again, a few times. If a script gets lost, the page loads once more, and if that doesn't help, it becomes a plain page with everything there is to read.
+
+## Neighbours
+
+`src/data/neighbours.ts` is everybody the house asks for something, and three things go by that list:
+
+- The house rules, on the brass stand in the library, show it to whoever wants to know.
+- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
+- The daily check looks whether they all still answer, see `test/live/`.
+
+`ask` in `src/lib/ask.ts` is how to ask them. It gives up after a while, and it doesn't come back at once to somebody who has said that this is too much. If there are two who know the same thing, the second one is only asked when the first one doesn't answer.
+
+What the browser gets told by the server is in `vercel.json`, for the real one as well as for the one in `scripts/serve.ts`.
+
+## Sheets of paper
+
+Tools, workouts and records have a sheet next to them, and what is on it gets loaded when somebody goes there, before the room is ready if need be. `Desks` in `src/casa/desk.ts` does that: a sheet exports `mount({ body, tell })`, and `tell` has the thing on the bench react to what happens on the paper.
+
+Escape leads back to the room, and the house listens for it on `window`. Whatever wants that key first, like a card that lies on top of something, has to listen on `document`. Two listeners on `window` are asked in the order they were added, and that depends on what got loaded first.
+
+`keep(name, first, room)` remembers what somebody has picked, in their own browser. `carry(to, files, text)` in `src/workshop/desk.ts` is a link to another tool that takes the files along.
+
+## Sound
+
+A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`. While nothing moves, that thread sleeps, and the page does the arithmetic itself. Both count the words between them, so that nothing gets lost when one takes over from the other.
+
+## Prices
+
+Nobody gives away the prices of a stock exchange to be shown on a page. So there are two kinds in the finance room, and everything says which one it is.
+
+- **Live ones** come from Binance, where contracts follow shares, funds, metals and currencies around the clock. They need no key, and they are at most a few cents away from the exchange while it is open. At night they are what people expect. `src/finance/market/live.ts` asks for them every 15 seconds, once for everybody who wants to know, and only while somebody is there. In some countries, like the United States, Binance answers nobody, and a page is not even told why. Then the sheet shows what TradingView says, and the board stays empty. GitHub's computers stand there as well, so the daily check leaves out what only Binance knows.
+- **Official ones** are what TradingView lets everybody put on their page: charts, indices and the numbers of a company, some of them a quarter of an hour late. They draw themselves, and [the rules](https://www.tradingview.com/policies/) say that nobody else may touch what is in them. Nothing goes to TradingView before somebody has picked something. See `src/finance/market/widgets.ts`.
+
+`src/finance/market/names.txt` is what the search knows. `scripts/refresh-market.mjs` makes it out of the lists of the exchanges and of Wikidata, and adds which of them have a live price. It also brings the holidays of Hong Kong. All other holidays are worked out in `hours.ts`, so the clocks are right in years nobody has printed a calendar for.
+
+## The sky
+
+Everything in the planetarium is where it really is, and most of that gets worked out in the browser.
+
+- **Stars** don't move, so they are a file: 5,044 of them in 30 KB, made by `scripts/sky.mjs`. `Dome` turns them to where they are at that moment.
+- **The sun, the moon and the planets** come from Astronomy Engine, see `src/planetarium/sky/heaven.ts`. `tonight.ts` finds out what comes next: nightfall, eclipses, shooting stars.
+- **Missions** follow paths by JPL. A browser can't ask for those, so `scripts/refresh-space.mjs` does, and keeps only as many points as it takes to stay within a millimetre on the table. Things in the future change now and then, so it is worth running once in a while.
+- **Satellites** come from CelesTrak as a handful of numbers each, and satellite.js knows where that puts them. After a few weeks these numbers are worth nothing, so nobody gets shown a place that is only guessed.
+- **Launches** come from the Launch Library. It allows 15 questions an hour, so `sparing` in `src/lib/ask.ts` keeps every answer for a while, and shows an old one rather than none. It also guesses the catalogue number of something that has only just been launched, and is wrong at times. `src/planetarium/live/whose.ts` notices, because a satellite has to fly over the place it was launched from.
+
+Sums like these are easy to get wrong without anybody noticing. So the tests compare them with what others have worked out: JPL for planets and paths, the Naval Observatory for the times of the sun and the moon, and the International Meteor Organization for shooting stars.
+
+## Books
+
+An e-book, a web page, a PDF and a plain text all become the same thing: chapters, made of blocks, made of letters. `src/reading/text/` does that, and it needs no browser. **Letters are counted from the beginning of a book to its end, and everything else is one of these numbers:** where somebody has stopped, where a note leads, what the search has found, and which word is being said right now.
+
+**The open book.** The browser itself breaks the lines and fills the pages, because it knows how: a chapter is laid out in columns, and every column is a page, see `src/reading/book/laid.ts`. So it is real text that can be marked, searched and read by a screen reader. Real text can't bend, though. When a page turns, `paint.ts` paints the same letters in the same places, and that picture goes around the paper. A test compares the two, and nobody should be able to tell which is which.
+
+**Reading aloud.** `teller` in `src/reading/tell/` is whoever reads, and it only knows letters as well. There are two kinds:
+
+- `Voice` is the computer. It uses the voices that come with it, so nothing gets loaded and the text stays where it is. It always hands over two lines at a time, or there would be a gap after each of them. Voices fall silent for no reason now and then, so somebody keeps watch and asks again.
+- `Tape` is a person, recorded by [LibriVox](https://librivox.org) and played from the Internet Archive, once somebody presses Listen. `heard.json` says when each line is said, if a computer has listened to that recording before. If not, it is only known roughly where they are, and nothing gets marked.
+
+While somebody reads, `talk.on` in `src/casa/talk.ts` is true, and everything else that makes a sound gets softer.
+
+**What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that ever leaves the computer. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
+
+**The fire and the rain** are noise that has been shaped, see `src/reading/noise.ts`. There is no recording, so they belong to nobody.
+
+## Films
+
+`Film` in `src/casa/film.ts` is a place where a film from YouTube can be seen. It is YouTube's own player, because nobody else may play them, and [YouTube has rules for it](https://developers.google.com/youtube/terms/required-minimum-functionality): large enough, nothing on top of it, and it only starts where somebody can see it. That is why a film stops when somebody leaves the room, while a record goes on. For the same reason nobody can take just the sound out of it.
+
+Nothing comes from YouTube, and nothing goes there, before somebody has asked for a film. An address with a film in it isn't enough, it only offers the link.
+
+A record that YouTube plays has nothing in its groove. `Pair` in `src/music/player/pair.ts` keeps the needle and the film together, whoever of the two gets moved.
+
+On an address made of numbers, like `127.0.0.1`, YouTube refuses to play most music. On `localhost`, and on a real domain, it plays.
+
+## Other browsers
+
+All of this was made in Chrome, and GitHub also tries it in Safari's engine and in Firefox. What to look out for:
+
+- **Browsers promise too much.** Safari says that it can read FLAC, and then can't. So whoever converts or plays something looks at the first piece of it before believing that, and there is always somebody else who can do it (`ffmpeg` in the workshop, the browser's own player in the music room).
+- **A file has to say what it is.** Safari only plays an audiobook if its type is `audio/mp4`, whatever is in it. `tagged` in `src/lib/tagged.ts` takes care of that.
+- **Nobody imports the file a worker starts with.** Safari then starts it a second time, and every job is done twice. What a worker shares with others gets a file of its own. A test looks at the finished site for that.
+- **Not everybody can write everything.** Safari writes no FLAC and no MP3 by itself, for example. The sheets fetch what is missing, and say so.
+- **A sound may never begin.** On a computer without a loudspeaker, Firefox neither plays nor says why. So the record player only hopes for eight seconds, and then turns in silence until there is one.
+- **On a Mac, Tab passes by links in Safari**, unless somebody holds Option down. So the tests do.
+
+## Whether it all still works
+
+Most of the tests never ask anybody on the internet anything, because then they would fail whenever somebody else has a bad day. `test/site/kit.ts` stands between the browser and everybody else, and whatever has no answer that is made up fails the test.
+
+GitHub's computers have no graphics card, so there the browser works out every picture by itself. That takes nearly all of the time, and most tests never look at a room. So there nothing gets drawn, unless a test says `test.use({ drawn: true })`, and everybody gets more time. If something only fails there, `BY_HAND=1 CI=1 pnpm exec playwright test` does it the same way here.
+
+They have no screen and no loudspeaker either. Chrome and Safari's engine don't mind, but Firefox gets made-up ones, see `.github/actions/ready`. There is a screen for everybody who works at the same time, because a window that is covered by another one hardly gets any pictures.
+
+`test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
+
+`scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true.

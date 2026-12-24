@@ -1,0 +1,35 @@
+---
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+import './style.css';
+import { tools, type Tool } from './tools';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Hall room="workshop" name="the workshop" title={`The workshop, ${person.name}`} here={at === 'workshop'} things={tools.map((t) => ({ id: `workshop/${t.id}`, label: t.name }))}>
+  <h2 slot="name" class="aside" tabindex="-1">The workshop</h2>
+  <nav aria-label="Tools">
+    {tools.map((t) => <a data-to={`workshop/${t.id}`} href={`${base}workshop/${t.id}/`}>{t.name}</a>)}
+  </nav>
+</Hall>
+{
+  (tools as readonly Tool[]).map((t) => (
+    <section class:list={['place', 'tool', { here: at === `workshop/${t.id}`, wide: t.wide }]} data-tool={t.id} data-title={`${t.name}, ${person.name}`}>
+      <div class="sheet">
+        <h2 tabindex="-1">{t.name}</h2>
+        <p class="what">{t.text}</p>
+        <div class="body">
+          <noscript>
+            <p>This tool works in your browser, and it needs JavaScript for that.</p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+  ))
+}

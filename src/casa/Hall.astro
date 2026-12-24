@@ -1,0 +1,40 @@
+---
+/**
+ * A room as the page sees it: something to touch on top of every thing in it. A room can have a few words
+ * and links at the bottom as well. Without them, the things themselves are the links.
+ */
+interface Props {
+  /** Its address, without slashes. */
+  room: string;
+  /** What the way back to it says: "Back to …". */
+  name: string;
+  /** What the browser calls the page. */
+  title: string;
+  here: boolean;
+  /** `out` is for what leads out of the house. `over` puts the label above the thing instead of below. */
+  things: readonly { id: string; label: string; out?: string; over?: boolean }[];
+}
+const { room, name, title, here, things } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const words = Astro.slots.has('default');
+const quiet = words ? { tabindex: '-1', 'aria-hidden': 'true' as const } : {};
+---
+
+<section class:list={['place', 'hall', { here, bare: !words }]} data-room={room} data-name={name} data-title={title}>
+  <slot name="name" />
+  <div class="pan">
+    <div>
+      <div class="stick">
+        {
+          things.map((t) => (
+            <a class="spot" data-spot={t.id} data-over={t.over} href={t.out ?? `${base}${t.id}/`} {...(t.out && { target: '_blank', rel: 'noopener' })} {...quiet}>
+              <span class="label">{t.label}</span>
+            </a>
+          ))
+        }
+        <button type="button" class="spot clock"><span class="label time"></span></button>
+      </div>
+    </div>
+  </div>
+  {words && <div class="lead"><slot /></div>}
+</section>

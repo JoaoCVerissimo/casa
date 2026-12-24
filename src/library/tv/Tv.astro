@@ -1,0 +1,83 @@
+---
+import '@fontsource-variable/archivo/standard.css';
+import { person } from '../../data/profile';
+import { pages } from './pages';
+import './style.css';
+
+interface Props {
+  /** This is the page somebody asked for. */
+  here: boolean;
+}
+const { here } = Astro.props;
+
+const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const colours = ['red', 'green', 'yellow', 'blue'];
+const others = [
+  ['index', 'Index'],
+  ['reveal', 'Reveal'],
+  ['hold', 'Hold'],
+  ['size', 'Size'],
+  ['mix', 'Mix'],
+];
+
+/** What you get without JavaScript: the pages as plain text, minus the quiz, which needs it. */
+const printed = [...pages.values()]
+  .filter((p) => p.number < 500 || p.number === 600 || p.number === 700)
+  .map((p) => {
+    const lines = new Map(p.sheets.flatMap((s) => s.said).map((line) => [line.tag + line.text, line]));
+    return { number: p.number, lines: [...lines.values()] };
+  });
+const there = new Set(printed.map((p) => p.number));
+---
+
+<section class:list={['place', 'tv', { here }]} data-title={`The television, ${person.name}`} aria-labelledby="tv-title">
+  <h2 class="aside" id="tv-title" tabindex="-1">The television</h2>
+  <div class="scroll">
+    <div class="span">
+      <div class="view">
+        <div class="wall">
+          <canvas class="glass" aria-hidden="true"></canvas>
+          <button type="button" class="switch" data-key="power" aria-label="Television power" aria-pressed="false"></button>
+          <div class="remote" role="group" aria-label="Remote control">
+            <div class="top">
+              <span class="brand" aria-hidden="true">casa</span>
+              <button type="button" class="off" data-key="power" aria-label="Power" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0"></path></svg>
+              </button>
+            </div>
+            <div class="digits">
+              {digits.map((d) => <button type="button" data-key={d}>{d}</button>)}
+            </div>
+            <div class="arrows">
+              <button type="button" data-key="last" aria-label="Page before"><span aria-hidden="true">−</span></button>
+              <span aria-hidden="true">Page</span>
+              <button type="button" data-key="next" aria-label="Page after"><span aria-hidden="true">+</span></button>
+            </div>
+            <div class="colours">
+              {colours.map((c) => <button type="button" class={c} data-key={c} aria-label={c}></button>)}
+            </div>
+            <div class="others">
+              {others.map(([k, label]) => <button type="button" data-key={k} aria-pressed={k === 'index' ? undefined : 'false'}>{label}</button>)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <section class="heard" aria-live="polite" aria-label="On the screen"></section>
+
+  <div class="print">
+    {
+      printed.map((p) => (
+        <section id={`p${p.number}`}>
+          {p.lines
+            .filter(({ go }) => typeof go !== 'number' || there.has(go))
+            .map(({ tag: Tag, text, go }) => {
+              const El = Tag === 'li' ? 'p' : Tag;
+              return <El>{go === undefined ? text : <a href={typeof go === 'number' ? `#p${go}` : go}>{text}</a>}</El>;
+            })}
+        </section>
+      ))
+    }
+  </div>
+</section>

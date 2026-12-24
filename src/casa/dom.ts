@@ -1,0 +1,121 @@
+/** What can go inside of something. Nothing is skipped, so `yes && h('p', …)` works. */
+export type Kid = Node | string | number | false | null | undefined | readonly Kid[];
+
+type Props<E> = { [K in Exclude<keyof E, 'style' | 'list'>]?: E[K] } & {
+  class?: string;
+  for?: string;
+  list?: string;
+  style?: string;
+  [data: `data-${string}`]: string | undefined;
+  [aria: `aria-${string}`]: string | undefined;
+};
+
+const put = (to: Element, kid: Kid): void => {
+  if (kid === false || kid === null || kid === undefined) return;
+  if (Array.isArray(kid)) for (const k of kid) put(to, k as Kid);
+  else to.append(kid instanceof Node ? kid : String(kid));
+};
+
+/** Makes an element. */
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props<HTMLElementTagNameMap[K]> | null, ...kids: Kid[]): HTMLElementTagNameMap[K] {
+  const it = document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v === undefined) continue;
+    if (k === 'class') it.className = v as string;
+    else if (k === 'style' || k === 'for' || k === 'list' || k.includes('-')) it.setAttribute(k, v as string);
+    else (it as unknown as Record<string, unknown>)[k] = v;
+  }
+  put(it, kids);
+  return it;
+}
+
+/** Puts other things inside of something. */
+export function fill(to: Element, ...kids: Kid[]): void {
+  to.replaceChildren();
+  put(to, kids);
+}
+
+/** Makes something to draw with. */
+export function svg<K extends keyof SVGElementTagNameMap>(tag: K, props: Record<string, string | number> = {}, ...kids: Kid[]): SVGElementTagNameMap[K] {
+  const it = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(props)) it.setAttribute(k, String(v));
+  put(it, kids);
+  return it;
+}
+
+let names = 0;
+/** A name nobody else on the page has. */
+export const unique = (what: string): string => `${what}-${++names}`;
+
+export interface Choice<T> {
+  el: HTMLFieldSetElement;
+  value: T;
+}
+
+/** A few words to pick one from. */
+export function choice<T extends string>(label: string, options: readonly (readonly [value: T, text: Kid, title?: string])[], value: T, change: (value: T) => void, shown = false): Choice<T> {
+  const name = unique('choice');
+  const inputs = options.map(([v]) => h('input', { type: 'radio', name, value: v, checked: v === value }));
+  const el = h('fieldset', { class: 'choice' },
+    h('legend', { class: shown ? '' : 'aside' }, label),
+    h('div', null, options.map(([, text, title], i) => h('label', { title: title ?? '' }, inputs[i], h('span', null, text)))),
+  );
+  el.addEventListener('change', () => {
+    value = options[inputs.findIndex((i) => i.checked)]![0];
+    change(value);
+  });
+  return {
+    el,
+    get value() {
+      return value;
+    },
+    set value(v) {
+      value = v;
+      inputs.forEach((i) => (i.checked = i.value === v));
+    },
+  };
+}
+
+/** Something to fill in, with its name above it. */
+export function field(label: Kid, control: HTMLElement, hint?: Kid): HTMLElement {
+  control.id ||= unique('field');
+  return h('div', { class: 'field' }, h('label', { for: control.id }, label), control, hint ? h('small', null, hint) : null);
+}
+
+/** A box to tick. */
+export function tick(label: Kid, checked: boolean, change: (on: boolean) => void): { el: HTMLLabelElement; box: HTMLInputElement } {
+  const box = h('input', { type: 'checkbox', checked, onchange: () => change(box.checked) });
+  return { el: h('label', { class: 'tick' }, box, h('span', null, label)), box };
+}
+
+export const key = (text: Kid, onclick: () => void, quiet = false): HTMLButtonElement => h('button', { type: 'button', class: quiet ? 'key quiet' : 'key', onclick }, text);
+
+/** Copies some text, and says so for a moment. */
+export function copier(text: () => string, label = 'Copy'): HTMLButtonElement {
+  let back = 0;
+  const it = key(label, async () => {
+    try {
+      await navigator.clipboard.writeText(text());
+      it.textContent = 'Copied';
+    } catch {
+      it.textContent = 'Not allowed';
+    }
+    clearTimeout(back);
+    back = window.setTimeout(() => (it.textContent = label), 1600);
+  }, true);
+  return it;
+}
+
+/** Whether somebody would rather not have things move. Browsers do not take care of that when a page scrolls by itself. */
+export const calmly = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Back up to where a page begins. */
+export const rise = (page: Element | null | undefined): void => page?.scrollTo({ top: 0, behavior: calmly() ? 'auto' : 'smooth' });
+
+/** Waits until nobody has called it for a while. */
+export function calm(ms: number, then: () => void): () => void {
+  let t = 0;
+  return () => {
+    clearTimeout(t);
+    t = window.setTimeout(then, ms);
+  };
+}

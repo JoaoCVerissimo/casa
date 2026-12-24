@@ -1,0 +1,211 @@
+---
+import besley from '@fontsource-variable/besley/files/besley-latin-wght-normal.woff2?url';
+import '@fontsource-variable/eb-garamond';
+import italic from '@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-italic.woff2?url';
+import garamond from '@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2?url';
+import '@fontsource-variable/eb-garamond/wght-italic.css';
+// Before the rooms, which may want some of it differently.
+import './sheet.css';
+import financeLight from '../finance/light.webp?url';
+import Finance from '../finance/Finance.astro';
+import Gym from '../gym/Gym.astro';
+import gymLight from '../gym/light.webp?url';
+import Base from '../layouts/Base.astro';
+import planetariumLight from '../planetarium/light.webp?url';
+import Planetarium from '../planetarium/Planetarium.astro';
+import Book from '../library/book/Book.astro';
+import Library from '../library/Library.astro';
+import libraryLight from '../library/light.webp?url';
+import musicLight from '../music/light.webp?url';
+import Music from '../music/Music.astro';
+import { postcards } from './postcards';
+import Rules from '../library/rules/Rules.astro';
+import Shelf from '../library/shelf/Shelf.astro';
+import Tv from '../library/tv/Tv.astro';
+import readingLight from '../reading/light.webp?url';
+import Reading from '../reading/Reading.astro';
+import workshopLight from '../workshop/light.webp?url';
+import Workshop from '../workshop/Workshop.astro';
+import './style.css';
+
+interface Props {
+  /** The address somebody comes in at, without slashes around it. Nothing means the library. */
+  at?: string;
+  title: string;
+  description: string;
+}
+const { at = '', title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const above = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '';
+/** What that is called, until the first script gets here and asks its hall. */
+const back = `${above || 'library'}${['music', 'finance', 'reading'].includes(above) ? ' room' : ''}`;
+
+/** What the first room needs before anybody can see it. The page itself asks for that, before the first script has even arrived. */
+const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading'].find((r) => at.split('/')[0] === r) ?? '';
+const fonts = room === 'workshop' ? [garamond] : room === 'music' ? [garamond, italic] : [garamond, italic, besley];
+const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, '': libraryLight }[room]!;
+/** Building a room takes a moment. Until then there is a postcard of it, with about the light it has now. */
+const post = at === room ? postcards(room) : null;
+---
+
+<Base title={title} description={description} theme="#2b1a10" room={room || 'library'}>
+  <script is:inline slot="head">
+    const { classList } = document.documentElement;
+    classList.add('live');
+    // What somebody is going to need in a moment. `src/lib/bring.ts` takes it from here. This could be a
+    // `<link rel="preload">`, but then Safari sends for it once more.
+    const ahead = (window.ahead = new Map());
+    ahead.ask = (url) => ahead.has(url) || ahead.set(url, fetch(url, { priority: 'low' }).catch(() => null));
+    // Without its scripts and styles this is only a picture of a house. If one of them gets lost on the way, a second
+    // try usually brings it. If not, or if this browser is too old for them, there is still something to read.
+    const plain = () => classList.remove('live');
+    let again = false;
+    addEventListener('error', ({ target }) => {
+      const lost = target.tagName === 'SCRIPT' || target.rel === 'stylesheet';
+      if (window.casa || again || !(lost || target === window)) return;
+      try {
+        if (lost && !sessionStorage.lost) {
+          sessionStorage.lost = again = true;
+          // Safari remembers what has not arrived, and would not even ask for it on the next page. Fetching it here
+          // makes it forget that. And without any connection, there is no next page.
+          const all = [...document.querySelectorAll('[rel=modulepreload], [rel=stylesheet], script[src]')];
+          return void Promise.all(all.map((it) => fetch(it.href || it.src))).then(() => location.reload(), plain);
+        }
+      } catch {}
+      plain();
+    }, true);
+  </script>
+  {
+    post && (
+      <script is:inline slot="head" define:vars={{ kinds: post.kinds, year: post.year, fonts, light }}>
+        const now = new Date(Date.parse(new URLSearchParams(location.search).get('at')) || Date.now());
+        const { frame, cards } = kinds[innerWidth < innerHeight * 0.8 ? 1 : 0];
+        const card = new Image();
+        card.alt = '';
+        card.style.cssText = frame;
+        card.fetchPriority = 'high';
+        card.src = cards[year[(now.getUTCMonth() * 2 + (now.getUTCDate() > 15)) * 48 + now.getUTCHours() * 2 + (now.getUTCMinutes() > 29)]];
+        // Everything else can wait until it is here. The scripts are on their way already.
+        card.onload = card.onerror = () => {
+          for (const href of fonts) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', href, as: 'font', crossOrigin: '', fetchPriority: 'low' }));
+          window.ahead.ask(light);
+        };
+        // Whoever touches something on it gets that as soon as it is really there.
+        addEventListener('click', (e) => (card.dataset.touched = `${e.clientX} ${e.clientY}`));
+        window.postcard = card;
+      </script>
+    )
+  }
+  {!post && fonts.map((href) => <link slot="head" rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+  {!post && <script is:inline slot="head" define:vars={{ light }}>window.ahead.ask(light);</script>}
+
+  <div class="casa" data-at={at} data-here={at} data-base={base}>
+    {
+      post && (
+        <div class="postcard" style={post.stand}>
+          <script is:inline>
+            document.currentScript.replaceWith(window.postcard);
+          </script>
+          <noscript>
+            <img src={post.kinds[0]!.cards[4]} alt="" />
+          </noscript>
+        </div>
+      )
+    }
+    <canvas class="scene" aria-hidden="true"></canvas>
+    <div class="corner">
+      <nav aria-label="Way back"><a class="label home" href={`${base}${above && `${above}/`}`} hidden={!at}>Back to the {back}</a></nav>
+    </div>
+
+    <main>
+      <Library here={!at} />
+      <Shelf here={at === 'shelf'} />
+      <Book here={at === 'book'} />
+      <Tv here={at === 'tv'} />
+      <Rules here={at === 'rules'} />
+      <Workshop at={at} />
+      <Gym at={at} />
+      <Music at={at} />
+      <Finance at={at} />
+      <Planetarium at={at} />
+      <Reading at={at} />
+    </main>
+  </div>
+  {
+    post && (
+      <script is:inline>
+        // The words at the bottom take some of the window, and that much depends on the font.
+        const words = document.querySelector('.here .lead');
+        const tell = () => window.postcard.parentElement?.style.setProperty('--low', `${words.offsetHeight}px`);
+        if (words) {
+          tell();
+          document.fonts.ready.then(tell);
+        }
+      </script>
+    )
+  }
+
+  {
+    room === '' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../library/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'workshop' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../workshop/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'gym' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../gym/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'music' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../music/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'finance' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../finance/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'planetarium' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../planetarium/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'reading' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../reading/room';
+        begin(open);
+      </script>
+    )
+  }
+</Base>

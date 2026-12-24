@@ -1,0 +1,82 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import sharp from 'sharp';
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+import { watch } from '../lib/youtube';
+import { sheets } from './pages';
+import { ALBUMS } from './records';
+import './style.css';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+/** A small picture of every cover, for the list and for the sleeves on the wall. And the colour along its upper edge, for the crate. */
+const covers = import.meta.glob<{ default: ImageMetadata }>('./records/*/cover.{jpg,png,webp,avif}', { eager: true });
+const albums = await Promise.all(ALBUMS.map(async (album) => {
+  const [path, cover] = Object.entries(covers).find(([path]) => path.startsWith(`./records/${album.id}/`)) ?? [];
+  if (!path || !cover) return { album };
+  const { width, height } = cover.default;
+  const [small, edge] = await Promise.all([
+    getImage({ src: cover.default, width: 320, height: 320, format: 'webp', quality: 80 }),
+    sharp(`src/music/${path}`).extract({ left: 0, top: 0, width, height: Math.ceil(height * 0.03) }).resize(1, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer(),
+  ]);
+  return { album, small: small.src, edge: `#${edge.toString('hex')}` };
+}));
+---
+
+<Hall room="music" name="the music room" title={`The music room, ${person.name}`} here={at === 'music'} things={sheets.map((s) => ({ id: `music/${s.id}`, label: s.label }))}>
+  <h2 slot="name" class="aside" tabindex="-1">The music room</h2>
+  <nav aria-label="In the music room">
+    {sheets.map((s) => <a data-to={`music/${s.id}`} href={`${base}music/${s.id}/`}>{s.name}</a>)}
+  </nav>
+</Hall>
+{
+  sheets.map((s) => (
+    <section class:list={['place', 'tool', { here: at === `music/${s.id}` }]} data-music={s.id} data-title={`${s.name}, ${person.name}`} data-player={`${base}music/player/`} data-records={`${base}music/records/`}>
+      <div class="touch" aria-hidden="true" />
+      <div class="sheet">
+        <h2 tabindex="-1">{s.name}</h2>
+        <p class="what">{s.text}</p>
+        <div class="body">
+          {s.id === 'player' && (
+            <noscript>
+              <p>This page needs JavaScript. A real record player doesn’t.</p>
+              <p><a href={`${base}music/records/`}>The records</a> can be heard without either of them.</p>
+            </noscript>
+          )}
+        </div>
+        {s.id === 'records' && (
+          <div class="all">
+            <h3>In the crate</h3>
+            <ol class="covers">
+              {albums.map(({ album, small, edge }) => (
+                <li data-record={album.id} data-edge={edge}>
+                  <a href={`${base}music/player/#${album.id}`}>
+                    {small ? <img src={small} width="320" height="320" alt="" loading="lazy" decoding="async" /> : <i class="plain" data-title={album.title} aria-hidden="true" />}
+                    <b>{album.title}</b>
+                    <span>{album.artist}</span>
+                  </a>
+                  <noscript>
+                    {album.sides.flat().map((track) => (
+                      <figure>
+                        <figcaption>{track.film ? <a href={watch({ id: track.film })}>{track.title}, on YouTube</a> : track.title}</figcaption>
+                        {!track.film && <audio controls preload="none" src={String(track.sound)} />}
+                      </figure>
+                    ))}
+                  </noscript>
+                </li>
+              ))}
+            </ol>
+            <p class="source">The other two crates are still empty, so there is room for a lot more.</p>
+          </div>
+        )}
+      </div>
+    </section>
+  ))
+}

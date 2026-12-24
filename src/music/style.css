@@ -1,0 +1,492 @@
+/* Lies over the record player and the crate, for whoever wants to touch them. */
+[data-music] .touch {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html:not(.live) [data-music] .touch {
+  display: none;
+}
+
+/* What is on, for the rest of the house. */
+.corner .playing {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding-right: 10px;
+  animation: settle 0.4s;
+
+  a {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    min-width: 0;
+    text-decoration: none;
+  }
+  a:hover span {
+    text-decoration: underline;
+  }
+  span {
+    max-width: min(17em, 24vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  button {
+    margin: -6px 0;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: #6b3418;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover {
+    text-decoration: underline;
+  }
+  i {
+    align-self: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: -4px 0 -4px -4px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--paper) 1.6px, var(--of) 2.2px 5.2px, transparent 5.8px),
+      conic-gradient(from 20deg, #1c1310, #5d4a3f 9%, #1c1310 19% 50%, #5d4a3f 59%, #1c1310 69%);
+    animation: round 1.8s linear infinite paused;
+  }
+  &.going i {
+    animation-play-state: running;
+  }
+}
+[data-here='music/player'] .playing,
+[data-walking] .playing {
+  display: none !important;
+}
+@media (max-width: 920px) {
+  .corner .playing {
+    gap: 6px;
+    padding-right: 7px;
+
+    span {
+      display: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner .playing i {
+    animation: none;
+  }
+}
+@keyframes round {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The record player needs more of the window than words do. A film on it wants to be at least 480 pixels wide. */
+.live [data-music='player'] .sheet {
+  width: min(502px, 40vw);
+}
+@media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
+  .live [data-music='player'] .sheet {
+    width: auto;
+  }
+}
+
+[data-music='player'] .sheet {
+  /* On top of what lies over the player. */
+  position: relative;
+
+  /* What is on, and the way to the others. */
+  .on {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    align-items: baseline;
+    justify-content: space-between;
+
+    h3 {
+      flex: 1 0 100%;
+      margin: 0;
+      text-wrap: balance;
+    }
+    p {
+      margin: 0;
+      color: var(--soft);
+    }
+    .ways {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 18px;
+      color: inherit;
+    }
+  }
+  /* YouTube's player, up to the line around the sheet. Nothing may ever lie on top of it. */
+  .film {
+    /* As wide as the sheet, and it has to say so itself: Safari would work out the height without what sticks out. */
+    --out: 27px;
+    display: grid;
+    width: calc(100% + 2 * var(--out));
+    min-height: 200px;
+    aspect-ratio: 16 / 9;
+    margin: 0 calc(-1 * var(--out));
+    background: #17100c;
+    color: #cdb48a;
+
+    &::before {
+      grid-area: 1 / 1;
+      place-self: center;
+      max-width: 17em;
+      text-align: center;
+      text-wrap: balance;
+      content: 'The film comes from YouTube, but not before you press Play.';
+    }
+    &:not(:empty)::before {
+      content: none;
+    }
+    iframe {
+      grid-area: 1 / 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  }
+  .main {
+    align-items: center;
+  }
+  .says {
+    padding-left: 12px;
+    border-left: 3px solid #b06f00;
+
+    &:empty {
+      display: none;
+    }
+    &.problem {
+      border-color: currentColor;
+    }
+  }
+
+  .side {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: -10px;
+
+    .key {
+      padding: 5px 12px 7px;
+    }
+  }
+  .tracks {
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid #dbc79d;
+    list-style: none;
+    font-variant-numeric: lining-nums tabular-nums;
+
+    li {
+      position: relative;
+      border-top: 1px solid #dbc79d;
+    }
+    button {
+      display: flex;
+      gap: 16px;
+      align-items: baseline;
+      width: 100%;
+      padding: 8px 2px 10px;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    button:hover {
+      background: rgb(120 80 30 / 0.1);
+    }
+    span:first-child {
+      flex: 1;
+    }
+    .time {
+      color: var(--soft);
+      white-space: nowrap;
+    }
+    .now {
+      font-weight: 600;
+
+      .time {
+        font-weight: 400;
+      }
+    }
+    /* How much of it is over. */
+    i {
+      position: absolute;
+      right: 0;
+      bottom: -2px;
+      left: 0;
+      height: 3px;
+      background: #96281b;
+      transform-origin: 0 50%;
+      scale: 0 1;
+    }
+  }
+
+  .field > label {
+    display: flex;
+    justify-content: space-between;
+  }
+  .speeds {
+    flex-wrap: nowrap;
+
+    .field {
+      flex: 1;
+    }
+  }
+  .ticks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 26px;
+
+    &:not(:has(> :not([hidden]))) {
+      display: none;
+    }
+  }
+}
+@container sheet (max-width: 380px) {
+  [data-music='player'] .sheet .speeds {
+    flex-wrap: wrap;
+
+    .field {
+      flex: 1 0 100%;
+    }
+  }
+}
+
+@media (max-width: 920px) {
+  [data-music='player'] .sheet .film {
+    --out: 13px;
+  }
+}
+/* Not even the shadow under the way back. */
+[data-music='player']:has(.film:not([hidden]))::before {
+  display: none !important;
+}
+
+/* A line for a link. */
+[data-music] .sheet {
+  .way {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .paste {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .row {
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+    .field {
+      flex: 1;
+    }
+    .says {
+      margin: 0;
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+}
+
+/* The records ----------------------------------------------------------------------------------- */
+
+/* Pictures only get sent for once somebody is here to see them. */
+.live [data-music]:not(.here) .covers {
+  display: none;
+}
+[data-music='records'] .sheet {
+  position: relative;
+
+  .names {
+    display: flex;
+    gap: 16px;
+    align-items: start;
+    justify-content: space-between;
+
+    h3 {
+      margin: 0;
+      font-size: 32px;
+      text-wrap: balance;
+    }
+    p {
+      margin: 3px 0 0;
+      color: var(--soft);
+    }
+  }
+  .turns {
+    display: flex;
+    gap: 8px;
+
+    .key {
+      width: 46px;
+      padding: 1px 0 7px;
+      font-size: 29px;
+      line-height: 1;
+    }
+  }
+  .about {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+
+    &:empty {
+      display: none;
+    }
+    p {
+      margin: 0;
+      text-wrap: pretty;
+    }
+  }
+  .sides {
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid #dbc79d;
+    list-style: none;
+    font-variant-numeric: lining-nums tabular-nums;
+
+    li {
+      display: flex;
+      gap: 14px;
+      align-items: baseline;
+      padding: 7px 2px 9px;
+      border-top: 1px solid #dbc79d;
+    }
+    strong {
+      flex: none;
+      min-width: 3.4em;
+      font-weight: 600;
+    }
+    span:nth-child(2) {
+      flex: 1;
+    }
+    .time {
+      color: var(--soft);
+    }
+  }
+  .busy {
+    cursor: progress;
+  }
+  .row:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+  :is(.says, .none):empty {
+    display: none;
+  }
+
+  .all > .source {
+    margin: 22px 0 0;
+  }
+  input[type='search'] {
+    width: 100%;
+    height: 44px;
+    margin-top: 12px;
+    padding: 4px 11px 6px;
+    border: 1px solid #90713f;
+    border-radius: 0;
+    background: #fbf3e1;
+    color: inherit;
+    font: inherit;
+    appearance: none;
+  }
+  .covers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 20px 18px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+      display: block;
+      text-decoration: none;
+      line-height: 1.15;
+    }
+    img,
+    .white,
+    .plain {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      margin-bottom: 8px;
+      background: #b08a5c;
+      box-shadow: 0 5px 12px -5px rgb(50 26 8 / 0.7);
+      transition: translate 0.2s;
+    }
+    /* A plain sleeve with a hole in it, and a label without a name. */
+    .white {
+      background: radial-gradient(circle, #17120f 1.8%, #f6eedd 2.4% 23%, #17120f 23.8% 26.5%, #ece2cc 27.3%) 0 0 / cover;
+    }
+    /* What a sleeve without a picture looks like from far away. */
+    .plain {
+      overflow: hidden;
+      padding: 9%;
+      background: radial-gradient(circle at 71% 70%, #2b211a 0.9%, #ece2cc 1.4% 7%, #2b211a 7.4% 8%, #ece2cc 8.4% 11%, #2b211a 11.4% 12%, #ece2cc 12.4% 15%, #2b211a 15.4% 16%, #ece2cc 16.4%);
+      color: #2b211a;
+      font-size: 21px;
+      font-style: normal;
+
+      &::before {
+        content: attr(data-title);
+      }
+    }
+    b {
+      display: block;
+      font-weight: 600;
+    }
+    span {
+      color: var(--soft);
+      font-size: 18px;
+    }
+    a:hover :is(img, .white, .plain) {
+      translate: 0 -5px;
+    }
+    [aria-current] :is(img, .white, .plain) {
+      outline: 3px solid var(--leather);
+      outline-offset: 3px;
+    }
+    figure {
+      margin: 10px 0 0;
+    }
+    audio {
+      width: 100%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-music='records'] .sheet .covers :is(img, .white, .plain) {
+    transition: none;
+  }
+}

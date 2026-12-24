@@ -1,0 +1,22 @@
+# Once a month, everything this house is built with gets newer, and all tests have a look at it before anybody else does.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # A new version of three.js can change how a room looks. So it comes alone.
+      three:
+        patterns: ['three', '@types/three']
+      small-steps:
+        patterns: ['*']
+        exclude-patterns: ['three', '@types/three']
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ['*']
