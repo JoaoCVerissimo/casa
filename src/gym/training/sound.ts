@@ -75,11 +75,25 @@ export class Sound {
     return (air.getOutputTimestamp?.().contextTime ?? 0) > stood || air.currentTime > stood + 0.35;
   }
 
-  /** How long it takes from here to somebody's ears, in seconds. Headphones without a wire need the longest. */
-  private get behind(): number {
+  /** What the page's clock said when the first thing its own clock ever counted got to somebody's ears, in seconds. */
+  private began = NaN;
+
+  /**
+   * How long it takes from here to somebody's ears, in seconds. Headphones without a wire need the longest.
+   *
+   * Browsers are never quite sure about that, and on a busy computer they change their mind all the time. If every beep believed
+   * them, no two would be exactly a second apart. So a small difference only counts a bit. A big one counts at once, because then
+   * somebody has put on other headphones.
+   */
+  private behind(): number {
     const { currentTime, outputLatency = 0 } = this.air!;
     const { contextTime = 0, performanceTime = 0 } = this.air!.getOutputTimestamp?.() ?? {};
-    const by = contextTime ? currentTime - contextTime - (performance.now() - performanceTime) / 1000 : outputLatency;
+    let by = outputLatency;
+    if (contextTime) {
+      const off = performanceTime / 1000 - contextTime - this.began;
+      this.began = Math.abs(off) < 0.05 ? this.began + off * 0.2 : performanceTime / 1000 - contextTime;
+      by = currentTime - (performance.now() / 1000 - this.began);
+    }
     return by > 0 && by < 0.7 ? by : 0;
   }
 
@@ -87,7 +101,7 @@ export class Sound {
   play(cue: Cue, after = 0): void {
     const { air } = this;
     if (!air) return;
-    const wait = after - this.behind;
+    const wait = after - this.behind();
     // A tick in the wrong place is worse than none. But whoever has skipped something wants to hear that, even from a browser that had to think about it for a moment.
     if (cue === 'tick' || cue === 'soon' ? wait < -0.008 : after < -0.7) return;
     const at = air.currentTime + Math.max(0.005, wait);

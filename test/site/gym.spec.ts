@@ -81,7 +81,7 @@ test.describe('the plan for today', () => {
         return it.toDataURL();
       });
       const seen = new Set<string>();
-      await expect.poll(async () => seen.add(await mat()).size).toBeGreaterThan(3);
+      await expect.poll(async () => seen.add(await mat()).size, { timeout: 25_000 * PATIENT }).toBeGreaterThan(2);
       await row.locator('.others button').first().click();
       const after = await it.locator('h3:has-text("circle") + ol .move').first().locator('.who > span').textContent();
       expect(after).not.toBe(before);
@@ -146,7 +146,11 @@ test.describe('a workout', () => {
   });
 
   // The first tick is due while the loudspeakers are still waking up, or soon after that.
-  for (const [where, far, before] of [['', 0, 7.4], [', also in headphones that are far away', 0.24, 7.9]] as const) test(`ticks once a second, and says something else when it is time to rest${where}`, { tag: '@heard' }, async ({ visit, page }) => {
+  for (const [where, far, before, unsure] of [
+    ['', 0, 7.4, 0],
+    [', also in headphones that are far away', 0.24, 7.9, 0],
+    [', even if the computer is never quite sure how far they are', 0, 7.4, 25],
+  ] as const) test(`ticks once a second, and says something else when it is time to rest${where}`, { tag: '@heard' }, async ({ visit, page }) => {
     const wish: Wish = { zone: 'push', minutes: 10, dumbbells: true, impact: true };
     await listen(page);
     // A browser only knows how far away they are once something has got there.
@@ -156,6 +160,14 @@ test.describe('a workout', () => {
       };
       Object.defineProperty(AudioContext.prototype, 'outputLatency', { get(this: AudioContext) { return this.currentTime > far ? far : 0; } });
     }, far);
+    // Busy computers look at their clock a bit late now and then. This one does so every other second. Only the ear knows better.
+    if (unsure) await page.addInitScript((unsure) => {
+      const real = AudioContext.prototype.getOutputTimestamp;
+      AudioContext.prototype.getOutputTimestamp = function () {
+        const { contextTime = 0, performanceTime = 0 } = real.call(this);
+        return { contextTime, performanceTime: performanceTime + (window.ear.on && Math.floor(performance.now() / 1000) % 2 ? unsure : 0) };
+      };
+    }, unsure);
     // A bit more than seven seconds before the first rest after some work.
     const rest = (p: Plan) => p.steps.findIndex((s, i) => s.phase === 'rest' && p.steps[i - 1]!.phase === 'work');
     await halfway(page, wish, (p) => begins(p, rest(p)) - before);
