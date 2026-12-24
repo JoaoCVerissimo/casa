@@ -81,6 +81,8 @@ pnpm bind <file> <name> # makes a book for the reading room out of an e-book, a 
 The result of `pnpm build` is nothing but files, so any host for static files will do. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
 
 - Vercel builds `main` by itself, and every other branch at an address of its own.
+- A new version of `main` only gets to the real address once `check.yml` has gone through, so about five minutes later. A broken one stays outside. If something can't wait, there is “Force Promote” at Vercel.
+- Vercel knows that check by the name of its job, “The most important things”. Whoever calls it something else has to choose it again there, under Settings, Build and Deployment, Deployment Checks. Otherwise nothing new gets online any more.
 - The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
 - The rounds go to the address in the “Website” field of the repository.
 - The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
