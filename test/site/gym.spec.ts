@@ -194,8 +194,15 @@ test.describe('a workout', () => {
     expect(Math.abs(note(part(heard, go.at + 0.01, go.at + 0.12), 300, 2000) / 783.99 - 1)).toBeLessThan(0.03);
     expect(Math.abs(note(part(heard, go.at + 0.3, go.at + 0.6), 300, 2000) / 1046.5 - 1)).toBeLessThan(0.02);
     await expect(it.locator('.run .head')).toContainText('Work');
-    // Whoever skips hears it too, every time.
-    for (let i = 0; i < 3; i++) {
+    // Whoever skips hears it too, every time. The last time the browser has to think about it for a moment.
+    for (let i = 0; i < 4; i++) {
+      if (i === 3) await page.evaluate(() => {
+        const { setItem } = Storage.prototype;
+        Storage.prototype.setItem = function (...it) {
+          for (const until = performance.now() + 16; performance.now() < until; );
+          return setItem.apply(this, it);
+        };
+      });
       const skipped = beeps(await hear(page, 1.2, () => page.keyboard.press('ArrowRight')));
       expect(skipped.filter((b) => b.loud > 0.12)).toHaveLength(1);
     }

@@ -67,7 +67,21 @@ The open pop-up book moves all the time, and it covers half the window. `src/cas
 
 What somebody waits for has a budget: `SENT` in `test/site/thrift.spec.ts`. Until the room is there, they see a postcard of it (`src/casa/postcards/`), taken at about that time of the day and the year. `pnpm postcards` takes them again. The sun and whoever is alive are left out, because they would never fit.
 
+The light of the first room is what takes longest, so the page asks for it before any script is there. `bring` in `src/lib/bring.ts` picks it up from there. (A `<link rel="preload">` would do the same, but Safari then loads it twice.)
+
 If a file gets lost on the way, `bring` asks for it again, a few times. If a script gets lost, the page loads once more, and if that doesn't help, it becomes a plain page with everything there is to read.
+
+## Neighbours
+
+`src/data/neighbours.ts` is everybody the house asks for something, and three things go by that list:
+
+- The house rules, on the brass stand in the library, show it to whoever wants to know.
+- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
+- The daily check looks whether they all still answer, see `test/live/`.
+
+`ask` in `src/lib/ask.ts` is how to ask them. It gives up after a while, and it doesn't come back at once to somebody who has said that this is too much. If there are two who know the same thing, the second one is only asked when the first one doesn't answer.
+
+What the browser gets told by the server is in `vercel.json`, for the real one as well as for the one in `scripts/serve.ts`.
 
 ## Sheets of paper
 
@@ -128,3 +142,21 @@ Nothing comes from YouTube, and nothing goes there, before somebody has asked fo
 A record that YouTube plays has nothing in its groove. `Pair` in `src/music/player/pair.ts` keeps the needle and the film together, whoever of the two gets moved.
 
 On an address made of numbers, like `127.0.0.1`, YouTube refuses to play most music. On `localhost`, and on a real domain, it plays.
+
+## Other browsers
+
+All of this was made in Chrome, and GitHub also tries it in Safari's engine and in Firefox. What to look out for:
+
+- **Browsers promise too much.** Safari says that it can read FLAC, and then can't. So whoever converts or plays something looks at the first piece of it before believing that, and there is always somebody else who can do it (`ffmpeg` in the workshop, the browser's own player in the music room).
+- **A file has to say what it is.** Safari only plays an audiobook if its type is `audio/mp4`, whatever is in it. `tagged` in `src/lib/tagged.ts` takes care of that.
+- **Nobody imports the file a worker starts with.** Safari then starts it a second time, and every job is done twice. What a worker shares with others gets a file of its own. A test looks at the finished site for that.
+- **Not everybody can write everything.** Safari writes no FLAC and no MP3 by itself, for example. The sheets fetch what is missing, and say so.
+- **On a Mac, Tab passes by links in Safari**, unless somebody holds Option down. So the tests do.
+
+## Whether it all still works
+
+Most of the tests never ask anybody on the internet anything, because then they would fail whenever somebody else has a bad day. `test/site/kit.ts` stands between the browser and everybody else, and whatever has no answer that is made up fails the test.
+
+`test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
+
+`scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true.

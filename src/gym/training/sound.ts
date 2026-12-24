@@ -86,10 +86,10 @@ export class Sound {
   /** Plays something so that it is heard so many seconds from now, or as soon as possible. */
   play(cue: Cue, after = 0): void {
     const { air } = this;
-    if (!air || after < -0.05) return;
+    if (!air) return;
     const wait = after - this.behind;
-    // A tick in the wrong place is worse than none.
-    if (wait < -0.008 && (cue === 'tick' || cue === 'soon')) return;
+    // A tick in the wrong place is worse than none. But whoever has skipped something wants to hear that, even from a browser that had to think about it for a moment.
+    if (cue === 'tick' || cue === 'soon' ? wait < -0.008 : after < -0.7) return;
     const at = air.currentTime + Math.max(0.005, wait);
     if (cue === 'tick') this.tap(at, 2350, 0.05, 0.014);
     else if (cue === 'soon') this.tap(at, 1320, 0.17, 0.034);

@@ -136,7 +136,7 @@ export interface Beep {
   hz: number;
   loud: number;
 }
-/** Every short sound that begins after a bit of quiet. */
+/** Every short sound that begins after a bit of quiet, or that is a lot louder than what is there already. */
 export function beeps(heard: Heard, quiet = 0.004): Beep[] {
   const { rate, data } = heard;
   const each = Math.round(rate / 500);
@@ -148,7 +148,7 @@ export function beeps(heard: Heard, quiet = 0.004): Beep[] {
   const all: Beep[] = [];
   let last = -Infinity;
   for (let k = 0; k < peaks.length; k++) {
-    if (k - last < 150) continue;
+    if (k - last < 150 && peaks[k]! < all.at(-1)!.loud * 3) continue;
     const before = Math.max(quiet / 3, ...peaks.slice(Math.max(0, k - 20), Math.max(0, k - 1)));
     if (peaks[k]! < quiet || peaks[k]! < before * 3) continue;
     last = k;

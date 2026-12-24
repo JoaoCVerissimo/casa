@@ -22,6 +22,15 @@ test.describe('the house rules', () => {
   });
 
   // "It has been told not to talk to anybody who is not on this list." The kit would notice if anything got through.
+  for (const [where, id] of [['record player', 'player'], ['crate', 'records']] as const) test(`are only a walk away for whoever finds a film at the ${where}`, async ({ visit }) => {
+    const page = await visit(`music/${id}`);
+    const sheet = page.locator(`[data-music=${id}]`);
+    if (id === 'player') await sheet.getByRole('button', { name: 'Paste a link from YouTube' }).click();
+    await sheet.locator(id === 'player' ? '.paste' : '.chosen').getByRole('link', { name: 'house rules' }).click();
+    await land(page, 'rules');
+    await expect(page).toHaveURL(/\/rules\/$/);
+  });
+
   test('hold for whatever has found its way into a page', async ({ visit }) => {
     const page = await visit('workshop/', { fine: /Content Security Policy|Refused to|violates/ });
     const got = await page.evaluate(async () => {

@@ -169,9 +169,10 @@ export class Run {
     this.count();
     // Whoever has done more than half of it has done it.
     if (how === 'skip' && clock.step.phase === 'work' && clock.left < clock.step.seconds / 2) this.worked.add(clock.index);
+    // Before the clock moves, because a browser may take its time to stop talking.
+    hush();
     clock[how]();
     this.step = clock.over ? clock.steps.length : clock.index;
-    hush();
     if (clock.over) return this.finish();
     // From where the step begins, so that it is heard as well.
     this.planned = clock.starts[clock.index]!;

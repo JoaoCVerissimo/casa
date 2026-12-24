@@ -10,6 +10,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
 | `/tv/` | A tube television with a teletext channel, remote included. |
+| `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
 | `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
 | `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
@@ -25,24 +26,35 @@ It needs Node 22.13 or newer, and [pnpm](https://pnpm.io).
 pnpm install
 pnpm dev          # http://localhost:4321
 pnpm build        # checks the types, then writes the site to dist/
-pnpm preview      # shows what is in dist/
+pnpm preview      # shows what is in dist/, the way it is going to be online
 ```
-
-The result is static files, so any static host will do.
 
 Add `?at=2026-06-21T12:00` to any address to see the house at another moment. A click on a clock plays a whole day.
 
 ## Checking it
 
 ```bash
-pnpm test         # sums, facts and folders. Ten seconds
-pnpm test:site    # builds the site and tries every room and every tool in Chrome. Seven minutes
-pnpm test:speed   # how long things take, and whether they move smoothly. Needs a graphics card
+pnpm test         # sums, facts and folders. A quarter of a minute
+pnpm test:site    # builds the site and tries every room and every tool in Chrome. A quarter of an hour
+pnpm test:speed   # how long things take, and whether they move smoothly. Needs a graphics card, and nothing else going on
+pnpm test:live    # goes through the house once, and asks everybody else for real. Two minutes
 ```
 
-The browser tests use the Chrome that is installed on the computer, and they never ask anybody on the internet anything: prices and TradingView are made up in `test/site/market.ts`, launches, satellites and news in `test/site/space.ts`, all of YouTube in `test/site/youtube.ts`, and whoever reads aloud in `test/site/voices.ts`. GitHub runs the first two for every pull request, see `.github/workflows/check.yml`.
+The browser tests use the Chrome that is installed on the computer. Apart from the last ones, they never ask anybody on the internet anything: prices and TradingView are made up in `test/site/market.ts`, launches, satellites and news in `test/site/space.ts`, all of YouTube in `test/site/youtube.ts`, and whoever reads aloud in `test/site/voices.ts`.
 
 A new page, tool, record, book or exercise gets most of its tests by itself, because they go through the same lists as the site does. That includes whether everybody can use it: with a keyboard, with a screen reader, on a small phone, without animations, and without JavaScript.
+
+With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tries the house at that address, and not the one on this computer. `--project=safari` and `--project=firefox` do all of it in the other two kinds of browsers, once `pnpm exec playwright install webkit firefox` has fetched them.
+
+### Who does it when nobody thinks of it
+
+| When | What | Where |
+| --- | --- | --- |
+| For every pull request, and whenever something gets into `main` | All tests, in Chrome, in Safari's engine and in Firefox. Only the ones for speed stay at home, because GitHub's computers have no graphics card. | `check.yml` |
+| Every morning | A visit to the house that is online: every page, every neighbour, and what steps in when one of them does not answer. Then the features. If something does not work any more, there is an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. | `daily.yml` |
+| Once a month | Newer versions of what this is built with, as a pull request that has to pass all of the above. | `dependabot.yml` |
+
+The daily visit also says when something is about to run out, like the holidays in Hong Kong or the path of a mission. If nothing happens in a public repository for two months, GitHub stops such visits. They can be switched on again under Actions.
 
 ## Keeping it up to date
 
@@ -54,17 +66,26 @@ pnpm press [record]     # makes the records that are made of code. Needs ffmpeg 
 pnpm bind <file> <name> # makes a book for the reading room out of an e-book, a web page or a text
 ```
 
+## Putting it online
+
+The result of `pnpm build` is nothing but files, so any host for static files will do. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
+
+- Vercel builds `main` by itself, and every other branch at an address of its own.
+- The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
+- The daily check goes to the address in the “Website” field of the repository.
+
 ## Where things are
 
 | Folder | What is in it |
 | --- | --- |
 | `src/data/profile.ts` | Every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it. |
+| `src/data/neighbours.ts` | Everybody the house asks for something. No page gets through to anybody else. |
 | `src/data/contributions.json` | The GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months. |
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
 | `src/library/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/` | The rooms. |
 | `src/pages/` | The addresses. |
 | `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
-| `test/` | The tests that look at more than one file. The others are next to what they test. |
+| `test/` | The tests that look at more than one file: `site/` with made-up neighbours, `live/` with the real ones. The others are next to what they test. |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to add a record, a book, a tool, an exercise or a room. [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are.
 

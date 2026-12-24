@@ -44,7 +44,7 @@ test.describe('without JavaScript', () => {
 });
 
 test.describe('without a graphics card', () => {
-  for (const id of [...rooms, 'shelf', 'book', 'tv', 'workshop/random', 'music/records']) {
+  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'workshop/random', 'music/records']) {
     test(`/${id} turns into something to read`, async ({ page }) => {
       const wrong: string[] = [];
       page.on('pageerror', (e) => wrong.push(e.message));

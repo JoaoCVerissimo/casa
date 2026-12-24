@@ -132,7 +132,7 @@ test.describe('moves smoothly', () => {
     check('ms a picture', await best(SMOOTH, () => pictures(page, () => wait(page, 3))), SMOOTH);
   });
 
-  for (const id of ['shelf', 'book', 'tv', ...rooms.slice(1)])
+  for (const id of ['shelf', 'book', 'tv', 'rules', ...rooms.slice(1)])
     test(`the way to the ${id} and back`, async ({ visit, page }) => {
       const first = await best(FIRST, async () => {
         await visit('', { answers: world });

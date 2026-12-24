@@ -7,7 +7,7 @@ pnpm install && pnpm dev    # then look at http://localhost:4321
 pnpm test                   # before you open the pull request
 ```
 
-If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and seven minutes. GitHub does the same once the pull request is open.
+If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and a quarter of an hour. GitHub does the same once the pull request is open, and in Safari's engine and Firefox too.
 
 ## A record
 
@@ -121,7 +121,7 @@ A tool is something on a bench in the workshop, and a sheet of paper next to it 
 2. **What it does.** `src/workshop/tools/<id>.ts` exports `mount({ body, tell })` and fills the sheet. It only gets loaded when somebody picks the tool up. Tell `src/workshop/desk.ts` where it is.
 3. **What it looks like.** `src/workshop/things/<id>.ts` builds the thing. Its place is in `SPOTS` in `src/workshop/plan.ts`, and `src/workshop/things/index.ts` has to know it.
 4. **The light on it.** `pnpm bake workshop`, then `pnpm postcards workshop`.
-5. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises.
+5. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises. The most important one gets the tag `@daily`, and from then on somebody tries it every morning.
 
 `random.ts` is the smallest one, in both folders, and a good one to copy.
 
@@ -130,6 +130,8 @@ What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `
 A tool about money works the same way, but it belongs in `src/finance/`: its name is in `pages.ts`, the sheet in `sheets/`, the thing in `things/`, and prices come from `market/`.
 
 **Three promises every tool keeps.** Files never leave the computer. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
+
+**If it needs somebody new,** it begins with a line in `src/data/neighbours.ts`. Browsers let nobody through who is not on that list, and the house rules show it to everybody. Then it needs an answer that is made up, for `test/site/`, and a test in `test/live/neighbours.spec.ts` that asks for the real one. What that test is called is what the e-mail says on the day they stop answering.
 
 ## A share, a fund or an index
 
