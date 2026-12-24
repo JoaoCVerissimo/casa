@@ -1,5 +1,5 @@
 import type { Desk, Hand } from '../../casa/desk';
-import { fill, h, key } from '../../casa/dom';
+import { fill, h, key, rise } from '../../casa/dom';
 import { catching, drop } from '../../casa/drops';
 import { bytes, day, many } from '../../lib/numbers';
 import { heardOf } from '../books';
@@ -31,7 +31,6 @@ export function mount({ body, tell }: Desk<News['books']>): Hand {
   const base = document.querySelector<HTMLElement>('.casa')?.dataset.base ?? '/';
   const place = body.closest<HTMLElement>('.place')!;
   const list = place.querySelector<HTMLOListElement>('.covers')!;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let here = false;
   /** The one somebody has picked. */
   let chosen = '';
@@ -157,7 +156,7 @@ export function mount({ body, tell }: Desk<News['books']>): Hand {
     tell({ chosen: id });
     write();
     // On a phone, what it leads to is further up.
-    if (up) place.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    if (up) rise(place);
   }
 
   /* All of them -------------------------------------------------------------------------------- */

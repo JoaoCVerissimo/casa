@@ -1,5 +1,5 @@
 import type { Desk, Hand } from '../../casa/desk';
-import { choice, fill, h, key } from '../../casa/dom';
+import { calmly, choice, fill, h, key, rise } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { change } from '../../lib/numbers';
 import { FIRST, list, ROWS } from '../market/list';
@@ -95,7 +95,7 @@ export function mount({ body }: Desk<never>): Hand {
     draw();
     about();
     name.focus({ preventScroll: true });
-    root.scrollTo({ top: 0, behavior: 'smooth' });
+    rise(root);
   }
   function close(): void {
     shown = null;
@@ -174,7 +174,7 @@ export function mount({ body }: Desk<never>): Hand {
       line.moved.textContent = change(share, 2);
       line.moved.className = `number ${colour(share)}`;
       // Whoever has just changed is a little brighter for a moment.
-      if (quote.price !== line.last && !Number.isNaN(line.last) && !matchMedia('(prefers-reduced-motion: reduce)').matches) line.price.animate([{ backgroundColor: quote.price > line.last ? '#cfd8a8' : '#ecc4a8' }, { backgroundColor: 'transparent' }], 1400);
+      if (quote.price !== line.last && !Number.isNaN(line.last) && !calmly()) line.price.animate([{ backgroundColor: quote.price > line.last ? '#cfd8a8' : '#ecc4a8' }, { backgroundColor: 'transparent' }], 1400);
       line.last = quote.price;
     }
     sorry.hidden = on !== false;

@@ -1,5 +1,5 @@
 import type { Desk, Hand } from '../desk';
-import { choice, field as labelled, fill, h, key, tick } from '../../casa/dom';
+import { calmly, choice, field as labelled, fill, h, key, tick } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { saved } from '../kit/files';
 import { fit, GRIPS, inside, largest, mirrored, move, pull, reshape, turned, whole, type Box, type Field, type Grip } from '../kit/frame';
@@ -17,7 +17,6 @@ type Shape = keyof typeof SHAPES;
 type To = 'jpeg' | 'png' | 'webp';
 
 const SIDES: Record<string, string> = { '-1,-1': 'Upper left corner', '0,-1': 'Upper side', '1,-1': 'Upper right corner', '1,0': 'Right side', '1,1': 'Lower right corner', '0,1': 'Lower side', '-1,1': 'Lower left corner', '-1,0': 'Left side' };
-const calmly = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function mount({ body, tell }: Desk<CropNews>): Hand {
   const my = keep('crop', { shape: 'free' as Shape, upright: false, round: false });

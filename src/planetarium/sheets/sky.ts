@@ -1,5 +1,5 @@
 import type { Desk } from '../../casa/desk';
-import { calm, field, fill, h, key, tick } from '../../casa/dom';
+import { calm, field, fill, h, key, rise, tick } from '../../casa/dom';
 import { finder } from '../../casa/finder';
 import { keep } from '../../casa/keep';
 import { Patience } from '../../casa/patience';
@@ -267,7 +267,7 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
   /** Somebody has touched it, or picks it further down. It is at the top of the page. */
   function open(it: Thing | null, turns: boolean): void {
     pick(it, turns);
-    body.closest('.place')?.scrollTo({ top: 0, behavior: 'smooth' });
+    rise(body.closest('.place'));
     body.closest('.sheet')?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
   /** Goes to another moment, and looks at something there. */

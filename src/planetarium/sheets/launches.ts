@@ -1,5 +1,5 @@
 import type { Desk, Hand } from '../../casa/desk';
-import { choice, fill, h } from '../../casa/dom';
+import { choice, fill, h, rise } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { Screening } from '../../casa/screening';
 import { now } from '../../lib/now';
@@ -136,7 +136,7 @@ export function mount({ body, tell }: Desk<News['launches']>): Hand {
       onclick: () => {
         show(l);
         write();
-        body.closest('.place')?.scrollTo({ top: 0, behavior: 'smooth' });
+        rise(body.closest('.place'));
         body.closest('.sheet')?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
       },
     }, h('b', null, l.name), h('span', null, `${l.rocket}${l.letters ? `, ${l.letters}` : ''}`), h('span', { class: `state ${quiet(l, now()) ? 'open' : l.status}` }, `${when(l)}${quiet(l, now()) ? ' · No word yet' : ['go', 'open'].includes(l.status) ? '' : ` · ${SAYS[l.status]}`}`))))));

@@ -1,4 +1,4 @@
-import { calm, fill, h, key } from '../../casa/dom';
+import { calm, fill, h, key, rise } from '../../casa/dom';
 import { Patience } from '../../casa/patience';
 import { now } from '../../lib/now';
 import { plain } from '../../lib/numbers';
@@ -219,7 +219,7 @@ export function mount({ body, tell }: Desk<News['missions']>): Told {
   /** Somebody picks one further down, or on the table. It is at the top of the page. */
   function open(mission: Mission | null): void {
     pick(mission);
-    body.closest('.place')?.scrollTo({ top: 0, behavior: 'smooth' });
+    rise(body.closest('.place'));
     body.closest('.sheet')?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
 

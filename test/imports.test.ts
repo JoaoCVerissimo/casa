@@ -34,3 +34,9 @@ it('has no files that need each other in a circle', () => {
   expect([...circles]).toEqual([]);
   expect(files.length).toBeGreaterThan(200);
 });
+
+// Browsers glide when a script tells them to, even for people who have asked their computer for less movement.
+it('never lets a page glide without asking whether that is fine', () => {
+  const glides = files.filter((f) => readFileSync(f, 'utf8').split('\n').some((line) => /['"]smooth['"]/.test(line) && !/calmly\(\)|casa\.still/.test(line)));
+  expect(glides.map((f) => relative(root, f))).toEqual([]);
+});

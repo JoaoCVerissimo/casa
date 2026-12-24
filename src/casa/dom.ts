@@ -106,6 +106,11 @@ export function copier(text: () => string, label = 'Copy'): HTMLButtonElement {
   return it;
 }
 
+/** Whether somebody would rather not have things move. Browsers do not take care of that when a page scrolls by itself. */
+export const calmly = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Back up to where a page begins. */
+export const rise = (page: Element | null | undefined): void => page?.scrollTo({ top: 0, behavior: calmly() ? 'auto' : 'smooth' });
+
 /** Waits until nobody has called it for a while. */
 export function calm(ms: number, then: () => void): () => void {
   let t = 0;

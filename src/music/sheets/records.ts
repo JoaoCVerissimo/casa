@@ -1,4 +1,4 @@
-import { h, key, fill } from '../../casa/dom';
+import { h, key, fill, rise } from '../../casa/dom';
 import type { Desk } from '../../casa/desk';
 import { drop } from '../../casa/drops';
 import { stack } from '../crate/stack';
@@ -82,7 +82,7 @@ export function mount({ body }: Desk): Hand {
       e.preventDefault();
       stack.go(i);
       // On a phone, what it leads to is further up.
-      place.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      rise(place);
     });
     return { li: li as HTMLElement, link };
   });

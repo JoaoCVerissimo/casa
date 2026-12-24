@@ -1,6 +1,6 @@
 import type { Desk, Hand } from '../desk';
 import { bar } from '../kit/bar';
-import { choice, fill, h, key, tick, type Choice, type Kid } from '../../casa/dom';
+import { calmly, choice, fill, h, key, tick, type Choice, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { facts, type Facts } from '../kit/facts';
 import { codecName, lasts, oldPlan, SOUNDS, type FilmFacts, type FilmGoal, type Goal, type How, type Plan, type SoundGoal } from '../kit/film';
@@ -430,7 +430,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
 }
 
 /** Brings something into view that has just appeared further down. */
-const see = (el: HTMLElement) => el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+const see = (el: HTMLElement) => el.scrollIntoView({ block: 'nearest', behavior: calmly() ? 'auto' : 'smooth' });
 
 /** How much larger or smaller it has become. */
 function against(before: number, now: number): string {

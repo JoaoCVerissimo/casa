@@ -65,6 +65,21 @@ test.describe('launches', () => {
     await expect(it.getByText('None of the last 5 is theirs.')).toBeVisible();
   });
 
+  test('goes back up at once for whoever would rather not see things move', async ({ visit }) => {
+    const page = await visit('planetarium/launches/', there);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await launches(page).getByRole('radio', { name: 'Just flown' }).check();
+    const [before, after] = await launches(page).locator('.flights button').last().evaluate((it: HTMLElement) => {
+      const place = it.closest('.place')!;
+      it.scrollIntoView();
+      const was = place.scrollTop;
+      it.click();
+      return [was, place.scrollTop];
+    });
+    expect(before).toBeGreaterThan(50);
+    expect(after).toBe(0);
+  });
+
   test('plays a film, but never somebody’s copy of it', async ({ visit }) => {
     const { answers, sent } = youtube({ 'film-offans': { title: 'A Large One flies', by: 'Somebody in the Dunes', seconds: 300 } });
     const page = await visit('planetarium/launches/', { at: NIGHT, answers: { ...space(), ...answers } });
@@ -152,7 +167,10 @@ test.describe('what goes around the earth', () => {
     const from = async (name: string) => {
       await sheet(page, 'launches').getByRole('radio', { name: 'Just flown' }).check();
       await sheet(page, 'launches').locator('.flights button', { hasText: name }).click();
-      await sheet(page, 'launches').getByRole('link', { name: 'Where is it now?' }).click();
+      const where = sheet(page, 'launches').getByRole('link', { name: 'Where is it now?' });
+      // The page glides back up first, and whoever presses the button on the way there lets go of it next to it.
+      await settled(where);
+      await where.click();
       await land(page, 'planetarium/orbit');
     };
     await from('A Parcel');
