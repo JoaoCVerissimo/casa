@@ -33,10 +33,21 @@ export function aim(camera: THREE.PerspectiveCamera, pose: Pose, aspect: number,
 export const alike = (a: Pose, b: Pose): boolean =>
   a.at.equals(b.at) && a.turn.equals(b.turn) && a.lens === b.lens && a.shift[0] === b.shift[0] && a.shift[1] === b.shift[1] && a.exposure === b.exposure;
 
+/**
+ * From one way to look to another. Whoever turns around looks to the side on the way, and not over their shoulder: the
+ * shortest way would tilt their head.
+ */
+function turning(a: THREE.Quaternion, b: THREE.Quaternion, t: number): THREE.Quaternion {
+  const [p, q] = [a, b].map((it) => new THREE.Euler().setFromQuaternion(it, 'YXZ')) as [THREE.Euler, THREE.Euler];
+  if (Math.abs(p.z) + Math.abs(q.z) > 1e-3) return a.clone().slerp(b, t);
+  const side = THREE.MathUtils.euclideanModulo(q.y - p.y + Math.PI, Math.PI * 2) - Math.PI;
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(p.x + (q.x - p.x) * t, p.y + side * t, 0, 'YXZ'));
+}
+
 export function blend(a: Pose, b: Pose, t: number): Pose {
   return {
     at: a.at.clone().lerp(b.at, t),
-    turn: a.turn.clone().slerp(b.turn, t),
+    turn: turning(a.turn, b.turn, t),
     lens: Math.exp(Math.log(a.lens) * (1 - t) + Math.log(b.lens) * t),
     shift: [a.shift[0] + (b.shift[0] - a.shift[0]) * t, a.shift[1] + (b.shift[1] - a.shift[1]) * t],
     exposure: a.exposure + (b.exposure - a.exposure) * t,
