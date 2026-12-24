@@ -3,12 +3,13 @@ name: Check
 # What every change has to get through: `pnpm test`, `pnpm build` and `pnpm test:core`, on somebody else's computer. That is
 # all the small parts by themselves, every page, and the most important thing about everything else. It takes a few minutes.
 #
+# It runs once, on the pull request, and a rule at GitHub keeps everything out of `main` that has not got through it. GitHub
+# tries a pull request the way `main` is going to look with it, so there is nothing left to try after that.
+#
 # Everything there is, in all three kinds of browsers, gets its turn once a month, or when somebody asks for it (rounds.yml).
 
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -19,8 +20,8 @@ concurrency:
 
 jobs:
   core:
-    # Vercel waits for a check of this name before a new version goes online. If it gets another one, tell Vercel as well,
-    # see "Putting it online" in the README.
+    # The rule knows this check by its name. If it gets another one, change it in the rule as well, see "Putting it online"
+    # in the README.
     name: The most important things
     runs-on: ubuntu-latest
     timeout-minutes: 30
