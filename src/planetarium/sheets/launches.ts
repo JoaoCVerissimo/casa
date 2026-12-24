@@ -5,7 +5,7 @@ import { Screening } from '../../casa/screening';
 import { now } from '../../lib/now';
 import { dated } from '../../lib/written';
 import type { News } from '../desk';
-import { coming, flown, type Launch, next, quiet, type Status } from '../live/launches';
+import { ahead, coming, flown, type Launch, next, quiet, type Status } from '../live/launches';
 
 type When = 'coming' | 'flown';
 type Whose = 'all' | 'spacex' | 'nasa';
@@ -125,13 +125,16 @@ export function mount({ body, tell }: Desk<News['launches']>): Hand {
   function write(): void {
     const all = known[list];
     if (!all) return;
-    // What has left a while ago is on the other list by now.
-    const mine = all.filter((l) => belongs(l, my.whose) && (list === 'flown' || l.net > now() - 3 * 3600_000 || ['hold', 'open'].includes(l.status)) && !(list === 'coming' && quiet(l, now() - 3 * 3600_000)));
+    const these = list === 'coming' ? ahead(all, now(), on?.id) : all;
+    const mine = these.filter((l) => belongs(l, my.whose));
     if (!on || !mine.some((l) => l.id === on!.id)) show((list === 'coming' ? next(mine, now()) : undefined) ?? mine[0] ?? null);
     const others = mine.filter((l) => l !== on);
-    says.textContent = mine.length ? '' : `None of the ${list === 'coming' ? 'next' : 'last'} ${all.length} is theirs.`;
+    says.textContent = mine.length ? '' : `None of the ${list === 'coming' ? 'next' : 'last'} ${these.length} is theirs.`;
     says.hidden = !says.textContent;
-    fill(rest, others.length > 0 && h('h3', null, list === 'coming' ? 'And after that' : 'And before that'), h('ul', { class: 'flights' }, others.map((l) => h('li', null, h('button', {
+    // Whoever looks at a later one has some before it and some after it.
+    const first = others.every((l) => (list === 'coming' ? l.net >= on!.net : l.net <= on!.net));
+    const title = !first ? 'The others' : list === 'coming' ? 'And after that' : 'And before that';
+    fill(rest, others.length > 0 && h('h3', null, title), h('ul', { class: 'flights' }, others.map((l) => h('li', null, h('button', {
       type: 'button',
       onclick: () => {
         show(l);

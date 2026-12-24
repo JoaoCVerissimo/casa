@@ -20,6 +20,8 @@ const nasa = { name: 'National Aeronautics and Space Administration', abbrev: 'N
 
 /** The Launch Library, seen from that moment. */
 const coming = (now: number): unknown[] => [
+  // The library still counts this one as "upcoming", an hour after everybody has seen it fly.
+  { id: '00000000-0000-4000-8000-000000000000', name: 'Electron | An Early One', net: now - 74 * MINUTE, net_precision: { abbrev: 'SEC' }, status: { id: 3 }, launch_service_provider: { name: 'Rocket Lab', abbrev: 'RL' }, rocket: { configuration: { name: 'Electron' } }, mission: { name: 'An Early One', type: 'Communications', description: 'It is up there.', orbit: LEO }, pad: pads.cape },
   {
     id: '00000000-0000-4000-8000-000000000001', name: 'Falcon 9 Block 5 | A Telescope', net: now + 83 * MINUTE, net_precision: { abbrev: 'SEC' }, status: { id: 1 }, launch_service_provider: spacex,
     rocket: { configuration: { name: 'Falcon 9 Block 5' }, launcher_stage: [{ launcher: { serial_number: 'B1095' }, launcher_flight_number: 10, landing: { attempt: true, success: null, landing_location: { name: 'A Ship' } } }] },
