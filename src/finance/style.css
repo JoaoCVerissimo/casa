@@ -117,79 +117,19 @@ html:not(.live) [data-finance] .touch {
     }
   }
 
-  /* Looking something up. */
-  .finder {
-    position: relative;
-
-    input {
-      height: 52px;
-      font-size: 23px;
-    }
-    input::placeholder {
-      color: #8b7353;
-    }
+  /* A green dot for what has a live price. */
+  .found .on::after {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 8px;
+    border-radius: 50%;
+    background: #2c7d46;
+    translate: 0 -3px;
+    content: '';
   }
-  .found {
-    position: absolute;
-    z-index: 3;
-    top: 100%;
-    right: 0;
-    left: 0;
-    margin-top: -1px;
-    border: 1px solid #90713f;
-    background: #fbf3e1;
-    box-shadow: 0 18px 34px -14px rgb(60 32 8 / 0.6);
-
-    ul {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    li {
-      display: flex;
-      gap: 14px;
-      align-items: baseline;
-      justify-content: space-between;
-      padding: 7px 12px 9px;
-      line-height: 1.2;
-      cursor: pointer;
-    }
-    li + li {
-      border-top: 1px solid #ead9b4;
-    }
-    small {
-      flex: none;
-    }
-    /* A green dot for what has a live price. */
-    .on::after {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      margin-left: 8px;
-      border-radius: 50%;
-      background: #2c7d46;
-      translate: 0 -3px;
-      content: '';
-    }
-    li:hover {
-      background: #f1e1bb;
-    }
-    li[aria-selected='true'] {
-      background: var(--leather);
-      color: var(--cream);
-
-      small {
-        color: inherit;
-      }
-      .on::after {
-        background: #8fcf8f;
-      }
-    }
-    .none {
-      margin: 0;
-      padding: 10px 12px 12px;
-      color: var(--soft);
-    }
+  .found [aria-selected='true'] .on::after {
+    background: #8fcf8f;
   }
 
   /* One of them, up close. */

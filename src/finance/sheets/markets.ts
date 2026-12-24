@@ -2,7 +2,8 @@ import type { Desk, Hand } from '../../casa/desk';
 import { choice, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { time } from '../../lib/numbers';
-import { EXCHANGES, said, state, there, work, type Exchange } from '../market/hours';
+import { there } from '../../lib/zones';
+import { EXCHANGES, said, state, work, type Exchange } from '../market/hours';
 import { clock } from '../market/now';
 import { touched, widget } from '../market/widgets';
 

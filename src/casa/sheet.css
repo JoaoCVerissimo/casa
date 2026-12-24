@@ -311,6 +311,66 @@ html:not(.live) .sheet {
     border-color: #96281b;
     box-shadow: 0 0 0 1px #96281b;
   }
+  /* Looking something up: a field, and below it whatever fits. */
+  .finder {
+    position: relative;
+
+    input {
+      height: 52px;
+      font-size: 23px;
+    }
+    input::placeholder {
+      color: #8b7353;
+    }
+  }
+  .found {
+    position: absolute;
+    z-index: 3;
+    top: 100%;
+    right: 0;
+    left: 0;
+    margin-top: -1px;
+    border: 1px solid #90713f;
+    background: #fbf3e1;
+    box-shadow: 0 18px 34px -14px rgb(60 32 8 / 0.6);
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      gap: 14px;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 7px 12px 9px;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    li + li {
+      border-top: 1px solid #ead9b4;
+    }
+    small {
+      flex: none;
+    }
+    li:hover {
+      background: #f1e1bb;
+    }
+    li[aria-selected='true'] {
+      background: var(--leather);
+      color: var(--cream);
+
+      small {
+        color: inherit;
+      }
+    }
+    .none {
+      margin: 0;
+      padding: 10px 12px 12px;
+      color: var(--soft);
+    }
+  }
   /* A ruler with a slide on it. */
   .level {
     width: 100%;

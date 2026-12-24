@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { easter, EXCHANGES, later, moment, said, sessions, special, state, when, work, type City, type Exchange } from './hours';
+import { moment } from '../../lib/zones';
+import { easter, EXCHANGES, later, said, sessions, special, state, when, work, type City, type Exchange } from './hours';
 
 const all = Object.fromEntries(EXCHANGES.map((e) => [e.id, e as Exchange])) as Record<City, Exchange>;
 /** Every weekday of a year on which somebody stays at home, and those on which they leave early. */
@@ -104,15 +105,6 @@ describe('whether somebody is there', () => {
     expect(state(all['hong-kong'], Date.parse('2028-06-01T03:00Z'))).toMatchObject({ open: true, unsure: true });
     expect(state(all.tokyo, Date.parse('2031-06-03T03:45Z')).unsure).toBe(false);
   });
-});
-
-test('what a clock shows somewhere else becomes a moment again', () => {
-  for (const [zone, day, minutes, moment_] of [
-    ['Asia/Tokyo', '2026-12-24', 540, '2026-12-24T00:00Z'],
-    ['America/New_York', '2026-07-01', 570, '2026-07-01T13:30Z'],
-    ['Europe/Lisbon', '2026-03-30', 480, '2026-03-30T07:00Z'],
-    ['Australia/Sydney', '2026-10-05', 600, '2026-10-04T23:00Z'],
-  ] as const) expect(new Date(moment(zone, day, minutes)).toISOString()).toBe(new Date(moment_).toISOString());
 });
 
 test('nobody works on a weekend, and everybody on a Tuesday in November', () => {
