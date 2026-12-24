@@ -151,6 +151,7 @@ All of this was made in Chrome, and GitHub also tries it in Safari's engine and 
 - **A file has to say what it is.** Safari only plays an audiobook if its type is `audio/mp4`, whatever is in it. `tagged` in `src/lib/tagged.ts` takes care of that.
 - **Nobody imports the file a worker starts with.** Safari then starts it a second time, and every job is done twice. What a worker shares with others gets a file of its own. A test looks at the finished site for that.
 - **Not everybody can write everything.** Safari writes no FLAC and no MP3 by itself, for example. The sheets fetch what is missing, and say so.
+- **A sound may never begin.** On a computer without a loudspeaker, Firefox neither plays nor says why. So the record player only hopes for eight seconds, and then turns in silence until there is one.
 - **On a Mac, Tab passes by links in Safari**, unless somebody holds Option down. So the tests do.
 
 ## Whether it all still works
@@ -158,6 +159,8 @@ All of this was made in Chrome, and GitHub also tries it in Safari's engine and 
 Most of the tests never ask anybody on the internet anything, because then they would fail whenever somebody else has a bad day. `test/site/kit.ts` stands between the browser and everybody else, and whatever has no answer that is made up fails the test.
 
 GitHub's computers have no graphics card, so there the browser works out every picture by itself. That takes nearly all of the time, and most tests never look at a room. So there nothing gets drawn, unless a test says `test.use({ drawn: true })`, and everybody gets more time. If something only fails there, `BY_HAND=1 CI=1 pnpm exec playwright test` does it the same way here.
+
+They have no screen and no loudspeaker either. Chrome and Safari's engine don't mind, but Firefox gets made-up ones, see `.github/actions/ready`. There is a screen for everybody who works at the same time, because a window that is covered by another one hardly gets any pictures.
 
 `test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
 
