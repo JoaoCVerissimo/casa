@@ -27,9 +27,11 @@ export interface Screen {
 
 /**
  * How far the needle may be off before somebody moves it, in seconds, and from where on it has to be lifted for that.
+ * When it has only just landed, it may be a lot further off: the film has gone on in the meantime, and on a slow computer
+ * that can be a while. Lifting it again would take just as long, so it would never get there.
  * Whoever has not looked for longer than the last one does not get to see it move.
  */
-const [OFF, FAR, LONG] = [0.15, 3, 1];
+const [OFF, FAR, LATE, LONG] = [0.15, 3, 20, 1];
 /** From so many turns a second on, it counts as playing. */
 const FAST = 0.42;
 
@@ -62,7 +64,7 @@ export class Pair {
   /** Compares the two. Should happen all the time while anything moves. `now` is in seconds. */
   step(state: State, side: Side, films: readonly string[], now: number): void {
     const { screen } = this;
-    const away = now - this.before > LONG;
+    let far = now - this.before > LONG ? Infinity : FAR;
     this.before = now;
     if (!(state.down && state.on && !state.held && state.speed > FAST)) {
       if (this.goes) screen.pause();
@@ -73,6 +75,7 @@ export class Pair {
     if (this.ahead) {
       // There it is.
       [this.ahead, this.goes] = [false, true];
+      far = Math.max(far, LATE);
     } else if (track >= 0 && (!this.goes || track !== this.piece)) {
       [this.goes, this.piece] = [true, track];
       screen.play(films[track]!, state.at - side.tracks[track]!.from);
@@ -85,7 +88,7 @@ export class Pair {
     const at = screen.over ? piece.to : piece.from + screen.at;
     const off = Math.abs(at - state.at);
     if (off < OFF) return;
-    if (off < FAR || away) this.order({ do: 'at', at });
+    if (off < far) this.order({ do: 'at', at });
     else this.hurry(at);
   }
 

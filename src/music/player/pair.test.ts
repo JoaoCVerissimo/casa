@@ -58,12 +58,13 @@ function room(tracks = [240], films = ['a', 'b'].slice(0, tracks.length), rpm = 
   let now = 100;
   /** The least and the most the needle was up while time went by. */
   let highest = 0;
-  const pass = (seconds: number, each = 1 / 60) => {
+  /** On a slow computer, only a `share` of the time goes by for the record player. */
+  const pass = (seconds: number, each = 1 / 60, share = 1) => {
     highest = 0;
     for (let left = seconds; left > 0.0001; left -= each) {
       now += each;
       film.pass(each);
-      for (let part = each; part > 0.0001; part -= 0.004) works.step(Math.min(part, 0.004));
+      for (let part = each * share; part > 0.0001; part -= 0.004) works.step(Math.min(part, 0.004));
       pair.step(works.state, side, films, now);
       highest = Math.max(highest, works.state.lift);
     }
@@ -197,6 +198,30 @@ describe('a needle and a film', () => {
     it.film.at = 0;
     it.pass(6);
     expect(it.film.asked).toEqual([]);
+    expect(it.off).toBeLessThan(0.2);
+  });
+
+  it('meet as soon as the needle is down, even if a slow computer takes its time for that', async () => {
+    const it = room();
+    await it.plays();
+    it.film.at = 100;
+    it.pass(0.5, 1 / 60, 0.2);
+    expect(it.works.state.down).toBe(false);
+    while (!it.works.state.down) it.pass(0.1, 1 / 60, 0.2);
+    // It has taken a lot longer than usual, and the film has gone on.
+    expect(it.film.at).toBeGreaterThan(105);
+    it.pass(0.1, 1 / 60, 0.2);
+    expect(it.works.state.down).toBe(true);
+    expect(it.off).toBeLessThan(0.2);
+    it.pass(20, 1 / 60, 0.2);
+    expect(it.lifted).toBe(0);
+    expect(it.film.asked).toEqual([]);
+    // But if somebody has sent the film far away in the meantime, it goes there.
+    it.film.at = 20;
+    it.pass(0.5);
+    it.film.at = 180;
+    it.pass(8);
+    expect(it.works.state.down).toBe(true);
     expect(it.off).toBeLessThan(0.2);
   });
 
