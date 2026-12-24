@@ -25,9 +25,41 @@ interface Kit {
   visit(path?: string, ways?: Ways): Promise<Page>;
   /** Everything that went wrong on the way. A test only passes when nothing did. */
   wrong: string[];
+  /** Nobody wants to hear the tests. */
+  hush: void;
+}
+
+/** Turns the loudspeakers down, but only behind everything the page does itself. */
+function hush(): void {
+  const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode, output?: number, input?: number) => AudioNode;
+  const knobs = new WeakMap<BaseAudioContext, GainNode>();
+  AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode | AudioParam, ...more: number[]) {
+    if (!(to instanceof AudioDestinationNode && this.context instanceof AudioContext)) return connect.call(this, to as AudioNode, ...more);
+    if (!knobs.has(this.context)) {
+      const knob = new GainNode(this.context, { gain: 0 });
+      connect.call(knob, to);
+      knobs.set(this.context, knob);
+    }
+    connect.call(this, knobs.get(this.context)!);
+    return to;
+  } as typeof AudioNode.prototype.connect;
+  const { play } = HTMLMediaElement.prototype;
+  HTMLMediaElement.prototype.play = function () {
+    this.muted = true;
+    return play.call(this);
+  };
+  if ('SpeechSynthesis' in window) SpeechSynthesis.prototype.speak = () => {};
 }
 
 export const test = plain.extend<Kit>({
+  hush: [
+    async ({ context, browserName }, use) => {
+      // Chrome keeps quiet by itself when it has no window. The others would play everything out loud.
+      if (browserName !== 'chromium') await context.addInitScript(hush);
+      await use();
+    },
+    { auto: true },
+  ],
   wrong: async ({}, use) => {
     const wrong: string[] = [];
     await use(wrong);
@@ -40,7 +72,8 @@ export const test = plain.extend<Kit>({
     page.on('pageerror', (e) => wrong.push(`error: ${e.message}`));
     page.on('console', (m) => {
       // Reading a picture back for a test makes the graphics card wait, and the ear is of an old kind. Chrome says so.
-      if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|ScriptProcessorNode/.test(m.text()) && !fine?.test(m.text())) wrong.push(`${m.type()}: ${m.text()}`);
+      // Safari looks once, a few seconds after the page is there, whether everything that has been sent for is in use by then.
+      if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|ScriptProcessorNode|was preloaded using link preload/.test(m.text()) && !fine?.test(m.text())) wrong.push(`${m.type()}: ${m.text()}`);
     });
     page.on('response', (r) => r.status() >= 400 && wrong.push(`${r.status()}: ${r.url()}`));
     await context.route((url) => url.origin !== home, async (route) => {
@@ -71,10 +104,41 @@ export async function land(page: Page, id: string): Promise<void> {
   await expect(casa).not.toHaveAttribute('data-walking', /.*/, { timeout: 15_000 });
 }
 
+/** On to the next thing that can be pressed. On a Mac, Safari passes by the links, unless somebody holds down Option as well. */
+export const tab = (page: Page): Promise<void> => page.keyboard.press(process.platform === 'darwin' && page.context().browser()!.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
+
 /** Touches something in a room, the way somebody with a mouse does. */
 export async function touch(page: Page, id: string): Promise<void> {
   const { x, y } = await page.locator(`.here [data-spot="${id}"]`).evaluate((a) => a.getBoundingClientRect().toJSON() as DOMRect);
   await page.mouse.click(x, y);
+}
+
+/**
+ * Takes hold of something, and brings it somewhere else, about as fast as a hand does. A browser could do that in no
+ * time at all, and then whatever goes on moving for a bit after somebody has let go flies much too far.
+ */
+export async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, before?: () => Promise<unknown>): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(from.x + ((to.x - from.x) * i) / 12, from.y + ((to.y - from.y) * i) / 12);
+    await page.waitForTimeout(12);
+  }
+  await before?.();
+  await page.mouse.up();
+}
+
+/** One finger, from one place to another. Only Chrome lends its fingers to a test. */
+export async function swipe(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+  const chrome = await page.context().newCDPSession(page);
+  const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => chrome.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await finger('touchStart', [from]);
+  for (let i = 1; i <= 8; i++) {
+    await finger('touchMove', [{ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 }]);
+    await page.waitForTimeout(16);
+  }
+  await finger('touchEnd', []);
+  await chrome.detach();
 }
 
 /** The address, without the moment that the tests put into it. */

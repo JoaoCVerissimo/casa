@@ -95,6 +95,9 @@ test.describe('a visitor only waits for what the room needs', () => {
       const got = (await Promise.all([...all])).sort((a, b) => b.size - a.size);
       const sum = Math.round(got.reduce((n, it) => n + it.size, 0) / 1000);
       expect(sum, `The largest of them: ${got.slice(0, 6).map((it) => `${it.url} ${Math.round(it.size / 1000)}`).join(', ')}`).toBeLessThan(SENT[room]);
+      // Some browsers only use what has been sent for ahead of time if they like the way it was done.
+      const urls = got.map((it) => it.url);
+      expect(urls.filter((url, i) => urls.indexOf(url) !== i), 'what was sent for twice').toEqual([]);
     });
 });
 

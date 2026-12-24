@@ -136,10 +136,13 @@ html:not(.live) [data-music] .touch {
   }
   /* YouTube's player, up to the line around the sheet. Nothing may ever lie on top of it. */
   .film {
+    /* As wide as the sheet, and it has to say so itself: Safari would work out the height without what sticks out. */
+    --out: 27px;
     display: grid;
+    width: calc(100% + 2 * var(--out));
     min-height: 200px;
     aspect-ratio: 16 / 9;
-    margin: 0 -27px;
+    margin: 0 calc(-1 * var(--out));
     background: #17100c;
     color: #cdb48a;
 
@@ -274,7 +277,7 @@ html:not(.live) [data-music] .touch {
 
 @media (max-width: 920px) {
   [data-music='player'] .sheet .film {
-    margin-inline: -13px;
+    --out: 13px;
   }
 }
 /* Not even the shadow under the way back. */

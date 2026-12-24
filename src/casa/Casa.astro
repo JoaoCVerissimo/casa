@@ -51,15 +51,27 @@ const post = at === room ? postcards(room) : null;
   <script is:inline slot="head">
     const { classList } = document.documentElement;
     classList.add('live');
+    // What somebody is going to need in a moment. `src/lib/bring.ts` takes it from here. This could be a
+    // `<link rel="preload">`, but then Safari sends for it once more.
+    const ahead = (window.ahead = new Map());
+    ahead.ask = (url) => ahead.has(url) || ahead.set(url, fetch(url, { priority: 'low' }).catch(() => null));
     // Without its scripts and styles this is only a picture of a house. If one of them gets lost on the way, a second
     // try usually brings it. If not, or if this browser is too old for them, there is still something to read.
+    const plain = () => classList.remove('live');
+    let again = false;
     addEventListener('error', ({ target }) => {
       const lost = target.tagName === 'SCRIPT' || target.rel === 'stylesheet';
-      if (window.casa || !(lost || target === window)) return;
+      if (window.casa || again || !(lost || target === window)) return;
       try {
-        if (lost && !sessionStorage.lost) return (sessionStorage.lost = 1), location.reload();
+        if (lost && !sessionStorage.lost) {
+          sessionStorage.lost = again = true;
+          // Safari remembers what has not arrived, and would not even ask for it on the next page. Fetching it here
+          // makes it forget that. And without any connection, there is no next page.
+          const all = [...document.querySelectorAll('[rel=modulepreload], [rel=stylesheet], script[src]')];
+          return void Promise.all(all.map((it) => fetch(it.href || it.src))).then(() => location.reload(), plain);
+        }
       } catch {}
-      classList.remove('live');
+      plain();
     }, true);
   </script>
   {
@@ -73,10 +85,9 @@ const post = at === room ? postcards(room) : null;
         card.fetchPriority = 'high';
         card.src = cards[year[(now.getUTCMonth() * 2 + (now.getUTCDate() > 15)) * 48 + now.getUTCHours() * 2 + (now.getUTCMinutes() > 29)]];
         // Everything else can wait until it is here. The scripts are on their way already.
-        const ask = (href, as) => document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', href, as, crossOrigin: '', fetchPriority: 'low' }));
         card.onload = card.onerror = () => {
-          for (const font of fonts) ask(font, 'font');
-          ask(light, 'fetch');
+          for (const href of fonts) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', href, as: 'font', crossOrigin: '', fetchPriority: 'low' }));
+          window.ahead.ask(light);
         };
         // Whoever touches something on it gets that as soon as it is really there.
         addEventListener('click', (e) => (card.dataset.touched = `${e.clientX} ${e.clientY}`));
@@ -85,7 +96,7 @@ const post = at === room ? postcards(room) : null;
     )
   }
   {!post && fonts.map((href) => <link slot="head" rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
-  {!post && <link slot="head" rel="preload" href={light} as="fetch" crossorigin fetchpriority="low" />}
+  {!post && <script is:inline slot="head" define:vars={{ light }}>window.ahead.ask(light);</script>}
 
   <div class="casa" data-at={at} data-here={at} data-base={base}>
     {

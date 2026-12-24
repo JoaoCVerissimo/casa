@@ -143,6 +143,8 @@ html:not(.live) [data-planetarium] .touch {
   }
   /* YouTube's player. Nothing may ever lie on top of it. */
   .film {
+    /* Safari needs the width to work out the height. */
+    width: calc(100% + 54px);
     aspect-ratio: 16 / 9;
     min-height: 200px;
     margin: 0 -27px;

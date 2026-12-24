@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { onRadio, FRONT, SHOWN } from '../../src/reading/plan';
 import { hear, level, listen } from './ear';
 import { apart, kept, text, tone, type Given } from './files';
-import { address, expect, land, test } from './kit';
+import { address, drag, expect, land, swipe, test } from './kit';
 import { BOOKS, lips, tapes } from './voices';
 
 /** The attic: a bookcase, a book that opens, and a radio that reads it aloud. */
@@ -236,11 +236,7 @@ test.describe('the open book', () => {
     await page.mouse.move(middle.x, middle.y);
     await shows(page, 4, 2);
     // It can be pulled all the way over, or let go half-way.
-    await page.mouse.move(left.x, left.y);
-    await page.mouse.down();
-    await page.mouse.move(left.x + f.wide * 1.4, left.y, { steps: 8 });
-    await expect.poll(() => page.evaluate(() => window.pages.open.leaf ?? 9)).toBeLessThan(0.5);
-    await page.mouse.up();
+    await drag(page, left, { x: left.x + f.wide * 1.4, y: left.y }, () => expect.poll(() => page.evaluate(() => window.pages.open.leaf ?? 9)).toBeLessThan(0.5));
     await page.mouse.move(middle.x, middle.y);
     await shows(page, 4, 0);
     await page.mouse.wheel(0, 120);
@@ -389,7 +385,7 @@ test.describe('the open book', () => {
 test.describe('the open book on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('one page at a time, with a thumb', async ({ visit, page }) => {
+  test('one page at a time, with a thumb', async ({ visit, page, browserName }) => {
     await visit('reading/book/', { hash: 'the-time-machine' });
     await opened(page, 'the-time-machine');
     await chapter(page, 4);
@@ -397,19 +393,12 @@ test.describe('the open book on a phone', () => {
     await shows(page, 4, 1);
     await page.touchscreen.tap(30, 400);
     await shows(page, 4, 0);
-    const chrome = await page.context().newCDPSession(page);
-    const swipe = async (from: number, to: number) => {
-      await chrome.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y: 400 }] });
-      for (let i = 1; i <= 8; i++) {
-        await chrome.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from + ((to - from) * i) / 8, y: 400 + i }] });
-        await page.waitForTimeout(16);
-      }
-      await chrome.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    };
-    await swipe(330, 60);
-    await shows(page, 4, 1);
-    await swipe(60, 330);
-    await shows(page, 4, 0);
+    if (browserName === 'chromium') {
+      await swipe(page, { x: 330, y: 400 }, { x: 60, y: 408 });
+      await shows(page, 4, 1);
+      await swipe(page, { x: 60, y: 400 }, { x: 330, y: 408 });
+      await shows(page, 4, 0);
+    }
     // Nothing lies on anything else, whatever the bar has to say.
     await volume(page).getByRole('button', { name: 'Contents' }).tap();
     await volume(page).locator('.contents.card a').last().tap();
@@ -607,19 +596,12 @@ test.describe('the radio', () => {
     await expect(radio(page).getByRole('button', { name: 'Pause' })).toBeVisible();
     // Along the dial, through the book.
     const [from, to] = [await on(-0.05, FRONT.dial.y), await on(0.06, FRONT.dial.y)];
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 6 });
-    await expect(radio(page).locator('.where')).toContainText('Stave IV');
-    await page.mouse.up();
+    await drag(page, from, to, () => expect(radio(page).locator('.where')).toContainText('Stave IV'));
     await expect.poll(() => page.evaluate(() => window.teller.chapter)).toBe(6);
     // The left knob is how loud it is.
     const knob = await on(-FRONT.knobs.apart, FRONT.knobs.y);
     const before = await page.evaluate(() => window.teller.loud);
-    await page.mouse.move(knob.x, knob.y);
-    await page.mouse.down();
-    await page.mouse.move(knob.x - 80, knob.y + 40, { steps: 6 });
-    await page.mouse.up();
+    await drag(page, knob, { x: knob.x - 80, y: knob.y + 40 });
     expect(await page.evaluate(() => window.teller.loud)).toBeLessThan(before - 0.3);
     await expect(radio(page).getByRole('button', { name: 'Pause' })).toBeVisible();
     await page.mouse.click(cloth.x, cloth.y);

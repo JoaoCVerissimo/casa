@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { hear, level, listen, note } from './ear';
 import { text, tone, type Given } from './files';
-import { address, expect, land, test } from './kit';
+import { address, drag, expect, land, swipe, test } from './kit';
 import { HEARD, player, plays, RECORDS, records, says, state } from './turntable';
 
 /** The same, and the first note has come. */
@@ -33,13 +33,7 @@ const find = (layer: Locator, says: string) =>
     return all.reduce((a, b) => (Math.hypot(a.x - mx, a.y - my) <= Math.hypot(b.x - mx, b.y - my) ? a : b));
   }, says);
 /** Takes hold of something, and moves it so many pixels. */
-async function pull(page: Page, from: { x: number; y: number }, dx: number, dy: number, act?: () => Promise<unknown>): Promise<void> {
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x + dx, from.y + dy, { steps: 12 });
-  await act?.();
-  await page.mouse.up();
-}
+const pull = (page: Page, from: { x: number; y: number }, dx: number, dy: number, act?: () => Promise<unknown>) => drag(page, from, { x: from.x + dx, y: from.y + dy }, act);
 
 test.describe('what comes out of the loudspeakers', { tag: '@heard' }, () => {
   test.beforeEach(({ page }) => listen(page));
@@ -221,7 +215,7 @@ test.describe('the record player', () => {
 
   test('says so when the music does not arrive, and tries again', async ({ visit, page }) => {
     await page.route(/\.mp3$/, (route) => route.abort());
-    await visit('music/player/', { fine: /ERR_FAILED|fetch/i });
+    await visit('music/player/', { fine: /ERR_FAILED|fetch|Load failed/i });
     const it = player(page);
     await it.getByRole('button', { name: 'Play', exact: true }).click();
     // It asks a few times, and the needle waits up there for the first note.
@@ -432,22 +426,15 @@ test.describe('the crate', () => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('one swipe is one record', async ({ visit }) => {
+  test('one swipe is one record', async ({ visit, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chrome lends its fingers to a test.');
     const page = await visit('music/records/');
     const it = records(page);
-    const finger = await page.context().newCDPSession(page);
-    const swipe = async (dx: number) => {
-      const at = (x: number) => [{ x, y: 220 }];
-      const from = 195 - dx / 2;
-      await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
-      for (let i = 1; i <= 6; i++) await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + (dx * i) / 6) });
-      await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    };
     const before = await it.locator('.chosen h3').textContent();
-    await swipe(-140);
+    await swipe(page, { x: 265, y: 220 }, { x: 125, y: 220 });
     await expect(it.locator('.chosen h3')).not.toHaveText(before!);
     await page.waitForTimeout(900);
-    await swipe(140);
+    await swipe(page, { x: 125, y: 220 }, { x: 265, y: 220 });
     await expect(it.locator('.chosen h3')).toHaveText(before!);
     // A finger on the cover puts it on.
     await page.waitForTimeout(900);

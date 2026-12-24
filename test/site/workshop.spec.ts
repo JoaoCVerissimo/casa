@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
 import { apart, film, kept, looks, painted, picture, pixels, text, tone, type Given } from './files';
-import { expect, land, saves, test, touch } from './kit';
+import { drag, expect, land, saves, tab, test, touch } from './kit';
 import { world } from './world';
 
 const tool = (page: Page, id: string) => page.locator(`[data-tool=${id}]`);
@@ -136,15 +136,9 @@ test.describe('cutting a picture', () => {
     expect(await frame(page)).toEqual([400, 260, 0, 0]);
     // Pull the lower right corner in, and then push the frame somewhere else.
     const board = (await it.locator('.board').boundingBox())!;
-    const at = (x: number, y: number) => [board.x + board.width * x, board.y + board.height * y] as const;
-    await page.mouse.move(...at(1, 1));
-    await page.mouse.down();
-    await page.mouse.move(...at(0.6, 0.5), { steps: 6 });
-    await page.mouse.up();
-    await page.mouse.move(...at(0.3, 0.3));
-    await page.mouse.down();
-    await page.mouse.move(...at(0.5, 0.6), { steps: 6 });
-    await page.mouse.up();
+    const at = (x: number, y: number) => ({ x: board.x + board.width * x, y: board.y + board.height * y });
+    await drag(page, at(1, 1), at(0.6, 0.5));
+    await drag(page, at(0.3, 0.3), at(0.5, 0.6));
     const [w, h, x, y] = await frame(page);
     expect(Math.abs(w - 240)).toBeLessThan(4);
     expect(Math.abs(x - 80)).toBeLessThan(4);
@@ -212,7 +206,7 @@ test.describe('cutting a picture', () => {
     await page.keyboard.press('ArrowRight');
     expect(await frame(page)).toEqual([100, 200, x + 11, y]);
     // Tab goes on to the corners, and those can be moved as well.
-    await page.keyboard.press('Tab');
+    await tab(page);
     await expect(it.getByRole('button', { name: 'Upper left corner' })).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowDown');

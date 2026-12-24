@@ -27,15 +27,12 @@ for (const { name, width, height } of windows) {
     for (const room of rooms) {
       test(`gets a picture of the ${room || 'library'} that looks like it`, async ({ page, visit }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        // Nothing after the picture gets through at first.
-        let open = () => {};
-        const gate = new Promise<void>((go) => (open = go));
-        await page.route('**/_astro/*.js', async (route) => {
-          await gate;
-          await route.continue();
-        });
+        // At first the house does not even begin, so there is nothing but the picture.
+        let begins = false;
+        await page.route(/_astro\/Casa\.astro[^/]*\.js$/, (route) => (begins ? route.continue() : route.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: '' })));
         // Pictures leave out the sun, which shines on something else every few minutes. At night there is none.
-        const there = visit(room && `${room}/`, { at: '2026-12-23T02:00', answers: world });
+        const at = '2026-12-23T02:00';
+        await page.goto(`/${room && `${room}/`}?at=${at}`);
         const card = page.locator('.postcard img');
         await expect.poll(() => card.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0).catch(() => false)).toBe(true);
         await page.evaluate(() => document.fonts.ready);
@@ -43,8 +40,8 @@ for (const { name, width, height } of windows) {
         // The picture is packed tightly, so that it is there at once. Small things are softer on it, hence the squint.
         const grey = async () => sharp(await page.screenshot()).greyscale().blur(3).raw().toBuffer();
         const before = await grey();
-        open();
-        await there;
+        begins = true;
+        await visit(room && `${room}/`, { at, answers: world });
         await expect(card).toHaveCount(0);
         const after = await grey();
 

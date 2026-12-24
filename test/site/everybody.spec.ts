@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { pages, rooms } from './addresses';
 import { kept, painted, picture, text } from './files';
-import { expect, land, test } from './kit';
+import { expect, land, tab, test } from './kit';
 import { lips } from './voices';
 import { world, ways } from './world';
 import { youtube } from './youtube';
@@ -18,7 +18,8 @@ async function fair(page: Page): Promise<void> {
   await page.waitForTimeout(700);
   await page.evaluate(axe.source);
   const broken = await page.evaluate(async (values) => {
-    const { violations } = await window.axe.run(document, { runOnly: { type: 'tag', values } });
+    // What is inside a frame belongs to somebody else.
+    const { violations } = await window.axe.run(document, { runOnly: { type: 'tag', values }, iframes: false });
     return violations.map(({ id, nodes }) => `${id}: ${nodes.slice(0, 4).map((n) => `${n.target.join(' ')} (${n.any[0]?.message ?? n.none[0]?.message ?? ''})`).join(', ')}`);
   }, RULES);
   expect(broken).toEqual([]);
@@ -138,7 +139,7 @@ test('every place in every room can be reached with the Tab key, and left with E
     expect(places.length).toBeGreaterThan(1);
     const reached = new Set<string>();
     for (let i = 0; i < places.length + 6; i++) {
-      await page.keyboard.press('Tab');
+      await tab(page);
       await page.waitForTimeout(250);
       const it = await page.evaluate(() => {
         const it = document.activeElement as HTMLElement | null;

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { address, expect, land, test } from './kit';
+import { address, drag, expect, land, test } from './kit';
 import { NIGHT, silent, space } from './space';
 import { youtube } from './youtube';
 
@@ -125,10 +125,7 @@ test.describe('what goes around the earth', () => {
     await expect(it.locator('h3.over')).toHaveText(/^Right now/);
     const back = it.getByRole('button', { name: 'Turn the globe back to it' });
     await expect(back).toBeHidden();
-    await page.mouse.move(300, 400);
-    await page.mouse.down();
-    await page.mouse.move(420, 380, { steps: 6 });
-    await page.mouse.up();
+    await drag(page, { x: 300, y: 400 }, { x: 420, y: 380 });
     await back.click();
     await expect(back).toBeHidden();
   });
@@ -339,10 +336,7 @@ test.describe('the sky', () => {
     const name = it.locator('.names > *', { hasText: 'Rigel' });
     await expect(name).toBeVisible({ timeout: 10_000 });
     const at = await settled(name);
-    await page.mouse.move(300, 500);
-    await page.mouse.down();
-    await page.mouse.move(380, 470, { steps: 6 });
-    await page.mouse.up();
+    await drag(page, { x: 300, y: 500 }, { x: 380, y: 470 });
     const now = await settled(name);
     expect(now.x - at.x).toBeGreaterThan(40);
     await page.mouse.click(now.x, now.y);

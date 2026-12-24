@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { rooms } from './addresses';
-import { address, expect, land, test, touch } from './kit';
+import { address, expect, land, tab, test, touch } from './kit';
 import { world } from './world';
 
 test.describe('walking around', () => {
@@ -25,7 +25,7 @@ test.describe('walking around', () => {
     const page = await visit();
     const said: (string | undefined)[] = [];
     for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('Tab');
+      await tab(page);
       said.push(await page.evaluate(() => (document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!).trim()));
     }
     expect(said.slice(0, 11)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'GitHub', 'LinkedIn']);
