@@ -20,10 +20,13 @@ test.describe('The server', () => {
   test('Files come quickly: they are packed, and kept by the browser', async ({ request }) => {
     const page = await request.get('/');
     expect(page.headers()['content-encoding'], 'pages should be packed').toMatch(/br|gzip|zstd/);
-    const script = /\/_astro\/[^"]+\.js/.exec(await page.text())![0];
-    const { 'content-encoding': packed, 'cache-control': kept } = (await request.get(script)).headers();
-    expect(packed, 'scripts should be packed').toMatch(/br|gzip|zstd/);
-    expect(kept, 'what never changes should only be sent once').toContain('immutable');
+    const scripts = new Set([...(await page.text()).matchAll(/\/_astro\/[^"]+\.js/g)].map(([it]) => it));
+    const answers = await Promise.all([...scripts].map((it) => request.get(it)));
+    for (const it of answers) expect(it.headers()['cache-control'], 'what never changes should only be sent once').toContain('immutable');
+    // Nobody packs a tiny one. That would only make it larger.
+    const large = (await Promise.all(answers.map(async (it) => ((await it.body()).length > 4096 ? [it] : [])))).flat();
+    expect(large.length, 'there should be scripts that are worth it').toBeGreaterThan(0);
+    for (const it of large) expect(it.headers()['content-encoding'], `${new URL(it.url()).pathname} should be packed`).toMatch(/br|gzip|zstd/);
   });
 
   test('Music can begin anywhere in a piece', async ({ request }) => {
