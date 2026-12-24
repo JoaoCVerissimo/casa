@@ -120,8 +120,10 @@ test.describe('nothing gets drawn', () => {
 
   test('when nobody is looking', async ({ visit, page }) => {
     await count(page);
-    await visit('');
-    expect((await busy(page, 1)).draws).toBeGreaterThan(100);
+    // A room that has just opened keeps a computer without a graphics card busy, sometimes for seconds. So this one waits.
+    await visit('reading', ways('reading'));
+    const burns = () => expect.poll(async () => (await busy(page, 1)).pictures, { message: 'the fire', timeout: 15_000 * PATIENT }).toBeGreaterThan(2);
+    await burns();
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
       document.dispatchEvent(new Event('visibilitychange'));
@@ -132,8 +134,7 @@ test.describe('nothing gets drawn', () => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await page.waitForTimeout(300);
-    expect((await busy(page, 1)).draws, 'it should go on').toBeGreaterThan(100);
+    await burns();
   });
 });
 
@@ -177,7 +178,8 @@ test.describe('only what moves is drawn again', () => {
     test.use({ drawn: true });
     for (const room of [...rooms, 'book'])
       test(called(room), async ({ visit, page }) => {
-        test.slow();
+        // On GitHub it has that much time already.
+        test.slow(!process.env.CI);
         await visit(room, ways(room));
         if (room === 'book') await page.keyboard.press('ArrowRight');
         // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.

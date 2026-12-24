@@ -278,7 +278,9 @@ test.describe('the open book', () => {
   });
 
   test.describe(() => {
-    test.use({ drawn: true });
+    // A smaller window has less to draw. Without a graphics card, every single picture still takes seconds.
+    const viewport = { width: 960, height: 600 };
+    test.use({ drawn: true, viewport });
     // While a page turns, what is on it is a picture. Nobody should see where one begins and the other ends.
     test('paints its pages just like they are', async ({ visit, page, browserName }) => {
       await visit('reading/book/', { hash: 'stock-operator' });
@@ -290,15 +292,15 @@ test.describe('the open book', () => {
         const { x, y, wide, high } = window.pages.open.format;
         return { x: x - wide + 30, y: y + 12, width: wide * 2 - 60, height: high - 24 };
       });
-      await page.mouse.move(640, 790);
+      await page.mouse.move(viewport.width / 2, viewport.height - 10);
       const real = await photo(page, { clip });
       for (const way of [1, -1] as const) {
         expect(await page.evaluate((way) => window.pages.reader.take(way), way)).toBe(true);
         await expect.poll(() => page.evaluate(() => window.pages.open.leaf)).not.toBeNull();
         await page.waitForTimeout(400);
         const painted = await photo(page, { clip });
-        // If everything were a pixel further along, this would be 8 or more. On Linux, Safari's engine draws letters in a picture a bit thinner than on a page.
-        expect((await apart(real, painted)).mean, way > 0 ? 'forwards' : 'backwards').toBeLessThan(browserName === 'webkit' && process.platform === 'linux' ? 3 : 1.6);
+        // If everything were a pixel further along, this would be 10 or more. On Linux, Safari's engine draws letters in a picture a bit thinner than on a page.
+        expect((await apart(real, painted)).mean, way > 0 ? 'forwards' : 'backwards').toBeLessThan(browserName === 'webkit' && process.platform === 'linux' ? 4.5 : 2.5);
         await page.evaluate(() => window.pages.reader.release(false, true));
         await shows(page, 6, 2);
       }

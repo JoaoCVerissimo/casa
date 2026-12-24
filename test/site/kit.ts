@@ -85,10 +85,12 @@ export const PATIENT = process.env.CI ? 4 : 1;
 export const test = plain.extend<Kit>({
   drawn: [!process.env.CI, { option: true }],
   hush: [
-    async ({ context, browserName, drawn }, use) => {
+    async ({ context, browserName, drawn }, use, info) => {
       // Chrome keeps quiet by itself when it has no window. The others would play everything out loud.
       if (browserName !== 'chromium') await context.addInitScript(hush);
       if (!drawn) await context.addInitScript(blind);
+      // Every single picture can take seconds there, and on a bad day twice as many.
+      else if (process.env.CI) info.setTimeout(info.timeout * 3);
       await use();
     },
     { auto: true },
