@@ -10,6 +10,7 @@ import { label } from './label';
 import { bookcase, radio } from './nooks';
 import { Reading, stand } from './reading';
 import { keys } from './tell/keys';
+import { teller } from './tell/teller';
 import { weather } from './weather';
 
 export async function open(casa: Casa): Promise<Room> {
@@ -27,6 +28,8 @@ export async function open(casa: Casa): Promise<Room> {
   reading.radio.update(0, true);
   label(casa, casa.root.querySelector<HTMLElement>('[data-radio]')!.dataset.radio!);
   keys();
+  // The console can have something read aloud as well, and so can the tests.
+  Object.assign(window, { teller });
   const near = (to: string) => to.split('/')[0] === 'reading';
   casa.walks.push((to, long) => weather.come(near(to), long));
   weather.come(near(casa.here));

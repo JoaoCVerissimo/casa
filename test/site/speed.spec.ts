@@ -185,6 +185,18 @@ test.describe('moves smoothly', () => {
     check('ms a picture', await best(SMOOTH, () => pictures(page, turns)), SMOOTH);
   });
 
+  test('the pages of a book that somebody reads', async ({ visit, page }) => {
+    await visit('reading/book');
+    await wait(page, 3);
+    const turns = async () => {
+      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
+        await page.keyboard.press(key);
+        await wait(page, 1);
+      }
+    };
+    check('ms a picture', await best(SMOOTH, () => pictures(page, turns)), SMOOTH);
+  });
+
   test('the crate, when somebody goes through all of it', async ({ visit, page }) => {
     await visit('music/records');
     await wait(page, 2);

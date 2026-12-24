@@ -394,10 +394,12 @@ export class Reader {
   /** Goes there because somebody has asked for it, and remembers where they were. `aloud` is for going on reading from there. */
   jump(letter: number, aloud = false): void {
     const before = this.from;
-    if (aloud || !teller.on) teller.go(letter);
-    if (letter >= this.from && letter < this.to) return;
+    if (aloud || !teller.on) teller.point(letter);
+    // Whoever is being read to lands where the line begins, and that can be on the page before.
+    const to = aloud ? teller.letter : letter;
+    if (to >= this.from && to < this.to) return;
     this.follow = aloud;
-    void this.go(letter).then(() => {
+    void this.go(to).then(() => {
       this.back = before;
       this.since = 0;
       this.tell();

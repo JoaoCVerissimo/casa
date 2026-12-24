@@ -3,6 +3,7 @@ import axe from 'axe-core';
 import { pages, rooms } from './addresses';
 import { kept, painted, picture, text } from './files';
 import { expect, land, test } from './kit';
+import { lips } from './voices';
 import { world, ways } from './world';
 import { youtube } from './youtube';
 
@@ -86,6 +87,36 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
         await fair(page);
       });
     }
+
+    test('a book that somebody reads aloud, and every card on it', async ({ visit, page }) => {
+      await lips(page, { word: 400 });
+      await page.addInitScript(() => localStorage.setItem('reading:teller', JSON.stringify({ by: { 'a-christmas-carol': 'voice' } })));
+      await visit('reading/book/');
+      const book = page.locator('.volume');
+      await book.getByRole('button', { name: 'Listen' }).click();
+      await expect(book.locator('.marks .word')).toHaveCount(1);
+      await fair(page);
+      for (const name of ['Contents', 'Search this book', 'The letters', 'The voice']) {
+        await book.getByRole('button', { name, exact: true }).click();
+        await expect(book.getByRole('dialog', { name, exact: true })).toBeVisible();
+        if (name === 'Search this book') {
+          await page.keyboard.type('Scrooge');
+          await expect(book.locator('.hits a').first()).toBeVisible();
+        }
+        await fair(page);
+        await page.keyboard.press('Escape');
+      }
+    });
+
+    test('a book that somebody has brought along, and wants to throw away', async ({ visit, page }) => {
+      await visit('reading/books/');
+      const sheet = page.locator('[data-reading=books]');
+      await sheet.locator('.bring input').setInputFiles([text('a-letter.txt', 'A letter\n\nThere is not much in it. But it is long enough.\n')]);
+      await expect(sheet.locator('.chosen')).toContainText('that you brought here on');
+      await fair(page);
+      await sheet.getByRole('button', { name: 'Throw it away', exact: true }).click();
+      await fair(page);
+    });
 
     test('the converter with a film', async ({ visit, page }) => {
       await visit('workshop/convert/');

@@ -28,7 +28,7 @@ export function mount({ body }: Desk): Hand {
 
   // The same print as on the radio itself, and the way through the book lies on top of its scale.
   const glass = h('canvas', { 'aria-hidden': 'true' });
-  const scale = way((letter) => teller.go(letter), (letter) => tuning.to(letter));
+  const scale = way((letter) => teller.point(letter), (letter) => tuning.to(letter));
   scale.el.style.setProperty('--from', String(SCALE.from));
   scale.el.prepend(glass);
   const print = () => {

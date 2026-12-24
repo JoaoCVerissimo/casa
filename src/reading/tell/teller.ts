@@ -189,6 +189,16 @@ export class Teller {
     this.keep();
     this.tell('state');
   }
+  /** The same for somebody who points at something. Nobody wants to hear half of a line, so it is the whole one. */
+  point(letter: number): void {
+    const { volume } = this;
+    if (!volume) return;
+    const chapter = blockAt(volume.at, letter);
+    const lines = this.linesIn(chapter);
+    const base = volume.at[chapter]!;
+    const it = lines[lineAt(lines, letter - base)];
+    this.go(it && letter < base + it.to ? base + it.from : letter);
+  }
   /** One line on, or back. */
   step(way: 1 | -1): void {
     const { volume } = this;
@@ -298,9 +308,9 @@ export class Teller {
     // Whoever has been sent away may still have something to say.
     const mine = () => this.reads === it && this.volume === volume;
     const says: Says = {
-      line: (from, to) => {
+      line: (from, to, at = from) => {
         if (!mine()) return;
-        this.letter = from;
+        this.letter = at;
         this.line = [from, to];
         this.word = null;
         this.since = performance.now() / 1000;

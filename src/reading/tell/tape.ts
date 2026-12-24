@@ -176,7 +176,7 @@ export class Tape implements Reads {
       if (i === letters.length - 1 && now > seconds[i]! + 0.5) return this.turn();
       if (i !== this.line && i < letters.length - 1) {
         this.line = i;
-        this.says.line(letters[i]!, letters[i + 1]!);
+        this.says.line(letters[i]!, letters[i + 1]!, this.letterAt(this.part, now));
       }
     }
     this.says.near(this.letterAt(this.part, now));

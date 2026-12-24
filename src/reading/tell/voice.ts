@@ -80,7 +80,9 @@ export class Voice implements Reads {
     const line = lineAt(lines, inside);
     const it = lines[line];
     // Somebody goes on at a word. Everybody else begins at the beginning of the line.
-    const cut = it && inside > it.from && inside < it.to ? Math.max(0, it.at.findIndex((i) => i >= inside)) : 0;
+    const word = it && inside > it.from && inside < it.to ? it.at.findIndex((i) => i >= inside) : 0;
+    // But never in the middle of a word.
+    const cut = word > 0 ? it!.say.lastIndexOf(' ', word) + 1 : 0;
     this.next = { chapter, line: it && inside >= it.to ? line + 1 : Math.max(0, line), cut };
     this.says.waiting(true);
     this.ask(BREATH - (performance.now() - this.hushed));
@@ -171,7 +173,9 @@ export class Voice implements Reads {
     this.watch = window.setTimeout(() => this.again(0), (one.line.say.length / this.pace / this.speed) * 2500 + 6000);
     this.began = performance.now();
     this.says.waiting(false);
-    this.says.line(this.at[one.chapter]! + one.line.from, this.at[one.chapter]! + one.line.to);
+    const { line, cut } = one;
+    const base = this.at[one.chapter]!;
+    this.says.line(base + line.from, base + line.to, base + (cut ? line.at[cut]! : line.from));
   }
 
   private over(one: Coming): void {

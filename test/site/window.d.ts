@@ -1,7 +1,11 @@
 import type axe from 'axe-core';
 import type { Casa } from '../../src/casa/casa';
 import type { deck } from '../../src/music/player/deck';
+import type { open } from '../../src/reading/book/open';
+import type { reader } from '../../src/reading/book/reader';
+import type { teller } from '../../src/reading/tell/teller';
 import type { Ear } from './ear';
+import type { Lips } from './voices';
 import type { Tube } from './youtube';
 
 declare global {
@@ -11,6 +15,12 @@ declare global {
     axe: typeof axe;
     /** Once somebody has been to the record player. */
     deck: typeof deck;
+    /** Whoever reads aloud, once somebody has been to the reading room. */
+    teller: typeof teller;
+    /** The open book, once somebody has been there. */
+    pages: { reader: typeof reader; open: typeof open };
+    /** The made-up voices, see `voices.ts`. */
+    lips: Lips;
     /** Hears what comes out of the loudspeakers, see `ear.ts`. */
     ear: Ear;
     /** The made-up YouTube, see `youtube.ts`. */

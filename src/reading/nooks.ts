@@ -194,7 +194,7 @@ export function radio(casa: Casa, { radio: it }: Reading): Place {
     hold = null;
     const to = tuning.letter;
     if (e.type === 'pointerup') {
-      if (to !== null && (part === 'dial' || moved)) teller.go(Math.round(to));
+      if (to !== null && (part === 'dial' || moved)) teller.point(Math.round(to));
       // The left knob is also the switch, as it always was. And so is everything that is not a knob.
       else if (!moved && part !== 'tune') teller.toggle();
     }

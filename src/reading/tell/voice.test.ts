@@ -18,8 +18,9 @@ function stage(lang = '') {
   const queue: Fake[] = [];
   const said: string[] = [];
   const heard: string[] = [];
+  const at: string[] = [];
   const says: Says = {
-    line: (from, to) => heard.push(ALL.slice(from, to)),
+    line: (from, to, letter = from) => (heard.push(ALL.slice(from, to)), at.push(ALL.slice(letter, letter + 4))),
     word: (from, to) => heard.push(`(${ALL.slice(from, to)})`),
     near: () => {},
     waiting: () => {},
@@ -35,7 +36,7 @@ function stage(lang = '') {
     it.onend?.();
     vi.advanceTimersByTime(1000);
   };
-  return { voice, queue, said, heard, next };
+  return { voice, queue, said, heard, at, next };
 }
 
 beforeEach(() => {
@@ -66,6 +67,20 @@ describe('the voice of the computer', () => {
     expect(it_.queue.length).toBe(0);
     vi.advanceTimersByTime(100);
     expect(it_.queue[0]!.text).toBe('knew.');
+    // Nobody begins in the middle of a word, wherever they have been pointing.
+    it_.voice.play(ALL.indexOf('knew') + 2);
+    vi.advanceTimersByTime(100);
+    expect(it_.queue[0]!.text).toBe('knew.');
+    it_.voice.play(ALL.indexOf('Nobody') + 3);
+    vi.advanceTimersByTime(100);
+    expect(it_.queue[0]!.text).toBe('Nobody knew.');
+  });
+
+  it('says where in the line it goes on', () => {
+    const it_ = stage();
+    it_.voice.play(ALL.indexOf('knew'));
+    it_.queue[0]!.onstart!();
+    expect(it_.at).toEqual(['knew']);
   });
 
   it('says which word it is at', () => {

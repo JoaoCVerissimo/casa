@@ -95,6 +95,8 @@ export function mount({ body }: Desk): Hand {
   reader.fit();
   // Whoever comes from the radio finds a book that lies here already.
   void reader.show(table.volume);
+  // For the console, and for the tests.
+  Object.assign(window, { pages: { reader, open } });
 
   /* What it says ------------------------------------------------------------------------------ */
 
@@ -286,7 +288,7 @@ export function mount({ body }: Desk): Hand {
     const letter = (e.target as Element).closest('.text') && reader.letterFrom(e.clientX, e.clientY);
     if (typeof letter !== 'number') return;
     reader.follow = true;
-    teller.play(letter);
+    teller.point(letter);
   });
 
   /** One gesture turns one page, however long two fingers glide. */

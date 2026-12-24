@@ -1,7 +1,7 @@
 /** What everybody who reads aloud tells the house, whether it is a person or the computer. Letters are counted from the beginning of the book. */
 export interface Says {
-  /** This line is being said from now on. */
-  line(from: number, to: number): void;
+  /** This line is being said from now on. `at` is where somebody goes on who has been in the middle of it. */
+  line(from: number, to: number, at?: number): void;
   /** And this word of it, if the voice knows. */
   word(from: number, to: number): void;
   /** It is about here. Nobody has written down where exactly. */

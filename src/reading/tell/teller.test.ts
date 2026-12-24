@@ -70,6 +70,22 @@ describe('whoever reads the book on the table aloud', () => {
     expect(queue[0]!.text).toBe('Nobody knew.');
   });
 
+  it('reads the whole line somebody points at, wherever in it that is', () => {
+    const it_ = new Teller();
+    it_.take(book());
+    it_.point(TEXT.indexOf('knew') + 1);
+    expect(it_.letter).toBe(TEXT.indexOf('Nobody'));
+    it_.play();
+    it_.point(TEXT.indexOf('quite') + 2);
+    vi.advanceTimersByTime(200);
+    expect(next()).toBe('Not quite.');
+    // In a recording that nobody has listened to yet there are no lines.
+    const sound = new Teller();
+    sound.take(book({ sound: true, chapters: [{ title: 'Part 1', blocks: [], marks: [] }], at: [0, 500], heard: { by: 'Somebody', from: [], parts: [{ file: '0', seconds: 30, from: 0, to: 500 }] } }));
+    sound.point(123);
+    expect(sound.letter).toBe(123);
+  });
+
   it('goes one line on and back, over the notes', () => {
     const it_ = new Teller();
     it_.take(book());
