@@ -6,7 +6,7 @@ import { plain } from '../../lib/numbers';
 import { moment, there } from '../../lib/zones';
 import type { News, Told } from '../desk';
 import { local, named, onSpot, picker, spot } from '../ground';
-import { type Ground, nameOf, wanderers } from '../sky/heaven';
+import { type Ground, nameOf } from '../sky/heaven';
 import { planets, shapes, type Thing, things, type Things } from '../sky/things';
 import { daylight, type Eclipse, moonDark, moonIn, type Night, night, phase, type Shower, shower, type Sighting, sightings, sunCovered, sunIn } from '../sky/tonight';
 import { now } from '../time';
@@ -248,7 +248,7 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
   });
 
   const source = h('p', { class: 'source' },
-    'The stars are the ones that ESA’s satellite ', link('https://www.cosmos.esa.int/web/hipparcos', 'Hipparcos'), ' has measured, and the lines between them come from ', link('https://github.com/ofrohn/d3-celestial', 'Olaf Frohn'), '. When there are shooting stars is what the ', link('https://www.imo.net/', 'International Meteor Organization'), ' says. Everything else gets worked out here, on your computer, with ', link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine'), '. The moon is drawn more than twice as large as it is, because nobody believes how small it is.');
+    'The stars are the ones that ESA’s satellite ', link('https://www.cosmos.esa.int/web/hipparcos', 'Hipparcos'), ' has measured, and the lines between them come from ', link('https://github.com/ofrohn/d3-celestial', 'Olaf Frohn'), ' (', link('/licences.txt', 'his terms'), '). When there are shooting stars is what the ', link('https://www.imo.net/', 'International Meteor Organization'), ' says. Everything else gets worked out here, on your computer, with ', link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine'), '. The moon is drawn more than twice as large as it is, because nobody believes how small it is.');
 
   body.append(card.el, h('div', { class: 'stack' }, says, h('div', null, h('div', { class: 'ruler' }, strip, slider), hours), lamp, h('div', { class: 'row' }, run, turn, dusk, today)), find, h('div', { class: 'stack' }, ways, ticks), h('div', { class: 'row halves' }, field('Which night', which), picker('From where')), tonight, next, signs, source);
 

@@ -29,6 +29,10 @@ test.describe('the finished files', () => {
     expect(html.map((f) => f.replace(/\/?index\.html$/, '')).sort()).toEqual([...pages].sort());
   });
 
+  test('says what other people have made, in their own words', () => {
+    expect(readFileSync(new URL('licences.txt', dist), 'utf8')).toMatch(/three 0\.\d+[^]+Olaf Frohn[^]+GNU GENERAL PUBLIC LICENSE/);
+  });
+
   test('gives each of them a name and a few words of its own', () => {
     const tell = (what: RegExp) => [...read].map(([f, text]) => what.exec(text)?.[1] ?? `nothing in ${f}`);
     for (const all of [tell(/<title>([^<]+)<\/title>/), tell(/<meta name="description" content="([^"]+)"/)]) {
