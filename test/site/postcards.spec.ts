@@ -85,3 +85,22 @@ for (const [room, thing] of [['', 'shelf'], ['', 'gym'], ['workshop', 'workshop/
     await land(page, thing);
   });
 }
+
+test('the picture stays until the room has come out in front of it, however late that is', async ({ page, visit }) => {
+  await page.addInitScript(() => {
+    let busy = false;
+    new MutationObserver((_, me) => {
+      if (!document.querySelector('.casa.ready')) return;
+      if (!busy) {
+        busy = true;
+        // Right then the computer has something else to do. Without a graphics card, that goes on for seconds.
+        for (const until = performance.now() + 1000; performance.now() < until; );
+      }
+      if (document.querySelector('.postcard')) return;
+      me.disconnect();
+      document.documentElement.dataset.shows = getComputedStyle(document.querySelector('.scene')!).opacity;
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await visit('');
+  await expect(page.locator('html')).toHaveAttribute('data-shows', '1');
+});

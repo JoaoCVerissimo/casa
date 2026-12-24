@@ -147,7 +147,10 @@ test.describe('the light', () => {
       const look = async (at: string) => {
         await visit(room && `${room}/`, { at, answers: world });
         await expect(page.locator('.postcard img')).toHaveCount(0);
-        const { channels } = await sharp(await photo(page)).stats();
+        const picture = await photo(page);
+        // On GitHub this has gone wrong once, and nobody had seen the picture.
+        await test.info().attach(at, { body: picture, contentType: 'image/png' });
+        const { channels } = await sharp(picture).stats();
         const [r, g, b] = channels.map((c) => c.mean) as [number, number, number];
         return { bright: (r + g + b) / 3, blue: b / r };
       };
