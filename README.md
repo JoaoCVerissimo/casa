@@ -101,7 +101,7 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 
 **A teletext page:** add a `page(...)` call in `src/library/tv/pages.ts`. Numbers 701 to 799 are free.
 
-Only what is already public belongs in `profile.ts`. Client names and private repositories stay out. `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
+Only what is already public somewhere else belongs in `profile.ts`: no clients that nobody has named, and no private repositories. `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
 
 ## Other people's work in here
 

@@ -1,6 +1,7 @@
 import type { Desk } from '../../casa/desk';
 import { choice, field, fill, h, key, svg } from '../../casa/dom';
 import { Screening } from '../../casa/screening';
+import { now } from '../../lib/now';
 import { many, plain } from '../../lib/numbers';
 import { dated } from '../../lib/written';
 import type { News, Told } from '../desk';
@@ -13,7 +14,6 @@ import { whereabouts } from '../live/whereabouts';
 import { byLaunch, claimed } from '../live/whose';
 import { under } from '../sky/heaven';
 import { land } from '../sky/coasts';
-import { now } from '../time';
 import { compass } from '../words';
 
 type Which = 'iss' | 'tiangong' | 'hubble' | 'new';

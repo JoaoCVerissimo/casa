@@ -57,7 +57,7 @@ Nothing is drawn while nothing moves. When something does, `update` says so:
 
 After something has changed from outside, `casa.next()` has everybody asked once. `casa.wake()` draws all of it, which is rarely necessary.
 
-`src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get a little coarser until somebody arrives.
+`src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get a little coarser until somebody arrives. `src/casa/patience.ts` takes care of computers without any: if a single picture takes long, everything waits for it, so that nobody misses anything, but if all of them do, time goes on.
 
 `casa.spare(chore)` is for what can wait until nobody is moving, such as getting something ready that is far away.
 
@@ -157,7 +157,7 @@ All of this was made in Chrome, and GitHub also tries it in Safari's engine and 
 
 Most of the tests never ask anybody on the internet anything, because then they would fail whenever somebody else has a bad day. `test/site/kit.ts` stands between the browser and everybody else, and whatever has no answer that is made up fails the test.
 
-GitHub's computers have no graphics card, so there the browser works out every picture by itself, and everybody gets more time. If something only fails there, `BY_HAND=1 CI=1 pnpm exec playwright test` does it the same way here.
+GitHub's computers have no graphics card, so there the browser works out every picture by itself. That takes nearly all of the time, and most tests never look at a room. So there nothing gets drawn, unless a test says `test.use({ drawn: true })`, and everybody gets more time. If something only fails there, `BY_HAND=1 CI=1 pnpm exec playwright test` does it the same way here.
 
 `test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
 

@@ -1,4 +1,4 @@
-import { now } from './time';
+import { now } from '../lib/now';
 
 /** The time around the globe. It can run faster than ours, so that somebody can see how things go around. */
 class Flow {

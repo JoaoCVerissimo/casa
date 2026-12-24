@@ -1,10 +1,10 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { choice, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
+import { now as clock } from '../../lib/now';
 import { time } from '../../lib/numbers';
 import { there } from '../../lib/zones';
 import { EXCHANGES, said, state, work, type Exchange } from '../market/hours';
-import { clock } from '../market/now';
 import { touched, widget } from '../market/widgets';
 
 const [HOUR, DAY] = [3_600_000, 86_400_000];
@@ -45,7 +45,7 @@ export function mount({ body }: Desk<never>): Hand {
   const indices = h('div', null);
 
   function write(): void {
-    const now = clock.now();
+    const now = clock();
     for (const c of cities) c.set(now);
     // Every third hour gets a line, and every sixth one a number.
     const from = now - PAST;

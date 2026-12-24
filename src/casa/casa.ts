@@ -5,6 +5,7 @@ import { Backdrop } from './backdrop';
 import { Hall } from './hall';
 import { Hints } from './hints';
 import { lightAt, type Light } from './light';
+import { Patience } from './patience';
 import { aim, alike, aside, blend, overlook, travel, type Pose } from './pose';
 import { join, outline, roomy, type Rect } from './rect';
 import { isPlace, type Place, type Room, type Thing } from './room';
@@ -14,6 +15,13 @@ const $ = <T extends HTMLElement>(q: string, root: ParentNode = document) => roo
 const DAY = 86_400_000;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
+/** The longest step that anything on a spring can take, in seconds. */
+const STEP = 0.05;
+/** What somebody has to say about two steps in a row. Whatever has moved in one of them has to be drawn, even if it rests by now. */
+function both(a: boolean | number | THREE.Box3, b: boolean | number | THREE.Box3): boolean | number | THREE.Box3 {
+  if (a === true || typeof a !== 'object') return a === true || b;
+  return typeof b === 'object' && a !== b ? a.clone().union(b) : b === true || a;
+}
 
 /** The same view from so much higher up. */
 const raised = (pose: Pose, much = 0): Pose => (much ? { ...pose, at: pose.at.clone().setY(pose.at.y + much) } : pose);
@@ -30,6 +38,7 @@ interface Flight {
   long: number;
   gone: number;
   last: number;
+  patience: Patience;
   shares: Map<string, number>;
   /** Everything that is in sight on the way: on the first half of it, and on the second. */
   rooms: [Room[], Room[]];
@@ -80,6 +89,7 @@ export class Casa {
   /** Where in the window each thing that moves on its own was drawn last. */
   private drawn = new Map<string, Rect>();
   private before = 0;
+  private patience = new Patience(STEP);
   /** How many dots there are to every pixel of the page right now. */
   private dots = 0;
   private sharp!: Sharp;
@@ -372,7 +382,7 @@ export class Casa {
     this.place(to)?.approach?.();
     if (!to.includes('/') && this.above(from) === to) this.show(from);
     const goal = this.view(to);
-    this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), shares: new Map(this.shares), rooms: [[room], [room]], share: 0 };
+    this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), patience: new Patience(0.09), shares: new Map(this.shares), rooms: [[room], [room]], share: 0 };
     if (a === b) {
       const what = this.place(to) ?? old;
       this.flight.eye = what?.middle?.() ?? (what ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
@@ -550,17 +560,17 @@ export class Casa {
     if (document.hidden) return;
     const least = Math.max(this.pace, this.calm && !this.stale ? 1000 / 60 : 0);
     if (least && this.before && !this.flight && t - this.before < least - 4) return this.next();
-    const dt = Math.min(0.05, this.before ? (t - this.before) / 1000 : 0.016);
+    const passed = this.patience.counts(this.before ? (t - this.before) / 1000 : 0.016);
     if (this.before && this.flight) this.sharp.took(t - this.before);
     clearTimeout(this.later);
-    const soon = this.paint(dt);
+    const soon = this.paint(passed);
     this.before = soon === 0 ? t : 0;
     if (soon === 0) this.next();
     else if (soon < Infinity) this.later = window.setTimeout(() => this.next(), soon * 1000);
   };
 
-  /** Draws the next picture. Says in how many seconds there is another one to come, if there is. */
-  private paint(dt: number): number {
+  /** Draws the next picture, after so many seconds. Says in how many there is another one to come, if there is. */
+  private paint(passed: number): number {
     const time = performance.now();
     const rooms = this.seen;
     const place = this.place(this.here);
@@ -574,7 +584,7 @@ export class Casa {
     // A shy version of moving your head.
     const near = Math.abs(this.look.tx - this.look.x) + Math.abs(this.look.ty - this.look.y);
     if (near > 0.002 && !place) {
-      const k = 1 - Math.exp(-dt * 3.2);
+      const k = 1 - Math.exp(-passed * 3.2);
       this.look.x += (this.look.tx - this.look.x) * k;
       this.look.y += (this.look.ty - this.look.y) * k;
       busy = all = true;
@@ -587,8 +597,8 @@ export class Casa {
     const goal = this.view(this.here);
     if (this.flight) {
       const { from, eye, path, long } = this.flight;
-      // A picture that takes a while to draw makes the way longer. Nothing gets skipped.
-      this.flight.gone += Math.min(90, time - this.flight.last);
+      // A picture that takes a while to draw makes the way longer, so that nothing gets skipped.
+      this.flight.gone += this.flight.patience.counts((time - this.flight.last) / 1000) * 1000;
       this.flight.last = time;
       const t = long ? clamp(this.flight.gone / long) : 1;
       share = this.flight.share = ease(t);
@@ -604,6 +614,8 @@ export class Casa {
     }
 
     const { renderer, backdrop } = this;
+    const steps = Math.max(1, Math.ceil(passed / STEP));
+    const dt = passed / steps;
     for (const room of rooms) {
       this.aimed(room);
       for (const thing of room.things) {
@@ -612,7 +624,9 @@ export class Casa {
         const was = this.flight?.shares.get(id) ?? 0;
         const now = this.flight ? was + (goes - was) * share : goes;
         this.shares.set(id, now);
-        const more = thing.update?.(time / 1000, dt, now, rooms.some((r) => r.id === id));
+        const beyond = rooms.some((r) => r.id === id);
+        let more: boolean | number | THREE.Box3 = false;
+        for (let left = steps; left--; ) more = both(more, thing.update?.(time / 1000 - left * dt, dt, now, beyond) ?? false);
         if (more === true) busy = all = true;
         else if (typeof more === 'number') soon = Math.min(soon, more);
         else if (more) moved.set(id, this.partOf(id, more));

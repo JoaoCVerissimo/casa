@@ -1,4 +1,6 @@
 import { calm, fill, h, key } from '../../casa/dom';
+import { Patience } from '../../casa/patience';
+import { now } from '../../lib/now';
 import { plain } from '../../lib/numbers';
 import { dated } from '../../lib/written';
 import type { Desk } from '../../casa/desk';
@@ -9,7 +11,6 @@ import { type Group, groupOf, last, type Mission, missions, moment, type Stop } 
 import { Ruler } from '../ruler';
 import { ACROSS, AU, LIGHT, planetAt } from '../sky/orbits';
 import { type Flight, lost, whereIs } from '../things/orrery';
-import { now } from '../time';
 import { delay, far } from '../words';
 
 const { asked, paths } = raw as unknown as Paths;
@@ -135,11 +136,12 @@ export function mount({ body, tell }: Desk<News['missions']>): Told {
     let share = ruler.of(shown());
     if (share > 0.995) share = 0;
     play.textContent = 'Stop';
+    const patience = new Patience(0.1);
     let was = performance.now();
     let told = 0;
     const long = on ? Math.min(32, 12 + on.mission.stops.length * 2) : 26;
     const frame = (t: number) => {
-      share += Math.min(0.1, (t - was) / 1000) / long;
+      share += patience.counts((t - was) / 1000) / long;
       was = t;
       const over = share >= 1;
       at = ruler.at(Math.min(1, share));

@@ -15,6 +15,8 @@ export class Reader {
   busy = false;
   /** Somebody wants to put it back, but it has not stopped moving yet. */
   private enough = false;
+  /** So many volumes further along is where somebody wants to go, but the same goes for that. */
+  private more = 0;
   /** Counts how often it has been put away, so that nothing goes on moving a book that is back on the shelf. */
   private times = 0;
   private out: number | null = null;
@@ -40,6 +42,8 @@ export class Reader {
       if (at === box || at.classList.contains('desk')) void this.putBack();
     });
     box.addEventListener('keydown', (e) => {
+      // Whoever holds the key down goes from one to the next, and stops when they let go of it.
+      if (e.repeat && this.busy) return;
       if (e.key === 'ArrowRight') void this.turn(1);
       if (e.key === 'ArrowLeft') void this.turn(-1);
     });
@@ -113,8 +117,11 @@ export class Reader {
 
   /** The book lies open. */
   private lies(): void {
+    const { enough, more } = this;
     this.busy = false;
-    if (this.enough) void this.putBack();
+    this.more = 0;
+    if (enough) void this.putBack();
+    else if (more) void this.turn(more);
   }
 
   private async spread(): Promise<void> {
@@ -161,11 +168,16 @@ export class Reader {
     this.box.classList.remove('opening');
     this.out = null;
     this.busy = this.enough = false;
+    this.more = 0;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   }
 
   private async turn(by: number): Promise<void> {
-    if (this.busy || this.out === null) return;
+    if (this.out === null) return;
+    if (this.busy) {
+      this.more += by;
+      return;
+    }
     const { times } = this;
     this.busy = true;
     const next = this.shelf.next(this.out, by);

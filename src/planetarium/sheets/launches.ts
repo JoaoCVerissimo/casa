@@ -2,10 +2,10 @@ import type { Desk, Hand } from '../../casa/desk';
 import { choice, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { Screening } from '../../casa/screening';
+import { now } from '../../lib/now';
 import { dated } from '../../lib/written';
 import type { News } from '../desk';
 import { coming, flown, type Launch, next, quiet, type Status } from '../live/launches';
-import { now } from '../time';
 
 type When = 'coming' | 'flown';
 type Whose = 'all' | 'spacex' | 'nasa';

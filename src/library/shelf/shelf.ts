@@ -128,7 +128,8 @@ export function shelf(casa: Casa, scene: THREE.Scene): Place {
     },
     next: (i, by) => {
       const { sequence } = books.arrangement;
-      return sequence[(sequence.indexOf(i) + by + sequence.length) % sequence.length]!;
+      const many = sequence.length;
+      return sequence[(((sequence.indexOf(i) + by) % many) + many) % many]!;
     },
     show(i) {
       // It has to be in sight before a book can go back to it.

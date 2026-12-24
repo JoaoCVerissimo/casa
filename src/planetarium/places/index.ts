@@ -7,7 +7,6 @@ import { news } from '../live/news';
 import { paths } from '../live/satellites';
 import { onPaper, PAPER, READING } from '../plan';
 import type { Planetarium } from '../planetarium';
-import { clock } from '../time';
 import { board } from './board';
 import { globe } from './globe';
 import { box, place } from './place';
@@ -17,7 +16,6 @@ import { table } from './table';
 /** All the places in the planetarium. What is on the board, on the paper and around the globe goes on by itself as long as somebody is in here. */
 export function places(casa: Casa, planetarium: Planetarium): Place[] {
   const { paper } = planetarium;
-  clock.now = () => casa.now();
   const { launches, coming: fly } = board(casa, planetarium);
   const { orbit, stations } = globe(casa, planetarium);
 

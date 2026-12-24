@@ -6,7 +6,7 @@ import { guarded, packed, straight } from './scripts/finish.ts';
  * Whoever wants to put it somewhere else says it with `SITE=https://…`. Without either, the pages just do not mention it.
  */
 const { SITE, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
-const site = SITE ?? (VERCEL_PROJECT_PRODUCTION_URL && `https://${VERCEL_PROJECT_PRODUCTION_URL}`);
+const site = SITE || (VERCEL_PROJECT_PRODUCTION_URL && `https://${VERCEL_PROJECT_PRODUCTION_URL}`);
 
 export default defineConfig({
   ...(site && { site }),

@@ -1,4 +1,5 @@
 import { keep } from '../../casa/keep';
+import { Patience } from '../../casa/patience';
 import { talk } from '../../casa/talk';
 import { ALBUMS, filmed, FIRST, type Album } from '../records';
 import { cut, DISC, nearest, reachOf, REST, secondsAt, type Side } from './groove.ts';
@@ -526,6 +527,7 @@ export class Deck {
   private frame = 0;
   private later = 0;
   private before = 0;
+  private patience = new Patience(0.1);
 
   private run(): void {
     if (!this.frame && !document.hidden) this.frame = requestAnimationFrame(this.tick);
@@ -534,7 +536,8 @@ export class Deck {
   }
 
   private tick = (t: number): void => {
-    const dt = this.before ? clamp((t - this.before) / 1000, 0, document.hidden ? OFTEN.hidden * 2 : 0.1) : 0.016;
+    const took = this.before ? Math.max(0, t - this.before) / 1000 : 0.016;
+    const dt = document.hidden ? clamp(took, 0, OFTEN.hidden * 2) : this.patience.counts(took);
     cancelAnimationFrame(this.frame);
     clearTimeout(this.later);
     this.frame = this.later = 0;

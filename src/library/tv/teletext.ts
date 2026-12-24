@@ -1,4 +1,5 @@
 import type { Rgb } from '../../casa/light';
+import { Patience } from '../../casa/patience';
 import { dated } from '../../lib/written';
 import { testCard } from './card';
 import { empty, pages, type Key, type Page } from './pages';
@@ -122,6 +123,7 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
   let stale = true;
   let frame = 0;
   let before = 0;
+  const patience = new Patience(0.05);
 
   /** Asks for the page to be drawn again. */
   function redraw(): void {
@@ -135,7 +137,7 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
   }
 
   function tick(t: number): void {
-    const dt = Math.min(50, before ? t - before : 16);
+    const dt = patience.counts(before ? (t - before) / 1000 : 0.016) * 1000;
     before = t;
     frame = 0;
     tube.heat();

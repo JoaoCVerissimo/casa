@@ -2,6 +2,8 @@ import type { Desk } from '../../casa/desk';
 import { calm, field, fill, h, key, tick } from '../../casa/dom';
 import { finder } from '../../casa/finder';
 import { keep } from '../../casa/keep';
+import { Patience } from '../../casa/patience';
+import { now } from '../../lib/now';
 import { plain } from '../../lib/numbers';
 import { moment, there } from '../../lib/zones';
 import type { News, Told } from '../desk';
@@ -9,7 +11,6 @@ import { local, named, onSpot, picker, spot } from '../ground';
 import { type Ground, nameOf } from '../sky/heaven';
 import { planets, shapes, type Thing, things, type Things } from '../sky/things';
 import { daylight, type Eclipse, moonDark, moonIn, type Night, night, phase, type Shower, shower, type Sighting, sightings, sunCovered, sunIn } from '../sky/tonight';
-import { now } from '../time';
 import { bright, compass } from '../words';
 import { called, Card, time } from './card';
 
@@ -145,10 +146,11 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
     if (year) [at, turning] = [begin, begin];
     run.textContent = year ? 'Play the night' : 'Stop';
     turn.textContent = year ? 'Stop' : 'Play a year';
+    const patience = new Patience(0.1);
     let was = performance.now();
     let [gone, told] = [0, 0];
     const frame = (t: number) => {
-      gone += Math.min(0.1, (t - was) / 1000);
+      gone += patience.counts((t - was) / 1000);
       was = t;
       const days = gone * 9;
       at = year ? begin + days * DAY : Math.min(to, begin + gone * 1200_000);

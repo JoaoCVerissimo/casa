@@ -1,9 +1,9 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { choice, fill, h } from '../../casa/dom';
+import { now } from '../../lib/now';
 import { dated } from '../../lib/written';
 import type { News } from '../desk';
 import { news, type Story, type Topic } from '../live/news';
-import { now } from '../time';
 
 /** How long ago that was, the way people say it. */
 export function ago(ms: number, at: number): string {
