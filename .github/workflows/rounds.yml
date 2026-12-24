@@ -1,33 +1,37 @@
-name: Daily check
+name: Rounds
 
-# Goes through the house once a day, the way a visitor would, and asks all neighbours for real. When something does not
-# work any more, it writes an issue that says what, and closes it as soon as all is well (scripts/letter.ts).
+# Somebody goes through the house, the way a visitor would, and tries whether everything still works. If something does
+# not, they write an issue that says what, and close it as soon as all is well (scripts/letter.ts).
 #
-# The address of the house is the one in the "Website" field of this repository. Without one, it looks at a copy of its own.
+# Every Monday that is every page, every neighbour the house asks for something, and the most important features. On the
+# second Monday of the month it is everything, in all three kinds of browsers. By then, whatever is new in what this house
+# is built with has been here for a week (dependabot.yml). What belongs to which is in scripts/plan.ts.
 #
-# Every day it looks at the pages, the neighbours and the most important features of the real house, and on Mondays at all
-# features. On the other days those get tried in a copy that is built from the same files: a whole round loads some 11,000
-# of them, and every day that would be a third of what Vercel gives away in a month.
+# Under "Run workflow", somebody can start one at any time. On another branch than main, they look at a copy of that branch,
+# and write no issue.
 #
-# In a public repository all of this is free. In a private one there are only so many minutes a month, so there is no copy.
+# The address of the house is the one in the "Website" field of this repository. Without one, they look at a copy as well.
 
 on:
   schedule:
     # Not at the full hour. That is when everybody else begins, and GitHub leaves some of them out.
-    - cron: '23 6 * * *'
+    - cron: '23 6 * * 1'
       timezone: Europe/Lisbon
   workflow_dispatch:
     inputs:
       whole:
-        description: Every feature of the real house, like on Mondays
+        description: Everything, in all three kinds of browsers, like once a month
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: daily
+  group: rounds-${{ github.ref }}
+
+env:
+  MAIN: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
 
 jobs:
   plan:
@@ -38,20 +42,16 @@ jobs:
       site: ${{ steps.look.outputs.site }}
       parts: ${{ steps.look.outputs.parts }}
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - id: look
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          ASKED: ${{ inputs.whole }}
-        run: |
-          read -r visibility site <<< "$(gh api "repos/$GITHUB_REPOSITORY" --jq '[.visibility, (.homepage // "")] | join(" ")')"
-          case "$site" in https://*) echo "site=${site%/}" >> "$GITHUB_OUTPUT" ;; esac
-          today=$([ "$GITHUB_EVENT_NAME" = schedule ] && date +%u || echo asked)
-          { [ "$ASKED" = true ] || [ "$today" = 1 ]; } && whole=true || whole=false
-          parts='{"name":"Every page, every neighbour, and the most important features","id":"a","there":true,"tests":"--project=live --project=daily"}'
-          if $whole || { [ "$today" != asked ] && [ "$visibility" = public ]; }; then
-            for n in 1 2 3 4; do parts+="{\"name\":\"Every feature, part $n of 4\",\"id\":\"b$n\",\"there\":$whole,\"tests\":\"--project=works --shard=$n/4\"}"; done
-          fi
-          echo "parts=$(jq -sc . <<< "$parts")" >> "$GITHUB_OUTPUT"
+          WHOLE: ${{ inputs.whole }}
+        run: node --experimental-strip-types --no-warnings scripts/plan.ts | tee -a "$GITHUB_OUTPUT"
 
   look:
     name: ${{ matrix.part.name }}
@@ -67,6 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready
+        with: { browser: '${{ matrix.part.browser }}' }
       - if: env.SITE == ''
         run: pnpm build
       - id: first
@@ -80,7 +81,7 @@ jobs:
         continue-on-error: true
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: reports/${{ matrix.part.id }}-2.json
-        run: sleep 600 && pnpm exec playwright test ${{ matrix.part.tests }} --last-failed --reporter=list,json
+        run: ${{ matrix.part.there && 'sleep 600 &&' || '' }} pnpm exec playwright test ${{ matrix.part.tests }} --last-failed --reporter=list,json
       - uses: actions/upload-artifact@v7
         with:
           name: reports-${{ matrix.part.id }}
@@ -96,7 +97,8 @@ jobs:
   letter:
     name: Say what broke
     needs: [plan, look]
-    if: always()
+    # Also when one of them did not come to its end. But whoever stops a round by hand does not want a letter about it.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -113,9 +115,11 @@ jobs:
           pattern: reports-*
           path: reports
           merge-multiple: true
-      - env:
+      # Somebody who tries another branch is waiting for the answer. So there it is not a letter, but a red cross.
+      - shell: bash
+        env:
           GH_TOKEN: ${{ github.token }}
           SITE: ${{ needs.plan.outputs.site }}
           COPY: ${{ contains(needs.plan.outputs.parts, '"there":false') }}
           JOBS: ${{ toJSON(needs) }}
-        run: mkdir -p reports && node --experimental-strip-types --no-warnings scripts/letter.ts reports --send | tee "$GITHUB_STEP_SUMMARY"
+        run: mkdir -p reports && node --experimental-strip-types --no-warnings scripts/letter.ts reports ${{ env.MAIN == 'true' && '--send' || '' }} | tee "$GITHUB_STEP_SUMMARY"

@@ -3,11 +3,11 @@
  * There is only one of them at a time. It gets changed when something else breaks, or works again, and it is closed as
  * soon as all is well.
  *
- *   node scripts/letter.ts <folder>           what the letter would say
+ *   node scripts/letter.ts <folder>           what the letter would say. Fails if there is something to say
  *   node scripts/letter.ts <folder> --send    writes it, needs GH_TOKEN and what GitHub sets for every workflow
  *
- * In the folder are the reports of the daily check, `playwright test --reporter=json`. If there are several about the
- * same thing, the one whose name comes last counts, because it is from the second try.
+ * In the folder are the reports of a round, `playwright test --reporter=json`, see .github/workflows/rounds.yml. If there
+ * are several about the same thing, the one whose name comes last counts, because it is from the second try.
  */
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -44,7 +44,7 @@ export interface Found {
   tried: string[];
   broken: Broken[];
   /** What nobody could look at, and why. */
-  not: { what: string; why: string }[];
+  not: Broken[];
 }
 
 /** What a test says when it fails, in one line. The rest is for somebody who has the test in front of them. */
@@ -58,13 +58,16 @@ export function reason(message = ''): string {
   return `${/^expect\(/.test(first) ? 'It looks different' : first}${more && `: ${more}`}`.slice(0, 300);
 }
 
+/** Whatever only breaks in one of these should say so. Everything else is Chrome. */
+const BROWSERS: Record<string, string> = { safari: ', in Safari', firefox: ', in Firefox' };
+
 export function find(reports: readonly Report[]): Found {
   const last = new Map<string, { where: string; what: string; it: Result }>();
   const large = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
   const walk = (suite: Suite, way: string[]): void => {
     // The first of them is the name of the file.
     const where = large(way[1] ?? way[0]!.replace(/^.*\/|\.spec\.ts$/g, ''));
-    for (const { title, tests } of suite.specs ?? []) for (const it of tests) last.set([it.projectName, ...way, title].join('\n'), { where, what: large([...way.slice(2), title].join(', ')), it });
+    for (const { title, tests } of suite.specs ?? []) for (const it of tests) last.set([it.projectName, ...way, title].join('\n'), { where, what: large([...way.slice(2), title].join(', ')) + (BROWSERS[it.projectName] ?? ''), it });
     for (const inner of suite.suites ?? []) walk(inner, [...way, inner.title]);
   };
   for (const { suites } of reports) for (const suite of suites) walk(suite, [suite.title]);
@@ -75,9 +78,9 @@ export function find(reports: readonly Report[]): Found {
       ...reports.flatMap(({ errors = [] }) => errors.map(({ message }) => ({ where: CHECK, what: 'It did not get through', why: reason(message) }))),
       ...all.filter(({ it }) => it.status === 'unexpected').map(({ where, what, it }) => ({ where, what, why: reason(it.results.at(-1)?.errors?.[0]?.message) })),
     ],
-    not: all.filter(({ it }) => it.status === 'skipped').flatMap(({ what, it }) => {
+    not: all.filter(({ it }) => it.status === 'skipped').flatMap(({ where, what, it }) => {
       const why = [...it.annotations, ...(it.results.at(-1)?.annotations ?? [])].find((a) => a.type === 'skip')?.description;
-      return why ? [{ what, why }] : [];
+      return why ? [{ where, what, why }] : [];
     }),
   };
 }
@@ -96,17 +99,18 @@ export const before = (body: string): Before => JSON.parse(/<!-- before (\{.*\})
 const CHECK = 'The check';
 /** More than this in one place, and most of them get folded away. */
 const LONG = 8;
-/** So many days somebody waits for the long check, which only comes once a week. After that, there is no such test any more. */
-const WEEK = 8;
+/** So many days somebody waits for the long round, which only comes once a month. After that, there is no such test any more. */
+const MONTH = 40;
 
-/** What was broken the last time, and has not been tried since. That does not mean that it works again. */
+const LEFT = 'not tried again since';
+/** What was broken the last time, and has not been tried since. That does not mean that it works again. But if somebody has gone there and could not look at it, that is something else. */
 export const still = (found: Found, was: Before, today: string): Broken[] =>
-  Object.entries(was).filter(([name, [, tried]]) => !found.tried.includes(name) && !name.startsWith(`${CHECK}: `) && (Date.parse(today) - Date.parse(tried)) / 86_400_000 <= WEEK).map(([name, [, tried]]) => {
+  Object.entries(was).filter(([name, [, tried]]) => ![...found.tried, ...found.not.map(nameOf)].includes(name) && !name.startsWith(`${CHECK}: `) && (Date.parse(today) - Date.parse(tried)) / 86_400_000 <= MONTH).map(([name, [, tried]]) => {
     const [where = '', ...what] = name.split(': ');
-    return { where, what: what.join(': '), why: `not tried again since ${day(tried)}` };
+    return { where, what: what.join(': '), why: `${LEFT} ${day(tried)}` };
   });
 
-export function letter(found: Found, about: { site: string; today: string; run: string }, was: Before = {}): { title: string; body: string; now: Before } {
+export function letter(found: Found, about: { site: string; today: string; run: string; rounds: string }, was: Before = {}): { title: string; body: string; now: Before } {
   const { broken, not, tried } = found;
   const now: Before = Object.fromEntries(broken.map((b) => {
     const [name, old] = [nameOf(b), was[nameOf(b)]];
@@ -125,11 +129,12 @@ export function letter(found: Found, about: { site: string; today: string; run: 
     title: `${many(broken.length)}: ${[...new Set(broken.map(({ where }) => where))].join(', ')}`.slice(0, 200),
     now,
     body: [
-      `I have tried ${tried.length} things at ${about.site}, and what failed got a second chance ten minutes later. This is what is left. The names say what should be true.`,
+      `I have tried ${tried.length} things at ${about.site}, and what failed got a second chance. This is what is left. The names say what should be true.`,
       ...(times >= LONG / 2 ? [`**${times === broken.length ? `All ${times}` : `${times} of them`} broke in the same way, so it is probably one thing:** ${quoted(same)}`] : []),
       ...parts,
       ...(not.length ? [`<details><summary>Nobody could look at ${not.length === 1 ? 'one thing' : `${not.length} things`}</summary>\n\n${not.map(({ what, why }) => `- ${what}. ${why}.`).join('\n')}\n</details>`] : []),
       `[What the check has seen](${about.run}), with pictures at the end of the page. This letter changes by itself, and it is closed as soon as everything works again.`,
+      `Nobody has to wait for that until Monday. [“Run workflow”](${about.rounds}) starts a round right away${broken.some((b) => b.why.startsWith(LEFT)) ? ', and with the tick it also tries what only gets its turn once a month' : ''}.`,
       `<!-- before ${JSON.stringify(now).replaceAll('--', '- -')} -->`,
     ].join('\n\n'),
   };
@@ -144,14 +149,16 @@ export function news(was: Before, now: Before): string {
   ].join('\n\n');
 }
 
-const LABEL = 'daily check';
+const LABEL = 'broken';
 function main([folder = 'reports', send]: string[]): void {
   const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json')).sort((a, b) => a.split('/').pop()!.localeCompare(b.split('/').pop()!));
   const { env } = process;
+  const actions = `${env.GITHUB_SERVER_URL ?? 'https://github.com'}/${env.GITHUB_REPOSITORY ?? ''}/actions`;
   const about = {
-    site: env.SITE ? `${env.SITE}${env.COPY === 'true' ? ' and in a copy of it' : ''}` : 'a copy of the house, because it is not online yet',
+    site: env.SITE ? `${env.SITE}${env.COPY === 'true' ? ' and in a copy of it' : ''}` : 'a copy of the house',
     today: new Date().toISOString().slice(0, 10),
-    run: `${env.GITHUB_SERVER_URL ?? 'https://github.com'}/${env.GITHUB_REPOSITORY ?? ''}/actions/runs/${env.GITHUB_RUN_ID ?? ''}`,
+    run: `${actions}/runs/${env.GITHUB_RUN_ID ?? ''}`,
+    rounds: `${actions}/workflows/rounds.yml`,
   };
   const found = find(files.map((name) => JSON.parse(readFileSync(join(folder, name), 'utf8')) as Report));
   // A check that does not come to its end has not said that all is well.
@@ -159,16 +166,19 @@ function main([folder = 'reports', send]: string[]): void {
   if (!files.length && !found.broken.length) found.broken.push({ where: CHECK, what: 'It has not left any report', why: '' });
 
   const gh = (...words: string[]): string => execFileSync('gh', words, { encoding: 'utf8' });
-  const [open] = send ? (JSON.parse(gh('issue', 'list', '--label', LABEL, '--state', 'open', '--limit', '1', '--json', 'number,body')) as { number: number; body: string }[]) : [];
+  // The one that is open is known by what it carries along, and nobody else can write one like that in the name of a workflow.
+  const issues = send ? (JSON.parse(gh('issue', 'list', '--state', 'open', '--limit', '200', '--json', 'number,body,author')) as { number: number; body: string; author: { login: string } }[]) : [];
+  const open = issues.find(({ body, author }) => author.login === 'app/github-actions' && body.includes('<!-- before {'));
   const was = before(open?.body ?? '');
   found.broken.push(...still(found, was, about.today));
   const it = letter(found, about, was);
-  console.log(found.broken.length ? `${it.title}\n\n${it.body}` : `Everything works. ${found.tried.length} things tried.${found.not.map(({ what, why }) => `\nNot looked at: ${what}. ${why}.`).join('')}`);
-  if (!send) return;
+  // Without a letter, there is nothing that could change by itself.
+  console.log(found.broken.length ? `${it.title}\n\n${send ? it.body : it.body.split('\n\n[What the check')[0]}` : `Everything works. ${found.tried.length} things tried.${found.not.map(({ what, why }) => `\nNot looked at: ${what}. ${why}.`).join('')}`);
+  if (!send) return void (process.exitCode = found.broken.length ? 1 : 0);
   const number = String(open?.number);
   if (found.broken.length) {
     if (!open) {
-      gh('label', 'create', LABEL, '--force', '--color', 'b5532a', '--description', 'Written by the check that goes through the house every day');
+      gh('label', 'create', LABEL, '--force', '--color', 'b5532a', '--description', 'Something in the house does not work any more. Written by the rounds');
       gh('issue', 'create', '--title', it.title, '--body', it.body, '--label', LABEL, '--assignee', env.GITHUB_REPOSITORY_OWNER ?? '@me');
       return;
     }

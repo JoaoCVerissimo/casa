@@ -1,5 +1,6 @@
 import { expect, test as plain, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { letIn } from '../door';
 
 export { expect };
 
@@ -126,7 +127,7 @@ export const test = plain.extend<Kit>({
     await use(async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {
       answers = some;
       fine = may;
-      await page.goto(`/${path}?at=${at}${hash && `#${hash}`}`);
+      letIn(await page.goto(`/${path}?at=${at}${hash && `#${hash}`}`));
       await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 * PATIENT });
       return page;
     });

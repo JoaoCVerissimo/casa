@@ -81,7 +81,7 @@ async function busy(page: Page, seconds: number): Promise<{ windows: number; dra
  */
 const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850, planetarium: 810, reading: 650 };
 
-test.describe('a visitor only waits for what the room needs', () => {
+test.describe('a visitor only waits for what the room needs', { tag: '@core' }, () => {
   for (const room of rooms)
     test(called(room), async ({ visit, page }) => {
       const all: Promise<{ url: string; size: number }>[] = [];

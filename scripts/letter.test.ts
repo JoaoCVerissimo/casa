@@ -10,7 +10,7 @@ const result = (status: 'expected' | 'unexpected' | 'skipped', message?: string,
 const report = (tests: Record<string, ReturnType<typeof result>>): Report => ({
   suites: [{ title: 'neighbours.spec.ts', specs: [], suites: [{ title: 'Gold and silver', specs: Object.entries(tests).map(([title, one]) => ({ title, tests: [one] })) }] }],
 });
-const about = { site: 'https://example.com', today: '2026-12-24', run: 'https://example.com/run' };
+const about = { site: 'https://example.com', today: '2026-12-24', run: 'https://example.com/run', rounds: 'https://example.com/rounds' };
 const silent = '\x1b[31mError: api.gold-api.com should answer\x1b[39m\n\nexpect(received).toBeTruthy()\n\nReceived: undefined\n\nCall Log:\n- Timeout 45000ms exceeded';
 
 describe('what the check has found', () => {
@@ -23,6 +23,13 @@ describe('what the check has found', () => {
   it('says where that is, even for a test that stands alone', () => {
     const alone: Report = { suites: [{ title: 'films.spec.ts', specs: [{ title: 'a film becomes a record', tests: [result('unexpected')] }] }] };
     expect(find([alone]).broken).toEqual([{ where: 'Films', what: 'A film becomes a record', why: '' }]);
+  });
+
+  it('says in which browser, unless that is Chrome', () => {
+    const one = (projectName: string, status: 'expected' | 'unexpected'): Report => ({ suites: [{ title: 'films.spec.ts', specs: [{ title: 'a film becomes a record', tests: [{ ...result(status), projectName }] }] }] });
+    const { tried, broken } = find([one('works', 'expected'), one('safari', 'unexpected'), one('firefox', 'expected')]);
+    expect(tried).toEqual(['Films: A film becomes a record', 'Films: A film becomes a record, in Safari', 'Films: A film becomes a record, in Firefox']);
+    expect(broken).toMatchObject([{ where: 'Films', what: 'A film becomes a record, in Safari' }]);
   });
 
   it('also says what nobody could look at', () => {
@@ -69,9 +76,18 @@ describe('the letter', () => {
     const { body, now } = letter({ ...short, broken: left }, { ...about, today: '2026-12-27' }, was);
     expect(body).toContain('– broken since 24 December.<br>`not tried again since 24 December`');
     expect(now).toEqual(was);
-    // It may have got another name, or somebody has taken it out.
-    expect(still(short, was, '2027-01-03')).toEqual([]);
+    // Some things only get their turn once a month. The letter says how to be quicker than that.
+    expect(body).toContain('[“Run workflow”](https://example.com/rounds) starts a round right away, and with the tick it also tries what only gets its turn once a month.');
+    expect(still(short, was, '2027-01-30')).toEqual(left);
+    // After that, it may have got another name, or somebody has taken it out.
+    expect(still(short, was, '2027-02-10')).toEqual([]);
     expect(still(find([report({ 'Gold-API.com says what they cost': result('expected') })]), was, '2026-12-27')).toEqual([]);
+  });
+
+  it('does not go on about something that nobody can look at from there', () => {
+    const was = before(letter(found, about).body);
+    const refused = find([report({ 'Gold-API.com says what they cost': result('skipped', undefined, 'api.gold-api.com has had enough questions from this computer for now'), 'Coinbase steps in': result('expected') })]);
+    expect(still(refused, was, '2026-12-28')).toEqual([]);
   });
 
   it('is short when everything breaks at once, because that is one thing', () => {

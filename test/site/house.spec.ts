@@ -5,7 +5,7 @@ import { world } from './world';
 
 test.describe('walking around', () => {
   for (const room of rooms.slice(1)) {
-    test(`through the door to the ${room} and back`, { tag: '@daily' }, async ({ visit }) => {
+    test(`through the door to the ${room} and back`, { tag: '@core' }, async ({ visit }) => {
       const page = await visit('', { answers: world });
       await touch(page, room);
       await land(page, room);
@@ -21,7 +21,7 @@ test.describe('walking around', () => {
     });
   }
 
-  test('with nothing but a keyboard', async ({ visit }) => {
+  test('with nothing but a keyboard', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
     const said: (string | undefined)[] = [];
     for (let i = 0; i < 13; i++) {

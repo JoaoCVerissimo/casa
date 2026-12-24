@@ -1,16 +1,14 @@
 name: Check
 
-# Everything a pull request has to pass. The same as `pnpm test` and `pnpm test:site`, only on somebody else's computer,
-# and in all three kinds of browsers. There is no graphics card in there, so the tests for speed stay at home.
+# What every change has to get through: `pnpm test`, `pnpm build` and `pnpm test:core`, on somebody else's computer. That is
+# all the small parts by themselves, every page, and the most important thing about everything else. It takes a few minutes.
 #
-# In a public repository all of this is free. In a private one there are only so many minutes a month, so there the other
-# two browsers have to do with the most important features.
+# Everything there is, in all three kinds of browsers, gets its turn once a month, or when somebody asks for it (rounds.yml).
 
 on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,75 +18,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  parts:
-    name: Types and parts
+  core:
+    name: The most important things
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready
       - run: pnpm test
       - run: pnpm build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: dist
-          path: dist
-          retention-days: 3
-
-  chrome:
-    name: ${{ matrix.name }}
-    needs: parts
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: 'Chrome, part 1 of 4', id: 1, tests: --project=works --shard=1/4 }
-          - { name: 'Chrome, part 2 of 4', id: 2, tests: --project=works --shard=2/4 }
-          - { name: 'Chrome, part 3 of 4', id: 3, tests: --project=works --shard=3/4 }
-          - { name: 'Chrome, part 4 of 4', id: 4, tests: --project=works --shard=4/4 }
-          - { name: What can be heard, id: sound, tests: --project=heard --no-deps }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/ready
-      - uses: actions/download-artifact@v8
-        with: { name: dist, path: dist }
-      - run: pnpm exec playwright test ${{ matrix.tests }}
+      - run: pnpm exec playwright test --project=core
       # Also for a test that only went through the second time. More often than not, that was right about something.
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: what-went-wrong-chrome-${{ matrix.id }}
-          path: test-results
-          if-no-files-found: ignore
-          retention-days: 7
-
-  others:
-    name: ${{ matrix.browser.name }}, ${{ matrix.part.name }}
-    needs: parts
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        browser:
-          - { name: Safari, id: safari, get: webkit }
-          - { name: Firefox, id: firefox, get: firefox }
-        part: ${{ fromJSON(github.event.repository.private
-          && '[{"name":"the most important features","id":"few","tests":"--grep=@daily"}]'
-          || '[{"name":"part 1 of 2","id":"1","tests":"--shard=1/2"}, {"name":"part 2 of 2","id":"2","tests":"--shard=2/2"}]') }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/ready
-        with: { browser: '${{ matrix.browser.get }}' }
-      - uses: actions/download-artifact@v8
-        with: { name: dist, path: dist }
-      - run: pnpm exec playwright test --project=${{ matrix.browser.id }} ${{ matrix.part.tests }}
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: what-went-wrong-${{ matrix.browser.id }}-${{ matrix.part.id }}
+          name: what-went-wrong
           path: test-results
           if-no-files-found: ignore
           retention-days: 7

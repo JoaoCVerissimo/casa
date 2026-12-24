@@ -3,7 +3,7 @@ import { pages, rooms } from './addresses';
 import { expect, land, PATIENT, test, touch } from './kit';
 import { ways } from './world';
 
-test.describe('every page', () => {
+test.describe('every page', { tag: '@core' }, () => {
   for (const id of pages) {
     test(`/${id}`, async ({ visit, page }) => {
       // Only the finance room and the planetarium ask other people for something, all by themselves.

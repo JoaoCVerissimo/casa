@@ -81,7 +81,7 @@ The same thing happens when a new version goes online while somebody is inside: 
 
 - The house rules, on the brass stand in the library, show it to whoever wants to know.
 - Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
-- The daily check looks whether they all still answer, see `test/live/`.
+- Every Monday somebody looks whether they all still answer, see `test/live/`.
 
 `ask` in `src/lib/ask.ts` is how to ask them. It gives up after a while, and it doesn't come back at once to somebody who has said that this is too much. If there are two who know the same thing, the second one is only asked when the first one doesn't answer.
 

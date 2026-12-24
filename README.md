@@ -37,7 +37,8 @@ Add `?at=2026-06-21T12:00` to any address to see the house at another moment. A 
 
 ```bash
 pnpm test         # sums, facts and folders. A quarter of a minute
-pnpm test:site    # builds the site and tries every room and every tool in Chrome. A quarter of an hour
+pnpm test:core    # builds the site and tries every page and the most important features in Chrome. A few minutes
+pnpm test:site    # the same with every room and every tool. A quarter of an hour
 pnpm test:speed   # how long things take, and whether they move smoothly. Needs a graphics card, and nothing else going on
 pnpm test:live    # goes through the house once, and asks everybody else for real. Two minutes
 ```
@@ -52,15 +53,18 @@ With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tr
 
 | When | What | Where |
 | --- | --- | --- |
-| For every pull request, and whenever something gets into `main` | All tests, in Chrome, in Safari's engine and in Firefox. Only the ones for speed stay at home, because GitHub's computers have no graphics card. | `check.yml` |
-| Every morning | A visit to the house that is online: every page, every neighbour, what steps in when one of them does not answer, and the most important features. All the others get tried in a copy of it, and on Mondays in the real one. If something does not work any more, there is an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. | `daily.yml` |
-| Once a month | Newer versions of what this is built with, as a pull request that has to pass all of the above. | `dependabot.yml` |
+| For every pull request, and whenever something gets into `main` | `pnpm test`, `pnpm build` and `pnpm test:core`: all the small parts by themselves, every page, and the most important features. That takes a few minutes. | `check.yml` |
+| Every Monday | A visit to the house that is online: every page, every neighbour, what steps in when one of them does not answer, and the most important features. | `rounds.yml` |
+| On the second Monday of the month | Everything, in Chrome, in Safari's engine and in Firefox. Only the tests for speed stay at home, because GitHub's computers have no graphics card. | `rounds.yml` |
+| On the first of the month | Newer versions of what this is built with, as pull requests. | `dependabot.yml` |
 
-In a public repository all of this is free. In a private one GitHub only gives away so many minutes a month. So there nobody makes a copy, and Safari's engine and Firefox never get to see more than the most important features. Those are the tests with `@daily` in their name.
+If something does not work any more, the rounds write an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again.
 
-Why a copy? Trying every feature sends for some 11,000 files. If they all came from Vercel, every day, that would be a third of what it gives away in a month.
+So what only breaks in Safari or Firefox, or in some corner of a tool, can go unnoticed for a month. Nobody has to wait that long: under Actions, Rounds, “Run workflow” starts a round right away, and with the tick it tries everything. It also takes a copy of another branch, which is a good idea before something large gets into `main`, or a new version of three.js. Then there is no issue, only a red cross.
 
-The daily visit also says when something is about to run out, like the holidays in Hong Kong or the path of a mission. If nothing happens in a public repository for two months, GitHub stops such visits. They can be switched on again under Actions.
+The most important features are the tests with `@core` in their name.
+
+The Monday round also says when something is about to run out, like the holidays in Hong Kong or the path of a mission. If nothing happens in a public repository for two months, GitHub stops the rounds. They can be switched on again under Actions.
 
 ## Keeping it up to date
 
@@ -78,7 +82,7 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 
 - Vercel builds `main` by itself, and every other branch at an address of its own.
 - The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
-- The daily check goes to the address in the “Website” field of the repository.
+- The rounds go to the address in the “Website” field of the repository.
 - The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
 
 ## Where things are
