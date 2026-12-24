@@ -26,6 +26,8 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
   let money_: Rates | null = null;
   let days: Partial<Record<Metal, number>> = {};
   let shown: Series = { times: [], values: [] };
+  /** Whether nobody could say what it has cost so far. */
+  let lost = false;
 
   const prices = { gold: h('strong', null, '…'), silver: h('strong', null, '…') };
   const moves = { gold: h('small', null, ' '), silver: h('small', null, ' ') };
@@ -43,6 +45,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     axis: (v) => (v < 10 ? money(v, my.currency) : short(v, my.currency)),
     say: (i) => `${dated(shown.times[i]!, my.range === '1Y' ? { day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${money(shown.values[i]!, my.currency)}`,
   });
+  const sorry = h('p', { class: 'problem', role: 'status', hidden: true });
   const ratio = h('p', null);
   const source = h('p', { class: 'source' });
   const weight = h('input', { value: my.weight, inputMode: 'decimal', autocomplete: 'off', size: 6, oninput: () => ((my.weight = weight.value), write()) });
@@ -66,7 +69,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     const amount = read(weight.value);
     weight.classList.toggle('wrong', amount === null || amount < 0);
     total.textContent = amount === null || amount < 0 ? '…' : money(worth(amount, my.weighed, my[my.metal], now[my.metal]) * rate, my.currency);
-    fill(source, `Updated at ${dated(now.at, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. Prices from ${now.from}, the chart from futures on Binance, which follow them closely, and exchange rates from the European Central Bank.`);
+    fill(source, `Updated at ${dated(now.at, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. Prices from ${now.from}${!lost && shown.from ? `, the chart from ${shown.from},` : ''} and exchange rates from ${money_.from}.`);
   }
 
   let turn = 0;
@@ -76,11 +79,16 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     try {
       const series = await inCurrency(await metalPast(my.metal, my.range), my.currency);
       if (mine !== turn) return;
-      shown = { times: series.times, values: series.values.map((v) => v * UNITS[my.unit]) };
-      chart.show(shown.times, [{ colour: COLOURS[my.metal], values: shown.values }]);
+      shown = { ...series, values: series.values.map((v) => v * UNITS[my.unit]) };
+      lost = false;
     } catch {
-      if (mine === turn) chart.wait();
+      if (mine !== turn) return;
+      lost = true;
+      sorry.textContent = `Nobody tells me what ${my.metal} has cost so far. I only know what it costs now.`;
     }
+    chart.el.hidden = !(sorry.hidden = !lost);
+    if (!lost) chart.show(shown.times, [{ colour: COLOURS[my.metal], values: shown.values }]);
+    write();
   }
 
   async function refresh(): Promise<void> {
@@ -114,6 +122,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     pick.el,
     choice<Range>('Time', RANGES, my.range, (r) => ((my.range = r), void past())).el,
     chart.el,
+    sorry,
     ratio,
     h('h3', null, 'What is yours worth?'),
     h('div', { class: 'row yours' },

@@ -6,6 +6,8 @@ export interface Series {
   times: number[];
   /** In dollars, unless it says something else. */
   values: number[];
+  /** Who has said so, if there is more than one who could have. */
+  from?: string;
 }
 
 export const RANGES = [['1D', 'Day'], ['1W', 'Week'], ['1M', 'Month'], ['1Y', 'Year']] as const;
@@ -43,15 +45,15 @@ export function remember<T>(minutes: number, get: () => Promise<T>): () => Promi
 
 /* Currencies --------------------------------------------------------------------------------- */
 
-export type Rates = Record<Currency, number>;
+export type Rates = Record<Currency, number> & { from?: string };
 
 /** What a dollar is worth in the others. */
 export const rates = remember(30, () =>
   first<Rates>(
-    async () => ({ USD: 1, ...(await ask<{ rates: { EUR: number; GBP: number } }>('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP')).rates }),
+    async () => ({ USD: 1, ...(await ask<{ rates: { EUR: number; GBP: number } }>('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP')).rates, from: 'the European Central Bank' }),
     async () => {
       const { data } = await ask<{ data: { rates: Record<string, string> } }>('https://api.coinbase.com/v2/exchange-rates?currency=USD');
-      return { USD: 1, EUR: Number(data.rates.EUR), GBP: Number(data.rates.GBP) };
+      return { USD: 1, EUR: Number(data.rates.EUR), GBP: Number(data.rates.GBP), from: 'Coinbase' };
     },
   ),
 );
@@ -76,7 +78,7 @@ const past = remember(60, async (): Promise<Past> => {
 /** Prices in another currency, each at the rate of its own day. */
 export async function inCurrency(series: Series, currency: Currency): Promise<Series> {
   if (currency === 'USD' || !series.times.length) return series;
-  return { times: series.times, values: exchange(series, currency, await past()) };
+  return { ...series, values: exchange(series, currency, await past()) };
 }
 
 export function exchange({ times, values }: Series, currency: Currency, days: Past): number[] {
@@ -114,11 +116,11 @@ const SPANS: Record<Range, [each: string, many: number]> = { '1D': ['15m', 97], 
 export function metalPast(metal: Metal, range: Range): Promise<Series> {
   const [each, many] = SPANS[range];
   return first(
-    async () => candles(await ask(`https://fapi.binance.com/fapi/v1/klines?symbol=${metal === 'gold' ? 'XAUUSDT' : 'XAGUSDT'}&interval=${each}&limit=${many}`)),
+    async () => ({ ...candles(await ask(`https://fapi.binance.com/fapi/v1/klines?symbol=${metal === 'gold' ? 'XAUUSDT' : 'XAGUSDT'}&interval=${each}&limit=${many}`)), from: 'futures on Binance, which follow them closely' }),
     async () => {
       // A coin that stands for an ounce of gold in a vault. There is none like it for silver.
       if (metal === 'silver') throw new Error('Nobody has the past of silver right now.');
-      return coinbase('PAXG-USD', range);
+      return { ...(await coinbase('PAXG-USD', range)), from: 'a coin on Coinbase that stands for an ounce of gold in a vault' };
     },
   );
 }

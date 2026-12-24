@@ -32,12 +32,20 @@ async function quote(contract: string): Promise<Quote> {
   return all;
 }
 
+/** How long somebody is left alone who does not want to tell us anything, in seconds. */
+export const REFUSED = 900;
+/** Whoever refuses often does not even let a page read that. But whether there has been an answer at all, everybody may know. */
+const answers = (): Promise<boolean> =>
+  fetch('https://fapi.binance.com/fapi/v1/ping', { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12_000) }).then(() => true, () => false);
+
 /** Follows prices for whoever wants to know them. Nobody gets asked while the page is out of sight. */
 export class Live {
   readonly quotes = new Map<string, Quote>();
+  /** What nobody has ever told a price of, although somebody has asked for it. */
+  readonly missing = new Set<string>();
   /** Whether the last round brought anything. Null as long as there has not been one. */
   on: boolean | null = null;
-  /** They do answer, but not in this country. Some laws are against it. */
+  /** They do answer, but they do not tell. In some countries the law is against it. */
   refused = false;
   private wanted = new Map<string, readonly string[]>();
   private ears = new Set<() => void>();
@@ -52,7 +60,7 @@ export class Live {
   private wait = EVERY;
   private last = 0;
 
-  constructor(private get = quote, private page: Pick<Document, 'hidden' | 'addEventListener'> = document) {
+  constructor(private get = quote, private page: Pick<Document, 'hidden' | 'addEventListener'> = document, private there = answers) {
     page.addEventListener('visibilitychange', () => {
       if (!page.hidden && Date.now() - this.last > EVERY * 1000) void this.round();
     });
@@ -91,15 +99,18 @@ export class Live {
     if (which.length && !this.page.hidden) {
       this.asking = true;
       if (old) this.last = Date.now();
-      let [came, slow, not] = [false, false, false];
+      let [came, slow, not, mute] = [false, false, false, false];
       await Promise.all(
         which.map(async (contract) => {
           this.known.add(contract);
           try {
             this.quotes.set(contract, await this.get(contract));
+            this.missing.delete(contract);
             came = true;
           } catch (e) {
             const status = e instanceof Refusal ? e.status : 0;
+            if (!this.quotes.has(contract)) this.missing.add(contract);
+            if (!status) mute = true;
             if (status === 400) this.gone.add(contract);
             // They have had enough of us for now.
             if (status === 429 || status === 418) slow = true;
@@ -107,10 +118,10 @@ export class Live {
           }
         }),
       );
+      this.refused = !came && (not || (mute && (await this.there())));
       this.asking = false;
       this.on = came;
-      this.refused = not && !came;
-      this.wait = slow ? Math.min(960, Math.max(60, this.wait * 2)) : EVERY;
+      this.wait = slow ? Math.min(960, Math.max(60, this.wait * 2)) : this.refused ? REFUSED : EVERY;
       for (const ear of [...this.ears]) ear();
     }
     if (this.more && this.wait === EVERY) {

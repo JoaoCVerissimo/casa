@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EVERY, Live, priced, type Quote } from './live';
+import { EVERY, Live, priced, REFUSED, type Quote } from './live';
 import { Refusal } from '../../lib/ask';
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.parse('2026-12-23T15:00:00Z') }));
@@ -7,8 +7,8 @@ afterEach(() => void vi.useRealTimers());
 
 const is = (price: number): Quote => ({ price, open: price, low: price, high: price });
 
-/** A page that can be hidden, and somebody who answers. */
-function stage(answer: (contract: string, n: number) => Quote | Error = () => is(100)) {
+/** A page that can be hidden, and somebody who answers. `there` is whether they say anything at all, even if nobody may read it. */
+function stage(answer: (contract: string, n: number) => Quote | Error = () => is(100), there = () => false) {
   const asked: string[] = [];
   let see = () => undefined as void;
   const page = { hidden: false, addEventListener: (_: string, hear: () => void) => void (see = hear) };
@@ -17,7 +17,7 @@ function stage(answer: (contract: string, n: number) => Quote | Error = () => is
     const it = answer(contract, asked.length);
     if (it instanceof Error) throw it;
     return it;
-  }, page as unknown as Document);
+  }, page as unknown as Document, async () => there());
   const after = async (seconds: number) => {
     asked.length = 0;
     await vi.advanceTimersByTimeAsync(seconds * 1000);
@@ -136,13 +136,26 @@ describe('a refusal', () => {
     const { live, after } = stage(() => answer);
     live.want('board', ['A']);
     await after(1);
-    expect([live.on, live.refused]).toEqual([false, true]);
+    expect([live.on, live.refused, [...live.missing]]).toEqual([false, true, ['A']]);
+    // Asking all the time would not change anybody's mind.
+    expect(await after(REFUSED - 2)).toEqual([]);
     answer = new Error('offline');
-    await after(EVERY);
+    expect(await after(3)).toEqual(['A']);
     expect([live.on, live.refused]).toEqual([false, false]);
     answer = is(3);
     await after(EVERY);
-    expect([live.on, live.refused]).toEqual([true, false]);
+    expect([live.on, live.refused, [...live.missing]]).toEqual([true, false, []]);
+    // Whoever has had a price once keeps it, even if the next one does not arrive.
+    answer = new Error('offline');
+    await after(EVERY);
+    expect([live.on, live.quotes.get('A')!.price, [...live.missing]]).toEqual([false, 3, []]);
+  });
+
+  it('counts as well if nobody lets us read it', async () => {
+    const { live, after } = stage(() => new TypeError('Failed to fetch'), () => true);
+    live.want('board', ['A']);
+    await after(1);
+    expect([live.on, live.refused]).toEqual([false, true]);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { address, expect, land, SILENCE, test } from './kit';
+import { address, expect, land, PATIENT, SILENCE, test } from './kit';
 import { everybody, SHARE, SHARES, tradingview, without } from './market';
 
 const TV = 'widgets.tradingview-widget.com';
@@ -147,13 +147,35 @@ test.describe('stock prices', () => {
     await expect.poll(() => asked).toEqual([`https://${TV}/w/en/tv-mini-chart.js`]);
   });
 
-  test('still has charts when nobody says what anything costs', async ({ visit }) => {
-    const page = await visit('finance/stocks/', { answers: without('fapi.binance.com'), fine: SILENCE });
-    await expect(stocks(page).getByText('Nobody is telling me the live prices at the moment. I keep trying.')).toBeVisible();
-    await expect(rows(page).first()).toContainText('–');
+  test('has the prices of TradingView as long as nobody says what anything costs', async ({ visit }) => {
+    const answers = { ...without('fapi.binance.com') };
+    const page = await visit('finance/stocks/', { answers, fine: SILENCE });
+    const sheet = stocks(page);
+    await expect(sheet.getByText('Nobody is telling me the live prices at the moment. I keep trying.')).toBeVisible();
+    const apple = rows(page).filter({ hasText: 'Apple' });
+    await expect(apple.locator('tv-ticker-tag')).toHaveAttribute('symbol', 'NASDAQ:AAPL');
     await look(page, 'apple', 'Apple');
-    await expect(stocks(page).locator('tv-mini-chart')).toHaveAttribute('symbol', 'NASDAQ:AAPL');
-    await expect(stocks(page).locator('.one .live-dot')).toHaveText('');
+    await expect(sheet.locator('tv-mini-chart')).toHaveAttribute('symbol', 'NASDAQ:AAPL');
+    await expect(sheet.locator('.one tv-symbol-info')).toHaveAttribute('symbol', 'NASDAQ:AAPL');
+    await expect(sheet.locator('.one .now')).toBeHidden();
+    // As soon as somebody says it again, it is live.
+    answers['fapi.binance.com'] = everybody['fapi.binance.com']!;
+    await expect(sheet.locator('.one .hero')).toHaveText(`$${SHARE}.00`, { timeout: 30_000 * PATIENT });
+    await expect(sheet.locator('.one tv-symbol-info')).toHaveCount(0);
+    await expect(apple).toContainText(`AAPL$${SHARE}.00+1.00%`);
+    await expect(sheet.getByText('Nobody is telling me')).toBeHidden();
+  });
+
+  test('says so when Binance keeps out a whole country', async ({ visit, page }) => {
+    // From the United States it answers everybody that it may not. A page is not even allowed to read that much.
+    await page.addInitScript(() => {
+      const { fetch } = window;
+      window.fetch = (what, how) => (!String(what).includes('fapi.binance.com') ? fetch(what, how) : how?.mode === 'no-cors' ? Promise.resolve(new Response()) : Promise.reject(new TypeError('Failed to fetch')));
+    });
+    await visit('finance/stocks/', { answers: everybody });
+    const sheet = stocks(page);
+    await expect(sheet.getByText('Binance does not tell me what these cost. In some countries, like the United States, it may not.')).toBeVisible();
+    await expect(rows(page).locator('tv-ticker-tag')).toHaveCount(10);
   });
 
   test('still has prices when there are no charts, and tries again', async ({ visit }) => {

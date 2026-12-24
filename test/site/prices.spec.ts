@@ -73,6 +73,23 @@ test.describe('gold and silver', () => {
     await expect(tool).toContainText('Prices from Binance');
   });
 
+  test('says who knows the past, and when nobody does', async ({ visit }) => {
+    const page = await visit('finance/gold/', { answers: everybody });
+    const tool = page.locator('[data-finance=gold]');
+    await expect(tool).toContainText('Prices from gold-api.com, the chart from futures on Binance, which follow them closely, and exchange rates from the European Central Bank.');
+    await visit('finance/gold/', { answers: without('fapi.binance.com', 'api.frankfurter.dev'), fine: SILENCE });
+    await expect(tool).toContainText('Prices from gold-api.com, the chart from a coin on Coinbase that stands for an ounce of gold in a vault, and exchange rates from Coinbase.');
+    await expect(tool.locator('.chart path.line')).toHaveCount(1);
+    // There is no such coin for silver. The line of the gold would be worse than none.
+    await tool.locator('.tiles label').nth(1).click();
+    await expect(tool.getByText('Nobody tells me what silver has cost so far. I only know what it costs now.')).toBeVisible();
+    await expect(tool.locator('.chart')).toBeHidden();
+    await expect(tool).toContainText('Prices from gold-api.com and exchange rates from Coinbase.');
+    await tool.locator('.tiles label').nth(0).click();
+    await expect(tool.locator('.chart path.line')).toBeVisible();
+    await expect(tool.getByText('Nobody tells me')).toBeHidden();
+  });
+
   test('says so when nobody answers at all', async ({ visit }) => {
     const page = await visit('finance/gold/', { answers: without(...Object.keys(everybody)), fine: SILENCE });
     await expect(page.locator('[data-finance=gold]')).toContainText('The price did not arrive. I keep trying.');

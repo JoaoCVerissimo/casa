@@ -21,8 +21,14 @@ interface Row {
   el: HTMLTableRowElement;
   price: HTMLElement;
   moved: HTMLElement;
+  /** What it is called on its exchange. The small things from TradingView bring that along. */
+  code: HTMLElement;
+  /** What TradingView says about it, as long as nobody has a live price. */
+  theirs?: HTMLElement;
   last: number;
 }
+/** Without a live price, the one from its exchange has to do. */
+const silent = (it: Named) => !it.live || live().missing.has(it.live);
 
 export function mount({ body }: Desk<never>): Hand {
   const my = keep('stocks', { span: '12M' as Span }, 'finance');
@@ -63,7 +69,16 @@ export function mount({ body }: Desk<never>): Hand {
   function about(): void {
     if (!shown || !more.open || inside.childElementCount) return;
     const { symbol, name } = shown;
-    fill(inside, shown.live && widget('symbol-info', `${name} at its stock exchange. By TradingView.`, { symbol }), widget('company-profile', `What ${name} does. By TradingView.`, { symbol }), widget('fundamental-data', `The numbers of ${name}. By TradingView.`, { symbol }));
+    fill(inside, !silent(shown) && widget('symbol-info', `${name} at its stock exchange. By TradingView.`, { symbol }), widget('company-profile', `What ${name} does. By TradingView.`, { symbol }), widget('fundamental-data', `The numbers of ${name}. By TradingView.`, { symbol }));
+  }
+
+  /** Which one TradingView says the price of. */
+  let told = '';
+  function tell(): void {
+    const symbol = shown && silent(shown) ? shown.symbol : '';
+    if (symbol === told) return;
+    told = symbol;
+    fill(official, symbol && widget('symbol-info', `What ${shown!.name} costs. By TradingView.`, { symbol }));
   }
 
   function choose(it: Named): void {
@@ -71,8 +86,6 @@ export function mount({ body }: Desk<never>): Hand {
     history.replaceState(history.state, '', `#${symbol}`);
     name.textContent = it.name;
     short.textContent = [letters(symbol) !== it.name && letters(symbol), where(symbol)].filter(Boolean).join(', ');
-    // Without a live price, the one from its exchange has to do.
-    fill(official, !it.live && widget('symbol-info', `What ${it.name} costs. By TradingView.`, { symbol }));
     fill(inside);
     more.hidden = LOOSE.has(where(symbol));
     kept.textContent = '';
@@ -88,8 +101,8 @@ export function mount({ body }: Desk<never>): Hand {
     shown = null;
     card.hidden = true;
     fill(chart);
-    fill(official);
     fill(inside);
+    tell();
     history.replaceState(history.state, '', location.pathname + location.search);
     call(title);
     ask();
@@ -101,21 +114,35 @@ export function mount({ body }: Desk<never>): Hand {
   const lines = h('tbody');
   const caption = h('caption');
   const back = key('The way it was', () => list().reset(), true);
-  const silent = h('p', { class: 'problem', role: 'status', hidden: true });
+  const sorry = h('p', { class: 'problem', role: 'status', hidden: true });
 
   function row(it: Named): Row {
     const known = rows.get(it.symbol);
     if (known) return known;
     const [price, moved] = [h('td', { class: 'number' }, '…'), h('td', { class: 'number' })];
+    const code = h('small', null, letters(it.symbol) === it.name ? '' : letters(it.symbol));
     const el = h('tr', null,
-      // The small things from TradingView bring their letters along.
-      h('th', { scope: 'row' }, h('button', { type: 'button', class: 'pick', onclick: () => choose(it) }, it.name), ' ', it.live && letters(it.symbol) !== it.name && h('small', null, letters(it.symbol))),
-      it.live ? [price, moved] : h('td', { class: 'number', colSpan: 2 }, tag(it.symbol)),
+      h('th', { scope: 'row' }, h('button', { type: 'button', class: 'pick', onclick: () => choose(it) }, it.name), ' ', code),
+      price,
+      moved,
       h('td', null, h('button', { type: 'button', class: 'off', title: 'Take it off the list', 'aria-label': `Take ${it.name} off the list`, onclick: () => list().remove(it.symbol) }, '×')),
     );
-    const made = { el, price, moved, last: NaN };
+    const made: Row = { el, price, moved, code, last: NaN };
     rows.set(it.symbol, made);
     return made;
+  }
+  /** Who says what it costs: we do, or TradingView does. */
+  function settle(it: Named, line: Row): void {
+    const theirs = silent(it);
+    if (theirs === !!line.theirs) return;
+    line.code.hidden = theirs;
+    if (theirs) {
+      line.price.replaceWith((line.theirs = h('td', { class: 'number', colSpan: 2 }, tag(it.symbol))));
+      line.moved.remove();
+    } else {
+      line.theirs!.replaceWith(line.price, line.moved);
+      delete line.theirs;
+    }
   }
 
   function lay(): void {
@@ -139,11 +166,9 @@ export function mount({ body }: Desk<never>): Hand {
     for (const it of list().all) {
       const quote = it.live && quotes.get(it.live);
       const line = rows.get(it.symbol);
-      if (!line || !it.live) continue;
-      if (!quote) {
-        if (on !== null) line.price.textContent = '–';
-        continue;
-      }
+      if (!line) continue;
+      settle(it, line);
+      if (!quote) continue;
       const share = quote.price / quote.open - 1;
       line.price.textContent = priced(it.symbol, quote.price);
       line.moved.textContent = change(share, 2);
@@ -152,14 +177,17 @@ export function mount({ body }: Desk<never>): Hand {
       if (quote.price !== line.last && !Number.isNaN(line.last) && !matchMedia('(prefers-reduced-motion: reduce)').matches) line.price.animate([{ backgroundColor: quote.price > line.last ? '#cfd8a8' : '#ecc4a8' }, { backgroundColor: 'transparent' }], 1400);
       line.last = quote.price;
     }
-    silent.hidden = on !== false;
-    silent.textContent = live().refused ? 'Binance does not tell anybody in your country what these cost. The charts still work.' : 'Nobody is telling me the live prices at the moment. I keep trying.';
+    sorry.hidden = on !== false;
+    sorry.textContent = live().refused
+      ? 'Binance does not tell me what these cost. In some countries, like the United States, it may not. So here is what TradingView says, sometimes a quarter of an hour late.'
+      : 'Nobody is telling me the live prices at the moment. I keep trying.';
     keeps.textContent = shown && list().has(shown.symbol) ? 'Take it off the list' : 'Keep it on the list';
 
+    tell();
     const quote = shown?.live && quotes.get(shown.live);
     const big = card.querySelector<HTMLElement>('.now')!;
-    big.hidden = !shown?.live;
-    if (!shown?.live) return;
+    big.hidden = !shown || silent(shown);
+    if (!shown || big.hidden) return;
     dot.classList.toggle('on', !!quote && on !== false);
     dot.textContent = quote && on !== false ? 'live' : '';
     now.textContent = quote ? priced(shown.symbol, quote.price) : '…';
@@ -171,7 +199,7 @@ export function mount({ body }: Desk<never>): Hand {
     body,
     finder('Look something up', 'Apple, S&P 500, VWCE, gold …', choose),
     card,
-    silent,
+    sorry,
     h('h3', null, 'Your list'),
     h('table', { class: 'watch' }, caption, lines),
     h('div', { class: 'row' }, back),

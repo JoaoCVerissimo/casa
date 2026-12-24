@@ -138,6 +138,13 @@ test.describe('Shares', () => {
     between(await amount(sheet(page).locator('.one .hero')), 20, 5000, 'dollars for a share of Apple');
   });
 
+  test('TradingView steps in when Binance does not answer', async ({ open }) => {
+    const page = await open('finance/stocks/#NASDAQ:AAPL', { without: ['fapi.binance.com'] });
+    await expect(sheet(page).locator('tv-symbol-info'), 'it should say what a share of Apple costs').toContainText(/\d+\.\d\d/);
+    const tags = sheet(page).locator('tv-ticker-tag');
+    await expect(tags, 'all ten should be on the list').toHaveCount(10);
+    for (const it of await tags.all()) await expect(it, 'it should say how each of them is doing').toContainText(/\d\.\d+%/);
+  });
   test('TradingView draws the chart of a share, and knows the company', async ({ open }) => {
     const page = await open('finance/stocks/#NASDAQ:AAPL');
     await expect(page.locator('tv-mini-chart canvas').first(), 'there should be a chart').toBeVisible();
