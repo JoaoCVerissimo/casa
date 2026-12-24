@@ -1,12 +1,13 @@
+import { chaptersIn } from '../../lib/chaptered';
 import { many } from '../../lib/numbers';
 import { Plainly } from '../../lib/plainly';
-import { agreed, allTagged, nameOf } from '../../lib/tagged';
+import { agreed, allTagged, nameOf, type Tagged } from '../../lib/tagged';
 import { BOOKS } from '../books';
 import { begins } from '../text/chapters';
 import { languageOf } from '../text/language';
 import { PACE } from '../text/sentences';
 import { read } from './opener';
-import { type Card, put } from './store';
+import { type Card, put, type Track } from './store';
 
 /** What somebody can bring along, for the window that asks which file it should be. */
 export const TAKES = '.epub,.pdf,.txt,.md,.html,.htm,.xhtml,.mp3,.m4a,.m4b,.ogg,.oga,.opus,.flac,.wav,.aac,application/epub+zip,application/pdf,text/plain,text/html,audio/*';
@@ -24,6 +25,13 @@ function idFor(title: string, taken?: string): string {
 }
 const today = () => new Date().toLocaleDateString('sv');
 
+/** A sound file is one chapter, unless it says that there are many in it. */
+async function tracksIn({ file, seconds, tags }: Tagged): Promise<Track[]> {
+  const cuts = await chaptersIn(file, tags, seconds);
+  if (!cuts.length) return [{ title: tags.title ?? nameOf(file.name), seconds }];
+  return cuts.map(({ title, at }, i) => ({ title, seconds: (cuts[i + 1]?.at ?? seconds) - at, ...(i && { more: true as const }) }));
+}
+
 /** Takes the files somebody has brought, and puts them on the shelf. Nothing leaves the computer. */
 export async function shelve(files: File[], { id, report }: { id?: string; report?: (share: number) => void } = {}): Promise<{ cards: Card[]; wrong: string[] }> {
   const cards: Card[] = [];
@@ -36,7 +44,7 @@ export async function shelve(files: File[], { id, report }: { id?: string; repor
     if (good.length) {
       const tags = good.map((it) => it.tags);
       const title = agreed(tags.map((t) => t.album)) ?? (good.length === 1 ? (tags[0]!.title ?? nameOf(good[0]!.file.name)) : `${many(good.length, 'recording')}`);
-      const tracks = good.map(({ file, seconds, tags }) => ({ title: tags.title ?? nameOf(file.name), seconds }));
+      const tracks = (await Promise.all(good.map(tracksIn))).flat();
       const card: Card = {
         id: idFor(title, id),
         title,

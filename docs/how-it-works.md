@@ -73,6 +73,8 @@ If a file gets lost on the way, `bring` asks for it again, a few times. If a scr
 
 Tools, workouts and records have a sheet next to them, and what is on it gets loaded when somebody goes there, before the room is ready if need be. `Desks` in `src/casa/desk.ts` does that: a sheet exports `mount({ body, tell })`, and `tell` has the thing on the bench react to what happens on the paper.
 
+Escape leads back to the room, and the house listens for it on `window`. Whatever wants that key first, like a card that lies on top of something, has to listen on `document`. Two listeners on `window` are asked in the order they were added, and that depends on what got loaded first.
+
 `keep(name, first, room)` remembers what somebody has picked, in their own browser. `carry(to, files, text)` in `src/workshop/desk.ts` is a link to another tool that takes the files along.
 
 ## Sound
@@ -99,6 +101,23 @@ Everything in the planetarium is where it really is, and most of that gets worke
 - **Launches** come from the Launch Library. It allows 15 questions an hour, so `sparing` in `src/lib/ask.ts` keeps every answer for a while, and shows an old one rather than none. It also guesses the catalogue number of something that has only just been launched, and is wrong at times. `src/planetarium/live/whose.ts` notices, because a satellite has to fly over the place it was launched from.
 
 Sums like these are easy to get wrong without anybody noticing. So the tests compare them with what others have worked out: JPL for planets and paths, the Naval Observatory for the times of the sun and the moon, and the International Meteor Organization for shooting stars.
+
+## Books
+
+An e-book, a web page, a PDF and a plain text all become the same thing: chapters, made of blocks, made of letters. `src/reading/text/` does that, and it needs no browser. **Letters are counted from the beginning of a book to its end, and everything else is one of these numbers:** where somebody has stopped, where a note leads, what the search has found, and which word is being said right now.
+
+**The open book.** The browser itself breaks the lines and fills the pages, because it knows how: a chapter is laid out in columns, and every column is a page, see `src/reading/book/laid.ts`. So it is real text that can be marked, searched and read by a screen reader. Real text can't bend, though. When a page turns, `paint.ts` paints the same letters in the same places, and that picture goes around the paper. A test compares the two, and nobody should be able to tell which is which.
+
+**Reading aloud.** `teller` in `src/reading/tell/` is whoever reads, and it only knows letters as well. There are two kinds:
+
+- `Voice` is the computer. It uses the voices that come with it, so nothing gets loaded and the text stays where it is. It always hands over two lines at a time, or there would be a gap after each of them. Voices fall silent for no reason now and then, so somebody keeps watch and asks again.
+- `Tape` is a person, recorded by [LibriVox](https://librivox.org) and played from the Internet Archive, once somebody presses Listen. `heard.json` says when each line is said, if a computer has listened to that recording before. If not, it is only known roughly where they are, and nothing gets marked.
+
+While somebody reads, `talk.on` in `src/casa/talk.ts` is true, and everything else that makes a sound gets softer.
+
+**What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that ever leaves the computer. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
+
+**The fire and the rain** are noise that has been shaped, see `src/reading/noise.ts`. There is no recording, so they belong to nobody.
 
 ## Films
 

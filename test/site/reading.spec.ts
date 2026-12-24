@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { onRadio, FRONT, SHOWN } from '../../src/reading/plan';
 import { hear, level, listen } from './ear';
-import { apart, text, tone, type Given } from './files';
+import { apart, kept, text, tone, type Given } from './files';
 import { address, expect, land, test } from './kit';
 import { BOOKS, lips, tapes } from './voices';
 
@@ -189,6 +189,24 @@ test.describe('somebody’s own books', () => {
     await expect.poll(() => page.evaluate(() => window.teller.letter), { message: 'it should go on' }).toBeGreaterThan(10);
     await radio(page).getByRole('button', { name: 'The next chapter' }).click();
     await expect(radio(page).locator('.where')).toContainText('Part 2');
+  });
+
+  test('has all its chapters, even if it is a single long recording', async ({ visit, page }) => {
+    await visit('reading/books/');
+    await bring(page).setInputFiles([kept('chapters.m4b')]);
+    await expect(chosen(page).locator('h3')).toHaveText('A Book Read Aloud');
+    await expect(chosen(page)).toContainText('Somebody');
+    await expect(chosen(page)).toContainText('to hear, in 3 parts');
+    await chosen(page).getByRole('link', { name: 'Listen' }).click();
+    await land(page, 'reading/radio');
+    const chapters = radio(page).getByLabel('Chapter', { exact: true });
+    await expect(chapters.locator('option')).toHaveText(['Opening', 'Capítulo um – “Início”', 'The End']);
+    // It is only six seconds long, so it goes on to the next chapter by itself in no time.
+    await expect(radio(page).locator('.where')).toContainText('Capítulo um');
+    await chapters.selectOption('The End');
+    await expect(radio(page).locator('.where')).toContainText('The End');
+    const letter = await page.evaluate(() => window.teller.letter);
+    expect(letter).toBeGreaterThanOrEqual(await page.evaluate(() => window.teller.volume!.at[2]!));
   });
 });
 

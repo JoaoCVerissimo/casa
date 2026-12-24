@@ -143,6 +143,9 @@ test('whatever somebody does to one of them, the other does as well', async ({ v
 });
 
 test.describe('after the last note', () => {
+  /** The needle goes around a few more times, and then the arm takes its time as well. That is about sixteen seconds. */
+  const HOME = { timeout: 40_000 };
+  test.describe.configure({ timeout: 90_000 });
   /** Has a short one on, right before its end. */
   const last = async (page: Page, then: string) => {
     await brings(page, link(THREE));
@@ -157,7 +160,7 @@ test.describe('after the last note', () => {
   test('it is quiet, and the arm goes home', async ({ visit }) => {
     const page = await visit('music/player/', { answers: youtube(REELS).answers });
     await last(page, 'Stop');
-    await expect.poll(async () => (await state(page)).on, { timeout: 15_000 }).toBe(false);
+    await expect.poll(async () => (await state(page)).on, HOME).toBe(false);
     expect(await state(page)).toMatchObject({ playing: false, down: false });
     expect((await now(page))!.state).toBe(0);
   });
@@ -165,7 +168,7 @@ test.describe('after the last note', () => {
   test('or it begins again', async ({ visit }) => {
     const page = await visit('music/player/', { answers: youtube(REELS).answers });
     await last(page, 'Go on and on');
-    await expect.poll(async () => { const it = (await now(page))!; return it.state === 1 && it.at < 10; }, { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => { const it = (await now(page))!; return it.state === 1 && it.at < 10; }, HOME).toBe(true);
     await together(page);
   });
 });

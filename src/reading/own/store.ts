@@ -6,10 +6,12 @@ import type { Text } from '../text/chapters';
 /** What is in a book, without what has to be asked for. */
 export type Words = Omit<Text, 'picture' | 'cover'>;
 
-/** One of the sound files of a book somebody listens to. */
+/** One of the chapters of a book somebody listens to. */
 export interface Track {
   title: string;
   seconds: number;
+  /** It is in the same file as the one before. If not, it has a file of its own. */
+  more?: true;
 }
 
 /** What stands on the card of a book. */

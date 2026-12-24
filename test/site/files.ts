@@ -11,7 +11,7 @@ export interface Given {
 }
 
 /** The three that are too much work to make here: a film, one in an old format, and a photo the way iPhones save it. The README next to them says how they were made. */
-export const kept = (name: 'film.mp4' | 'old.avi' | 'phone.heic'): Given => ({ name, mimeType: '', buffer: readFileSync(fileURLToPath(new URL(`../files/${name}`, import.meta.url))) });
+export const kept = (name: 'film.mp4' | 'old.avi' | 'phone.heic' | 'chapters.m4b'): Given => ({ name, mimeType: '', buffer: readFileSync(fileURLToPath(new URL(`../files/${name}`, import.meta.url))) });
 
 export const text = (name: string, words: string): Given => ({ name, mimeType: 'text/plain', buffer: Buffer.from(words) });
 

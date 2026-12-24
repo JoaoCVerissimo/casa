@@ -1,5 +1,5 @@
 import { Plainly } from '../lib/plainly';
-import { BOOKS, type Heard, heardOf, wordsOf } from './books';
+import { BOOKS, type Heard, heardOf, type Part, wordsOf } from './books';
 import { MADE } from './own/bring';
 import { read } from './own/opener';
 import { type Card, cardOf, filesIn, put, type Words, wordsIn } from './own/store';
@@ -68,7 +68,18 @@ async function spoken(card: Card): Promise<Volume> {
   const files = await filesIn(card.id);
   const tracks = card.tracks ?? [];
   const at = [0];
-  for (const { seconds } of tracks) at.push(at.at(-1)! + Math.round(seconds * PACE));
+  const parts: (Part & { says: number[] })[] = [];
+  for (const { seconds, more } of tracks) {
+    const from = at.at(-1)!;
+    const to = from + Math.round(seconds * PACE);
+    at.push(to);
+    if (!more || !parts.length) parts.push({ file: String(parts.length), seconds: 0, from, to, says: [from, 0] });
+    const part = parts.at(-1)!;
+    const begins = Math.floor(part.seconds * 10);
+    part.seconds += seconds;
+    part.says.push(to - from, Math.floor(part.seconds * 10) - begins);
+    part.to = to;
+  }
   const addresses = new Map<string, string>();
   return {
     id: card.id,
@@ -79,7 +90,7 @@ async function spoken(card: Card): Promise<Volume> {
     at,
     start: 0,
     places: new Map(),
-    heard: { by: card.author, from: [], parts: tracks.map(({ seconds }, i) => ({ file: String(i), seconds, from: at[i]!, to: at[i + 1]!, says: [at[i]!, 0, at[i + 1]! - at[i]!, Math.floor(seconds * 10)] })) },
+    heard: { by: card.author, from: [], parts },
     where(file) {
       let address = addresses.get(file);
       if (!address) addresses.set(file, (address = URL.createObjectURL(files[Number(file)] ?? new Blob())));

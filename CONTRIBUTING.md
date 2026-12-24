@@ -67,6 +67,52 @@ Every version of a file stays in the repo for good, so please don't try out ten 
 
 `src/music/records/doctor-who/` is one of these.
 
+## A book
+
+A book is a folder in `src/reading/books/`. The name of the folder is its address: `the-time-machine` is at `/reading/book/#the-time-machine`.
+
+```
+src/reading/books/the-time-machine/
+  book.epub     nothing but the words, less than 1 MB
+  book.json
+  heard.json    only if somebody has recorded it
+```
+
+```bash
+pnpm bind the-file-you-have.epub the-time-machine
+```
+
+makes the first two out of an EPUB, a web page or a plain text. The cover, the page numbers and the pictures stay behind. Then fill in what is still empty in `book.json`:
+
+```json
+{
+  "title": "The Time Machine",
+  "author": "H. G. Wells",
+  "year": "1895",
+  "lang": "en-GB",
+  "added": "2026-12-24",
+  "text": "What there is to say about it, in a sentence or two.",
+  "cloth": "#234a55",
+  "foil": "#d8a45a",
+  "stamp": "M50 12A38 38 0 1 1 49.9 12M50 50L50 24",
+  "letters": 178975,
+  "from": "Your name",
+  "rights": "Why this book may be here.",
+  "source": "https://where-it-comes-from.example"
+}
+```
+
+- `cloth` is what it is bound in. The title and the `stamp` are printed on it with `foil`. The stamp is a drawing made of a few lines, in a square of 100 by 100, written like the `d` of a path in SVG.
+- `lang` decides which voice reads it aloud.
+- `more` is a second title, `by` is who translated it, and `short` is for the back of the book, if the title is too long for it.
+- `letters` is counted by `pnpm bind`, and `pnpm test` looks at everything else.
+
+**Which books may be in here.** Those that belong to nobody any more. In Europe that takes seventy years after the death of whoever wrote it, and of whoever translated it. In the United States it takes ninety-five years after it was printed. It has to be both. [Standard Ebooks](https://standardebooks.org) and [Project Gutenberg](https://www.gutenberg.org) have thousands of them. If it comes from Project Gutenberg, their name and their small print have to go: they ask for that, and `pnpm bind` does it for their plain texts.
+
+A book that still belongs to somebody can have a place on the shelf, but there can't be a copy of it in here. Write `"bring": true` instead of `letters`, and leave the `book.epub` out. Whoever has the book can put their own copy there, and it stays in their browser. `the-snowball` is one of these.
+
+**A person who reads it.** [LibriVox](https://librivox.org) has recordings of thousands of old books. `heard.json` says which file belongs to which part of the text, and `pnpm hear` writes it, see the top of `scripts/hear.ts`. If a computer has listened to the recording once, it also knows when each line is said, and the book marks them like it does for the computer's own voice.
+
 ## A tool
 
 A tool is something on a bench in the workshop, and a sheet of paper next to it that does the work.
