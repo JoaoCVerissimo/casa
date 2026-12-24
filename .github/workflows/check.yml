@@ -82,7 +82,7 @@ jobs:
         with: { browser: '${{ matrix.browser.get }}' }
       - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
-      - run: xvfb-run -a pnpm exec playwright test --project=${{ matrix.browser.id }} ${{ matrix.part.tests }}
+      - run: pnpm exec playwright test --project=${{ matrix.browser.id }} ${{ matrix.part.tests }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

@@ -12,6 +12,9 @@ const slow = !!process.env.CI;
 /** Without one, Chrome does the graphics by calculation, and that takes half a minute for a paper with a lot of fine lines on it. So it had better draw those the old way. */
 const BY_HAND = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-accelerated-2d-canvas', '--disable-gpu-rasterization'];
 const alone = { fullyParallel: false, workers: 1 };
+/** Firefox hardly sends any pictures from a window that is covered by another one. So on GitHub, everybody who works there has a screen of their own. The first one has this number. */
+const { SCREENS, TEST_PARALLEL_INDEX = '0' } = process.env;
+const own = SCREENS && { env: { ...process.env, DISPLAY: `:${Number(SCREENS) + Number(TEST_PARALLEL_INDEX)}` } as Record<string, string> };
 /** Speed needs a computer that has nothing else to do, and the finished files are only here. */
 const rest = { testIgnore: site ? /speed|finished/ : /speed/, grepInvert: /@heard/ };
 const chrome = {
@@ -50,9 +53,9 @@ export default defineConfig({
     // The same as the first one, in the other two kinds of browsers. `pnpm exec playwright install webkit firefox` gets them.
     // How much a room weighs, and how often it gets drawn, is the same everywhere, and only Chrome lets anybody count it.
     { name: 'safari', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'webkit' } },
-    // Firefox has nothing to draw a room with when it runs on Linux without a window. `xvfb-run` gives it one that nobody sees.
+    // Firefox has nothing to draw a room with when it runs on Linux without a window. So it needs a screen there, and be it one that nobody sees.
     // And some pictures it has just saved it opens in a tab of their own. That is its own idea, and a test would wait for the file forever.
-    { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', headless: process.platform !== 'linux', launchOptions: { firefoxUserPrefs: { 'browser.download.viewableInternally.enabledTypes': '' } } } },
+    { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', headless: process.platform !== 'linux', launchOptions: { ...own, firefoxUserPrefs: { 'browser.download.viewableInternally.enabledTypes': '' } } } },
 
     // What runs every day: all pages with the real neighbours, one after the other, because some of them only answer so often.
     // And of everything else, the most important thing.
