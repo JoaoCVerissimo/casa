@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   core:
+    # Vercel waits for a check of this name before a new version goes online. If it gets another one, tell Vercel as well,
+    # see "Putting it online" in the README.
     name: The most important things
     runs-on: ubuntu-latest
     timeout-minutes: 30
