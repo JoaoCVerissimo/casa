@@ -23,6 +23,11 @@ test.describe('The server', () => {
     const scripts = new Set([...(await page.text()).matchAll(/\/_astro\/[^"]+\.js/g)].map(([it]) => it));
     const answers = await Promise.all([...scripts].map((it) => request.get(it)));
     for (const it of answers) expect(it.headers()['cache-control'], 'what never changes should only be sent once').toContain('immutable');
+    // Chrome looks at the picture in the tab every time the address changes, and that is at every step.
+    for (const it of await Promise.all(['/favicon.svg', '/favicon.ico'].map((it) => request.get(it)))) {
+      expect(it.ok(), `${it.url()} should be there`).toBe(true);
+      expect(it.headers()['cache-control'], `nobody should have to ask for ${it.url()} again and again`).toContain('max-age=86400');
+    }
     // Nobody packs a tiny one. That would only make it larger.
     const large = (await Promise.all(answers.map(async (it) => ((await it.body()).length > 4096 ? [it] : [])))).flat();
     expect(large.length, 'there should be scripts that are worth it').toBeGreaterThan(0);

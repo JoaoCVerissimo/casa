@@ -118,6 +118,9 @@ export const test = plain.extend<Kit>({
       if (answer instanceof Text) return route.fulfill({ contentType: answer.type, body: answer.body, headers });
       return route.fulfill({ json: answer, headers });
     });
+    // Whoever answers for others like this has Chrome keep nothing any more, so it would send for the picture in its tab at
+    // every step. A round through the real house did that several times a second, and Vercel took it for an attack.
+    await context.route(`${home}/favicon.svg`, (route) => route.fulfill({ path: 'public/favicon.svg', contentType: 'image/svg+xml' }));
     // Nobody picks up. A test that needs a live line lays one itself.
     await context.routeWebSocket(() => true, (line) => void line.close());
     await use(async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {

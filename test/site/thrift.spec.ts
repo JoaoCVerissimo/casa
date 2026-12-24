@@ -101,6 +101,22 @@ test.describe('a visitor only waits for what the room needs', () => {
     });
 });
 
+test('somebody who walks around does not get sent what is there already', async ({ page }) => {
+  // This one does not `visit`, because then Chrome would not keep anything. Nobody in the workshop asks a stranger.
+  const sent: string[] = [];
+  const line = await page.context().newCDPSession(page);
+  await line.send('Network.enable');
+  line.on('Network.responseReceived', ({ response: { url, fromDiskCache } }) => {
+    if (!fromDiskCache && url.startsWith('http')) sent.push(new URL(url).pathname);
+  });
+  await page.goto('/workshop/');
+  await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 * PATIENT });
+  const all = await places(page, 'workshop');
+  expect(all.length).toBeGreaterThan(5);
+  for (const id of [...all, 'workshop', ...all]) await go(page, id);
+  expect(sent.filter((url, i) => sent.indexOf(url) !== i)).toEqual([]);
+});
+
 test.describe('nothing gets drawn', () => {
   test.describe('when nothing moves', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } });
