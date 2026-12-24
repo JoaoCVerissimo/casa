@@ -133,7 +133,7 @@ export class Deck {
     if (order.do !== 'rpm' && order.do !== 'pitch') this.open();
     if (order.do === 'drop' || order.do === 'lower') this.fetch(this.under ?? 0);
     if (order.do === 'start' || order.do === 'hold') this.prepare();
-    if (this.live) this.say(order);
+    if (this.live) this.pass(order);
     else this.works.do(order);
     this.run();
   }
@@ -301,7 +301,7 @@ export class Deck {
     this.films = disc && filmed(disc.album) ? disc.album.sides[disc.side]!.map(({ film }) => film!) : null;
     this.pair?.fresh();
     this.works.do({ do: 'side', side: this.side });
-    if (this.live) this.say({ do: 'side', side: this.side });
+    if (this.live) this.pass({ do: 'side', side: this.side });
   }
 
   private sideOf(disc: Disc | null): Side | null {
@@ -406,7 +406,12 @@ export class Deck {
   private unsaid: [Word, Transferable[]][] = [];
   /** The sound thread is in charge. */
   private live = false;
-  private last: Answer = { state: this.works.state, time: 0, loud: [0, 0] };
+  private last: Answer = { state: this.works.state, time: 0, loud: [0, 0], words: 0 };
+  /** How many words it has been told, and with which one of them it has taken over. */
+  private words = 0;
+  private begun = 0;
+  /** The orders among them that it has not answered yet. */
+  private unheard: [word: number, Order][] = [];
   /** The clock of the page minus the one of the sound, in seconds. */
   private lag = 0;
   private sleeping = 0;
@@ -444,7 +449,7 @@ export class Deck {
       this.node = new AudioWorkletNode(air, 'player', { numberOfInputs: 0, outputChannelCount: [2] });
       this.node.port.onmessage = ({ data }: MessageEvent<Answer>) => this.hear(data);
       this.node.connect(this.wall!);
-      for (const [word, things] of this.unsaid.splice(0)) this.node.port.postMessage(word, things);
+      for (const [word, things] of this.unsaid.splice(0)) this.say(word, things);
       this.say({ do: 'dust', dust: this.dust });
       this.say({ do: 'tell', every: OFTEN[document.hidden ? 'hidden' : 'seen'] });
     });
@@ -453,7 +458,7 @@ export class Deck {
       if (this.deaf === 'loudspeaker' && this.playing) this.takeOver();
       // Somebody calls, perhaps, and the phone wants the sound for itself.
       if (this.live && air.state !== 'running') {
-        this.live = false;
+        this.takeBack();
         this.works.do({ do: 'stop' });
         this.run();
       }
@@ -484,20 +489,38 @@ export class Deck {
     if (this.films || filmed(this.change?.to?.album)) return void air.suspend();
     this.live = true;
     this.deaf = '';
-    this.last = { state: { ...this.state }, time: air.currentTime, loud: [0, 0] };
+    this.last = { state: { ...this.state }, time: air.currentTime, loud: [0, 0], words: this.words };
     this.lag = performance.now() / 1000 - air.currentTime;
     this.say({ do: 'take over', state: this.last.state, side: this.works.side });
+    this.begun = this.words;
     this.run();
   }
 
+  /** The page is in charge again, and goes on where the sound thread has got to. */
+  private takeBack(): void {
+    this.look();
+    this.live = false;
+    this.loud = [0, 0];
+    // What somebody has asked for in the last moment has not got through any more.
+    for (const [, order] of this.unheard.splice(0)) this.works.do(order);
+  }
+
   private say(word: Word, things: Transferable[] = []): void {
-    if (this.node) this.node.port.postMessage(word, things);
-    else this.unsaid.push([word, things]);
+    if (!this.node) return void this.unsaid.push([word, things]);
+    this.words++;
+    this.node.port.postMessage(word, things);
+  }
+
+  private pass(order: Order): void {
+    this.say(order);
+    this.unheard.push([this.words, order]);
   }
 
   private hear(answer: Answer): void {
-    if (!this.live) return;
+    // On a busy computer, something may still arrive that it has said before it fell asleep.
+    if (!this.live || answer.words < this.begun) return;
     this.last = answer;
+    this.unheard = this.unheard.filter(([word]) => word > answer.words);
     const { state, time, loud } = answer;
     // Messages arrive when they arrive. What counts is how it is most of the time.
     const lag = performance.now() / 1000 - time;
@@ -517,9 +540,7 @@ export class Deck {
   /** Nothing to hear for a while. */
   private sleep(): void {
     if (!this.live) return;
-    this.look();
-    this.live = false;
-    this.loud = [0, 0];
+    this.takeBack();
     void this.air!.suspend();
   }
 
@@ -576,7 +597,8 @@ export class Deck {
     // Maybe somebody has just asked for something, and the sound thread has not said so yet. So nobody goes to sleep right away.
     this.sleeping ||= window.setTimeout(() => {
       this.sleeping = 0;
-      if (!this.busy) this.sleep();
+      if (this.live && this.last.words < this.words) this.run();
+      else if (!this.busy) this.sleep();
     }, 2500);
   };
 

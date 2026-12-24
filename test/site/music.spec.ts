@@ -261,6 +261,41 @@ test.describe('the record player', () => {
     expect((await state(page)).at).toBeGreaterThan(at);
   });
 
+  test('does not fall asleep before it has heard everything', async ({ visit }) => {
+    const page = await visit('music/player/');
+    const it = player(page);
+    await it.getByRole('button', { name: 'Play', exact: true }).click();
+    await plays(page);
+    await it.getByRole('button', { name: 'Stop', exact: true }).click();
+    const asleep = () => page.evaluate(() => !(window.deck as unknown as { live: boolean }).live);
+    // On a busy computer, the sound thread may take its time to answer. Here it takes longer than the record player stays awake.
+    await page.evaluate(() => {
+      const deck = window.deck as unknown as { hear(answer: unknown): void };
+      const hear = deck.hear.bind(deck);
+      deck.hear = (answer) => void setTimeout(() => hear(answer), 3000);
+    });
+    await expect.poll(async () => (await state(page)).speed).toBe(0);
+    await page.evaluate(() => window.deck.do({ do: 'pitch', pitch: 5 }));
+    expect(await asleep()).toBe(false);
+    await expect.poll(asleep, { timeout: 20_000 * PATIENT }).toBe(true);
+    expect((await state(page)).pitch).toBe(5);
+    // What it has said before that is still on its way when somebody presses Play again.
+    await it.getByRole('button', { name: 'Play', exact: true }).click();
+    await plays(page);
+    await it.getByRole('button', { name: 'Stop', exact: true }).click();
+    // And something may happen in the very last moment.
+    await page.evaluate(() => {
+      const deck = window.deck as unknown as { sleep(): void };
+      const sleep = deck.sleep.bind(deck);
+      deck.sleep = () => {
+        window.deck.do({ do: 'pitch', pitch: -3 });
+        sleep();
+      };
+    });
+    await expect.poll(asleep, { timeout: 20_000 * PATIENT }).toBe(true);
+    expect((await state(page)).pitch).toBe(-3);
+  });
+
   test('goes on when somebody leaves the room, and a label says so', async ({ visit }) => {
     const page = await visit('music/player/');
     const label = page.getByRole('group', { name: 'Now playing' });

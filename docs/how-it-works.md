@@ -93,7 +93,7 @@ Escape leads back to the room, and the house listens for it on `window`. Whateve
 
 ## Sound
 
-A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`.
+A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`. While nothing moves, that thread sleeps, and the page does the arithmetic itself. Both count the words between them, so that nothing gets lost when one takes over from the other.
 
 ## Prices
 

@@ -22,6 +22,8 @@ export interface Answer {
   state: State;
   time: number;
   loud: [number, number];
+  /** How many words it has heard from the page until then. */
+  words: number;
 }
 
 /* What there is in this thread and nowhere else. */
@@ -39,6 +41,7 @@ class Player extends AudioWorkletProcessor {
   /** Seconds since it has last said something, and what there was to hear since then. */
   private since = 0;
   private heard = [0, 0];
+  private words = 0;
 
   constructor() {
     super();
@@ -48,6 +51,7 @@ class Player extends AudioWorkletProcessor {
 
   private hear(word: Word): void {
     const { works, needle } = this;
+    this.words++;
     switch (word.do) {
       case 'take over':
         works.side = word.side;
@@ -89,7 +93,7 @@ class Player extends AudioWorkletProcessor {
     }
     if ((this.since += long) < this.every) return true;
     const many = Math.min(this.since, this.every) * sampleRate;
-    this.port.postMessage({ state: works.state, time: currentTime + long, loud: [Math.sqrt(heard[0]! / many), Math.sqrt(heard[1]! / many)] } satisfies Answer);
+    this.port.postMessage({ state: works.state, time: currentTime + long, loud: [Math.sqrt(heard[0]! / many), Math.sqrt(heard[1]! / many)], words: this.words } satisfies Answer);
     this.since = heard[0] = heard[1] = 0;
     return true;
   }
