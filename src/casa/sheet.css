@@ -288,6 +288,7 @@ html:not(.live) .sheet {
   }
   input:not([type]),
   input[type='text'],
+  input[type='date'],
   input[type='password'],
   textarea,
   select {

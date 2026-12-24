@@ -181,7 +181,3 @@ export function passes(path: Path, from: Ground, begin: number, hours: number, s
   }
   return all;
 }
-
-const WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-/** Where that is, in a word. */
-export const wayTo = (from: number): string => WAYS[Math.round((((from % 360) + 360) % 360) / 45) % 8]!;

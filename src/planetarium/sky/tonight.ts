@@ -1,5 +1,5 @@
 import { type AstroTime, Body, Constellation, DefineStar, EclipseKind, Equator, Horizon, Illumination, MakeTime, MoonPhase, NextLocalSolarEclipse, NextLunarEclipse, SearchAltitude, SearchHourAngle, SearchLocalSolarEclipse, SearchLunarEclipse, SearchMoonPhase, SearchRiseSet, SearchSunLongitude, SunPosition } from 'astronomy-engine';
-import { BODY, type Ground, observer, skyIn, turnedBy, type Wanderer, type Xyz } from './heaven';
+import { BODY, type Ground, observer, skyIn, turnedBy, type Wanderer, wayTo, type Xyz } from './heaven';
 
 /** What happens in the sky over a place, and when. All of it gets worked out on this computer, for any night there ever was. */
 
@@ -125,6 +125,27 @@ export function sightings({ middle }: Night, ground: Ground): Sighting[] {
   return all.sort((a, b) => a.mag - b.mag);
 }
 
+/** The best moment of a night to look for something as bright as that: when it is highest, and no daylight is in the way. Null if it stays too low. */
+export function chance(body: Body, mag: number, { middle }: Night, ground: Ground): { at: number; up: number; from: number } | null {
+  const eye = observer(ground);
+  const [it, sun] = [body, Body.Sun].map((b) => Equator(b, time(middle), eye, true, true)) as [ReturnType<typeof Equator>, ReturnType<typeof Equator>];
+  const [dark] = shows(mag);
+  let best: ReturnType<typeof chance> = null;
+  for (let at = middle - DAY / 2; at <= middle + DAY / 2; at += STEP * 2) {
+    const t = time(at);
+    if (Horizon(t, eye, sun.ra, sun.dec).altitude > dark) continue;
+    const { altitude: up, azimuth: from } = Horizon(t, eye, it.ra, it.dec, 'normal');
+    if (up > (best?.up ?? 4)) best = { at, up, from };
+  }
+  return best;
+}
+/** How high the sun is all through that night, from noon to noon, in degrees. */
+export function daylight({ middle }: Night, ground: Ground, many: number): number[] {
+  const eye = observer(ground);
+  const { ra, dec } = Equator(Body.Sun, time(middle), eye, true, true);
+  return Array.from({ length: many + 1 }, (_, i) => Horizon(time(middle + (i / many - 0.5) * DAY), eye, ra, dec).altitude);
+}
+
 /* The moon ----------------------------------------------------------------------------------------- */
 
 export interface Phase {
@@ -145,27 +166,61 @@ export function phase(at: number): Phase {
   return { name, lit, full: ms(SearchMoonPhase(180, t, 40))!, empty: ms(SearchMoonPhase(0, t, 40))! };
 }
 
+/** From when until when the moon is up in a night, and when, how high and where it is highest. Null if it is only up by day. */
+export function moonIn({ middle, set, rise }: Night, ground: Ground): Omit<Sighting, 'id' | 'mag'> | null {
+  const [from, to] = [set ?? middle - DAY / 2, rise ?? middle + DAY / 2];
+  // Far in the north, it can go down and come up again in the same night. Then the longer time counts.
+  let up: { at: number; up: number; from: number }[] = [];
+  let long = up;
+  for (let at = from; at <= to; at += STEP * 2) {
+    const it = lookAt(Body.Moon, at, ground);
+    if (it.up > 0) up.push({ at, ...it });
+    else up = [];
+    if (up.length > long.length) long = up;
+  }
+  if (long.length < 2) return null;
+  const best = long.reduce((a, b) => (b.up > a.up ? b : a));
+  const [first, last] = [long[0]!.at, long.at(-1)!.at];
+  return { from: first, to: last, dusk: first === from, dawn: last > to - STEP * 2, best: best.at, high: best.up, way: best.from };
+}
+
 /* Showers and eclipses ----------------------------------------------------------------------------- */
 
 /**
  * The best ones of every year: how far the sun has come when there are most of them, where in the sky they seem to
  * come from, and how many there are in an hour, if it is really dark and that place is right above. From table 5 of
  * the International Meteor Organization's calendar for 2027: https://www.imo.net/files/meteor-shower/cal2027.pdf
+ *
+ * Then the figure that they have their name from. That place is not always inside of it: the borders are younger.
  */
 const SHOWERS = [
-  ['Quadrantids', 283.15, 230, 49, 80],
-  ['Lyrids', 32.32, 271, 34, 18],
-  ['Eta Aquariids', 45.5, 338, -1, 50],
-  ['Delta Aquariids', 128, 340, -16, 25],
-  ['Perseids', 140, 48, 58, 110],
-  ['Orionids', 208, 95, 16, 20],
-  ['Leonids', 235.27, 152, 22, 15],
-  ['Geminids', 262.2, 112, 33, 150],
-  ['Ursids', 270.7, 217, 76, 10],
+  ['Quadrantids', 283.15, 230, 49, 80, 'Boötes'],
+  ['Lyrids', 32.32, 271, 34, 18, 'Lyra'],
+  ['Eta Aquariids', 45.5, 338, -1, 50, 'Aquarius'],
+  ['Delta Aquariids', 128, 340, -16, 25, 'Aquarius'],
+  ['Perseids', 140, 48, 58, 110, 'Perseus'],
+  ['Orionids', 208, 95, 16, 20, 'Orion'],
+  ['Leonids', 235.27, 152, 22, 15, 'Leo'],
+  ['Geminids', 262.2, 112, 33, 150, 'Gemini'],
+  ['Ursids', 270.7, 217, 76, 10, 'Ursa Minor'],
 ] as const;
+
+/** Whether there is a shower at that time: where it comes from, and how many there are in an hour. */
+export function raining(at: number): { way: Xyz; rate: number; figure: string } | null {
+  const t = time(at);
+  const { elon } = SunPosition(t);
+  const off = precessed(t.date.getUTCFullYear());
+  for (const [, sun, ra, dec, rate, figure] of SHOWERS) {
+    // Most of it is over in two days.
+    if (Math.abs(((elon - sun - off + 540) % 360) - 180) < 1.2) return { way: wayTo(ra, dec), rate, figure };
+  }
+  return null;
+}
 
 export interface Shower {
   name: string;
+  /** The figure they have their name from, and seem to come from. */
+  figure: string;
   /** When there are most of them. */
   at: number;
   /** How many of them there are to see in an hour from that place, at best, and when that is. */
@@ -174,6 +229,8 @@ export interface Shower {
   /** How much of the moon is lit in that night, from 0 to 1, if it is up at the best time. */
   moon: number;
 }
+/** The place where the sun is in spring moves a bit every year, and their list goes by where it was in 2000. */
+const precessed = (year: number) => ((year - 2000) * 50.29) / 3600;
 /** When the sun has come that far again, in degrees from where it is in spring. */
 function sunAt(lon: number, from: number): number {
   const days = ((((lon - SunPosition(time(from)).elon) % 360) + 360) % 360) / 0.98565;
@@ -182,13 +239,11 @@ function sunAt(lon: number, from: number): number {
 }
 /** The next one of them that is worth it from there. */
 export function shower(after: number, ground: Ground): Shower | null {
-  const year = new Date(after).getUTCFullYear();
-  // The place where the sun is in spring moves a bit every year, and their list goes by where it was in 2000.
-  const off = ((year - 2000) * 50.29) / 3600;
+  const off = precessed(new Date(after).getUTCFullYear());
   // Whoever asks in the night itself does not want to hear about the next one.
-  const all = SHOWERS.map(([name, sun, ra, dec, rate]) => ({ name, ra, dec, rate, at: sunAt((sun + off) % 360, after - DAY / 2) })).sort((a, b) => a.at - b.at);
+  const all = SHOWERS.map(([name, sun, ra, dec, rate, figure]) => ({ name, ra, dec, rate, figure, at: sunAt((sun + off) % 360, after - DAY / 2) })).sort((a, b) => a.at - b.at);
   const eye = observer(ground);
-  for (const { name, ra, dec, rate, at } of all) {
+  for (const { name, ra, dec, rate, figure, at } of all) {
     const { dark, middle } = night(at, ground);
     const [from, to] = dark ?? [middle - 1, middle + 1];
     let [high, best] = [-1, from];
@@ -198,7 +253,7 @@ export function shower(after: number, ground: Ground): Shower | null {
     }
     const many = Math.round(rate * Math.sin(Math.max(0, high) * RAD));
     if (many < 5) continue;
-    return { name, at, many, best, moon: lookAt(Body.Moon, best, ground).up > 0 ? Illumination(Body.Moon, time(best)).phase_fraction : 0 };
+    return { name, figure, at, many, best, moon: lookAt(Body.Moon, best, ground).up > 0 ? Illumination(Body.Moon, time(best)).phase_fraction : 0 };
   }
   return null;
 }
@@ -274,9 +329,14 @@ export function moonDark(after: number, ground: Ground): Eclipse | null {
 /* Signs and what is really there ------------------------------------------------------------------- */
 
 export const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'] as const;
-/** The figure that something stands in front of. */
+/** Not everybody spells them the same way. */
+const SPELT: Record<string, string> = { Antila: 'Antlia', Bootes: 'Boötes', Camelopardis: 'Camelopardalis', 'Corona Australis': 'Corona Austrina', 'Pisces Austrinus': 'Piscis Austrinus' };
+/** The figure that something stands in front of, in Latin. */
 export function figureAt([x, y, z]: Xyz): string {
-  return Constellation(((((Math.atan2(y, x) / RAD) % 360) + 360) % 360) / 15, Math.asin(Math.min(1, Math.max(-1, z))) / RAD).name;
+  const ra = (Math.atan2(y, x) / RAD + 360) % 360;
+  const { name } = Constellation(ra / 15, Math.asin(Math.min(1, Math.max(-1, z))) / RAD);
+  // The Serpent comes in two pieces, on both sides of the one who holds it.
+  return name === 'Serpens' ? (ra < 251 ? 'Serpens Caput' : 'Serpens Cauda') : (SPELT[name] ?? name);
 }
 /** The sign of the sun in a horoscope, and the figure that it really stands in front of. */
 export function sunIn(at: number): { sign: (typeof SIGNS)[number]; figure: string } {

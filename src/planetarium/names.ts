@@ -10,10 +10,13 @@ export interface Name {
   at: THREE.Vector3;
   /** Whoever has the lowest number gets a place first. */
   rank: number;
-  /** How much room the thing itself takes, in metres to each side. */
+  /** How much room the thing itself takes, in metres to each side, or in pixels for a dot that never gets any larger. */
   off: number;
+  dot?: boolean;
   /** Another look, for whatever is not just the name of something: the one that everything is about is `main`. */
   kind?: string;
+  /** It belongs right on top of its place, and not next to it. */
+  over?: boolean;
 }
 
 interface Tag {
@@ -35,29 +38,54 @@ const GAP = 7;
 
 /** Names next to things in the room. They are part of the page, so they are as sharp as any other text, and never on top of each other. */
 export class Names {
-  private el = h('div', { class: 'names', 'aria-hidden': 'true' });
+  /** A ring around whatever all of this is about, so many pixels wide. */
+  ring: { at: THREE.Vector3; wide: number } | null = null;
+  /** The one that all of this is about. */
+  about: string | null = null;
+  private circle = h('i');
+  private el = h('div', { class: 'names', 'aria-hidden': 'true' }, this.circle);
   private tags = new Map<string, Tag>();
   private camera = new THREE.PerspectiveCamera();
   private p = new THREE.Vector3();
 
-  constructor(layer: HTMLElement) {
+  constructor(private layer: HTMLElement) {
     layer.append(this.el);
   }
+
+  /** What is in the way already: the label with the way back. And how far down the place begins. On a phone, that is below the label. */
+  private get edge(): { corner: DOMRect; top: number } {
+    const now = performance.now();
+    if (now > this.known.till) this.known = { corner: document.querySelector('.corner')!.getBoundingClientRect(), top: Math.max(0, this.layer.getBoundingClientRect().top), till: now + 1000 };
+    return this.known;
+  }
+  private known = { corner: new DOMRect(), top: 0, till: 0 };
 
   /** Puts them where they belong. `right` and `low` is where the room ends and the sheet begins, in pixels. */
   show(names: readonly Name[], pose: Pose, width: number, height: number, right = width, low = height): void {
     const { camera, p, tags } = this;
     aim(camera, pose, width / height);
     const seen = new Set<string>();
-    const all = names.flatMap((it) => {
-      const far = p.copy(it.at).applyMatrix4(camera.matrixWorldInverse).z;
-      if (far > -0.12) return [];
+    /** Where that is in the window, in pixels, and how far in front. */
+    const project = (it: THREE.Vector3): [x: number, y: number, far: number] | null => {
+      const far = p.copy(it).applyMatrix4(camera.matrixWorldInverse).z;
+      if (far > -0.12) return null;
       p.applyMatrix4(camera.projectionMatrix);
       const [x, y] = [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
-      return x < -20 || y < -20 || x > right + 20 || y > low + 20 ? [] : [{ it, x, y, off: (it.off / -far / pose.lens) * (height / 2) }];
+      return x < -20 || y < -20 || x > right + 20 || y > low + 20 ? null : [x, y, -far];
+    };
+    const all = names.flatMap((it) => {
+      const [x, y, far] = project(it.at) ?? [];
+      return far === undefined ? [] : [{ it, x: x!, y: y!, off: it.dot ? it.off : (it.off / far / pose.lens) * (height / 2) }];
     }).sort((a, b) => a.it.rank - b.it.rank);
+    const ring = this.ring && project(this.ring.at);
+    this.circle.classList.toggle('on', !!ring);
+    if (ring) {
+      const { wide } = this.ring!;
+      this.circle.style.cssText = `width:${wide}px;height:${wide}px;transform:translate(${(ring[0] - wide / 2).toFixed(1)}px,${(ring[1] - wide / 2).toFixed(1)}px)`;
+    }
     // Nobody's name goes on top of somebody else, and not on top of anybody's name either.
-    const taken: [x: number, y: number, w: number, h: number][] = all.map(({ x, y, off }) => [x - off * 0.7, y - off * 0.7, off * 1.4, off * 1.4]);
+    const { corner, top } = this.edge;
+    const taken: [x: number, y: number, w: number, h: number][] = [[corner.x, corner.y, corner.width + 6, corner.height + 4], ...all.filter(({ it }) => !it.over).map(({ x, y, off }): [number, number, number, number] => [x - off * 0.7, y - off * 0.7, off * 1.4, off * 1.4])];
     for (const { it, x, y, off: big } of all) {
       let tag = tags.get(it.id);
       if (!tag) {
@@ -69,14 +97,15 @@ export class Names {
         tag.el.textContent = tag.text = it.text;
         [tag.w, tag.h] = [tag.el.offsetWidth, tag.el.offsetHeight];
       }
-      const off = big + GAP;
+      const off = Math.max(big + GAP, ring && it.id === this.about ? this.ring!.wide / 2 + 4 : 0);
       const { w, h: high } = tag;
       const spot = (side: number): [number, number] => {
+        if (it.over) return [x - w / 2, y - high / 2];
         const [a, b] = SIDES[side]!;
         return [x + a * off + (a < 0 ? -w : a > 0 ? 0 : -w / 2), y + b * off + (b < 0 ? -high : b > 0 ? 0 : -high / 2)];
       };
-      const free = ([a, b]: [number, number]) => a > 4 && b > 4 && a + w < right - 4 && b + high < low - 4 && taken.every(([c, d, e, f]) => a > c + e + 3 || a + w + 3 < c || b > d + f || b + high < d);
-      const side = [tag.side, 0, 1, 2, 3, 4, 5, 6, 7].find((s) => free(spot(s)));
+      const free = ([a, b]: [number, number]) => a > 4 && b > top + 4 && a + w < right - 4 && b + high < low - 4 && taken.every(([c, d, e, f]) => a > c + e + 3 || a + w + 3 < c || b > d + f || b + high < d);
+      const side = (it.over ? [0] : [tag.side, 0, 1, 2, 3, 4, 5, 6, 7]).find((s) => free(spot(s)));
       if (side === undefined) continue;
       const [a, b] = spot(side);
       tag.side = side;
@@ -89,11 +118,13 @@ export class Names {
     for (const [id, tag] of tags) {
       const on = seen.has(id);
       if (on !== tag.on) tag.el.classList.toggle('on', (tag.on = on));
+      tag.el.classList.toggle('about', id === this.about);
     }
   }
 
   /** Forgets how wide they are, because the letters have another size now. */
   measure(): void {
+    this.known.till = 0;
     for (const tag of this.tags.values()) [tag.w, tag.h] = [tag.el.offsetWidth, tag.el.offsetHeight];
   }
 
@@ -116,6 +147,7 @@ export class Names {
   }
 
   hide(): void {
+    this.circle.classList.remove('on');
     for (const tag of this.tags.values()) if (tag.on) tag.el.classList.toggle('on', (tag.on = false));
   }
 }

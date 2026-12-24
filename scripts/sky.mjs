@@ -38,15 +38,21 @@ said(`${all.length} stars`, packed.length);
 
 /* The figures, in hundredths of a degree, and what everything is called. */
 
-const lines = new Map(read(`${stars}/constellations.lines.json`).features.map((f) => [f.id, f.geometry.coordinates]));
+const lines = read(`${stars}/constellations.lines.json`).features.map((f) => [f.id, f.geometry.coordinates]);
 const cents = (v) => Math.round(v * 100);
+/** Some of them are called something else in Europe, or by most people. */
+const SAY = {
+  Aquarius: 'Water Bearer', Caelum: 'Engraver’s Chisel', Capricornus: 'Sea Goat', Circinus: 'Pair of Compasses', 'Coma Berenices': 'Hair of Berenice', Crux: 'Southern Cross', Dorado: 'Dolphinfish',
+  Equuleus: 'Little Horse', Hydra: 'Water Snake', Hydrus: 'Little Water Snake', Libra: 'Scales', Mensa: 'Table Mountain', Norma: 'Set Square', Ophiuchus: 'Serpent Bearer', Pictor: 'Painter’s Easel', Puppis: 'Stern', Pyxis: 'Ship’s Compass',
+  Sculptor: 'Sculptor’s Workshop', 'Serpens Caput': 'Serpent’s Head', 'Serpens Cauda': 'Serpent’s Tail', 'Ursa Major': 'Great Bear', 'Ursa Minor': 'Little Bear', Virgo: 'Maiden',
+};
 const figures = [];
 for (const { id, properties: { name, en, rank }, geometry: { coordinates: [ra, dec] } } of read(`${stars}/constellations.json`).features) {
-  // The Serpent comes in two parts, and both of them have the same name.
-  figures.push([name, en, Number(rank), cents(ra), cents(dec), (lines.get(id) ?? []).map((line) => line.flatMap(([a, d]) => [cents(a), cents(d)]))]);
-  lines.delete(id);
+  // The Serpent comes in two pieces, and both of them have the same letters. They are in the same order in both files.
+  const [[, own]] = lines.splice(lines.findIndex(([of]) => of === id), 1);
+  figures.push([name, SAY[name] ?? en, Number(rank), cents(ra), cents(dec), own.map((line) => line.flatMap(([a, d]) => [cents(a), cents(d)]))]);
 }
-if (lines.size) throw new Error(`Lines without a name: ${[...lines.keys()]}`);
+if (lines.length) throw new Error(`Lines without a name: ${lines.map(([id]) => id)}`);
 const names = read(`${stars}/starnames.json`);
 const called = all.flatMap(({ id, mag }, i) => (names[id]?.name && mag < 4.7 ? [{ i, id, name: names[id].name }] : []));
 
@@ -76,16 +82,33 @@ said(`${figures.length} figures, ${known.length} stars with a name`, text.length
 
 {
   const [wide, high] = [1024, 512];
-  const x = (ra) => ((ra + 180) / 360) * wide;
   const y = (dec) => ((90 - dec) / 180) * high;
-  const layers = read(`${stars}/mw.json`).features.map(({ geometry: { coordinates } }, i) => {
-    const d = coordinates.flat().map((ring) => `M${ring.map(([ra, dec]) => `${x(ra).toFixed(1)} ${y(dec).toFixed(1)}`).join('L')}Z`).join('');
-    return `<path d="${d}" fill="#fff" fill-opacity="${[0.2, 0.2, 0.26, 0.34, 0.5][i]}" fill-rule="evenodd"/>`;
-  });
-  // Three of them side by side, so that nothing shows where it closes.
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wide * 3}" height="${high}"><rect width="100%" height="100%"/>${[0, 1, 2].map((k) => `<g transform="translate(${k * wide})">${layers.join('')}</g>`).join('')}</svg>`;
-  const soft = await sharp(Buffer.from(svg), { unlimited: true }).blur(5).greyscale().toBuffer();
-  const out = await sharp(soft).extract({ left: wide, top: 0, width: wide, height: high }).webp({ quality: 82 }).toBuffer();
+  /** An outline that goes across the edge of the map goes on there, and does not jump back to the other side. */
+  const outline = (ring, shift) => {
+    let [last, off] = [ring[0][0], 0];
+    const points = ring.map(([ra, dec]) => {
+      if (Math.abs(ra - last) > 180) off += ra < last ? 360 : -360;
+      last = ra;
+      return [((ra + off + 180) / 360 + shift) * wide, y(dec)];
+    });
+    // One that goes all the way around is the edge of everything below it.
+    if (Math.abs(off) > 180) points.push([points.at(-1)[0], high + 9], [points[0][0], high + 9]);
+    return `M${points.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join('L')}Z`;
+  };
+  const sum = new Float32Array(wide * high);
+  for (const [i, { geometry: { coordinates } }] of read(`${stars}/mw.json`).features.entries()) {
+    // Many of them side by side, so that nothing shows where it closes, and nothing is missing that goes on over there.
+    const d = [-1, 0, 1, 2, 3].flatMap((k) => coordinates.flat().map((ring) => outline(ring, k))).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wide * 3}" height="${high}"><rect width="100%" height="100%"/><path fill="#fff" fill-rule="evenodd" d="${d}"/></svg>`;
+    // The fainter it is, the less anybody can say where it ends.
+    const soft = await sharp(Buffer.from(svg), { unlimited: true }).blur([17, 12, 8, 6, 4][i]).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const { data, info: { channels } } = soft;
+    for (let k = 0; k < sum.length; k++) {
+      const v = (data[(Math.floor(k / wide) * wide * 3 + wide + (k % wide)) * channels] / 255) * [0.2, 0.2, 0.26, 0.34, 0.5][i];
+      sum[k] = 1 - (1 - sum[k]) * (1 - v);
+    }
+  }
+  const out = await sharp(Buffer.from(sum.map((v) => Math.round(v * 255))), { raw: { width: wide, height: high, channels: 1 } }).webp({ quality: 88 }).toBuffer();
   writeFileSync(into('milkyway.webp'), out);
   said('the Milky Way', out.length);
 }

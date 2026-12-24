@@ -11,6 +11,7 @@ import { carved, dress, litBy, shell, slab } from '../casa/shell';
 import type { Skin } from '../casa/skins';
 import { Stage } from '../casa/stage';
 import type { Sun } from '../lib/sun';
+import { spot } from './ground';
 import { inlaid, plates, tileOf } from './patterns';
 import { CLOCK, DOME, EBONY, GILT, GLOBES, HOLE, LAMP, MERIDIAN, MIDDLE, OAK, OPENINGS, plan, PLATES, ROCKETS, ROOM, SIGNS, STAR, STUDS, TABLE, X } from './plan';
 import { Dome } from './sky/dome';
@@ -190,13 +191,26 @@ export class Planetarium {
   }
 
   private now = 0;
+  /** What somebody wants to see on the dome instead of the sky as it is: at what time, and how it is turned. */
+  private other: { at: number; turned: number } | null = null;
+  /** Shows the sky at some other time, or as it is. True when something has changed. */
+  look(at: number | null, turned = at): boolean {
+    this.other = at === null ? null : { at, turned: turned! };
+    return this.sky();
+  }
+  private sky(): boolean {
+    const { dome, machine, other, now } = this;
+    if (!dome.set(other?.at ?? now, spot(), other?.turned)) return false;
+    // The machine turns with it.
+    machine.set(Math.atan2(dome.turn[0]!, dome.turn[3]!));
+    return true;
+  }
+
   /** Sets the time of day. In here, that only changes the sky, and the sun that comes in through one small hole. */
   light(light: Light, sun: Sun, now: number): void {
     this.now = now;
-    this.dome.set(now);
-    // The machine turns with the sky, and the sun shines on one half of the earth.
-    const { turn } = this.dome;
-    this.machine.set(Math.atan2(turn[0]!, turn[3]!));
+    this.sky();
+    // The sun shines on one half of the earth.
     this.earth.night(under(now));
     this.orrery.set(now);
     this.around.set(now);

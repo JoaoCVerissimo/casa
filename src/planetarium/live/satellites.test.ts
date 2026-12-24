@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LISBON, under } from '../sky/heaven';
-import { above, lookAt, passes, pathOf, placed, rows, sunny, sunOver, wayTo } from './satellites';
+import { above, lookAt, passes, pathOf, placed, rows, sunny, sunOver } from './satellites';
 
 /** What CelesTrak said on 23 December 2026. */
 const CSV = `OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT
@@ -33,7 +33,6 @@ it('knows how to look from one place to another', () => {
   expect(north.up).toBeGreaterThan(20);
   expect(lookAt(LISBON, { lat: LISBON.lat, lon: LISBON.lon + 6, high: 400, fast: 0 }).from).toBeCloseTo(88, 0);
   expect(Math.hypot(...placed({ lat: 90, lon: 0 }))).toBeCloseTo(6356.752, 1);
-  expect([0, 44, 91, 181, 359, 225].map(wayTo)).toEqual(['north', 'north-east', 'east', 'south', 'north', 'south-west']);
 });
 
 it('knows when it is dark up there', () => {

@@ -50,7 +50,7 @@ void main() {
 }`,
   fragmentShader: /* glsl */ `
 precision highp float;
-uniform float uGap, uNow, uLater, uClear;
+uniform float uGap, uNow, uLater, uClear, uSoft;
 /** After how long a line has faded, and for how long it goes on after now. */
 uniform vec2 uAge;
 /** Where it stops: with a radius, at the edge of something round. With a negative one, at a horizon. */
@@ -66,6 +66,8 @@ void main() {
   float past = max(uGap - at.x, at.x - at.z + uGap), d = cut ? abs(at.y) : length(vec2(max(0., past), at.y));
   // Something thinner than a dot is as wide as one, but not as bright.
   float a = clamp(max(at.w, .5) + .5 - d, 0., 1.) * min(1., at.w * 2.);
+  // A glow has no edge: it gets weaker from the middle on.
+  if (uSoft > 0.) a *= pow(1. - min(1., d / at.w), uSoft);
   if (uCut.w > 0.) a *= 1. - smoothstep(uCut.w * .96, uCut.w, length(there.xz - uCut.xz));
   else if (uCut.w < 0.) a *= smoothstep(uCut.y, uCut.y - uCut.w, there.y);
   if (there.w > uNow) a *= uLater * (1. - smoothstep(uAge.y * .7, uAge.y, there.w - uNow));
@@ -90,6 +92,7 @@ const knobs = () => ({
   uGap: { value: 0 },
   uNow: { value: Infinity },
   uLater: { value: 1 },
+  uSoft: { value: 0 },
   uAge: { value: new THREE.Vector2(1e9, 1e9) },
   // Nothing gets cut off unless somebody says so. A new Vector4 has a 1 at its end.
   uCut: { value: new THREE.Vector4(0, 0, 0, 0) },

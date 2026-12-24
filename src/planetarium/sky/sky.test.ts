@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { LISBON, moonAt, skyIn, turnedBack, turnedBy, wanderers, wayTo } from './heaven';
 
@@ -60,4 +61,26 @@ describe('whatever wanders', () => {
     expect(moonAt(at).waxing).toBe(false);
     expect(moonAt(at - 7 * 86_400_000).waxing).toBe(true);
   });
+});
+
+it('has the Milky Way where it is, all the way around, and nowhere else', async () => {
+  const { data, info } = await sharp(new URL('./milkyway.webp', import.meta.url).pathname).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h, channels } = info;
+  /** How bright it is somewhere along it, in degrees from the middle of our galaxy, and somewhere off to the side. */
+  const at = (along: number, off: number) => {
+    // Towards the middle of the galaxy, and towards its north pole.
+    const [middle, pole] = [wayTo(266.405, -28.936), wayTo(192.859, 27.128)];
+    const side = [pole[1] * middle[2] - pole[2] * middle[1], pole[2] * middle[0] - pole[0] * middle[2], pole[0] * middle[1] - pole[1] * middle[0]];
+    const [a, b] = [(along * Math.PI) / 180, (off * Math.PI) / 180];
+    const [x, y, z] = [0, 1, 2].map((i) => Math.cos(b) * (Math.cos(a) * middle[i]! + Math.sin(a) * side[i]!) + Math.sin(b) * pole[i]!) as [number, number, number];
+    const [px, py] = [Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 0.5) * w), Math.floor((0.5 - Math.asin(z) / Math.PI) * h)];
+    return data[(Math.min(h - 1, py) * w + Math.min(w - 1, px)) * channels]! / 255;
+  };
+  const around = Array.from({ length: 72 }, (_, i) => i * 5);
+  for (const along of around) {
+    expect(Math.max(...[-8, -4, 0, 4, 8].map((off) => at(along, off))), `${along} degrees along`).toBeGreaterThan(0.05);
+    for (const off of [-80, -60, -42, 42, 60, 80]) expect(at(along, off), `${along} degrees along, ${off} off`).toBeLessThan(0.012);
+  }
+  // It is brightest towards the middle, and there is not much of it on the other side.
+  expect(Math.max(...[-6, -3, 0].map((off) => at(3, off)))).toBeGreaterThan(3 * Math.max(...[-6, -3, 0, 3].map((off) => at(180, off))));
 });

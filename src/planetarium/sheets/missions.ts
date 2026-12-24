@@ -1,5 +1,5 @@
 import { calm, fill, h, key } from '../../casa/dom';
-import { many, plain } from '../../lib/numbers';
+import { plain } from '../../lib/numbers';
 import { dated } from '../../lib/written';
 import type { Desk } from '../../casa/desk';
 import type { News, Told } from '../desk';
@@ -10,6 +10,7 @@ import { Ruler } from '../ruler';
 import { ACROSS, AU, LIGHT, planetAt } from '../sky/orbits';
 import { type Flight, lost, whereIs } from '../things/orrery';
 import { now } from '../time';
+import { delay, far } from '../words';
 
 const { asked, paths } = raw as unknown as Paths;
 const DAY = 86_400_000;
@@ -32,19 +33,6 @@ const GOALS: Record<string, string> = { comet: 'The comet' };
 
 const TITLES: Record<Group, string> = { fly: 'On the way', work: 'There', leave: 'Leaving for good', near: 'Not far from home', over: 'Over' };
 
-/** How far that is, with as many digits as anybody can be sure of. */
-export function far(km: number): string {
-  const [n, word] = km >= 1e9 ? [km / 1e9, ' billion'] : km >= 1e6 ? [km / 1e6, ' million'] : [Math.round(km / 1000) * 1000, ''];
-  return `${plain(n, word ? (n < 10 ? 2 : n < 100 ? 1 : 0) : 0)}${word} km`;
-}
-/** How long somebody there waits for a word from here, in seconds. */
-export function delay(seconds: number): string {
-  if (seconds < 1.95) return `${plain(seconds, 1)} seconds`;
-  if (seconds < 90) return many(Math.round(seconds), 'second');
-  if (seconds < 5400) return many(Math.round(seconds / 60), 'minute');
-  const minutes = Math.round(seconds / 60);
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-}
 /** A date the way it is known: a day, a month, or a year. All of them are in the time of Greenwich, or else some launches would be a day late. */
 export const known = (when: string): string =>
   when.length === 4 ? when : dated(moment(when), { month: 'long', year: 'numeric', timeZone: 'UTC', ...(when.length !== 7 && { day: 'numeric' }) });

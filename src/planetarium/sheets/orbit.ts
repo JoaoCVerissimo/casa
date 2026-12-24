@@ -8,11 +8,12 @@ import { flow } from '../flow';
 import { local, named, onSpot, picker, spot } from '../ground';
 import { flown } from '../live/launches';
 import { type Person, people } from '../live/people';
-import { above, type Group, lookAt, type Pass, passes, type Path, paths, station, sunny, wayTo } from '../live/satellites';
+import { above, type Group, lookAt, type Pass, passes, type Path, paths, station, sunny } from '../live/satellites';
 import { whereabouts } from '../live/whereabouts';
 import { under } from '../sky/heaven';
 import { land } from '../sky/coasts';
 import { now } from '../time';
+import { compass } from '../words';
 
 type Which = 'iss' | 'tiangong' | 'hubble' | 'new';
 const NAMES: Record<Which, string> = { iss: 'The space station', tiangong: 'Tiangong', hubble: 'Hubble', new: 'The new ones' };
@@ -127,7 +128,7 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
           : `In the next ten days, it does not get far enough above the horizon to be seen from ${named(at)}.`;
       fill(list, seen.slice(0, 8).map((p) => h('li', null, map(path, p, sight), h('div', null,
         h('b', null, `${day(p.seen![0])}, ${time(p.seen![0])}`),
-        h('span', null, `From the ${wayTo(sight(path, p.seen![0])!.from)}, up to ${plain(p.up, 0)}° in the ${wayTo(p.ways[1])}. ${p.seen![1] < p.set - 20_000 ? `At ${time(p.seen![1])} it goes out, in the ${wayTo(sight(path, p.seen![1])!.from)}.` : `Gone at ${time(p.seen![1])}, in the ${wayTo(p.ways[2])}.`}`)))));
+        h('span', null, `From the ${compass(sight(path, p.seen![0])!.from)}, up to ${plain(p.up, 0)}° in the ${compass(p.ways[1])}. ${p.seen![1] < p.set - 20_000 ? `At ${time(p.seen![1])} it goes out, in the ${compass(sight(path, p.seen![1])!.from)}.` : `Gone at ${time(p.seen![1])}, in the ${compass(p.ways[2])}.`}`)))));
     }, 60);
   }
   const sight = (path: Path, ms: number) => {

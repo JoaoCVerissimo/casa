@@ -3,12 +3,13 @@ import { Bright } from '../../casa/bright';
 import { SCREEN } from '../../casa/screen';
 import { Shared } from '../../casa/shared';
 import { bring } from '../../lib/bring';
-import { moonFace, skyline, TALL } from '../patterns';
+import { hills, skyline, TALL } from '../patterns';
 import { DOME, MIDDLE } from '../plan';
-import { Traces } from '../traces';
-import { colourOf, figures, stars } from './catalogue';
-import { type Ground, LISBON, moonAt, type Seen, skyIn, turnedBy, wanderers, type Wanderer, type Xyz } from './heaven';
+import { type Rgba, Traces } from '../traces';
+import { colourOf, type Figure, figures, stars } from './catalogue';
+import { type Ground, LISBON, moonAt, type Seen, skyIn, turnedBack, turnedBy, wanderers, type Wanderer, type Xyz } from './heaven';
 import milkyWayUrl from './milkyway.webp?url';
+import { axes, moonComes, MoonPicture, shadow } from './moon';
 
 /** What is painted on the dome behind the stars: the dark, the Milky Way, and what is left of the day where the sun is. */
 const TEXT = {
@@ -26,9 +27,9 @@ precision highp float;
 uniform sampler2D uMap;
 /** Turns the sky into the room. */
 uniform mat3 uSky;
-/** Towards the sun, how much of the day is left, how bright the Milky Way is, and how much light the room throws up there. */
+/** Towards the sun, how much of the day is left, how closely somebody looks, and how much light the room throws up there. */
 uniform vec3 uSun;
-uniform float uDusk, uMilk, uLamps;
+uniform float uDusk, uNear, uLamps;
 in vec3 vWay;
 layout(location = 0) out vec4 made;
 ${SCREEN}
@@ -39,7 +40,8 @@ void main() {
   // The other way around, so this is where in the sky it is.
   vec3 e = w * uSky;
   float milk = textureLod(uMap, vec2(atan(e.y, e.x) * .159155 + .5, asin(clamp(e.z, -1., 1.)) * .31831 + .5), 0.).r;
-  c += vec3(.05, .062, .088) * milk * milk * 1.7 * uMilk;
+  // Whoever stands in the dark for a while sees more of it.
+  c += vec3(.05, .062, .088) * mix(milk * milk * 1.7, pow(milk, 1.25) * 1.9, uNear);
   // It is brightest right above where the sun is, and has no end to the sides.
   vec2 flatSun = normalize(uSun.xz + 1e-5);
   float side = dot(normalize(w.xz + 1e-5), flatSun) * .5 + .5;
@@ -55,15 +57,19 @@ void main() {
 const R = DOME.r;
 const at = ([x, y, z]: readonly number[], r: number): Xyz => [x! * r, y! * r, z! * r];
 
-/** How wide a star is on the dome, in pixels, and how much of it shows. */
+/** How wide a star is on the dome, in pixels, and how much of it shows. Venus would be as large as the moon, so there is an end to it. */
 export function sizeOf(mag: number): [wide: number, clear: number] {
-  return [1.05 + 5.2 * 10 ** (-0.2 * (mag + 1.5)), Math.min(1, Math.max(0.16, 1.12 - Math.max(0, mag - 1.6) * 0.21))];
+  return [Math.min(8.5, 1.05 + 5.2 * 10 ** (-0.2 * (mag + 1.5))), Math.min(1, Math.max(0.16, 1.12 - Math.max(0, mag - 1.6) * 0.21))];
 }
 
 const PAINT: Record<Wanderer, [number, number, number]> = {
   sun: [1, 0.9, 0.66], moon: [1, 1, 1], mercury: [0.93, 0.86, 0.78], venus: [1, 0.98, 0.9], mars: [1, 0.55, 0.32],
   jupiter: [1, 0.93, 0.8], saturn: [1, 0.87, 0.6], uranus: [0.68, 0.93, 0.95], neptune: [0.5, 0.66, 1],
 };
+
+/** The colour of the lines between the stars, by how well known they are, and of those that somebody has picked. */
+const LINE = (rank: number): Rgba => [0.72, 0.62, 0.44, rank === 1 ? 0.46 : rank === 2 ? 0.34 : 0.24];
+const PICKED: Rgba = [1, 0.8, 0.48, 1];
 
 /** The dome with the sky on it. It shows what is above Lisbon, or any other place, with the daylight turned off. */
 export class Dome {
@@ -76,17 +82,26 @@ export class Dome {
   seen: Seen[] = [];
   /** The brightest of the light that belongs to something, and not to the sky behind it. */
   readonly stars = new Traces(5200, 'add');
+  /** The bright ones have a glow around them, for whoever looks more closely. The planets always have one. */
+  private glow = new Traces(240, 'add');
+  private auras = new Traces(12, 'add');
   readonly lines = new Traces(900, 'most');
   readonly wanderers = new Traces(24, 'add');
   readonly ecliptic = new Traces(120, 'most');
   private back: Shared;
-  private numbers = { uSky: { value: new THREE.Matrix3() }, uSun: { value: new THREE.Vector3(0, -1, 0) }, uDusk: { value: 0 }, uMilk: { value: 1 }, uLamps: { value: 1 } };
+  private numbers = { uSky: { value: new THREE.Matrix3() }, uSun: { value: new THREE.Vector3(0, -1, 0) }, uDusk: { value: 0 }, uNear: { value: 0 }, uLamps: { value: 1 } };
   private moon: THREE.Mesh<THREE.PlaneGeometry, Bright>;
   private halo: THREE.Mesh<THREE.PlaneGeometry, Bright>;
-  private face: { map: THREE.CanvasTexture; pen: CanvasRenderingContext2D; full: HTMLCanvasElement };
+  private face: MoonPicture;
   private told = NaN;
+  private turned = NaN;
   private planned = NaN;
   private ground: Ground = LISBON;
+  /** Which lines belong to which figure, and the one that somebody has picked. */
+  private parts = new Map<Figure, [from: number, to: number]>();
+  private lit: Figure | null = null;
+  private town: THREE.Mesh<THREE.CylinderGeometry, Bright>;
+  private views: { lisbon?: THREE.Texture; hills?: THREE.Texture } = {};
 
   constructor(small: boolean) {
     const { group, sky } = this;
@@ -94,21 +109,22 @@ export class Dome {
     sky.matrixAutoUpdate = false;
 
     this.back = new Shared(TEXT, this.numbers, { side: THREE.BackSide });
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(R, small ? 48 : 72, small ? 16 : 24, 0, Math.PI * 2, 0, Math.PI / 2 + 0.03), this.back);
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(R, small ? 48 : 72, small ? 16 : 24, 0, Math.PI * 2, 0, Math.PI / 2 + 0.008), this.back);
     shell.frustumCulled = false;
     this.shell = shell;
 
     // Lisbon stands on the ledge around it.
     const far = 5.03;
     const high = far * Math.tan((TALL * Math.PI) / 180);
-    const town = new THREE.Mesh(new THREE.CylinderGeometry(far, far, high, 160, 1, true, 0, Math.PI * 2).translate(0, high / 2 - 0.012, 0), new Bright({ map: skyline(), transparent: true, side: THREE.BackSide, depthWrite: false, print: true }));
+    this.views.lisbon = skyline();
+    const town = (this.town = new THREE.Mesh(new THREE.CylinderGeometry(far, far, high, 160, 1, true, 0, Math.PI * 2).translate(0, high / 2 - 0.012, 0), new Bright({ map: this.views.lisbon, transparent: true, side: THREE.BackSide, depthWrite: false, print: true })));
     // The picture begins in the north and goes around by the east. A cylinder begins in the south, and goes by the east as well.
     const uv = town.geometry.attributes.uv!;
     for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 - uv.getX(i));
-    town.material.map!.wrapS = THREE.RepeatWrapping;
+    this.views.lisbon.wrapS = THREE.RepeatWrapping;
     town.renderOrder = 6;
 
-    for (const lot of [this.stars, this.lines, this.wanderers, this.ecliptic]) {
+    for (const lot of [this.stars, this.glow, this.auras, this.lines, this.wanderers, this.ecliptic]) {
       // They come up from behind the ledge.
       lot.knobs.uCut.value.set(0, DOME.y + 0.015, 0, -0.1);
       sky.add(lot.mesh);
@@ -116,9 +132,15 @@ export class Dome {
     this.lines.gap = 6;
     this.lines.mesh.renderOrder = 1;
     this.ecliptic.mesh.renderOrder = 1;
-    this.stars.mesh.renderOrder = 2;
-    this.wanderers.mesh.renderOrder = 3;
-    for (const { lines, rank } of figures) for (const line of lines) this.lines.line(line.flatMap((p) => at(p, R - 0.06)), 3, [0.72, 0.62, 0.44, rank === 1 ? 0.46 : rank === 2 ? 0.34 : 0.24], 1.15);
+    this.stars.mesh.renderOrder = this.glow.mesh.renderOrder = 2;
+    this.glow.mesh.visible = false;
+    this.wanderers.mesh.renderOrder = this.auras.mesh.renderOrder = 3;
+    this.glow.knobs.uSoft.value = this.auras.knobs.uSoft.value = 2.6;
+    for (const it of figures) {
+      const from = this.lines.many;
+      for (const line of it.lines) this.lines.line(line.flatMap((p) => at(p, R - 0.06)), 3, LINE(it.rank), 1.15);
+      this.parts.set(it, [from, this.lines.many]);
+    }
     const tilt = (23.4393 * Math.PI) / 180;
     for (let i = 0; i < 120; i++) {
       const [a, b] = [i, i + 0.45].map((k) => (k / 120) * Math.PI * 2).map((l): Xyz => at([Math.cos(l), Math.sin(l) * Math.cos(tilt), Math.sin(l) * Math.sin(tilt)], R - 0.06));
@@ -126,13 +148,9 @@ export class Dome {
     }
 
     // The moon is drawn as it is: which part of it is lit changes all the time.
-    const size = small ? 128 : 256;
-    const full = Object.assign(document.createElement('canvas'), { width: size, height: size });
-    moonFace(full.getContext('2d')!, size);
-    const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-    const map = new THREE.CanvasTexture(canvas);
+    this.face = new MoonPicture(small ? 128 : 256);
+    const map = new THREE.CanvasTexture(this.face.canvas);
     map.colorSpace = THREE.SRGBColorSpace;
-    this.face = { map, pen: canvas.getContext('2d', { willReadFrequently: true })!, full };
     this.moon = new THREE.Mesh(new THREE.PlaneGeometry(), new Bright({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, print: true }));
     this.moon.renderOrder = 5;
     this.moon.matrixAutoUpdate = false;
@@ -156,14 +174,27 @@ export class Dome {
     const [all, milk] = await Promise.all([
       stars(),
       bring(milkyWayUrl).then((r) => r.blob()).then((it) => createImageBitmap(it, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'flipY' })),
+      moonComes(),
     ]);
+    // The moon has a face now, so it has to be drawn again.
+    this.told = this.planned = NaN;
     const map = new THREE.Texture(milk);
     Object.assign(map, { flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter, needsUpdate: true });
     this.back.map = map;
     for (const { way, mag, hue } of all) {
       const [wide, clear] = sizeOf(mag);
-      this.stars.add(at(way, R - 0.05), at(way, R - 0.05), [...colourOf(hue), clear], wide);
+      const p = at(way, R - 0.05);
+      this.stars.add(p, p, [...colourOf(hue), clear], wide);
+      if (mag > 2.8) continue;
+      this.glow.add(p, p, [...colourOf(hue), 0.6 * Math.min(1, 1.15 - Math.max(0, mag) * 0.3)], wide * 6);
     }
+  }
+
+  /** How closely somebody looks: 0 for whoever stands in the room, and 1 for whoever has come to see the sky. Then how much larger everything is. */
+  look(share: number, thick = 1): void {
+    this.numbers.uNear.value = share;
+    this.glow.mesh.visible = share > 0;
+    this.stars.thick = this.glow.thick = this.wanderers.thick = this.auras.thick = 1 + (1.3 * thick - 1) * share;
   }
 
   /** How bright what is painted on it is, and how much light comes up from the room: both from 0 to 1. */
@@ -171,18 +202,48 @@ export class Dome {
     this.numbers.uLamps.value = v;
   }
 
+  /** Lights up the lines of a figure, and only of that one. */
+  pick(it: Figure | null): void {
+    if (it === this.lit) return;
+    for (const [one, paint] of [[this.lit, this.lit && LINE(this.lit.rank)], [it, PICKED]] as const) {
+      const [from, to] = (one && this.parts.get(one)) ?? [0, 0];
+      for (let i = from; i < to; i++) this.lines.tint(i, paint!);
+    }
+    this.lit = it;
+  }
+
+  /** Lisbon stands around it, or else only some hills. */
+  private around({ lat, lon }: Ground): void {
+    const home = lat === LISBON.lat && lon === LISBON.lon;
+    if (!home && !this.views.hills) {
+      this.views.hills = hills();
+      this.views.hills.wrapS = THREE.RepeatWrapping;
+    }
+    this.town.material.map = (home ? this.views.lisbon : this.views.hills)!;
+  }
+
   /** Where a way through the sky leads to in the room. */
   into(way: readonly number[]): Xyz {
     return turnedBy(this.turn, way);
   }
 
-  /** Sets the time, and the place on earth. True when something has changed. */
-  set(ms: number, ground: Ground = LISBON): boolean {
-    const moved = ground !== this.ground;
-    if (!moved && Math.abs(ms - this.told) < 8000) return false;
+  /** And a way in the room, through the sky. */
+  out(way: readonly number[]): Xyz {
+    return turnedBack(this.turn, way);
+  }
+
+  /**
+   * Sets the time, and the place on earth. True when something has changed. When a year goes by in a minute, nobody
+   * wants to see all the days and nights of it: then the sky is turned the way it is at another time.
+   */
+  set(ms: number, ground: Ground = LISBON, turned = ms): boolean {
+    const moved = ground.lat !== this.ground.lat || ground.lon !== this.ground.lon;
+    if (!moved && Math.abs(ms - this.told) < 8000 && Math.abs(turned - this.turned) < 8000) return false;
     this.told = ms;
+    this.turned = turned;
+    if (moved) this.around(ground);
     this.ground = ground;
-    this.turn = skyIn(ms, ground);
+    this.turn = skyIn(turned, ground);
     this.numbers.uSky.value.fromArray(this.turn);
     this.sky.matrix.setFromMatrix3(this.numbers.uSky.value);
     this.sky.matrixWorldNeedsUpdate = true;
@@ -200,9 +261,9 @@ export class Dome {
   }
 
   private wander(ms: number, ground: Ground): void {
-    const { wanderers: lot, moon, halo } = this;
+    const { wanderers: lot, auras, moon, halo } = this;
     this.seen = wanderers(ms, ground);
-    lot.many = 0;
+    lot.many = auras.many = 0;
     for (const { id, way, mag } of this.seen) {
       if (id === 'moon') continue;
       const p = at(way, R - 0.08);
@@ -212,54 +273,21 @@ export class Dome {
         continue;
       }
       const [wide, clear] = sizeOf(mag);
-      lot.add(p, p, [r, g, b, 0.16 * clear], wide * 3.1);
+      auras.add(p, p, [r, g, b, 0.5 * clear], wide * 5.6);
       lot.add(p, p, [r, g, b, clear], wide * 1.12);
     }
     const look = moonAt(ms);
     const { way } = this.seen[1]!;
     // More than twice as large as it is. Nobody believes how small it is when it is drawn the way it is.
     this.lies(moon, way, look.north, R * ((look.wide * Math.PI) / 180) * 2.4);
-    this.phase(way, look.north, look.sun);
+    this.face.draw(way, look.north, look.sun, shadow(ms));
+    moon.material.map!.needsUpdate = true;
   }
 
   /** Puts something flat onto the dome, looking at whoever stands in the middle. */
   private lies(it: THREE.Mesh, way: Xyz, north: Xyz, size: number): void {
-    const z = new THREE.Vector3(...way).negate();
-    const y = new THREE.Vector3(...north).addScaledVector(z, -new THREE.Vector3(...north).dot(z)).normalize();
-    const x = y.clone().cross(z);
+    const [x, y, z] = axes(way, north).map((v) => new THREE.Vector3(...v)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
     it.matrix.makeBasis(x.multiplyScalar(size), y.multiplyScalar(size), z).setPosition(...at(way, R - 0.1));
     it.matrixWorldNeedsUpdate = true;
-  }
-
-  /** Paints the dark part of the moon. */
-  private phase(way: Xyz, north: Xyz, sun: Xyz): void {
-    const { pen: g, full, map } = this.face;
-    const size = full.width;
-    const R = size / 2;
-    const z = new THREE.Vector3(...way).negate();
-    const y = new THREE.Vector3(...north).addScaledVector(z, -new THREE.Vector3(...north).dot(z)).normalize();
-    const x = y.clone().cross(z);
-    const s = new THREE.Vector3(...sun);
-    const [a, b, c] = [s.dot(x), s.dot(y), s.dot(z)];
-    g.clearRect(0, 0, size, size);
-    g.save();
-    g.translate(R, R);
-    g.save();
-    // A bit of light from the earth gets to the dark side as well.
-    g.globalAlpha = 1;
-    g.drawImage(full, -R, -R);
-    // Turned so that the sun is on the right, the edge of the light is half an ellipse.
-    g.rotate(-Math.atan2(b, a));
-    g.beginPath();
-    g.arc(0, 0, R + 1, Math.PI / 2, (Math.PI * 3) / 2);
-    g.ellipse(0, 0, Math.abs(c) * (R + 1), R + 1, 0, -Math.PI / 2, Math.PI / 2, c > 0);
-    g.closePath();
-    g.filter = `blur(${size / 90}px)`;
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = 'rgb(10 14 24 / .93)';
-    g.fill();
-    g.restore();
-    g.restore();
-    map.needsUpdate = true;
   }
 }

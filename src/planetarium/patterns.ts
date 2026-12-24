@@ -235,75 +235,39 @@ export function skyline(): THREE.CanvasTexture {
   return map;
 }
 
-/* The moon ----------------------------------------------------------------------------------------- */
-
-/** What is dark on the moon: where the middle of it is, from the north and from the east, how large it is, both in degrees, and how dark. */
-const SEAS: [lat: number, lon: number, r: number, dark: number, flat?: number][] = [
-  [32.8, -15.6, 18.5, 0.92], [28, 17.5, 10.8, 1], [8.5, 31.4, 13.6, 1], [17, 59.1, 8.4, 1, 0.8], [-7.8, 51.3, 12, 0.86], [-15.2, 34.6, 5.8, 0.86],
-  [-21.3, -16.6, 11.6, 0.8], [-24.4, -38.6, 7, 0.96], [18.4, -54, 20, 0.82], [2, -44, 14, 0.76], [38, -50, 11, 0.7], [-10, -23.1, 6.4, 0.8], [7.5, -30.9, 9, 0.72],
-  [13.3, 3.6, 5, 0.72], [56, 4, 15, 0.62, 0.28], [57, -28, 12, 0.55, 0.3], [1.8, 1.7, 4.4, 0.6], [46, -31, 5, 0.8],
-];
-/** What is bright: young craters, and how far around them they have thrown things. */
-const CRATERS: [lat: number, lon: number, r: number, rays: number][] = [[-43.3, -11.4, 1.7, 46], [9.6, -20.1, 1.9, 15], [8.1, -38, 1, 9], [23.7, -47.4, 1.1, 5], [16.1, 46.8, 0.8, 7], [-9, 61, 1.6, 8], [36, 61, 1, 9]];
-
-/** The side of the moon we see, as large as the canvas. Its north is up. */
-export function moonFace(g: Draw, size: number): void {
-  const R = size / 2;
-  const RAD = Math.PI / 180;
-  const at = (lat: number, lon: number): [number, number, number] => [R + R * Math.cos(lat * RAD) * Math.sin(lon * RAD), R - R * Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD)];
-  g.save();
-  g.beginPath();
-  g.arc(R, R, R, 0, TURN);
-  g.clip();
-  g.fillStyle = '#d9d5ca';
-  g.fillRect(0, 0, size, size);
-  const random = dice(1969);
-  for (let i = 0; i < 700; i++) {
-    const [x, y] = [random() * size, random() * size];
-    g.fillStyle = `rgb(${random() < 0.5 ? '90 86 78' : '250 247 238'} / .06)`;
-    g.beginPath();
-    g.arc(x, y, R * (0.01 + random() * 0.05), 0, TURN);
-    g.fill();
-  }
-  const blot = (lat: number, lon: number, r: number, paint: (glow: CanvasGradient) => void, flat = 1) => {
-    const [x, y, deep] = at(lat, lon);
-    if (deep < 0.05) return;
-    const far = R * Math.sin(r * RAD);
-    g.save();
-    g.translate(x, y);
-    // Towards the edge, everything looks narrower.
-    const way = Math.atan2(y - R, x - R);
-    g.rotate(way);
-    g.scale(Math.max(0.12, deep), 1);
-    g.rotate(-way);
-    g.scale(1, flat);
-    const glow = g.createRadialGradient(0, 0, 0, 0, 0, far);
-    paint(glow);
-    g.fillStyle = glow;
-    g.beginPath();
-    g.arc(0, 0, far, 0, TURN);
-    g.fill();
-    g.restore();
-  };
-  for (const [lat, lon, r, dark, flat] of SEAS)
-    blot(lat, lon, r * 1.16, (glow) => {
-      for (const [k, a] of [[0, 0.62], [0.62, 0.58], [0.84, 0.4], [1, 0]] as const) glow.addColorStop(k, `rgb(86 84 84 / ${a * dark})`);
-    }, flat);
-  for (const [lat, lon, r, rays] of CRATERS) {
-    const [x, y] = at(lat, lon);
-    g.strokeStyle = 'rgb(255 253 244 / .1)';
-    for (let i = 0; i < 26; i++) {
-      const a = random() * TURN;
-      const long = R * Math.sin(rays * RAD) * (0.3 + 0.7 * random());
-      g.lineWidth = R * 0.012 * (0.6 + random());
+/** Hills and trees, for everywhere else. */
+export function hills(): THREE.CanvasTexture {
+  const map = lettering(4096, Math.round(TALL * FINE[1]), (g) => {
+    g.translate(0, TALL * FINE[1]);
+    g.scale(FINE[0], -FINE[1]);
+    const random = dice(1911);
+    // Each row is lower than the one behind it, and all of them close where they began.
+    for (const [tone, high, rough, waves] of [['#0a1322', 1.5, 0.02, [2, 5, 9]], ['#070c16', 0.95, 0.03, [3, 7, 16]], ['#04060b', 0.5, 0.05, [5, 11, 23]]] as const) {
+      const shift = waves.map(() => random() * TURN);
+      const top = (x: number) => high * (0.62 + waves.reduce((sum, w, i) => sum + Math.sin((x / 360) * TURN * w + shift[i]!) / (2.4 * (i + 1)), 0)) + rough * random();
+      g.fillStyle = tone;
       g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + Math.cos(a) * long, y + Math.sin(a) * long);
-      g.stroke();
+      g.moveTo(0, 0);
+      for (let x = 0; x <= 360; x += 0.3) g.lineTo(x, Math.max(0.12, top(x)));
+      g.lineTo(360, 0);
+      g.fill();
+      if (tone !== '#04060b') continue;
+      for (let x = random() * 3; x < 360; x += 0.5 + 9 * random() ** 3) {
+        const [y, w, h] = [Math.max(0.12, top(x)) - 0.08, 0.16 + random() * 0.2, 0.5 + random() * 0.75];
+        g.beginPath();
+        // Some of them are firs.
+        if (random() < 0.45) {
+          g.moveTo(x - w * 0.8, y);
+          g.lineTo(x, y + h * 1.15);
+          g.lineTo(x + w * 0.8, y);
+        } else {
+          g.rect(x - 0.03, y, 0.06, h * 0.6);
+          g.ellipse(x, y + h * 0.7, w, h * 0.36, 0, 0, TURN);
+        }
+        g.fill();
+      }
     }
-    blot(lat, lon, r * 2.6, (glow) => {
-      for (const [k, a] of [[0, 0.95], [0.4, 0.7], [1, 0]] as const) glow.addColorStop(k, `rgb(255 253 246 / ${a})`);
-    });
-  }
-  g.restore();
+  });
+  map.generateMipmaps = true;
+  return map;
 }

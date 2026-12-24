@@ -1,7 +1,8 @@
 import { Body } from 'astronomy-engine';
 import { describe, expect, test } from 'vitest';
+import { figures } from './catalogue';
 import { LISBON, wayTo } from './heaven';
-import { course, covered, figureAt, moonDark, night, phase, shower, type Shower, sightings, starAt, sunCovered, sunIn } from './tonight';
+import { chance, course, covered, daylight, figureAt, moonDark, moonIn, night, phase, raining, shower, type Shower, sightings, starAt, sunCovered, sunIn } from './tonight';
 
 const at = (when: string) => Date.parse(`${when}Z`);
 /** To the minute, rounded the way an almanac does. */
@@ -123,4 +124,71 @@ test('signs, and what the sun really stands in front of', () => {
   expect(sunIn(at('2026-12-05T12:00'))).toEqual({ sign: 'Sagittarius', figure: 'Ophiuchus' });
   expect(sunIn(at('1995-08-01T12:00'))).toEqual({ sign: 'Leo', figure: 'Cancer' });
   expect(figureAt(wayTo(83, -5))).toBe('Orion');
+});
+
+describe('the moon in a night', () => {
+  test('stays up all night when it is full', () => {
+    const it = moonIn(night(at('2026-12-24T01:00'), LISBON), LISBON)!;
+    expect([it.dusk, it.dawn]).toEqual([true, true]);
+    near(it.best, '2026-12-24T00:34', 10);
+    expect(it.high).toBeGreaterThan(75);
+  });
+  test('goes down early when it grows, and comes up late when it shrinks', () => {
+    const grows = moonIn(night(at('2026-12-16T22:00'), LISBON), LISBON)!;
+    expect([grows.dusk, grows.dawn]).toEqual([true, false]);
+    const shrinks = moonIn(night(at('2026-12-31T22:00'), LISBON), LISBON)!;
+    expect([shrinks.dusk, shrinks.dawn]).toEqual([false, true]);
+  });
+  test('is not there when it is new', () => expect(moonIn(night(at('2026-12-09T00:00'), LISBON), LISBON)).toBeNull());
+  test('never counts the time in which it is down', () => {
+    // Far in the north, it can go down and come up again before the sun does.
+    for (const ground of [TROMSO, LISBON, SYDNEY]) {
+      for (let day = 0; day < 60; day++) {
+        const dark = night(at('2026-01-01T00:00') + day * 86_400_000, ground);
+        const it = moonIn(dark, ground);
+        if (!it) continue;
+        for (const k of [0.1, 0.5, 0.9]) expect(course(Body.Moon, it.from + (it.to - it.from) * k, ground).up).toBe(true);
+      }
+    }
+  });
+});
+
+test('knows when to look for something', () => {
+  const tonight = night(at('2026-12-24T01:00'), LISBON);
+  // Betelgeuse is highest in the middle of the night, so that is when to look.
+  const best = chance(starAt(wayTo(88.79, 7.41)), 0.5, tonight, LISBON)!;
+  expect(best.up).toBeCloseTo(90 - LISBON.lat + 7.4, 0);
+  expect(Math.abs(best.from - 180)).toBeLessThan(6);
+  near(best.at, '2026-12-24T00:23', 10);
+  // Venus is highest in daylight, so it is right before the sun comes up.
+  const venus = chance(Body.Venus, -4.5, tonight, LISBON)!;
+  near(venus.at, '2026-12-24T07:30', 16);
+  // The Southern Cross never comes up here, and Antares is behind the sun.
+  expect(chance(starAt(wayTo(186.6, -63.1)), 0.8, tonight, LISBON)).toBeNull();
+  expect(chance(starAt(wayTo(247.35, -26.43)), 1, night(at('2026-12-01T00:00'), LISBON), LISBON)).toBeNull();
+});
+
+test('knows how high the sun is, from noon to noon', () => {
+  const up = daylight(night(at('2026-12-24T01:00'), LISBON), LISBON, 48);
+  expect(up).toHaveLength(49);
+  expect(up[0]).toBeCloseTo(90 - LISBON.lat - 23.42, 0);
+  expect(up[24]).toBeCloseTo(-(90 - LISBON.lat) - 23.42, 0);
+  expect(up[48]).toBeCloseTo(up[0]!, 0);
+});
+
+test('it rains shooting stars on the days that everybody waits for, and not in between', () => {
+  const [perseids, geminids] = [raining(at('2026-08-12T23:00'))!, raining(at('2026-12-14T02:00'))!];
+  expect([perseids.figure, geminids.figure]).toEqual(['Perseus', 'Gemini']);
+  expect(raining(at('2026-12-24T01:00'))?.figure, 'the Ursids, which few people know about').toBe('Ursa Minor');
+  expect(raining(at('2026-12-28T01:00'))).toBeNull();
+  expect(raining(at('2026-02-20T01:00'))).toBeNull();
+  // Every year anew, and a thousand years ago as well as today, by the stars and not by the calendar.
+  for (const year of [1995, 2026, 2044]) expect(raining(at(`${year}-08-13T00:00`))?.figure, String(year)).toBe('Perseus');
+  // The place they come from is in the figure they are named after, or right next to it.
+  for (let day = 0; day < 365; day++) {
+    const it = raining(at('2027-01-01T00:00') + day * 86_400_000);
+    if (!it) continue;
+    const { way } = figures.find((f) => f.latin === it.figure)!;
+    expect(way[0] * it.way[0] + way[1] * it.way[1] + way[2] * it.way[2], it.figure).toBeGreaterThan(Math.cos((26 * Math.PI) / 180));
+  }
 });
