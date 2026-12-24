@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { trimmed } from './dome';
 import { LISBON, moonAt, skyIn, turnedBack, turnedBy, wanderers, wayTo } from './heaven';
 
 const deg = 180 / Math.PI;
@@ -83,4 +84,17 @@ it('has the Milky Way where it is, all the way around, and nowhere else', async 
   }
   // It is brightest towards the middle, and there is not much of it on the other side.
   expect(Math.max(...[-6, -3, 0].map((off) => at(3, off)))).toBeGreaterThan(3 * Math.max(...[-6, -3, 0, 3].map((off) => at(180, off))));
+});
+
+it('cuts off whatever is below the horizon', () => {
+  const sizeOfAll = (all: [number, number][]) => Math.abs(all.reduce((sum, [x, y], i) => sum + x * all[(i + 1) % all.length]![1] - all[(i + 1) % all.length]![0] * y, 0)) / 2;
+  expect(trimmed(() => 1)).toEqual([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);
+  expect(trimmed(() => -1)).toEqual([]);
+  // Half of it, a quarter of it, and all but one corner.
+  expect(sizeOfAll(trimmed((_, y) => y))).toBeCloseTo(0.5, 9);
+  expect(sizeOfAll(trimmed((_, y) => y - 0.25))).toBeCloseTo(0.25, 9);
+  const five = trimmed((x, y) => x + y + 0.5);
+  expect(five).toHaveLength(5);
+  expect(sizeOfAll(five)).toBeCloseTo(0.875, 9);
+  for (const [x, y] of five) expect(x + y + 0.5).toBeGreaterThanOrEqual(-1e-9);
 });

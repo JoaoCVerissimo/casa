@@ -33,7 +33,8 @@ export class Paper {
   readonly mesh: THREE.Mesh;
   private pen: CanvasRenderingContext2D;
   private map: THREE.CanvasTexture;
-  private said = '';
+  /** What is on it. Before anything has been printed, that is not even an empty page. */
+  private said: string | null = null;
 
   constructor() {
     const { wide, high } = PAPER;

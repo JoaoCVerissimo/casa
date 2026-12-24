@@ -55,7 +55,58 @@ void main() {
 };
 
 const R = DOME.r;
+/** How far the ledge around the dome reaches above the horizon, in metres. */
+const LEDGE = 0.015;
 const at = ([x, y, z]: readonly number[], r: number): Xyz => [x! * r, y! * r, z! * r];
+
+/** The part of a square that has something above it: its corners, one after the other. `high` says how far above it is, anywhere on the square. */
+export function trimmed(high: (x: number, y: number) => number): [x: number, y: number][] {
+  const square = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const;
+  return square.flatMap(([x, y], i): [number, number][] => {
+    const [u, v] = square[(i + 1) % 4]!;
+    const [a, b] = [high(x, y), high(u, v)];
+    const k = a / (a - b);
+    return [...(a >= 0 ? [[x, y] as [number, number]] : []), ...(a * b < 0 ? [[x + (u - x) * k, y + (v - y) * k] as [number, number]] : [])];
+  });
+}
+/** Something flat on the dome. Whatever is below the horizon has to go, or it would hang in front of the wall. */
+class Flat {
+  readonly mesh: THREE.Mesh<THREE.BufferGeometry, Bright>;
+  private axes: Xyz[] = [];
+
+  constructor(map: THREE.Texture, order: number, more: ConstructorParameters<typeof Bright>[0] = {}) {
+    // A square with a corner missing has five of them.
+    const shape = new THREE.BufferGeometry();
+    for (const [name, each] of [['position', 3], ['uv', 2]] as const) shape.setAttribute(name, new THREE.BufferAttribute(new Float32Array(5 * each), each).setUsage(THREE.DynamicDrawUsage));
+    shape.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4]);
+    this.mesh = new THREE.Mesh(shape, new Bright({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, print: true, ...more }));
+    this.mesh.renderOrder = order;
+    this.mesh.matrixAutoUpdate = this.mesh.frustumCulled = false;
+  }
+
+  /** Puts it there, looking at whoever stands in the middle. */
+  put(way: Xyz, north: Xyz, size: number): void {
+    const [x, y, z] = axes(way, north);
+    this.axes = [at(x!, size), at(y!, size), at(way, R - 0.1)];
+    const [a, b, c] = [this.axes[0]!, this.axes[1]!, z!].map((v) => new THREE.Vector3(...v)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    this.mesh.matrix.makeBasis(a, b, c).setPosition(...this.axes[2]!);
+    this.mesh.matrixWorldNeedsUpdate = true;
+  }
+  /** The sky has turned. `up` says how high something is in the room, above the horizon. */
+  trim(up: (it: Xyz) => number): void {
+    const [a, b, c] = this.axes.map(up) as [number, number, number];
+    const all = trimmed((x, y) => c + a * x + b * y);
+    this.mesh.visible = all.length > 2;
+    if (!this.mesh.visible) return;
+    const { position, uv } = this.mesh.geometry.attributes as Record<'position' | 'uv', THREE.BufferAttribute>;
+    all.forEach(([x, y], i) => {
+      position.setXYZ(i, x, y, 0);
+      uv.setXY(i, x + 0.5, y + 0.5);
+    });
+    position.needsUpdate = uv.needsUpdate = true;
+    this.mesh.geometry.setDrawRange(0, (all.length - 2) * 3);
+  }
+}
 
 /** How wide a star is on the dome, in pixels, and how much of it shows. Venus would be as large as the moon, so there is an end to it. */
 export function sizeOf(mag: number): [wide: number, clear: number] {
@@ -90,8 +141,8 @@ export class Dome {
   readonly ecliptic = new Traces(120, 'most');
   private back: Shared;
   private numbers = { uSky: { value: new THREE.Matrix3() }, uSun: { value: new THREE.Vector3(0, -1, 0) }, uDusk: { value: 0 }, uNear: { value: 0 }, uLamps: { value: 1 } };
-  private moon: THREE.Mesh<THREE.PlaneGeometry, Bright>;
-  private halo: THREE.Mesh<THREE.PlaneGeometry, Bright>;
+  private moon: Flat;
+  private halo: Flat;
   private face: MoonPicture;
   private told = NaN;
   private turned = NaN;
@@ -126,7 +177,7 @@ export class Dome {
 
     for (const lot of [this.stars, this.glow, this.auras, this.lines, this.wanderers, this.ecliptic]) {
       // They come up from behind the ledge.
-      lot.knobs.uCut.value.set(0, DOME.y + 0.015, 0, -0.1);
+      lot.knobs.uCut.value.set(0, DOME.y + LEDGE, 0, -0.1);
       sky.add(lot.mesh);
     }
     this.lines.gap = 6;
@@ -151,9 +202,7 @@ export class Dome {
     this.face = new MoonPicture(small ? 128 : 256);
     const map = new THREE.CanvasTexture(this.face.canvas);
     map.colorSpace = THREE.SRGBColorSpace;
-    this.moon = new THREE.Mesh(new THREE.PlaneGeometry(), new Bright({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, print: true }));
-    this.moon.renderOrder = 5;
-    this.moon.matrixAutoUpdate = false;
+    this.moon = new Flat(map, 5);
     const glow = document.createElement('canvas');
     glow.width = glow.height = 128;
     const g = glow.getContext('2d')!;
@@ -161,10 +210,8 @@ export class Dome {
     for (const [k, a] of [[0, 1], [0.1, 0.94], [0.16, 0.42], [0.32, 0.15], [0.6, 0.04], [1, 0]] as const) light.addColorStop(k, `rgb(255 255 255 / ${a})`);
     g.fillStyle = light;
     g.fillRect(0, 0, 128, 128);
-    this.halo = new THREE.Mesh(new THREE.PlaneGeometry(), new Bright({ map: new THREE.CanvasTexture(glow), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, print: true, color: '#ffdf9c' }));
-    this.halo.renderOrder = 4;
-    this.halo.matrixAutoUpdate = false;
-    sky.add(this.halo, this.moon);
+    this.halo = new Flat(new THREE.CanvasTexture(glow), 4, { blending: THREE.AdditiveBlending, color: '#ffdf9c' });
+    sky.add(this.halo.mesh, this.moon.mesh);
     group.add(shell, sky, town);
   }
   readonly shell: THREE.Mesh;
@@ -252,6 +299,7 @@ export class Dome {
       this.planned = ms;
       this.wander(ms, ground);
     }
+    for (const it of [this.moon, this.halo]) it.trim((v) => this.into(v)[1] - LEDGE);
     const sun = this.into(this.seen[0]!.way);
     this.numbers.uSun.value.set(...sun);
     const high = (Math.asin(sun[1]) * 180) / Math.PI;
@@ -269,7 +317,7 @@ export class Dome {
       const p = at(way, R - 0.08);
       const [r, g, b] = PAINT[id];
       if (id === 'sun') {
-        this.lies(halo, way, [0, 0, 1], 0.95);
+        halo.put(way, [0, 0, 1], 0.95);
         continue;
       }
       const [wide, clear] = sizeOf(mag);
@@ -279,15 +327,8 @@ export class Dome {
     const look = moonAt(ms);
     const { way } = this.seen[1]!;
     // More than twice as large as it is. Nobody believes how small it is when it is drawn the way it is.
-    this.lies(moon, way, look.north, R * ((look.wide * Math.PI) / 180) * 2.4);
+    moon.put(way, look.north, R * ((look.wide * Math.PI) / 180) * 2.4);
     this.face.draw(way, look.north, look.sun, shadow(ms));
-    moon.material.map!.needsUpdate = true;
-  }
-
-  /** Puts something flat onto the dome, looking at whoever stands in the middle. */
-  private lies(it: THREE.Mesh, way: Xyz, north: Xyz, size: number): void {
-    const [x, y, z] = axes(way, north).map((v) => new THREE.Vector3(...v)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
-    it.matrix.makeBasis(x.multiplyScalar(size), y.multiplyScalar(size), z).setPosition(...at(way, R - 0.1));
-    it.matrixWorldNeedsUpdate = true;
+    moon.mesh.material.map!.needsUpdate = true;
   }
 }

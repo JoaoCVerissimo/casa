@@ -12,7 +12,7 @@ export function ago(ms: number, at: number): string {
   const hours = Math.round(minutes / 60);
   if (hours < 24) return hours === 1 ? 'an hour ago' : `${hours} hours ago`;
   const days = Math.round(hours / 24);
-  return days === 1 ? 'yesterday' : days < 7 ? `${days} days ago` : dated(at, { day: 'numeric', month: 'long', ...(ms - at > 300 * 86_400_000 && { year: 'numeric' }) });
+  return days === 1 ? 'a day ago' : days < 7 ? `${days} days ago` : dated(at, { day: 'numeric', month: 'long', ...(ms - at > 300 * 86_400_000 && { year: 'numeric' }) });
 }
 
 export function mount({ body, tell }: Desk<News['news']>): Hand {

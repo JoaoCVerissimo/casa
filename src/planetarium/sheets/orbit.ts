@@ -1,5 +1,5 @@
 import type { Desk } from '../../casa/desk';
-import { choice, fill, h, key, svg } from '../../casa/dom';
+import { choice, field, fill, h, key, svg } from '../../casa/dom';
 import { Screening } from '../../casa/screening';
 import { many, plain } from '../../lib/numbers';
 import { dated } from '../../lib/written';
@@ -73,6 +73,7 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
   }, true);
   back.hidden = true;
   const some = h('select', { onchange: () => follow(mine.find((p) => String(p.id) === some.value) ?? null) });
+  const each = field('Follow', some);
   const others = h('div', { class: 'stack', hidden: true });
   const when = h('div', { class: 'stack' });
   const list = h('ul', { class: 'passes' });
@@ -207,7 +208,7 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
       mine = by.get(n) ?? [];
       launch.value = n;
       fill(some, mine.map((p) => h('option', { value: String(p.id) }, p.name)));
-      some.hidden = mine.length < 2;
+      each.hidden = mine.length < 2;
       follow(mine[0] ?? null);
     };
     fill(others,
@@ -215,7 +216,7 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
         ? `The Launch Library thinks that ${theirs.name} got the number ${theirs.number}. But whatever has that number does not come by where that one took off, so it has to be something else. The right one is not in the catalogue yet. Here is what else is new.`
         : `Nobody has catalogued yet what ${theirs?.name ?? 'that one'} has taken up there. That can take a day or two. Here is what else is new.`),
       h('p', null, 'Everything that has been launched in the last month and is still up there: satellites, and what is left of the rockets.'),
-      h('div', { class: 'field' }, h('label', null, h('small', null, 'Launch'), launch)), h('div', { class: 'field' }, h('label', null, h('small', null, 'Follow'), some)));
+      field('Launch', launch), each);
     show(number);
   }
 

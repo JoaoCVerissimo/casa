@@ -53,7 +53,8 @@ export function globe(casa: Casa, { earth, around }: Planetarium): Globe {
         earth.face(hold.lon);
       }
       if (seconds < hold.due && !moves && flow.pace === 1) return Math.max(0.02, hold.due - seconds);
-      hold.due = seconds + 0.25;
+      // On a globe of that size, even a space station needs three seconds for a pixel.
+      hold.due = seconds + (casa.still ? 1 : 0.5);
       earth.night(under(ms));
       around.set(ms);
       return all;
