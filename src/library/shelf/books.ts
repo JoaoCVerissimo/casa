@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { bookShape } from '../../casa/books';
 import { solid } from '../../casa/shadow';
 import { dice } from '../../lib/dice';
-import { bookShape, shareOf } from '../shelving';
+import { shareOf } from '../shelving';
 import { made } from '../stuff';
 import { SET_BACK } from '../plan';
 import { arrange, chart, months, reading, type Order, type Standing } from './layout';
