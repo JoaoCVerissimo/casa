@@ -41,7 +41,8 @@ class Weather {
     if (!this.touched()) return;
     const context = (this.context ??= new AudioContext());
     if (!this.master) (this.master = new GainNode(context, { gain: 0 })).connect(context.destination);
-    if (wanted && context.state === 'suspended') void context.resume().catch(() => undefined);
+    // Even if it says that it is running. It may just be about to stop.
+    if (wanted) void context.resume().catch(() => undefined);
     // Whoever reads aloud comes first.
     this.master.gain.setTargetAtTime(wanted ? (talk.on ? 0.42 : 1) : 0, context.currentTime, long / 3);
     for (const sort of ['fire', 'rain'] as const) {
