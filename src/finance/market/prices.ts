@@ -1,3 +1,4 @@
+import { ask } from '../../lib/ask';
 import type { Currency } from '../../lib/numbers';
 
 /** What something cost, over time. */
@@ -13,20 +14,6 @@ export type Range = (typeof RANGES)[number][0];
 const DAY = 86_400_000;
 /** An ounce of the kind gold is weighed in, in grams. */
 export const OUNCE = 31.1034768;
-
-/** Somebody has answered, but not with what was asked for. */
-export class Refusal extends Error {
-  constructor(who: string, readonly status: number) {
-    super(`${who} said ${status}`);
-  }
-}
-
-/** Asks a server for something, and gives up after a while. */
-export async function ask<T>(url: string, seconds = 12): Promise<T> {
-  const answer = await fetch(url, { signal: AbortSignal.timeout(seconds * 1000), credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (!answer.ok) throw new Refusal(new URL(url).host, answer.status);
-  return (await answer.json()) as T;
-}
 
 /** The first of them that works. */
 export async function first<T>(...ways: (() => Promise<T>)[]): Promise<T> {

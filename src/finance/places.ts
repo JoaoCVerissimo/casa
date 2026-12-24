@@ -8,7 +8,7 @@ import { toolPlace } from '../casa/tool';
 import type { Board } from './board';
 import { listen, pickUp, putDown } from './desk';
 import type { Finance } from './finance';
-import { line } from './flaps';
+import { line } from './lines';
 import { list } from './market/list';
 import { live } from './market/live';
 import { clock } from './market/now';

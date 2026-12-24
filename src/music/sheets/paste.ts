@@ -1,12 +1,6 @@
 import { field, h, unique } from '../../casa/dom';
+import { terms } from '../../casa/terms';
 import { linked, type Link } from '../../lib/youtube';
-
-/** YouTube wants everybody to be able to read these before they watch something. */
-export const terms = () => [
-  h('a', { href: 'https://www.youtube.com/t/terms', target: '_blank', rel: 'noreferrer' }, 'terms'),
-  ' and Google’s ',
-  h('a', { href: 'https://policies.google.com/privacy', target: '_blank', rel: 'noreferrer' }, 'privacy policy'),
-];
 
 /** A link that is part of an address in here: `/music/player/#youtube=…`. */
 export const tagOf = ({ id, at, list }: Link): string => `#${new URLSearchParams({ ...(id && { youtube: id }), ...(list && { list }), ...(at && { t: String(at) }) })}`;

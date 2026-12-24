@@ -1,10 +1,7 @@
 import type { Quote } from './market/live';
 import { bare, letters as lettersOf, type Named } from './market/names';
 
-/**
- * What is on the board, and how it gets there. Behind every letter there is a drum of flaps, which can only turn
- * one way. To get from B to A it has to go past everything else, and that is the whole charm of it.
- */
+/** What is on the board, line by line. `src/casa/flaps.ts` is how it gets there. */
 
 /** What is on the drums, in the order in which it comes by: the ones for words, and the ones for prices. */
 export const WORDS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.&/-';
@@ -70,89 +67,4 @@ export function line({ symbol, name }: Named, quote?: Quote, asked = false): Lin
   const [change, way] = quote ? moved(quote.price / quote.open - 1) : ['', 0 as const];
   const price = quote ? cost(quote.price, /^FX/.test(symbol)) : asked ? '-' : '';
   return { text: short.padEnd(WIDE[0]) + brief(name, short).padEnd(WIDE[1]) + price.padStart(WIDE[2]) + change.padStart(WIDE[3]), way };
-}
-
-/** How long a flap takes to fall, in seconds. */
-export const FALL = 0.055;
-
-/** All the drums behind the board, row by row. */
-export class Drums {
-  /** What each of them shows, and what it should show: how far around its drum that is. */
-  readonly shown: Uint8Array;
-  private goal: Uint8Array;
-  /** How far the flap in front has fallen, from 0 to 1. */
-  readonly fallen: Float32Array;
-  /** How many seconds it still waits for its turn. */
-  private wait: Float32Array;
-  /** The ones that are not where they should be. */
-  readonly moving = new Set<number>();
-
-  /** `kinds` is what is on the drums of one row. */
-  constructor(rows: number, readonly kinds: readonly string[]) {
-    const all = rows * kinds.length;
-    [this.shown, this.goal, this.fallen, this.wait] = [new Uint8Array(all), new Uint8Array(all), new Float32Array(all), new Float32Array(all)];
-  }
-
-  private drum(cell: number): string {
-    return this.kinds[cell % this.kinds.length]!;
-  }
-
-  /** The letter that hangs there, or one of those behind it. */
-  letter(cell: number, ahead = 0): string {
-    const drum = this.drum(cell);
-    return drum[(this.shown[cell]! + ahead) % drum.length]!;
-  }
-
-  /** Its flap is falling at this moment. */
-  falls(cell: number): boolean {
-    return this.moving.has(cell) && this.wait[cell]! <= 0;
-  }
-
-  /** Says what a row should show, after waiting for a moment. */
-  write(row: number, text: string, wait = 0): void {
-    for (let i = 0; i < this.kinds.length; i++) {
-      const cell = row * this.kinds.length + i;
-      this.goal[cell] = Math.max(0, this.drum(cell).indexOf(text[i] ?? ' '));
-      if (this.goal[cell] === this.shown[cell] || this.moving.has(cell)) continue;
-      this.moving.add(cell);
-      this.wait[cell] = wait;
-    }
-  }
-
-  /** What a row says once all of it has come to rest. */
-  says(row: number): string {
-    return this.kinds.map((drum, i) => drum[this.goal[row * this.kinds.length + i]!]).join('');
-  }
-
-  /** Lets some time go by. Gives back which ones have come to rest. */
-  step(dt: number): number[] {
-    const done: number[] = [];
-    for (const cell of this.moving) {
-      if (this.wait[cell]! > 0) {
-        this.wait[cell]! -= dt;
-        continue;
-      }
-      const size = this.drum(cell).length;
-      let fallen = this.fallen[cell]! + dt / FALL;
-      // A flap that has begun to fall falls all the way, even if somebody has changed their mind.
-      while (fallen >= 1 && this.moving.has(cell)) {
-        fallen -= 1;
-        this.shown[cell] = (this.shown[cell]! + 1) % size;
-        if (this.shown[cell] !== this.goal[cell]) continue;
-        this.moving.delete(cell);
-        done.push(cell);
-        fallen = 0;
-      }
-      this.fallen[cell] = fallen;
-    }
-    return done;
-  }
-
-  /** For whoever does not want to see any of that. */
-  finish(): void {
-    this.shown.set(this.goal);
-    this.fallen.fill(0);
-    this.wait.fill(0);
-    this.moving.clear();
-  }
 }

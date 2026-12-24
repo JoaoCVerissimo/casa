@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVERY, Live, priced, type Quote } from './live';
-import { Refusal } from './prices';
+import { Refusal } from '../../lib/ask';
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.parse('2026-12-23T15:00:00Z') }));
 afterEach(() => void vi.useRealTimers());

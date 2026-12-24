@@ -481,16 +481,6 @@ export function shaded(): THREE.CanvasTexture {
   });
 }
 
-/** What light looks like in a globe of white glass. */
-export function frosted(): THREE.CanvasTexture {
-  return lettering(64, 128, (g) => {
-    const glow = g.createLinearGradient(0, 0, 0, 128);
-    for (const [at, c] of [[0, '#a8a8a8'], [0.3, '#e2e2e2'], [0.55, '#ffffff'], [0.82, '#e8e8e8'], [1, '#b4b4b4']] as const) glow.addColorStop(at, c);
-    g.fillStyle = glow;
-    g.fillRect(0, 0, 64, 128);
-  });
-}
-
 /** Small brass plates with something engraved in them, one below the other. */
 export function plates(names: readonly string[]): THREE.CanvasTexture {
   return lettering(384, 96 * names.length, (g) => {
@@ -502,44 +492,6 @@ export function plates(names: readonly string[]): THREE.CanvasTexture {
       words(g, name.toUpperCase(), 192, i * 96 + 65, name.length > 8 ? 47 : 54, { ink: '#24140a', style: '600', space: 5 });
     });
   });
-}
-
-/** How the letters of the board are laid out on one picture: so many across and down, and how large each is in pixels. */
-export const TYPE = { across: 8, down: 6, wide: 96, high: 144 } as const;
-/** Every letter the board has, on a black flap that is folded in the middle. */
-export function types(glyphs: string): THREE.CanvasTexture {
-  const { across, down, wide: w, high: h } = TYPE;
-  const map = lettering(across * w, down * h, (g) => {
-    for (let i = 0; i < across * down; i++) {
-      const [x, y] = [(i % across) * w, Math.floor(i / across) * h];
-      // The upper half hangs over the lower one, and gets a bit more light.
-      for (const [from, a, b] of [[0, '#221c18', '#1a1512'], [h / 2, '#120e0b', '#1c1713']] as const) {
-        const flap = g.createLinearGradient(0, y + from, 0, y + from + h / 2);
-        flap.addColorStop(0, a);
-        flap.addColorStop(from ? 0.3 : 1, b);
-        g.fillStyle = flap;
-        g.fillRect(x, y + from, w, h / 2);
-      }
-      const it = glyphs[i] ?? ' ';
-      g.save();
-      g.translate(x + w / 2, y + h / 2);
-      g.font = '600 104px "Besley Variable", "Rockwell", serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'alphabetic';
-      g.fillStyle = '#efe2c6';
-      // Wide letters have to pull their elbows in, as on the real ones.
-      const wide = g.measureText(it).width;
-      g.scale(Math.min(1, (w * 0.84) / wide), 1);
-      g.fillText(it, 0, 37);
-      g.restore();
-      // The fold, and the pins it hangs on.
-      g.fillStyle = 'rgb(8 5 3 / .9)';
-      g.fillRect(x, y + h / 2 - 1.5, w, 3);
-      for (const k of [0, w - 5]) g.fillRect(x + k, y + h / 2 - 9, 5, 18);
-    }
-  });
-  map.anisotropy = 4;
-  return map;
 }
 
 /** What is written above the letters, so far apart as `at` says, from 0 to 1. */

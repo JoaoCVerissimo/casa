@@ -1,5 +1,5 @@
 import { numbered } from '../../lib/written';
-import { Refusal, ask } from './prices';
+import { ask, Refusal } from '../../lib/ask';
 
 /**
  * Prices as they are right now. What has one is followed by a contract that anybody in the world can trade around

@@ -5,7 +5,8 @@ import { stack } from '../crate/stack';
 import { watch } from '../../lib/youtube';
 import type { Hand } from '../desk';
 import { filmed, longOf } from '../records';
-import { paste, tagOf, terms } from './paste';
+import { terms } from '../../casa/terms';
+import { paste, tagOf } from './paste';
 import { clock, letter, minutes, whose } from './words';
 
 /** With more records than this, somebody wants to look for one by its name. */

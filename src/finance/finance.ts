@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Bright } from '../casa/bright';
 import { Clock } from '../casa/clock';
-import { Glow } from '../casa/glow';
+import { frosted, Glow } from '../casa/glow';
 import type { Light } from '../casa/light';
 import type { Side } from '../casa/plan';
 import type { Stand } from '../casa/pose';
@@ -14,7 +14,7 @@ import { around, View } from '../casa/view';
 import type { Sun } from '../lib/sun';
 import { Board } from './board';
 import { Cities } from './cities';
-import { certificate, chequered, engraving, frosted, leather, numbers, pages, shaded } from './patterns';
+import { certificate, chequered, engraving, leather, numbers, pages, shaded } from './patterns';
 import { BARS, CLOCK, DESK_LAMPS, DOORLETS, FACE, GILT, GLOBES, knobs, LEATHER, MARBLE, OPENINGS, PAPERS, PICTURES, plan, ROOM, SAFES, STONE, STUDS, WINDOW, WINDOWS, X } from './plan';
 import { air, made, probe } from './stuff';
 

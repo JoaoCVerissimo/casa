@@ -6,7 +6,7 @@ import { nearest, reachOf, DISC } from '../player/groove.ts';
 import type { Rpm } from '../player/works.ts';
 import { ALBUMS, filmed } from '../records';
 import { Films } from './film';
-import { terms } from './paste';
+import { terms } from '../../casa/terms';
 import { clock, letter, whose } from './words';
 
 /** Everything the record player can do, in words. */
