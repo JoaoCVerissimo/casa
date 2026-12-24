@@ -2,7 +2,7 @@
 
 João Veríssimo's home on the web: the portfolio, and the place where the next things get built, so that they don't each need a repo of their own.
 
-It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something.
+It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
 
 ![The library, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, and an open book](docs/the-house.webp)
 
@@ -53,10 +53,12 @@ With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tr
 | When | What | Where |
 | --- | --- | --- |
 | For every pull request, and whenever something gets into `main` | All tests, in Chrome, in Safari's engine and in Firefox. Only the ones for speed stay at home, because GitHub's computers have no graphics card. | `check.yml` |
-| Every morning | A visit to the house that is online: every page, every neighbour, and what steps in when one of them does not answer. Then the features. If something does not work any more, there is an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. | `daily.yml` |
+| Every morning | A visit to the house that is online: every page, every neighbour, what steps in when one of them does not answer, and the most important features. All the others get tried in a copy of it, and on Mondays in the real one. If something does not work any more, there is an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. | `daily.yml` |
 | Once a month | Newer versions of what this is built with, as a pull request that has to pass all of the above. | `dependabot.yml` |
 
-In a public repository all of this is free. In a private one GitHub only gives away so many minutes a month. So there the daily visit tries the most important features, and all the others only on Mondays, and Safari's engine and Firefox never get to see more than the most important ones. Those are the tests with `@daily` in their name.
+In a public repository all of this is free. In a private one GitHub only gives away so many minutes a month. So there nobody makes a copy, and Safari's engine and Firefox never get to see more than the most important features. Those are the tests with `@daily` in their name.
+
+Why a copy? Trying every feature sends for some 11,000 files. If they all came from Vercel, every day, that would be a third of what it gives away in a month.
 
 The daily visit also says when something is about to run out, like the holidays in Hong Kong or the path of a mission. If nothing happens in a public repository for two months, GitHub stops such visits. They can be switched on again under Actions.
 
@@ -77,6 +79,7 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 - Vercel builds `main` by itself, and every other branch at an address of its own.
 - The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
 - The daily check goes to the address in the “Website” field of the repository.
+- The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
 
 ## Where things are
 

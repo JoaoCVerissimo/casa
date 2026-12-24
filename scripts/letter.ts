@@ -149,7 +149,7 @@ function main([folder = 'reports', send]: string[]): void {
   const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json')).sort((a, b) => a.split('/').pop()!.localeCompare(b.split('/').pop()!));
   const { env } = process;
   const about = {
-    site: env.SITE || 'a copy of the house, because it is not online yet',
+    site: env.SITE ? `${env.SITE}${env.COPY === 'true' ? ' and in a copy of it' : ''}` : 'a copy of the house, because it is not online yet',
     today: new Date().toISOString().slice(0, 10),
     run: `${env.GITHUB_SERVER_URL ?? 'https://github.com'}/${env.GITHUB_REPOSITORY ?? ''}/actions/runs/${env.GITHUB_RUN_ID ?? ''}`,
   };

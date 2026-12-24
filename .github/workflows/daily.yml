@@ -5,8 +5,11 @@ name: Daily check
 #
 # The address of the house is the one in the "Website" field of this repository. Without one, it looks at a copy of its own.
 #
-# In a public repository all of this is free, so every feature gets tried every day. In a private one there are only so many
-# minutes a month: then only the most important ones are, and the others have their turn on Mondays.
+# Every day it looks at the pages, the neighbours and the most important features of the real house, and on Mondays at all
+# features. On the other days those get tried in a copy that is built from the same files: a whole round loads some 11,000
+# of them, and every day that would be a third of what Vercel gives away in a month.
+#
+# In a public repository all of this is free. In a private one there are only so many minutes a month, so there is no copy.
 
 on:
   schedule:
@@ -16,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       whole:
-        description: Every feature, and not only the most important ones
+        description: Every feature of the real house, like on Mondays
         type: boolean
         default: true
 
@@ -42,13 +45,12 @@ jobs:
         run: |
           read -r visibility site <<< "$(gh api "repos/$GITHUB_REPOSITORY" --jq '[.visibility, (.homepage // "")] | join(" ")')"
           case "$site" in https://*) echo "site=${site%/}" >> "$GITHUB_OUTPUT" ;; esac
-          if [ "$ASKED" = true ] || { [ "$GITHUB_EVENT_NAME" = schedule ] && { [ "$visibility" = public ] || [ "$(date +%u)" = 1 ]; }; }
-          then parts='{"name":"Every page and every neighbour","id":"a","tests":"--project=live"}
-            {"name":"Every feature, part 1 of 4","id":"b","tests":"--project=works --shard=1/4"}
-            {"name":"Every feature, part 2 of 4","id":"c","tests":"--project=works --shard=2/4"}
-            {"name":"Every feature, part 3 of 4","id":"d","tests":"--project=works --shard=3/4"}
-            {"name":"Every feature, part 4 of 4","id":"e","tests":"--project=works --shard=4/4"}'
-          else parts='{"name":"Every page, every neighbour, and the most important features","id":"a","tests":"--project=live --project=daily"}'; fi
+          today=$([ "$GITHUB_EVENT_NAME" = schedule ] && date +%u || echo asked)
+          { [ "$ASKED" = true ] || [ "$today" = 1 ]; } && whole=true || whole=false
+          parts='{"name":"Every page, every neighbour, and the most important features","id":"a","there":true,"tests":"--project=live --project=daily"}'
+          if $whole || { [ "$today" != asked ] && [ "$visibility" = public ]; }; then
+            for n in 1 2 3 4; do parts+="{\"name\":\"Every feature, part $n of 4\",\"id\":\"b$n\",\"there\":$whole,\"tests\":\"--project=works --shard=$n/4\"}"; done
+          fi
           echo "parts=$(jq -sc . <<< "$parts")" >> "$GITHUB_OUTPUT"
 
   look:
@@ -61,7 +63,7 @@ jobs:
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     env:
-      SITE: ${{ needs.plan.outputs.site }}
+      SITE: ${{ matrix.part.there && needs.plan.outputs.site || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready
@@ -114,5 +116,6 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           SITE: ${{ needs.plan.outputs.site }}
+          COPY: ${{ contains(needs.plan.outputs.parts, '"there":false') }}
           JOBS: ${{ toJSON(needs) }}
         run: mkdir -p reports && node --experimental-strip-types --no-warnings scripts/letter.ts reports --send | tee "$GITHUB_STEP_SUMMARY"
