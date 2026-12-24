@@ -7,7 +7,7 @@ import { stem } from '../kit/kind';
 import { bytes, many } from '../../lib/numbers';
 import { layout, printJpeg, writePdf, type Page, type Paper, type Print } from '../kit/pdf';
 import { blobOf, close, draw, open, PICTURES, raw, type Opened } from '../kit/picture';
-import { told } from '../kit/plainly';
+import { told } from '../../lib/plainly';
 import { magick, own } from '../kit/workers';
 import type { PdfNews } from '../things/pdf';
 

@@ -1,4 +1,4 @@
-import { Crew } from './crew';
+import { Crew } from '../../lib/crew';
 import type { FilmJobs } from './films.worker';
 import type { MagickJobs } from './magick.worker';
 import type { OldJobs } from './old.worker';

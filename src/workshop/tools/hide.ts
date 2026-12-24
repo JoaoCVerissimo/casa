@@ -10,7 +10,7 @@ import { ending, stem } from '../kit/kind';
 import { bytes, many } from '../../lib/numbers';
 import { askPassword, newPassword } from '../kit/password';
 import { close, draw, open, PICTURES, raw, type Opened } from '../kit/picture';
-import { Plainly, told } from '../kit/plainly';
+import { Plainly, told } from '../../lib/plainly';
 import { room } from '../kit/stash';
 import { WRONG } from '../kit/wrong';
 import { readZip, writeZip } from '../kit/zip';

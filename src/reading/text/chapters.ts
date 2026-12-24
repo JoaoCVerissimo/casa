@@ -15,6 +15,8 @@ export interface Chapter {
   blocks: Block[];
   /** What else begins in here, counted from its own first block. */
   marks: Mark[];
+  /** Nothing but notes. Nobody reads those one after the other. */
+  notes?: true;
 }
 
 /** A book, whatever kind of file it came in. */
@@ -28,6 +30,8 @@ export interface Text {
   start: number;
   /** Where links lead: a chapter, and a block in it. */
   places: Map<string, readonly [chapter: number, block: number]>;
+  /** Somebody has put its pages on a scanner. There are only pictures of them, and nothing to read aloud. */
+  scanned?: true;
   /** What is in one of its pictures. */
   picture?: (src: string) => Promise<Blob | null>;
   cover?: () => Promise<Blob | null>;
@@ -37,6 +41,8 @@ export interface Text {
 const MOST = 90_000;
 /** A chapter that somebody has cut out of a longer one because of that. */
 const PIECE = 40_000;
+/** A chapter longer than this, made of others that are longer than that, is only the name of a part. */
+const [PART, ENOUGH] = [60_000, 9_000];
 
 const lettersIn = (blocks: readonly Block[]) => blocks.reduce((sum, b) => sum + b.runs.reduce((n, r) => n + r.text.length, 1), 0);
 
@@ -51,7 +57,7 @@ export function headings(blocks: readonly Block[]): Mark[] {
 }
 
 /** A number and a name right after each other are one title: "Chapter 1", "The Beginning". */
-function joined(marks: Mark[]): Mark[] {
+export function joined(marks: Mark[]): Mark[] {
   const out: Mark[] = [];
   for (const m of marks) {
     const last = out.at(-1);
@@ -72,11 +78,12 @@ export function chaptered({ blocks, places }: Strip, given: readonly Mark[], beg
   const cuts: { at: number; title: string; part?: string }[] = [];
   const cut = (first: number, last: number, title: string, level: number, part?: string) => {
     cuts.push({ at: first, title, part });
-    if (lettersIn(blocks.slice(first, last)) <= MOST) return;
-    // Too long. The next level of the contents says where else to cut it.
+    const long = lettersIn(blocks.slice(first, last));
+    // The next level of the contents says where else to cut it.
     const inside = marks.filter((m) => m.at > first && m.at < last && m.level > level);
     const next = inside.reduce((least, m) => Math.min(least, m.level), Infinity);
     const some = inside.filter((m) => m.level === next);
+    if (long <= MOST && (long < PART || some.length < 2 || long / (some.length + 1) < ENOUGH)) return;
     if (some.length) {
       cuts.pop();
       if (some[0]!.at > first) cut(first, some[0]!.at, title, level, part);
@@ -112,7 +119,21 @@ export function chaptered({ blocks, places }: Strip, given: readonly Mark[], beg
     while (c > 0 && firsts[c]! > block) c--;
     return [Math.max(0, c), Math.max(0, block - (firsts[c] ?? 0))];
   };
-  return { chapters, start: begins === undefined ? 0 : lies(begins)[0], places: new Map([...places].map(([name, block]) => [name, lies(block)])) };
+  const all = new Map([...places].map(([name, block]) => [name, lies(block)]));
+  noted(chapters, all);
+  return { chapters, start: begins === undefined ? 0 : lies(begins)[0], places: all };
+}
+
+/** Finds the chapters that only have notes: most of what is in there is what some number in the text leads to. */
+function noted(chapters: Chapter[], places: Text['places']): void {
+  const wanted = chapters.map(() => new Set<number>());
+  for (const { blocks } of chapters) for (const { runs } of blocks) for (const { to } of runs) {
+    const lies = to?.startsWith('note:') && places.get(to.slice(5));
+    if (lies) wanted[lies[0]]!.add(lies[1]);
+  }
+  chapters.forEach((c, i) => {
+    if (wanted[i]!.size > c.blocks.length * 0.3 || (wanted[i]!.size && /^(?:end|foot)?notes?$|^notas?$/i.test(c.title))) c.notes = true;
+  });
 }
 
 /** Where each block of a chapter begins, if the chapter is one long text with a line for each. And where all of it ends. */
@@ -124,7 +145,14 @@ export function offsets({ blocks }: Pick<Chapter, 'blocks'>): number[] {
 /** All of a chapter as one text. */
 export const lettersOf = ({ blocks }: Pick<Chapter, 'blocks'>): string => blocks.map((b) => `${textOf(b)}\n`).join('');
 
-/** The block that a letter is in, by its number in the chapter. */
+/** Where each chapter begins, if the whole book is one long text. And where that ends. */
+export function begins({ chapters }: Pick<Text, 'chapters'>): number[] {
+  const all = [0];
+  for (const c of chapters) all.push(all.at(-1)! + offsets(c).at(-1)!);
+  return all;
+}
+
+/** The block that a letter is in, by its number in the chapter. Works for the chapters of a book as well. */
 export function blockAt(starts: readonly number[], letter: number): number {
   let [low, high] = [0, starts.length - 2];
   while (low < high) {

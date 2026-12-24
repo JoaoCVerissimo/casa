@@ -10,7 +10,7 @@ import { lightBox } from '../kit/lightbox';
 import { lower } from '../kit/lower';
 import { bytes, many, plain } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw, type Opened } from '../kit/picture';
-import { told } from '../kit/plainly';
+import { told } from '../../lib/plainly';
 import { magick, own } from '../kit/workers';
 import type { Find, Inner, Noise } from '../kit/xray';
 import type { XrayNews } from '../things/xray';

@@ -90,6 +90,8 @@ export function blocksOf(root: El, path: string, sheet: Sheet = new Map(), strip
   /** Something that wants to be found, and has nothing to stand on yet. */
   let waiting: string[] = [path];
   let marks: string[] = [];
+  /** Something in a list that begins with something else, like a poem. */
+  let item: Pick<Block, 'mark' | 'level'> | null = null;
   let tables = blocks.reduce((most, b) => (b.kind === 'row' ? Math.max(most, b.level!) : most), 0);
 
   const put = (block: Block) => {
@@ -103,7 +105,11 @@ export function blocksOf(root: El, path: string, sheet: Sheet = new Map(), strip
     now = null;
     if (!it) return;
     trim(it);
-    if (it.runs.length) put(it);
+    if (it.kind === 'li' && !it.runs.length) item = { mark: it.mark, level: it.level };
+    if (!it.runs.length) return;
+    if (item && it.kind === 'p') Object.assign(it, { kind: 'li', ...item });
+    item = null;
+    put(it);
   };
   const begin = (kind: Kind, around: Around, more: Partial<Block> = {}): Block => {
     end();
@@ -130,7 +136,8 @@ export function blocksOf(root: El, path: string, sheet: Sheet = new Map(), strip
     const { name, attrs, kids } = el;
     if (NEVER.has(name) || attrs.hidden !== undefined) return;
     const type = `${attrs['epub:type'] ?? ''} ${attrs.role ?? ''}`;
-    if (/pagebreak/.test(type)) return;
+    // The page numbers of some printed copy, and the way back from a note. In here, there is another one.
+    if (/pagebreak|backlink/.test(type)) return;
     const style = styleOf(el, sheet);
     if (style.hidden) return;
     for (const id of [attrs.id, name === 'a' ? attrs.name : undefined]) if (id) waiting.push(`${path}#${id}`);
@@ -157,9 +164,9 @@ export function blocksOf(root: El, path: string, sheet: Sheet = new Map(), strip
     const h = HEADING.exec(name);
     if (h || name === 'subtitle') {
       const level = h ? Number(h[1]) : 4;
-      begin('h', inner, { level });
-      // Headings are bold because they are headings.
-      all({ ...inner, look: inner.look & ~LOOK.bold, heading: level });
+      // How a heading looks is up to whoever has it on the page. Only what is in italics means something.
+      begin('h', { ...inner, align: undefined }, { level });
+      all({ ...inner, look: inner.look & ~(LOOK.bold | LOOK.small), heading: level });
       return end();
     }
     switch (name) {
@@ -217,7 +224,9 @@ export function blocksOf(root: El, path: string, sheet: Sheet = new Map(), strip
       case 'li': {
         begin('li', inner, { level: Math.max(1, around.list), mark: marks.shift() ?? '•' });
         all();
-        return end();
+        end();
+        item = null;
+        return;
       }
       case 'table':
         end();
@@ -278,7 +287,7 @@ export function blocksOf(root: El, path: string, sheet: Sheet = new Map(), strip
     if (/^[a-z][a-z\d+.-]*:/i.test(href)) return;
     const to = resolved(path, href);
     const says = tidy(wordsOf(el));
-    const note = /noteref/.test(type) || el.attrs.type === 'note' || (href.includes('#') && NOTE.test(says) && !/backlink/.test(type));
+    const note = /noteref/.test(type) || el.attrs.type === 'note' || (href.includes('#') && NOTE.test(says));
     return `${note ? 'note' : 'in'}:${to}`;
   };
 

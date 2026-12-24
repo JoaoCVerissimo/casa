@@ -69,6 +69,11 @@ describe('paragraphs', () => {
     expect(blocks[5]).toMatchObject({ src: 'i/x y.png', alt: 'A chart' });
   });
 
+  it('gives something in a list its number, even if it begins with a poem', () => {
+    const { blocks } = made('<ol><li><blockquote><p>One line</p></blockquote><p>and more</p></li><li></li><li><p>last</p></li></ol><p>after</p>');
+    expect(blocks.map((b) => [b.kind, textOf(b), b.mark, b.quote])).toEqual([['li', 'One line', '1.', 1], ['p', 'and more', undefined, undefined], ['li', 'last', '3.', undefined], ['p', 'after', undefined, undefined]]);
+  });
+
   it('knows a note from a link', () => {
     const { blocks, places } = made('<p id="top">He said so.<a href="notes.xhtml#n1">1</a> See <a href="#top">above</a>, or <a href="https://example.com">there</a>, not <a href="javascript:alert(1)">here</a>.</p><p id="n2">Two</p>');
     expect(blocks[0]!.runs.map((r) => [r.text, r.to, r.look])).toEqual([

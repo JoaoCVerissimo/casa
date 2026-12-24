@@ -1,7 +1,7 @@
 import { fromFrames, lookAt, make, planFor, poster } from './films';
 import type { Goal, How } from './film';
 import type { Moving } from './magick';
-import { report, serve } from './serve';
+import { report, serve } from '../../lib/serve';
 
 const jobs = {
   lookAt,

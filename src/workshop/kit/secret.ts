@@ -1,5 +1,5 @@
 import { armor, Decrypter, Encrypter } from 'age-encryption';
-import { Plainly } from './plainly';
+import { Plainly } from '../../lib/plainly';
 import { WRONG } from './wrong';
 
 /*

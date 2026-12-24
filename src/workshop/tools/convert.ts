@@ -10,7 +10,7 @@ import { KINDS, look, stem, type Kind } from '../kit/kind';
 import { EXACT_NAMES, impossible, lost, noted, type PictureGoal, type Wanted } from '../kit/lost';
 import { bytes, many, plain, read } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw } from '../kit/picture';
-import { Plainly, told } from '../kit/plainly';
+import { Plainly, told } from '../../lib/plainly';
 import { films, magick, old } from '../kit/workers';
 import { writeZip } from '../kit/zip';
 import type { ConvertNews } from '../things/convert';

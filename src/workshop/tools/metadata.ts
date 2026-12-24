@@ -13,7 +13,7 @@ import type { KindId } from '../kit/magick';
 import { everything, know, sections, story, telling, type Known, type Row } from '../kit/notes';
 import { bytes, many, plain } from '../../lib/numbers';
 import { close, draw, open, PICTURES, type Opened } from '../kit/picture';
-import { told } from '../kit/plainly';
+import { told } from '../../lib/plainly';
 import { magick, own } from '../kit/workers';
 import type { MetadataNews } from '../things/metadata';
 

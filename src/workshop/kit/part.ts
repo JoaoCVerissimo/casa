@@ -1,5 +1,5 @@
 import { bring } from '../../lib/bring';
-import { Plainly } from './plainly';
+import { Plainly } from '../../lib/plainly';
 
 /**
  * Sends for one of the large parts. They travel packed, whatever the server thinks of that:

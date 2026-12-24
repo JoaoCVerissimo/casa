@@ -8,7 +8,7 @@ import { KINDS, stem } from '../kit/kind';
 import type { KindId } from '../kit/magick';
 import { plain, read } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw, type Opened } from '../kit/picture';
-import { told } from '../kit/plainly';
+import { told } from '../../lib/plainly';
 import { magick } from '../kit/workers';
 import type { CropNews } from '../things/crop';
 

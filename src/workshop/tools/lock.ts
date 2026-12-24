@@ -8,7 +8,7 @@ import { keep } from '../../casa/keep';
 import { look, stem } from '../kit/kind';
 import { bytes, many } from '../../lib/numbers';
 import { askPassword, newPassword } from '../kit/password';
-import { told } from '../kit/plainly';
+import { told } from '../../lib/plainly';
 import { WRONG } from '../kit/wrong';
 import { secret } from '../kit/workers';
 import type { LockNews } from '../things/lock';

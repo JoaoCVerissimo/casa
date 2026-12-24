@@ -1,5 +1,5 @@
 import { lock, unlock } from './secret';
-import { report, serve } from './serve';
+import { report, serve } from '../../lib/serve';
 import { writeZip, type Packed } from './zip';
 
 const jobs = {

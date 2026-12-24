@@ -3,8 +3,8 @@ import wasm from '@ffmpeg/core/wasm?url';
 import { oldPlan, readLog, type FilmFacts, type Goal, type How } from './film';
 import { KINDS } from './kind';
 import { part } from './part';
-import { Plainly } from './plainly';
-import { report, serve } from './serve';
+import { Plainly } from '../../lib/plainly';
+import { report, serve } from '../../lib/serve';
 
 /**
  * ffmpeg, for the formats browsers have forgotten, or never knew. It is a program of its own, under the GPL:

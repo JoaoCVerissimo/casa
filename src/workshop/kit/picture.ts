@@ -1,6 +1,6 @@
 import { look, type Kind } from './kind';
 import type { KindId } from './magick';
-import { Plainly } from './plainly';
+import { Plainly } from '../../lib/plainly';
 import { magick } from './workers';
 
 /** A picture somebody has brought along, ready to be looked at. */

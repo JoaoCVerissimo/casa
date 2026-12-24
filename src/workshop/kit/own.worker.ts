@@ -1,8 +1,8 @@
 import { CLEANERS } from './clean';
-import { Plainly } from './plainly';
+import { Plainly } from '../../lib/plainly';
 import { printPixels, printPng } from './pdf';
 import { encodePng, rgba } from './png';
-import { serve } from './serve';
+import { serve } from '../../lib/serve';
 import { KINDS, type KindName } from './kind';
 import { behind, findBehind, solid, tuck, untuck } from './stash';
 import { lookAt, lookInto } from './xray';

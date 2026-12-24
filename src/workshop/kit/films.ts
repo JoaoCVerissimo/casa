@@ -6,7 +6,7 @@ import { codecName, GIF, rarely, shrink, SOUNDS, type FilmFacts, type Goal, type
 import { KINDS } from './kind';
 import type { Moving } from './magick';
 import { plain } from '../../lib/numbers';
-import { Plainly } from './plainly';
+import { Plainly } from '../../lib/plainly';
 
 /**
  * Films and sounds, with what the browser has built in. As long as the new format can hold what is in the old one,

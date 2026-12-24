@@ -1,5 +1,5 @@
 import { ending } from './kind';
-import { Plainly } from './plainly';
+import { Plainly } from '../../lib/plainly';
 import { crcOn } from './png';
 
 /** Something to put into a ZIP. */
