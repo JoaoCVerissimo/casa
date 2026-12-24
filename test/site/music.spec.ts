@@ -223,7 +223,8 @@ test.describe('the record player', () => {
     await expect(says(it)).toHaveText('Waiting for the music…');
     expect((await state(page)).down).toBe(false);
     await expect(says(it)).toContainText('The music did not arrive. Are you online?', { timeout: 20_000 * PATIENT });
-    expect((await state(page)).on).toBe(false);
+    // The motor hears of it right away, but it only says so with the next picture.
+    await expect.poll(async () => (await state(page)).on).toBe(false);
     await page.unroute(/\.mp3$/);
     await it.getByRole('button', { name: 'Play', exact: true }).click();
     await plays(page);
