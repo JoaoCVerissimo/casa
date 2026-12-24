@@ -4,7 +4,7 @@ import { keep } from '../../casa/keep';
 import { Screening } from '../../casa/screening';
 import { dated } from '../../lib/written';
 import type { News } from '../desk';
-import { coming, flown, type Launch, next, type Status } from '../live/launches';
+import { coming, flown, type Launch, next, quiet, type Status } from '../live/launches';
 import { now } from '../time';
 
 type When = 'coming' | 'flown';
@@ -107,14 +107,14 @@ export function mount({ body, tell }: Desk<News['launches']>): Hand {
       ...it.boosters.filter((b) => b.name || b.flight || b.back !== undefined).map((b): [string, string[]] => ['Booster', [landed(b, over)]]),
     ];
     // Whatever has just been taken up there can be found again, as long as it is new.
-    const seen = over && it.status !== 'failed' && it.number && now() - it.net < 29 * 86_400_000;
+    const seen = over && it.status !== 'failed' && !/suborbital/i.test(it.orbit ?? '') && now() - it.net < 29 * 86_400_000;
     fill(hero,
       h('h3', null, it.name),
-      h('p', { class: `state ${it.status}` }, SAYS[it.status], it.live && ' · they are showing it live'),
+      h('p', { class: `state ${quiet(it, now()) ? 'open' : it.status}` }, quiet(it, now()) ? 'Nobody has said yet how it went' : SAYS[it.status], it.live && ' · they are showing it live'),
       count, step,
       it.what && h('p', null, it.what),
       h('dl', null, rows.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
-      seen && h('p', null, h('a', { class: 'key', href: `${body.closest<HTMLElement>('.casa')?.dataset.base ?? '/'}planetarium/orbit/#${it.number}` }, 'Where is it now?')),
+      seen && h('p', null, h('a', { class: 'key', href: `${body.closest<HTMLElement>('.casa')?.dataset.base ?? '/'}planetarium/orbit/#${it.number ?? it.id}` }, 'Where is it now?')),
       it.steps.length > 0 && h('details', null, h('summary', null, 'What happens when'), h('table', { class: 'steps' }, h('tbody', null, it.steps.map(([name, at, what]) => h('tr', null, h('td', { class: 'number' }, brief(at)), h('td', null, name, what && h('small', null, what))))))),
     );
     film.offer(it.film ? { id: it.film.id, label: over ? 'Watch it again' : 'Watch it', by: it.film.own ? `This is ${it.who}’s own film.` : `This is a film by somebody else${it.link ? '.' : ', because they do not make one themselves.'}` } : null);
@@ -125,10 +125,10 @@ export function mount({ body, tell }: Desk<News['launches']>): Hand {
   function write(): void {
     const all = known[list];
     if (!all) return;
-    const mine = all.filter((l) => belongs(l, my.whose));
-    if (!on || !mine.some((l) => l.id === on!.id)) show((list === 'coming' ? next(mine, now()) : undefined) ?? mine[0] ?? null);
     // What has left a while ago is on the other list by now.
-    const others = mine.filter((l) => l !== on && (list === 'flown' || l.net > now() - 3 * 3600_000 || ['hold', 'open'].includes(l.status)));
+    const mine = all.filter((l) => belongs(l, my.whose) && (list === 'flown' || l.net > now() - 3 * 3600_000 || ['hold', 'open'].includes(l.status)) && !(list === 'coming' && quiet(l, now() - 3 * 3600_000)));
+    if (!on || !mine.some((l) => l.id === on!.id)) show((list === 'coming' ? next(mine, now()) : undefined) ?? mine[0] ?? null);
+    const others = mine.filter((l) => l !== on);
     says.textContent = mine.length ? '' : `None of the ${list === 'coming' ? 'next' : 'last'} ${all.length} is theirs.`;
     says.hidden = !says.textContent;
     fill(rest, others.length > 0 && h('h3', null, list === 'coming' ? 'And after that' : 'And before that'), h('ul', { class: 'flights' }, others.map((l) => h('li', null, h('button', {
@@ -139,7 +139,7 @@ export function mount({ body, tell }: Desk<News['launches']>): Hand {
         body.closest('.place')?.scrollTo({ top: 0, behavior: 'smooth' });
         body.closest('.sheet')?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
       },
-    }, h('b', null, l.name), h('span', null, `${l.rocket}${l.who ? `, ${l.who}` : ''}`), h('span', { class: `state ${l.status}` }, `${when(l)}${['go', 'open'].includes(l.status) ? '' : ` · ${SAYS[l.status]}`}`))))));
+    }, h('b', null, l.name), h('span', null, `${l.rocket}${l.letters ? `, ${l.letters}` : ''}`), h('span', { class: `state ${quiet(l, now()) ? 'open' : l.status}` }, `${when(l)}${quiet(l, now()) ? ' · No word yet' : ['go', 'open'].includes(l.status) ? '' : ` · ${SAYS[l.status]}`}`))))));
   }
 
   let turn = 0;

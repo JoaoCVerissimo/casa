@@ -283,7 +283,6 @@ html:not(.live) [data-planetarium] .touch {
       text-underline-offset: 3px;
     }
   }
-
   /* A mission, and the time. */
   .date {
     font-size: 34px;
@@ -532,5 +531,11 @@ html:not(.live) [data-planetarium] .touch {
       color: var(--soft);
       font-size: 17px;
     }
+  }
+}
+/* Whoever builds rockets has a long name. */
+@media (max-width: 560px) {
+  [data-planetarium='launches'] .sheet .flights button {
+    grid-template-columns: 1fr;
   }
 }

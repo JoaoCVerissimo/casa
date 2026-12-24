@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { type Launch, next, span, type Theirs, tidy } from './launches';
+import { type Launch, next, quiet, span, type Theirs, tidy } from './launches';
 import { tidy as stories } from './news';
 
 const starlink: Theirs = {
@@ -46,6 +46,26 @@ it('waits for the one that comes next, and looks after the one that has just lef
   expect(next([l('b', 90), l('gone', -3), l('old', -40)], now)?.name).toBe('gone');
   expect(next([l('b', 90), l('stuck', -3, { status: 'hold' })], now)?.name).toBe('b');
   expect(next([], now)).toBeUndefined();
+});
+
+it('knows when nobody has said yet how it went', () => {
+  const now = 1e12;
+  const l = (minutes: number, more: Partial<Launch> = {}): Launch => ({ ...tidy(starlink), net: now + minutes * 60_000, status: 'go', ...more });
+  expect(quiet(l(-30), now)).toBe(true);
+  expect(quiet(l(-30, { status: 'open' }), now)).toBe(true);
+  // It has only just left, it is being held, it has worked, or it will fly.
+  for (const it of [l(-5), l(-30, { status: 'hold' }), l(-30, { status: 'worked' }), l(30)]) expect(quiet(it, now)).toBe(false);
+  // When only the day is known, the day has to be over. When not even that is, nobody can tell.
+  expect(quiet(l(-600, { sure: 'day' }), now)).toBe(false);
+  expect(quiet(l(-1500, { sure: 'day' }), now)).toBe(true);
+  expect(quiet(l(-60_000, { sure: 'later' }), now)).toBe(false);
+});
+it('writes a long name in a few letters', () => {
+  const by = (name: string, abbrev: string) => tidy({ ...starlink, launch_service_provider: { name, abbrev } });
+  expect(by('SpaceX', 'SpX').letters).toBe('SpaceX');
+  expect(by('China Aerospace Science and Technology Corporation', 'CASC')).toMatchObject({ who: 'China Aerospace Science and Technology Corporation', letters: 'CASC' });
+  expect(by('Somebody with a name that never ends at all', '').letters).toBe('Somebody with a name that never ends at all');
+  expect(tidy({ ...starlink, launch_service_provider: null })).toMatchObject({ who: '', letters: '' });
 });
 
 it('gathers the news, each only once and with its address', () => {

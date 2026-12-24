@@ -17,6 +17,15 @@ export function dater(how: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   return it;
 }
 
+/** The beginning of a long text: whole sentences if enough of them fit, or else whole words and three dots. */
+export function shortened(text: string, most: number): string {
+  if (text.length <= most) return text;
+  const some = text.slice(0, most + 1);
+  // A full stop ends a sentence only when something new begins behind it.
+  const whole = /^[\s\S]*[.!?](?=\s+[A-Z0-9“"])/.exec(text.slice(0, most + 3))?.[0] ?? '';
+  return whole.length > most / 2 && whole.length <= most ? whole : `${some.replace(/\s+\S*$/, '').replace(/[.,;:…]+$/, '')}…`;
+}
+
 /** Numbers, with a comma for thousands: 1,234.5. */
 export function numbered(v: number, how: Intl.NumberFormatOptions): string {
   const name = JSON.stringify(how);

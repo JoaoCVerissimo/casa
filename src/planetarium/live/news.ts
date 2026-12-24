@@ -1,4 +1,5 @@
 import { ask, type Kept, sparing } from '../../lib/ask';
+import { shortened } from '../../lib/written';
 
 /** What people write about space. The Spaceflight News API gathers it, and everything here says whose it is and leads there. */
 const HOST = 'https://api.spaceflightnewsapi.net/v4/articles/';
@@ -38,8 +39,7 @@ export function tidy(all: readonly Theirs[]): Story[] {
     if (!title || !/^https?:\/\//.test(url) || seen.has(same)) return [];
     seen.add(same);
     const text = bare(a.summary ?? '');
-    // Whole sentences, as far as there is room for them.
-    const cut = text.length <= 260 ? text : `${text.slice(0, 260).replace(/\s+\S*$/, '').replace(/[.,;:…]+$/, '')}…`;
+    const cut = shortened(text, 260);
     return [{ title, url, text: cut === title ? '' : cut, site: a.news_site ?? new URL(url).host, at: Date.parse(a.published_at ?? '') || 0 }];
   });
 }

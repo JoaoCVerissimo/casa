@@ -77,7 +77,8 @@ export function globe(casa: Casa, { earth, around }: Planetarium): Globe {
       casa.wake();
     },
     zoom(by) {
-      hold.zoom = clamp(hold.zoom * by, 0.85, 3);
+      // From any closer, the map on it would not look sharp.
+      hold.zoom = clamp(hold.zoom * by, 0.85, 2);
       casa.wake();
     },
   }, casa.still);

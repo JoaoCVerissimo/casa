@@ -3,7 +3,7 @@ import type { Casa } from '../../casa/casa';
 import type { Place } from '../../casa/room';
 import { listen } from '../desk';
 import { type Launch, next } from '../live/launches';
-import { BOARD, FACE, ROOM, STAND, X } from '../plan';
+import { BOARD, FACE, MACHINE, ROOM, STAND, X } from '../plan';
 import type { Planetarium } from '../planetarium';
 import { box, place } from './place';
 
@@ -30,6 +30,8 @@ export function board(casa: Casa, { countdown }: Planetarium): Board {
     middle: new THREE.Vector3(X, (FACE.high + STAND.top) / 2, BOARD.z),
     wide: FACE.half * 2 + 0.3,
     high: FACE.high - STAND.top + 0.36,
+    // The projector stands in the middle of the room.
+    near: MACHINE.z - MACHINE.apart - 0.3 - BOARD.z,
   }, {
     update(_, dt) {
       const it = shown();

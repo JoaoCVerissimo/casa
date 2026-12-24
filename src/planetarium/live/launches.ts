@@ -1,4 +1,5 @@
 import { ask, type Kept, sparing } from '../../lib/ask';
+import { shortened } from '../../lib/written';
 
 /** What flies next, and what has just flown. The Launch Library of The Space Devs knows, and answers fifteen times an hour. */
 const HOST = 'https://ll.thespacedevs.com/2.3.0/launches/';
@@ -18,6 +19,8 @@ export interface Launch {
   name: string;
   rocket: string;
   who: string;
+  /** The same in a few letters, if it is a long name. */
+  letters: string;
   /** Who else has a hand in it, in a few letters: "NASA". */
   also: string[];
   /** When, in milliseconds, and how well anybody knows that. */
@@ -100,12 +103,13 @@ export function tidy(l: Theirs): Launch {
     name: m?.name && !/^unknown/i.test(m.name) ? m.name : (known(after) ?? 'Nobody says what it is'),
     rocket: plain(l.rocket?.configuration?.name ?? l.name.split(' | ')[0]!),
     who: l.launch_service_provider?.name ?? '',
+    letters: (l.launch_service_provider?.name ?? '').length > 28 ? l.launch_service_provider!.abbrev || l.launch_service_provider!.name! : (l.launch_service_provider?.name ?? ''),
     also: (m?.agencies ?? []).map((a) => a.abbrev ?? '').filter(Boolean),
     net: Date.parse(l.net),
     sure: ['SEC', 'MIN', 'HR'].includes(time) ? 'time' : ['AM', 'PM', 'DAY'].includes(time) ? 'day' : 'later',
     status: STATUS[l.status?.id ?? 2] ?? 'open',
     ...(known(m?.type) && { kind: m!.type! }),
-    ...(known(m?.description) && { what: m!.description!.replace(/\s+/g, ' ').trim().slice(0, 700) }),
+    ...(known(m?.description) && { what: shortened(m!.description!.replace(/\s+/g, ' ').trim(), 480) }),
     ...(known(m?.orbit?.name) && { orbit: m!.orbit!.name! }),
     pad: known(p?.name) ?? '',
     place: p?.location?.name ?? '',
@@ -125,12 +129,16 @@ export function tidy(l: Theirs): Launch {
 }
 
 const list = (which: string, name: string, minutes: number): Promise<Kept<Launch[]>> =>
-  sparing(`launches ${name} 1`, minutes, async () => (await ask<{ results: Theirs[] }>(HOST + which, 20)).results.map(tidy));
+  sparing(`launches ${name} 2`, minutes, async () => (await ask<{ results: Theirs[] }>(HOST + which, 20)).results.map(tidy));
 
 /** The next dozen. Asked often enough to notice when somebody holds the countdown. */
 export const coming = (): Promise<Kept<Launch[]>> => list('upcoming/?limit=12&mode=detailed', 'coming', 20);
 /** The last ten. */
 export const flown = (): Promise<Kept<Launch[]>> => list('previous/?limit=10&mode=detailed', 'flown', 45);
+
+/** Whether its time has passed, and nobody has written down yet how it went. That can take them a day or two. */
+export const quiet = ({ net, sure, status }: Launch, now: number): boolean =>
+  (status === 'go' || status === 'open') && sure !== 'later' && net + (sure === 'day' ? 86_400_000 : 10 * 60_000) < now;
 
 /** The one that everybody waits for: the next one with a time, or one that has only just left. */
 export function next(all: readonly Launch[], now: number): Launch | undefined {

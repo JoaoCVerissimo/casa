@@ -6,10 +6,11 @@ import { dated } from '../../lib/written';
 import type { News, Told } from '../desk';
 import { flow } from '../flow';
 import { local, named, onSpot, picker, spot } from '../ground';
-import { flown } from '../live/launches';
+import { flown, type Launch } from '../live/launches';
 import { type Person, people } from '../live/people';
 import { above, type Group, lookAt, type Pass, passes, type Path, paths, station, sunny } from '../live/satellites';
 import { whereabouts } from '../live/whereabouts';
+import { byLaunch, claimed } from '../live/whose';
 import { under } from '../sky/heaven';
 import { land } from '../sky/coasts';
 import { now } from '../time';
@@ -49,7 +50,7 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
   let which: Which = 'iss';
   let on: Path | null = null;
   let mine: Path[] = [];
-  /** The year and the number of a launch, if somebody has come here to look for it. */
+  /** A launch, if somebody has come here to look for it: the year and the number, or how the Launch Library calls it. */
   let wanted = '';
 
   const pick = choice<Which>('What to follow', (['iss', 'tiangong', 'hubble', 'new'] as const).map((w) => [w, NAMES[w]] as const), which, (v) => {
@@ -182,24 +183,24 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
 
   /** What has been launched in the last month, launch by launch. */
   async function fresh(all: Path[], me: number): Promise<void> {
-    const by = new Map<string, Path[]>();
-    for (const p of all) {
-      const number = p.number.slice(0, 8);
-      // Some of them only got a new number, but have been up there for years.
-      if (Number(number.slice(0, 4)) < new Date(now()).getFullYear() - 1) continue;
-      by.set(number, [...(by.get(number) ?? []), p]);
-    }
-    const names = new Map<string, string>();
+    // Some of them only got a new number, but have been up there for years.
+    const by = byLaunch(all.filter((p) => Number(p.number.slice(0, 4)) >= new Date(now()).getFullYear() - 1));
+    let launches: Launch[] = [];
     try {
-      for (const l of (await flown()).it) if (l.number) names.set(l.number, l.name);
+      launches = (await flown()).it;
     } catch {
       // Then the first name on the list has to do.
     }
     if (me !== asked) return;
+    const whose = claimed(launches, by);
     const numbers = [...by.keys()].sort().reverse();
-    const nameOf = (n: string) => names.get(n) ?? by.get(n)![0]!.name;
-    let number = numbers.includes(wanted) ? wanted : (numbers.find((n) => by.get(n)!.length > 5) ?? numbers[0] ?? '');
-    const lost = wanted && !numbers.includes(wanted);
+    const nameOf = (n: string) => whose.get(n)?.name ?? by.get(n)![0]!.name;
+    // Whoever comes from a launch wants to see what that one has taken up there, whatever number somebody has guessed for it.
+    const theirs = launches.find((l) => l.id === wanted || l.number === wanted);
+    const right = theirs ? [...whose].find(([, l]) => l === theirs)?.[0] : wanted;
+    const lost = !!wanted && !(right && by.has(right));
+    const wrong = lost && !!theirs?.number && by.has(theirs.number);
+    let number = !lost && right ? right : (numbers.find((n) => by.get(n)!.length > 5) ?? numbers[0] ?? '');
     const launch = h('select', { onchange: () => show(launch.value) }, numbers.map((n) => h('option', { value: n }, `${nameOf(n)} (${many(by.get(n)!.length, 'object')})`)));
     const show = (n: string) => {
       number = n;
@@ -210,7 +211,9 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
       follow(mine[0] ?? null);
     };
     fill(others,
-      lost && h('p', { role: 'status' }, 'Nobody has catalogued what that one has taken up there yet. That can take a day or two. Here is what went before it.'),
+      lost && h('p', { role: 'status' }, wrong
+        ? `The Launch Library thinks that ${theirs.name} got the number ${theirs.number}. But whatever has that number does not come by where that one took off, so it has to be something else. The right one is not in the catalogue yet. Here is what else is new.`
+        : `Nobody has catalogued yet what ${theirs?.name ?? 'that one'} has taken up there. That can take a day or two. Here is what else is new.`),
       h('p', null, 'Everything that has been launched in the last month and is still up there: satellites, and what is left of the rockets.'),
       h('div', { class: 'field' }, h('label', null, h('small', null, 'Launch'), launch)), h('div', { class: 'field' }, h('label', null, h('small', null, 'Follow'), some)));
     show(number);
@@ -232,7 +235,7 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
 
   /** Somebody comes from a launch, and wants to know where that is now. */
   const address = () => {
-    const number = /^#(\d{4}-\d{3})$/.exec(location.hash)?.[1];
+    const number = /^#(\d{4}-\d{3}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/.exec(location.hash)?.[1];
     if (!number || number === wanted) return false;
     wanted = number;
     which = pick.value = 'new';

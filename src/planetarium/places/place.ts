@@ -27,6 +27,8 @@ export interface Look {
   turn?: number;
   nod?: number;
   lens?: number;
+  /** How far away somebody may stand at most, in metres, because something would be in the way. */
+  near?: number;
 }
 
 /** A place with a sheet of paper next to it. */
@@ -41,7 +43,9 @@ export function place(casa: Casa, id: SheetId, handle: THREE.Box3, looks: Look |
       const look = typeof looks === 'function' ? looks() : looks;
       const { w, h, beside } = free(casa, root, width, height);
       const scale = Math.min((w * 0.9) / look.wide, (h * 0.84) / look.high) * (zoom?.() ?? 1);
-      return facing(look.middle, look.turn ?? 0, scale, look.lens ?? 0.34, width, height, w / 2 + (beside ? 6 : 0), h * (beside ? 0.5 : 0.53), nod?.() ?? look.nod ?? 0);
+      // On a narrow window it takes some distance to see all of it, or else a wider view from closer by.
+      const lens = Math.max(look.lens ?? 0.34, look.near ? height / 2 / scale / look.near : 0);
+      return facing(look.middle, look.turn ?? 0, scale, lens, width, height, w / 2 + (beside ? 6 : 0), h * (beside ? 0.5 : 0.53), nod?.() ?? look.nod ?? 0);
     },
     approach: () => void pickUp(id),
     leave: () => putDown(id),
