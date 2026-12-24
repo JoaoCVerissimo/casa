@@ -89,6 +89,15 @@ A tool about money works the same way, but it belongs in `src/finance/`: its nam
 
 If the search in the finance room doesn't find it: add a line to `scripts/names.txt` and run `node scripts/refresh-market.mjs`. It checks that it is traded there, and finds out whether there is a live price. Then look it up in the room: not every exchange lets TradingView show its prices on other pages. London, Tokyo and Hong Kong don't.
 
+## A mission
+
+The table in the planetarium knows where everything we have sent to other worlds is, and where it was on any day since it left.
+
+1. Its path: a line in `SUN`, `EARTH` or `BEHIND` in `scripts/refresh-space.mjs`, with its number at [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the days that are known there. If it goes to an asteroid, that needs a path as well, in `GOALS`. Then run the script.
+2. Its story: an entry with the same id in `src/planetarium/missions.ts`, with what happened when. Horizons has notes about most of them. Please don't write down what you only remember.
+
+`pnpm test` compares the two: whoever is supposed to fly past Venus on some day has to be there on that day.
+
 ## An exercise
 
 1. How it moves: a move in `src/gym/coach/moves/`, made of poses. The bones know how long they are, so hands and feet end up where they belong.

@@ -4,7 +4,6 @@ import { dice } from '../lib/dice';
 
 /** Everything in the planetarium that is drawn, engraved or cut out. */
 
-type Draw = CanvasRenderingContext2D;
 const SERIF = '"EB Garamond Variable", Garamond, serif';
 const TURN = Math.PI * 2;
 

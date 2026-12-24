@@ -11,7 +11,6 @@ export const plan = new Plan('walnut');
 const box = plan.box.bind(plan);
 const part = plan.part.bind(plan);
 const piece = plan.piece.bind(plan);
-type Some = Partial<Parameters<typeof box>[2]>;
 
 const WOOD: Skin = { colour: '#61412e', grain: 'straight', depth: 0.5, gloss: 0.44 };
 const DARK: Skin = { colour: '#452d21', grain: 'straight', depth: 0.45, gloss: 0.36 };

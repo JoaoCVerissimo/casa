@@ -60,7 +60,7 @@ export default defineConfig({
     worker: { format: 'es' },
     // Known from the start, so that `pnpm dev` does not reload the page when a tool is picked up for the first time.
     optimizeDeps: {
-      include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc'],
+      include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', 'astronomy-engine', 'satellite.js', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc'],
       exclude: ['@imagemagick/magick-wasm', '@ffmpeg/core'],
     },
   },

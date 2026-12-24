@@ -23,7 +23,7 @@ A room is a folder in `src/`, and `src/<room>/room.ts` puts it together. Its `op
 | `<Room>.astro`, `style.css` | What there is to read, and how it looks. |
 | `light.webp`, `light.json` | How light settles in here. `pnpm bake` makes them. |
 
-A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/finance/` is the best one to copy, because it was built last. Its walls, doors and cornices are three lines, thanks to `src/casa/joinery.ts`.
+A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/finance/` is the best one to copy. Its walls, doors and cornices are three lines, thanks to `src/casa/joinery.ts`.
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
 
@@ -87,6 +87,18 @@ Nobody gives away the prices of a stock exchange to be shown on a page. So there
 - **Official ones** are what TradingView lets everybody put on their page: charts, indices and the numbers of a company, some of them a quarter of an hour late. They draw themselves, and [the rules](https://www.tradingview.com/policies/) say that nobody else may touch what is in them. Nothing goes to TradingView before somebody has picked something. See `src/finance/market/widgets.ts`.
 
 `src/finance/market/names.txt` is what the search knows. `scripts/refresh-market.mjs` makes it out of the lists of the exchanges and of Wikidata, and adds which of them have a live price. It also brings the holidays of Hong Kong. All other holidays are worked out in `hours.ts`, so the clocks are right in years nobody has printed a calendar for.
+
+## The sky
+
+Everything in the planetarium is where it really is, and most of that gets worked out in the browser.
+
+- **Stars** don't move, so they are a file: 5,044 of them in 30 KB, made by `scripts/sky.mjs`. `Dome` turns them to where they are at that moment.
+- **The sun, the moon and the planets** come from Astronomy Engine, see `src/planetarium/sky/heaven.ts`. `tonight.ts` finds out what comes next: nightfall, eclipses, shooting stars.
+- **Missions** follow paths by JPL. A browser can't ask for those, so `scripts/refresh-space.mjs` does, and keeps only as many points as it takes to stay within a millimetre on the table. Things in the future change now and then, so it is worth running once in a while.
+- **Satellites** come from CelesTrak as a handful of numbers each, and satellite.js knows where that puts them. After a few weeks these numbers are worth nothing, so nobody gets shown a place that is only guessed.
+- **Launches** come from the Launch Library. It allows 15 questions an hour, so `sparing` in `src/lib/ask.ts` keeps every answer for a while, and shows an old one rather than none. It also guesses the catalogue number of something that has only just been launched, and is wrong at times. `src/planetarium/live/whose.ts` notices, because a satellite has to fly over the place it was launched from.
+
+Sums like these are easy to get wrong without anybody noticing. So the tests compare them with what others have worked out: JPL for planets and paths, the Naval Observatory for the times of the sun and the moon, and the International Meteor Organization for shooting stars.
 
 ## Films
 

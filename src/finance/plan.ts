@@ -4,7 +4,7 @@ import { chesterfield, from, palm } from '../casa/furniture.ts';
 import { DOORS, WALL } from '../casa/house.ts';
 import { arched, band, joinery } from '../casa/joinery.ts';
 import { Plan, type Opening, type Source, type Vec } from '../casa/plan.ts';
-import { ball, bent, cushion, inward, ring, rod, sawn, stepped, turned } from '../casa/shapes.ts';
+import { ball, bent, inward, ring, rod, sawn, stepped, turned } from '../casa/shapes.ts';
 import type { Skin } from '../casa/skins.ts';
 import { dice } from '../lib/dice.ts';
 

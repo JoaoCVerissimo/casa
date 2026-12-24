@@ -160,7 +160,7 @@ export function xray(): Gadget<XrayNews> {
       } else if (next) next = p;
       else picture.show(p.it, p.w, p.h, '#0b1318');
     },
-    update(seconds, dt, near) {
+    update(_, dt, near) {
       level.goal = reached || near > 0.02 ? 1 : 0;
       const changing = change.step(dt);
       // The light goes out, the film changes, and old bulbs need a moment to come back.
