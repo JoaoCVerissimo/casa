@@ -92,9 +92,9 @@ describe.each(folders)('%s', (id) => {
         letter += says[i]!;
         tenths += says[i + 1]!;
         expect(says[i + 1], file).toBeGreaterThanOrEqual(0);
-        expect(starts.has(letter), `${file}: no line begins at ${letter}`).toBe(true);
+        if (i < says.length - 2) expect(starts.has(letter), `${file}: no line begins at ${letter}`).toBe(true);
       }
-      expect(letter).toBeLessThan(to);
+      expect(letter).toBe(to);
       expect(tenths / 10).toBeLessThan(seconds);
     }
     // The last chapter with something in it that is not a note.

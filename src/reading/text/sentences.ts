@@ -71,7 +71,7 @@ export const roman = (text: string): number | null => {
 };
 
 /** Writes some letters the way they are said, and remembers where every one of them came from. */
-function spoken(text: string, mute: readonly boolean[], from: number, to: number, base: number, heading: boolean): { say: string; at: number[] } {
+function spoken(text: string, mute: readonly boolean[], from: number, to: number, base: number, heading: boolean, lang: string): { say: string; at: number[] } {
   let say = '';
   const at: number[] = [];
   const add = (what: string, i: number) => {
@@ -95,7 +95,11 @@ function spoken(text: string, mute: readonly boolean[], from: number, to: number
       if (say && !/[,;:.!?]$/.test(say)) add(',', i);
       add(' ', i);
     } else if (c === '[' && /^\[\s*(?:\d{1,4}|[a-z*†])\s*\]/.test(text.slice(i, i + 9))) i = text.indexOf(']', i);
-    else if (/[\p{Lu}]/u.test(c) && !/[\p{L}\p{M}'’]/u.test(text[i - 1] ?? '')) {
+    else if (c === 'V' && lang === 'pt' && /^V\.(?=[\s,;:!?)]|$)(?!\s*(?:Ex|S)[.ª])/.test(text.slice(i, i + 8)) && !/[\p{L}\p{M}.]/u.test(text[i - 1] ?? '')) {
+      // Older Portuguese books write it like this, and everybody says the whole word.
+      add('você', i);
+      i++;
+    } else if (/[\p{Lu}]/u.test(c) && !/[\p{L}\p{M}'’]/u.test(text[i - 1] ?? '')) {
       const [word = c] = /^\p{Lu}+(?![\p{Ll}])/u.exec(text.slice(i, to)) ?? [];
       const lone = !/[\p{L}\p{Nd}]/u.test(text[i + word.length] ?? '');
       const n = lone && (word.length > 1 || heading) ? roman(word) : null;
@@ -134,19 +138,23 @@ export function breaths(text: string, from: number, to: number, most: number): n
 /** How long somebody waits after a paragraph, and after a heading. */
 const REST = { p: 0.32, h: 0.75, rule: 0.9 } as const;
 
-/** All there is to say in a chapter. Nothing in it gets longer than `most` letters, because some voices run out of breath. */
-export function linesOf(chapter: Pick<Chapter, 'blocks'>, most = 280): Line[] {
+/**
+ * All there is to say in a chapter. Nothing in it gets longer than `most` letters, because some voices run out of breath.
+ * `lang` only changes what is said, never where a line begins.
+ */
+export function linesOf(chapter: Pick<Chapter, 'blocks'>, most = 280, lang = ''): Line[] {
+  const tongue = lang.slice(0, 2).toLowerCase();
   const lines: Line[] = [];
   let base = 0;
   for (const block of chapter.blocks) {
     if (block.kind === 'rule' && lines.length) lines.at(-1)!.rest = REST.rule;
-    lines.push(...inBlock(block, base, most));
+    lines.push(...inBlock(block, base, most, tongue));
     base += block.runs.reduce((n, r) => n + r.text.length, 1);
   }
   return lines;
 }
 
-function inBlock(block: Block, base: number, most: number): Line[] {
+function inBlock(block: Block, base: number, most: number, lang: string): Line[] {
   let text = '';
   const mute: boolean[] = [];
   let run = 0;
@@ -168,7 +176,7 @@ function inBlock(block: Block, base: number, most: number): Line[] {
     if (to <= from) continue;
     let a = from;
     for (const b of [...breaths(text, from, to, most), to]) {
-      const { say, at } = spoken(text, mute, a, b, base, heading);
+      const { say, at } = spoken(text, mute, a, b, base, heading, lang);
       // The spaces around it do not belong to it.
       const [lead] = /^\s*/.exec(text.slice(a, b))!;
       const [tail] = /\s*$/.exec(text.slice(a, b))!;

@@ -11,6 +11,7 @@ describe('finding out when a sentence is said', () => {
     expect([it_.from, it_.to]).toEqual([0, 5]);
     // Four words before the first, and then as many words as there are.
     expect(it_.at).toEqual([2, 5, 8.5, 13.5, 15]);
+    expect(it_.end).toBeCloseTo(18.9);
     expect(it_.sure).toBe(1);
     expect(it_.guessed).toEqual([]);
   });

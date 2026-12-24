@@ -1,0 +1,146 @@
+import { Plainly } from '../lib/plainly';
+import { BOOKS, type Heard, heardOf, wordsOf } from './books';
+import { MADE } from './own/bring';
+import { read } from './own/opener';
+import { type Card, cardOf, filesIn, put, type Words, wordsIn } from './own/store';
+import { begins, type Chapter } from './text/chapters';
+import { PACE } from './text/sentences';
+
+/** A book that somebody has opened, no matter where it comes from. Letters are counted from its beginning to its end. */
+export interface Volume {
+  id: string;
+  title: string;
+  author: string;
+  lang: string;
+  chapters: readonly Chapter[];
+  /** Where each chapter begins, and where the last one ends. */
+  at: readonly number[];
+  /** Where the story begins, after the title and the small print. */
+  start: number;
+  places: Words['places'];
+  /** Somebody has recorded it. */
+  heard: Heard | null;
+  /** Where one of those recordings is. */
+  where(file: string): string;
+  /** There is nothing to read in it, only something to listen to. */
+  sound: boolean;
+  /** Only pictures of pages, so there is nothing to read aloud. */
+  scanned: boolean;
+  /** Somebody has brought it along. */
+  own: boolean;
+  /** One of the pictures in it, about that many pixels wide if it can choose. */
+  picture(src: string, wide: number): Promise<Blob | null>;
+  /** Nobody needs it any more. */
+  close(): void;
+}
+
+const GONE = 'This book is not here. Whoever brings a book along keeps it in their own browser, and in this one there is none.';
+
+/** Opens one of the books that belong to the house. */
+async function ours(id: string): Promise<Volume> {
+  const book = BOOKS.find((b) => b.id === id)!;
+  const zip = await wordsOf(book).catch(() => {
+    throw new Plainly('The book did not arrive. Are you online?');
+  });
+  const [{ words }, heard] = await Promise.all([read(zip, `${id}.epub`), heardOf(id)?.catch(() => null) ?? null]);
+  const at = begins(words);
+  return {
+    id,
+    title: book.title,
+    author: book.author,
+    lang: book.lang,
+    chapters: words.chapters,
+    at,
+    start: at[words.start]!,
+    places: words.places,
+    heard,
+    where: (file) => `https://archive.org/download/${file}`,
+    sound: false,
+    scanned: false,
+    own: false,
+    picture: async (src) => (await import('./text/epub')).pictureIn(zip, src),
+    close: () => {},
+  };
+}
+
+/** Something to listen to. Its letters are not real ones, but there are as many as somebody could say in that time. */
+async function spoken(card: Card): Promise<Volume> {
+  const files = await filesIn(card.id);
+  const tracks = card.tracks ?? [];
+  const at = [0];
+  for (const { seconds } of tracks) at.push(at.at(-1)! + Math.round(seconds * PACE));
+  const addresses = new Map<string, string>();
+  return {
+    id: card.id,
+    title: card.title,
+    author: card.author,
+    lang: card.lang,
+    chapters: tracks.map(({ title }) => ({ title, blocks: [], marks: [] })),
+    at,
+    start: 0,
+    places: new Map(),
+    heard: { by: card.author, from: [], parts: tracks.map(({ seconds }, i) => ({ file: String(i), seconds, from: at[i]!, to: at[i + 1]!, says: [at[i]!, 0, at[i + 1]! - at[i]!, Math.floor(seconds * 10)] })) },
+    where(file) {
+      let address = addresses.get(file);
+      if (!address) addresses.set(file, (address = URL.createObjectURL(files[Number(file)] ?? new Blob())));
+      return address;
+    },
+    sound: true,
+    scanned: false,
+    own: true,
+    picture: async () => null,
+    close: () => {
+      for (const address of addresses.values()) URL.revokeObjectURL(address);
+      addresses.clear();
+    },
+  };
+}
+
+/** Opens one that somebody has brought along. */
+async function theirs(card: Card): Promise<Volume> {
+  let words = await wordsIn(card.id);
+  if (!words || card.made < MADE) {
+    const [file] = await filesIn(card.id);
+    if (!file) throw new Plainly(GONE);
+    // I have learned to read files better since then.
+    ({ words } = await read(new Uint8Array(await file.arrayBuffer()), `${card.title}.${card.sort}`));
+    await put({ ...card, letters: begins(words).at(-1)!, made: MADE }, words, [file]);
+  }
+  const at = begins(words);
+  let zip: Promise<Uint8Array> | null = null;
+  const bytes = () => (zip ??= filesIn(card.id).then(async ([file]) => new Uint8Array(await file!.arrayBuffer())));
+  let scan: Promise<(n: number, wide: number) => Promise<Blob | null>> | null = null;
+  return {
+    id: card.id,
+    title: card.title,
+    author: card.author,
+    lang: card.lang,
+    chapters: words.chapters,
+    at,
+    start: at[words.start]!,
+    places: words.places,
+    heard: null,
+    where: (file) => file,
+    sound: false,
+    scanned: !!words.scanned,
+    own: true,
+    async picture(src, wide) {
+      if (card.sort === 'epub') return (await import('./text/epub')).pictureIn(await bytes(), src);
+      if (card.sort !== 'pdf') return null;
+      scan ??= Promise.all([import('./own/pdf'), bytes()]).then(async ([{ drawn, mozilla }, data]) => {
+        const doc = await (await mozilla())(data);
+        return (n: number, w: number) => drawn(doc, n, w);
+      });
+      return (await scan)(Number(src), wide);
+    },
+    close: () => {},
+  };
+}
+
+/** Opens any of them. What somebody has brought along comes first: that way their own copy fills an empty place. */
+export async function volume(id: string): Promise<Volume> {
+  const card = await cardOf(id);
+  if (card) return card.kind === 'sound' ? spoken(card) : theirs(card);
+  if (BOOKS.some((b) => b.id === id && !b.bring)) return ours(id);
+  throw new Plainly(BOOKS.some((b) => b.id === id) ? 'There is no copy of this one in the house. If you have one of your own, it opens right here.' : GONE);
+}

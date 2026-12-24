@@ -1,6 +1,6 @@
 import wasm from '@imagemagick/magick-wasm/magick.wasm?url';
 import { checked, convert, cut, frames, pixels, preview, start, strip } from './magick';
-import { part } from './part';
+import { part } from '../../lib/part';
 import { serve } from '../../lib/serve';
 
 const jobs = { checked, convert, cut, frames, pixels, preview, strip };

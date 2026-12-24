@@ -4,7 +4,7 @@ import { defineConfig } from 'astro/config';
 
 /**
  * The large parts of the workshop (15 and 32 MB) become a third of their size. Many servers would do that by themselves,
- * but not all, and some do not take files of more than 25 MB. `src/workshop/kit/part.ts` unpacks them again.
+ * but not all, and some do not take files of more than 25 MB. `src/lib/part.ts` unpacks them again.
  */
 const packed = {
   name: 'packed',
@@ -60,7 +60,7 @@ export default defineConfig({
     worker: { format: 'es' },
     // Known from the start, so that `pnpm dev` does not reload the page when a tool is picked up for the first time.
     optimizeDeps: {
-      include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', 'astronomy-engine', 'satellite.js', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc'],
+      include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', 'astronomy-engine', 'satellite.js', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc', 'pdfjs-dist/legacy/build/pdf.min.mjs'],
       exclude: ['@imagemagick/magick-wasm', '@ffmpeg/core'],
     },
   },

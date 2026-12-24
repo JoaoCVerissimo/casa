@@ -96,6 +96,8 @@ export interface Match {
   to: number;
   /** When each of them begins, in seconds. */
   at: number[];
+  /** When the last one is over. Whatever somebody says after that is not in the book. */
+  end: number;
   /** How many of the words of the book were heard, from 0 to 1. */
   sure: number;
   /** The lines of which not a single word was heard, so their time is a guess. */
@@ -140,7 +142,7 @@ export function matched(lines: readonly { say: string }[], words: readonly Heard
     at.push(Math.max(time, at.at(-1) ?? 0));
   }
   const inside = book.filter((it) => it.line >= from && it.line < to).length;
-  return { from, to, at, sure: known.length / inside, guessed };
+  return { from, to, at, end: known.at(-1)!.b, sure: known.length / inside, guessed };
 }
 
 /** How a list of pairs gets short: every number says how much further it is than the last one. Times are in tenths of a second. */

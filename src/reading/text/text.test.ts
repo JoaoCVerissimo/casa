@@ -211,3 +211,10 @@ describe('sentences', () => {
     expect(['i', 'IV', 'XIX', 'MCMXXIX', 'IIII', 'mild', ''].map(roman)).toEqual([1, 4, 19, 1929, null, null, null]);
   });
 });
+
+it('calls a text what its first line says, if that is the only one of its size', () => {
+  const one = plain('# A small book\n\n## One\n\nIt was late.\n\n## Two\n\nIt was over.', 'small');
+  expect(one.title).toBe('A small book');
+  // Here the large lines are chapters.
+  expect(plain('# One\n\nIt was late.\n\n# Two\n\nIt was over.', 'small').title).toBe('small');
+});

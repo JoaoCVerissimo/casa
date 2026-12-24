@@ -40,7 +40,7 @@ export interface Part {
   /** The first and the last letter that are said in it, counted from the beginning of the book. */
   from: number;
   to: number;
-  /** When each line begins: how many letters and how many tenths of a second further it is than the one before. */
+  /** When each line begins: how many letters and how many tenths of a second further it is than the one before. The last pair is the end of it. */
   says?: number[];
 }
 

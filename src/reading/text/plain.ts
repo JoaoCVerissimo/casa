@@ -1,4 +1,4 @@
-import { type Block, blocksOf, type Run, type Strip } from './blocks.ts';
+import { type Block, blocksOf, type Run, type Strip, textOf } from './blocks.ts';
 import { chaptered, headings, type Mark, type Text } from './chapters.ts';
 import { every, first, markup, tidy, wordsOf } from './markup.ts';
 import { sheetOf } from './styles.ts';
@@ -82,7 +82,10 @@ export function plain(text: string, name: string): Text {
   const about = (what: string) => new RegExp(`^${what}:\\s*(.+)$`, 'm').exec(text.slice(0, 3000))?.[1]?.trim();
   const blocks = paragraphs(lines.slice(from + 1, to > from ? to : undefined).join('\n'));
   const marks: Mark[] = headings(blocks);
-  return { title: about('Title') ?? name, author: about('Author') ?? '', lang: '', ...chaptered({ blocks, places: new Map() }, marks) };
+  // The one large line at the very top is the name of all of it, and not of a chapter.
+  const [top] = blocks;
+  const named = top?.kind === 'h' && top.level === 1 && blocks.filter((b) => b.kind === 'h' && b.level === 1).length === 1 ? tidy(textOf(top).replace(/\n/g, ' ')) : '';
+  return { title: about('Title') ?? (named || name), author: about('Author') ?? '', lang: '', ...chaptered({ blocks, places: new Map() }, marks) };
 }
 
 /** A web page that somebody has saved. */

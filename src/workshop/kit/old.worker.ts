@@ -2,7 +2,7 @@ import start from '@ffmpeg/core';
 import wasm from '@ffmpeg/core/wasm?url';
 import { oldPlan, readLog, type FilmFacts, type Goal, type How } from './film';
 import { KINDS } from './kind';
-import { part } from './part';
+import { part } from '../../lib/part';
 import { Plainly } from '../../lib/plainly';
 import { report, serve } from '../../lib/serve';
 

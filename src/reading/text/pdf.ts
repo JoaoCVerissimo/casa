@@ -32,7 +32,7 @@ export async function pdf(data: Uint8Array, name: string, open: Reader, report: 
   const { info } = (await doc.getMetadata().catch(() => ({ info: {} }))) as { info: { Title?: string; Author?: string; Language?: string } };
   // Many programs only write down what the file was called when it was still something else.
   const said = tidy(info.Title ?? '');
-  const title = said && !/\.(?:docx?|indd|qxd|pdf|rtf|odt|tex|pages)$|^(?:untitled|microsoft word|layout|document\d*$)/i.test(said) ? said : name;
+  const title = said && !/\.(?:docx?|indd|qxd|pdf|rtf|odt|tex|pages)$|^(?:about:|file:|https?:|untitled|microsoft word|layout|document\d*$)/i.test(said) ? said : name;
   const about = { title, author: tidy(info.Author ?? ''), lang: /^[a-z]{2}(?:-[A-Z]{2})?$/.test(info.Language ?? '') ? info.Language! : '' };
 
   const sheets: Sheet[] = [];

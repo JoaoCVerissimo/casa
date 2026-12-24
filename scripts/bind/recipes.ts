@@ -153,7 +153,7 @@ export const RECIPES: Record<string, Recipe> = {
     const marks: Mark[] = [{ title: 'O Banqueiro Anarquista', at: 0, level: 1 }];
     blocks.unshift({ kind: 'h', level: 2, runs: [{ text: 'O Banqueiro Anarquista' }] });
     const source = 'https://pt.wikisource.org/wiki/O_Banqueiro_Anarquista';
-    return [chaptered({ blocks, places: new Map() }, marks), { id: `${source}#casa`, title: 'O Banqueiro Anarquista', author: 'Fernando Pessoa', lang: 'pt-PT', source, about: [FREE, 'It first came out in May 1922, in the magazine Contemporânea. The words were typed by the volunteers of Wikisource, and typing mistakes in them were corrected for this copy.', BOUND] }];
+    return [chaptered({ blocks, places: new Map() }, marks), { id: `${source}#casa`, title: 'O Banqueiro Anarquista', author: 'Fernando Pessoa', lang: 'pt-PT', source, about: [FREE, 'It first came out in May 1922, in the magazine Contemporânea. The words were typed by the volunteers of Wikisource. For this copy they were compared with the first printing: typing mistakes were corrected, and what had been left out was put back.', BOUND] }];
   },
 };
 
@@ -166,6 +166,12 @@ function called(title: string): string {
   return bare.toLowerCase().replace(/[\p{L}’]+/gu, (word, at: number) => (at && SMALL.has(word) && !/[:—.]\s*$/.test(bare.slice(0, at)) ? word : word[0]!.toUpperCase() + word.slice(1)));
 }
 
-/** Mistakes that crept in while somebody typed it. */
-const TYPOS: [RegExp, string][] = [];
-const tidyPessoa = (text: string) => TYPOS.reduce((t, [wrong, right]) => t.replace(wrong, right), text);
+/** What was not quite right in Pessoa's story once it had been typed, next to how it was printed in 1922. */
+function tidyPessoa(text: string): string {
+  const all = JSON.parse(readFileSync(new URL('./pessoa.json', import.meta.url), 'utf8')) as [wrong: string, right: string, all?: 'all'][];
+  return all.reduce((t, [wrong, right, everywhere]) => {
+    // Somebody has corrected it over there as well, perhaps. Then this list needs a look.
+    if (!t.includes(wrong)) throw new Error(`“${wrong}” is not in the story any more`);
+    return everywhere ? t.replaceAll(wrong, right) : t.replace(wrong, () => right);
+  }, text);
+}

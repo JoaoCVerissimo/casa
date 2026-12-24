@@ -127,7 +127,7 @@ for (const [id, recordings] of Object.entries(RECORDINGS)) {
           part.seconds = Math.round(heard.seconds * 10) / 10;
           part.from = all[it.from]!.letter;
           part.to = all[it.to - 1]!.end;
-          part.says = packed(it.at.map((time, k) => [all[it.from + k]!.letter, time]));
+          part.says = packed([...it.at.map((time, k) => [all[it.from + k]!.letter, time] as const), [part.to, it.end]]);
           sure += part.seconds;
           console.log(`${id}, ${s.title}: lines ${it.from + 1} to ${it.to} of ${all.length}, ${(it.sure * 100).toFixed(1)} % of the words were heard, ${it.guessed.length} lines guessed${it.guessed.length ? `: ${it.guessed.slice(0, 5).map((l) => JSON.stringify(all[l]!.say.slice(0, 40))).join(', ')}` : ''}`);
         }

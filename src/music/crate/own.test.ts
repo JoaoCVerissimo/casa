@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { halves } from './cards';
-import { nameOf, sided } from './own';
+import { nameOf } from '../../lib/tagged';
+import { sided } from './own';
 
 const song = (seconds: number) => ({ seconds });
 

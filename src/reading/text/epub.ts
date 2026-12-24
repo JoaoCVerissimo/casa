@@ -1,11 +1,12 @@
 import { unzip, type Unzipped } from 'fflate';
+import { Plainly } from '../../lib/plainly.ts';
 import { blocksOf, resolved, type Strip } from './blocks.ts';
 import { chaptered, type Mark, type Text } from './chapters.ts';
 import { type El, every, first, markup, tidy, wordsOf } from './markup.ts';
 import { type Sheet, sheetOf } from './styles.ts';
 
 /** Why a book could not be opened, in words for whoever wanted to read it. */
-export class Shut extends Error {}
+export class Shut extends Plainly {}
 
 const PICTURES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif', bmp: 'image/bmp' };
 const typeOf = (name: string) => PICTURES[name.slice(name.lastIndexOf('.') + 1).toLowerCase()];
@@ -28,6 +29,14 @@ export function decoded(data: Uint8Array): string {
     }
   }
   return new TextDecoder().decode(data);
+}
+
+/** One of the pictures in an EPUB. */
+export async function pictureIn(zip: Uint8Array, src: string): Promise<Blob | null> {
+  const type = typeOf(src);
+  if (!type) return null;
+  const found = Object.values(await unpacked(zip, (name) => name.toLowerCase() === src.toLowerCase()))[0];
+  return found ? new Blob([found as Uint8Array<ArrayBuffer>], { type }) : null;
 }
 
 /** Opens an EPUB: a zip with web pages in it, and a list that says in which order to read them. */
@@ -81,12 +90,7 @@ export async function epub(zip: Uint8Array): Promise<Text> {
 
   const say = (name: string) => tidy(wordsOf(first(pack, name) ?? { name: '', attrs: {}, kids: [] }));
   const front = [...items.values()].find((it) => /cover-image/.test(it.is))?.path ?? coverOf(pack, items);
-  const picture = async (src: string): Promise<Blob | null> => {
-    const type = typeOf(src);
-    if (!type) return null;
-    const found = Object.values(await unpacked(zip, (name) => name.toLowerCase() === src.toLowerCase()))[0];
-    return found ? new Blob([found as Uint8Array<ArrayBuffer>], { type }) : null;
-  };
+  const picture = (src: string) => pictureIn(zip, src);
   return {
     title: say('title') || 'A book without a name',
     author: [...every(first(pack, 'metadata') ?? pack, 'creator')].filter((it) => !/^(?:trl|ill|edt|nrt)$/.test(it.attrs['opf:role'] ?? '')).map((it) => tidy(wordsOf(it))).filter(Boolean).join(', '),

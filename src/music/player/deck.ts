@@ -1,4 +1,5 @@
 import { keep } from '../../casa/keep';
+import { talk } from '../../casa/talk';
 import { ALBUMS, filmed, FIRST, type Album } from '../records';
 import { cut, DISC, nearest, reachOf, REST, secondsAt, type Side } from './groove.ts';
 import { Pair, type Screen } from './pair.ts';
@@ -78,6 +79,7 @@ export class Deck {
     }
     // As long as there is no sound, nobody has to wait for the music either, except when it is about to come.
     this.works.ready = () => (this.live ? !this.last.state.waiting : this.deaf || !!this.films);
+    talk.listen(() => this.far(this.room, 0.8));
     document.addEventListener('visibilitychange', () => {
       this.say({ do: 'tell', every: OFTEN[document.hidden ? 'hidden' : 'seen'] });
       if (this.busy) this.run();
@@ -511,7 +513,9 @@ export class Deck {
   far(room: string, long: number): void {
     this.room = room;
     if (!this.air) return;
-    const [loud, dark] = room === 'music' || this.everywhere ? [1, 20000] : room ? [0.42, 1900] : [0.58, 3600];
+    const [near, dark] = room === 'music' || this.everywhere ? [1, 20000] : room ? [0.42, 1900] : [0.58, 3600];
+    // Somebody reads aloud. Music is fine with that, as long as one can still hear them.
+    const loud = near * (talk.on ? 0.35 : 1);
     const now = this.air.currentTime;
     this.away!.gain.setTargetAtTime(loud, now, long / 3 + 0.01);
     this.wall!.frequency.setTargetAtTime(dark, now, long / 3 + 0.01);
