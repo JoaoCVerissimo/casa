@@ -193,6 +193,22 @@ test('a list goes on by itself, one record after the other', async ({ visit }) =
   expect(sent).toHaveLength(2);
 });
 
+test('the next one comes, even if the cover of the one before is still being printed', async ({ visit, page }) => {
+  // On a slow computer that takes a while. And whoever is quicker than that does not have to wait for it.
+  await page.addInitScript(() => {
+    const print = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...how) { setTimeout(() => print.apply(this, how), 1500); };
+  });
+  await visit('music/player/', { answers: youtube(REELS, { [LIST]: [ONE, TWO, THREE] }).answers });
+  await brings(page, link(ONE, `&list=${LIST}`));
+  await together(page, ONE);
+  await press(player(page).getByRole('button', { name: 'The next one' }));
+  await expect.poll(async () => (await now(page))?.id).toBe(TWO);
+  await press(player(page).getByRole('button', { name: 'The next one' }));
+  await together(page, THREE);
+  await expect(player(page).locator('.on h3')).toHaveText('The Third');
+});
+
 test('a list stops after the last note, for whoever likes it quiet', async ({ visit }) => {
   const page = await visit('music/player/', { answers: youtube(REELS, { [LIST]: [ONE, TWO, THREE] }).answers });
   await brings(page, link(ONE, `&list=${LIST}`));

@@ -35,14 +35,16 @@ export class Films {
     this.film = new Film({
       started: () => deck.started(),
       stopped: () => deck.stopped(),
-      other: (about, alone) => void this.press(about).then((album) => {
+      other: async (about, alone) => {
+        const album = await this.press(about);
+        if (this.film.id !== about.id) return;
         // Whoever wants it to be quiet after the last note does not want to hear the next film.
         if (alone && deck.end === 'stop') {
           this.film.pause();
           deck.put({ album, side: 0 });
         } else deck.follow({ album, side: 0 });
         stack.bring(album);
-      }),
+      },
       known: async (about) => {
         const was = deck.on?.album;
         const track = was?.sides[0]![0];
@@ -50,6 +52,7 @@ export class Films {
         // Usually there is nothing new about it.
         if (was.artist && Math.abs(track.seconds - about.seconds) < 1 && !track.endless === !about.live) return;
         const album = await this.press(about);
+        if (this.film.id !== about.id) return;
         deck.correct(was, album);
         stack.bring(album);
       },
@@ -67,6 +70,7 @@ export class Films {
     return this.film.el;
   }
 
+  /** Makes a record out of a film. Printing the cover takes a moment, and by then something else may be on. Whoever asks for one has to look. */
   private async press(about: About): Promise<Album> {
     const album = await pressed(about);
     if (about.of) this.numbers.set(album, about.of);
