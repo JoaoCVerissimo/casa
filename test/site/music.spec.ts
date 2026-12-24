@@ -215,7 +215,8 @@ test.describe('the record player', () => {
 
   test('says so when the music does not arrive, and tries again', async ({ visit, page }) => {
     await page.route(/\.mp3$/, (route) => route.abort());
-    await visit('music/player/', { fine: /ERR_FAILED|fetch|Load failed/i });
+    // Firefox does not tell a test what the house has written down there, only that there is something.
+    await visit('music/player/', { fine: /ERR_FAILED|fetch|Load failed|JSHandle@object/i });
     const it = player(page);
     await it.getByRole('button', { name: 'Play', exact: true }).click();
     // It asks a few times, and the needle waits up there for the first note.
@@ -227,6 +228,37 @@ test.describe('the record player', () => {
     await it.getByRole('button', { name: 'Play', exact: true }).click();
     await plays(page);
     await expect(says(it)).toBeEmpty();
+  });
+
+  test('turns without a loudspeaker as well, and can be heard as soon as there is one', async ({ visit, page }) => {
+    // Firefox does it like this on a computer that has none: it never begins, and it never says why.
+    await page.addInitScript(() => {
+      const { AudioContext } = window;
+      window.AudioContext = class extends AudioContext {
+        constructor(how?: AudioContextOptions) {
+          super(how);
+          void super.suspend();
+          Object.assign(window, { plug: () => super.resume() });
+        }
+        resume(): Promise<void> {
+          return new Promise(() => {});
+        }
+      };
+    });
+    await visit('music/player/');
+    const it = player(page);
+    await it.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(says(it)).toHaveText('Waiting for the music…');
+    expect((await state(page)).down).toBe(false);
+    await expect(says(it)).toHaveText('I cannot find a loudspeaker here. It turns, but you will not hear it.', { timeout: 15_000 * PATIENT });
+    await plays(page);
+    const { at } = await state(page);
+    expect(await page.evaluate(() => window.deck.loud)).toEqual([0, 0]);
+    await page.evaluate(() => (window as unknown as { plug(): void }).plug());
+    await expect(says(it)).toBeEmpty();
+    await expect.poll(() => page.evaluate(() => Math.max(...window.deck.loud))).toBeGreaterThan(0.001);
+    await plays(page);
+    expect((await state(page)).at).toBeGreaterThan(at);
   });
 
   test('goes on when somebody leaves the room, and a label says so', async ({ visit }) => {

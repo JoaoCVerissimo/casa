@@ -42,6 +42,8 @@ export const TAKES = { over: 1.7, back: 1.5, out: 1.7 } as const;
 
 /** How often the sound thread says how everything is, in seconds. */
 const OFTEN = { seen: 0.015, hidden: 0.25 } as const;
+/** How long the loudspeaker may take to wake up, in seconds. Headphones without a cable need one or two. */
+const HOPE = 8;
 
 const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x));
 const same = (a: Disc | null, b: Disc | null) => a?.album === b?.album && a?.side === b?.side;
@@ -58,8 +60,8 @@ export class Deck {
   loud: [number, number] = [0, 0];
   /** The music did not arrive. */
   problem = false;
-  /** This browser has no sound for us. Everything still turns. */
-  deaf = false;
+  /** Who is to blame that there is no sound for us. Everything still turns. */
+  deaf: '' | 'browser' | 'loudspeaker' = '';
 
   private works = new Works();
   private next: { disc: Disc | null; play: boolean; at?: number } | null = null;
@@ -79,7 +81,7 @@ export class Deck {
       this.works.do({ do: 'rpm', rpm: album.speed });
     }
     // As long as there is no sound, nobody has to wait for the music either, except when it is about to come.
-    this.works.ready = () => (this.live ? !this.last.state.waiting : this.deaf || !!this.films);
+    this.works.ready = () => (this.live ? !this.last.state.waiting : !!this.deaf || !!this.films);
     talk.listen(() => this.far(this.room, 0.8));
     document.addEventListener('visibilitychange', () => {
       this.say({ do: 'tell', every: OFTEN[document.hidden ? 'hidden' : 'seen'] });
@@ -408,11 +410,13 @@ export class Deck {
   /** The clock of the page minus the one of the sound, in seconds. */
   private lag = 0;
   private sleeping = 0;
+  /** Until somebody gives up on the loudspeaker. */
+  private hoping = 0;
 
   /** Browsers only make a sound once somebody has done something, so this has to happen right then, and not before. A film makes its own. */
   private open(film = !!this.films): void {
     this.stir();
-    if (film || this.deaf || this.live || navigator.userActivation?.hasBeenActive === false) return;
+    if (film || this.deaf === 'browser' || this.live || navigator.userActivation?.hasBeenActive === false) return;
     try {
       this.air ??= this.wire();
     } catch (why) {
@@ -420,6 +424,11 @@ export class Deck {
     }
     const { air, coming } = this;
     void Promise.all([coming, air.resume()]).then(() => this.takeOver(), (why) => this.silent(why));
+    // Where there is none, Firefox neither begins nor says so. Should there be one after all, it still gets its turn.
+    this.hoping ||= window.setTimeout(() => {
+      this.hoping = 0;
+      if (!this.live && !this.films && air.state !== 'running') this.hush('loudspeaker');
+    }, HOPE * 1000);
   }
 
   private wire(): AudioContext {
@@ -440,6 +449,8 @@ export class Deck {
       this.say({ do: 'tell', every: OFTEN[document.hidden ? 'hidden' : 'seen'] });
     });
     air.onstatechange = () => {
+      // There is a loudspeaker after all.
+      if (this.deaf === 'loudspeaker' && this.playing) this.takeOver();
       // Somebody calls, perhaps, and the phone wants the sound for itself.
       if (this.live && air.state !== 'running') {
         this.live = false;
@@ -455,16 +466,24 @@ export class Deck {
 
   private silent(why: unknown): void {
     console.warn(why);
-    this.deaf = true;
+    this.hush('browser');
+  }
+
+  private hush(deaf: Deck['deaf']): void {
+    this.deaf = deaf;
     this.tell();
+    if (this.busy) this.run();
   }
 
   private takeOver(): void {
     const { air, node } = this;
     if (this.live || !air || !node || air.state !== 'running') return;
+    clearTimeout(this.hoping);
+    this.hoping = 0;
     // By now there may be a film on.
     if (this.films || filmed(this.change?.to?.album)) return void air.suspend();
     this.live = true;
+    this.deaf = '';
     this.last = { state: { ...this.state }, time: air.currentTime, loud: [0, 0] };
     this.lag = performance.now() / 1000 - air.currentTime;
     this.say({ do: 'take over', state: this.last.state, side: this.works.side });

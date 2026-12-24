@@ -128,7 +128,7 @@ export function mount({ body }: Desk): Hand {
     everywhere.box.checked = deck.everywhere;
     const right = deck.disc?.album.speed;
     says.textContent = films.trouble || (films.coming ? 'Asking YouTube for it…' : deck.problem ? 'The music did not arrive. Are you online? Press Play to try again.'
-      : deck.deaf && !filmed(deck.on?.album) ? 'This browser has no sound for the record player. It turns, but you will not hear it.'
+      : deck.deaf && !filmed(deck.on?.album) ? `${deck.deaf === 'browser' ? 'This browser has no sound for the record player.' : 'I cannot find a loudspeaker here.'} It turns, but you will not hear it.`
         : state.waiting ? 'Waiting for the music…'
           : right && right !== state.rpm && state.on ? `This one is made for ${right === 33 ? '33⅓' : right}.` : '');
     says.classList.toggle('problem', deck.problem || !!films.trouble);

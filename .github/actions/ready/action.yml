@@ -18,3 +18,9 @@ runs:
     - if: inputs.browser
       run: pnpm exec playwright install --with-deps ${{ inputs.browser }}
       shell: bash
+    # Without a loudspeaker, Firefox never begins to play anything. So it gets one that nobody hears.
+    - if: inputs.browser == 'firefox'
+      run: |
+        sudo apt-get install --yes --no-install-recommends pulseaudio > /dev/null
+        pulseaudio --start --exit-idle-time=-1
+      shell: bash

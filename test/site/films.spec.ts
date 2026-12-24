@@ -75,9 +75,9 @@ test('a film becomes a record, but YouTube only hears of it once somebody wants 
   await expect(player(page).getByRole('link', { name: 'Watch it on YouTube' })).toHaveAttribute('href', link(SONG));
   expect(address(page)).toBe(`/music/player/#youtube=${SONG}`);
   // YouTube wants to know which page it is on, and wants no cookies for it.
-  const [script, embed] = sent;
-  expect(script!.href).toBe('https://www.youtube.com/iframe_api');
-  expect(embed!.host).toBe('www.youtube-nocookie.com');
+  expect(sent).toHaveLength(2);
+  expect(sent.map((it) => it.href)).toContain('https://www.youtube.com/iframe_api');
+  const embed = sent.find((it) => it.host === 'www.youtube-nocookie.com');
   expect(embed!.searchParams.get('origin')).toBe(new URL(page.url()).origin);
   await expect(film(page).locator('iframe')).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   // Of all the players it may have, it wants to be a large one, with nothing on top of it.
