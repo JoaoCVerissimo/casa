@@ -34,6 +34,9 @@ export function pathOf(row: Record<string, string>): Path | null {
   return { name: row.OBJECT_NAME!, number: row.OBJECT_ID!, id: Number(row.NORAD_CAT_ID), epoch, often: Number(row.MEAN_MOTION), rec };
 }
 
+/** A camera of Sen on the outside of the space station, always on. YouTube gives such a film a new name whenever somebody starts it again. */
+export const CAMERA = 'fO9e9jnhYK8';
+
 const GROUPS = { stations: 'GROUP=stations', new: 'GROUP=last-30-days', hubble: 'CATNR=20580' } as const;
 export type Group = keyof typeof GROUPS;
 

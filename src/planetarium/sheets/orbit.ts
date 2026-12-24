@@ -8,7 +8,7 @@ import { flow } from '../flow';
 import { local, named, onSpot, picker, spot } from '../ground';
 import { flown, type Launch } from '../live/launches';
 import { type Person, people } from '../live/people';
-import { above, type Group, lookAt, type Pass, passes, type Path, paths, station, sunny } from '../live/satellites';
+import { above, CAMERA, type Group, lookAt, type Pass, passes, type Path, paths, station, sunny } from '../live/satellites';
 import { whereabouts } from '../live/whereabouts';
 import { byLaunch, claimed } from '../live/whose';
 import { under } from '../sky/heaven';
@@ -154,7 +154,7 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
     const me = ++asked;
     says.hidden = true;
     others.hidden = which !== 'new';
-    film.offer(which === 'iss' ? { id: 'fO9e9jnhYK8', label: 'Look down from there', by: 'Live pictures from a camera of Sen, on the outside of the station.' } : null);
+    film.offer(which === 'iss' ? { id: CAMERA, label: 'Look down from there', by: 'Live pictures from a camera of Sen, on the outside of the station.' } : null);
     const group: Group = which === 'hubble' ? 'hubble' : which === 'new' ? 'new' : 'stations';
     try {
       const got = await paths(group).catch((why) => {

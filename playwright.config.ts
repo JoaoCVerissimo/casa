@@ -2,12 +2,20 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * The tests that need a browser. They look at the finished site, so it has to be built first; `pnpm test:site` does both.
- * They use the Chrome that is installed on the computer, and they never ask anybody on the internet anything.
+ * They use the Chrome that is installed on the computer, and they never ask anybody on the internet anything, apart from
+ * those in `test/live`. With `SITE=https://…` they go to that address instead, and try what is really there.
  */
+const site = process.env.SITE?.replace(/\/+$/, '');
 const mac = process.platform === 'darwin';
 /** Without a graphics card everything still works, only much slower. That is how it runs on GitHub. */
 const slow = !!process.env.CI;
 const alone = { fullyParallel: false, workers: 1 };
+/** Speed needs a computer that has nothing else to do, and the finished files are only here. */
+const rest = { testIgnore: site ? /speed|finished/ : /speed/, grepInvert: /@heard/ };
+const chrome = {
+  channel: 'chrome',
+  launchOptions: { args: ['--hide-scrollbars', '--ignore-gpu-blocklist', ...(mac ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] },
+};
 
 export default defineConfig({
   testDir: 'test/site',
@@ -20,8 +28,7 @@ export default defineConfig({
   retries: slow ? 1 : 0,
   reporter: slow ? [['github'], ['list']] : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4400',
-    channel: 'chrome',
+    baseURL: site ?? 'http://127.0.0.1:4400',
     viewport: { width: 1280, height: 800 },
     acceptDownloads: true,
     actionTimeout: slow ? 45_000 : 9_000,
@@ -29,15 +36,24 @@ export default defineConfig({
     locale: 'en-GB',
     timezoneId: 'Europe/Lisbon',
     screenshot: 'only-on-failure',
-    launchOptions: { args: ['--hide-scrollbars', '--ignore-gpu-blocklist', ...(mac ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] },
   },
-  // Every one of these waits for the one before. `--no-deps` runs one of them by itself.
   projects: [
-    { name: 'works', testIgnore: /speed/, grepInvert: /@heard/ },
+    // Every one of these three waits for the one before. `--no-deps` runs one of them by itself.
+    { name: 'works', ...rest, use: chrome },
     // Whatever somebody has to listen to. A computer that is busy leaves out pieces of the sound, so these run one after the other, and get a second chance.
-    { name: 'heard', testIgnore: /speed/, grep: /@heard/, dependencies: ['works'], ...alone, retries: 1 },
+    { name: 'heard', testIgnore: /speed/, grep: /@heard/, dependencies: ['works'], ...alone, retries: 1, use: chrome },
     // Two at a time would slow each other down.
-    { name: 'speed', testMatch: /speed/, dependencies: ['heard'], ...alone },
+    { name: 'speed', testMatch: /speed/, dependencies: ['heard'], ...alone, use: chrome },
+
+    // The same as the first one, in the other two kinds of browsers. `pnpm exec playwright install webkit firefox` gets them.
+    // How much a room weighs, and how often it gets drawn, is the same everywhere, and only Chrome lets anybody count it.
+    { name: 'safari', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'webkit' } },
+    { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } } } },
+
+    // What runs every day: all pages with the real neighbours, one after the other, because some of them only answer so often.
+    // And of everything else, the most important thing.
+    { name: 'live', testDir: 'test/live', ...alone, use: chrome },
+    { name: 'daily', ...rest, grep: /@daily/, use: chrome },
   ],
-  webServer: { command: 'node --experimental-strip-types --no-warnings scripts/serve.ts 4400', url: 'http://127.0.0.1:4400', reuseExistingServer: true, stdout: 'ignore' },
+  ...(!site && { webServer: { command: 'node --experimental-strip-types --no-warnings scripts/serve.ts 4400', url: 'http://127.0.0.1:4400', reuseExistingServer: true, stdout: 'ignore' } }),
 });

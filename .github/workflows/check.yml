@@ -1,12 +1,13 @@
 name: Check
 
-# Everything a pull request has to pass. The same as `pnpm test` and `pnpm test:site`, only on somebody else's computer.
-# There is no graphics card in it, so the tests for speed stay at home.
+# Everything a pull request has to pass. The same as `pnpm test` and `pnpm test:site`, only on somebody else's computer,
+# and in all three kinds of browsers. There is no graphics card in there, so the tests for speed stay at home.
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,14 +38,23 @@ jobs:
           retention-days: 3
 
   site:
-    name: In a browser, part ${{ matrix.part }} of 4
+    name: ${{ matrix.name }}
     needs: parts
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        include:
+          - { name: 'Chrome, part 1 of 4', id: chrome-1, tests: --project=works --shard=1/4 }
+          - { name: 'Chrome, part 2 of 4', id: chrome-2, tests: --project=works --shard=2/4 }
+          - { name: 'Chrome, part 3 of 4', id: chrome-3, tests: --project=works --shard=3/4 }
+          - { name: 'Chrome, part 4 of 4', id: chrome-4, tests: --project=works --shard=4/4 }
+          - { name: What can be heard, id: sound, tests: --project=heard --no-deps }
+          - { name: 'Safari, part 1 of 2', id: safari-1, tests: --project=safari --shard=1/2, get: webkit }
+          - { name: 'Safari, part 2 of 2', id: safari-2, tests: --project=safari --shard=2/2, get: webkit }
+          - { name: 'Firefox, part 1 of 2', id: firefox-1, tests: --project=firefox --shard=1/2, get: firefox }
+          - { name: 'Firefox, part 2 of 2', id: firefox-2, tests: --project=firefox --shard=2/2, get: firefox }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -53,14 +63,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - if: matrix.get
+        run: pnpm exec playwright install --with-deps ${{ matrix.get }}
       - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
-      - run: pnpm exec playwright test --project=works --shard=${{ matrix.part }}/4
+      - run: pnpm exec playwright test ${{ matrix.tests }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: what-went-wrong-${{ matrix.part }}
+          name: what-went-wrong-${{ matrix.id }}
           path: test-results
           retention-days: 7

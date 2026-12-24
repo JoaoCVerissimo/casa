@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { before, find, letter, news, reason, type Report, still } from './letter';
+
+const result = (status: 'expected' | 'unexpected' | 'skipped', message?: string, skip?: string) => ({
+  projectName: 'live',
+  status,
+  annotations: skip ? [{ type: 'skip', description: skip }] : [],
+  results: [{ errors: message ? [{ message }] : [] }],
+});
+const report = (tests: Record<string, ReturnType<typeof result>>): Report => ({
+  suites: [{ title: 'neighbours.spec.ts', specs: [], suites: [{ title: 'Gold and silver', specs: Object.entries(tests).map(([title, one]) => ({ title, tests: [one] })) }] }],
+});
+const about = { site: 'https://example.com', today: '2026-12-24', run: 'https://example.com/run' };
+const silent = '\x1b[31mError: api.gold-api.com should answer\x1b[39m\n\nexpect(received).toBeTruthy()\n\nReceived: undefined\n\nCall Log:\n- Timeout 45000ms exceeded';
+
+describe('what the check has found', () => {
+  it('is what is still broken the second time', () => {
+    const first = report({ 'Gold-API.com says what they cost': result('unexpected', silent), 'Binance knows the past': result('unexpected', 'late'), 'Coinbase steps in': result('expected') });
+    const second = report({ 'Gold-API.com says what they cost': result('unexpected', silent), 'Binance knows the past': result('expected') });
+    expect(find([first, second])).toEqual({ tried: ['Gold and silver: Gold-API.com says what they cost', 'Gold and silver: Binance knows the past', 'Gold and silver: Coinbase steps in'], not: [], broken: [{ where: 'Gold and silver', what: 'Gold-API.com says what they cost', why: 'api.gold-api.com should answer' }] });
+  });
+
+  it('says where that is, even for a test that stands alone', () => {
+    const alone: Report = { suites: [{ title: 'films.spec.ts', specs: [{ title: 'a film becomes a record', tests: [result('unexpected')] }] }] };
+    expect(find([alone]).broken).toEqual([{ where: 'Films', what: 'A film becomes a record', why: '' }]);
+  });
+
+  it('also says what nobody could look at', () => {
+    const found = find([report({ 'Binance steps in': result('skipped', undefined, 'Binance does not talk to this country'), 'Something else': result('expected') })]);
+    expect(found).toMatchObject({ tried: ['Gold and silver: Something else'], broken: [], not: [{ what: 'Binance steps in', why: 'Binance does not talk to this country' }] });
+  });
+
+  it('is not nothing if the check did not even begin', () => {
+    expect(find([{ suites: [], errors: [{ message: 'Error: Cannot find module' }] }]).broken).toEqual([{ where: 'The check', what: 'It did not get through', why: 'Cannot find module' }]);
+  });
+});
+
+describe('the reason', () => {
+  it('is one line, with what was there instead', () => {
+    expect(reason('Error: the newest story should not be hours old\n\nexpect(received).toBeLessThan(expected)\n\nExpected: < 72\nReceived:   103.5')).toBe('the newest story should not be hours old: 103.5');
+    expect(reason('Error: expect(locator).toHaveText(expected) failed\n\nLocator: x\nExpected: "live"\nReceived string: "every 15 seconds"')).toBe('It looks different: every 15 seconds');
+    expect(reason()).toBe('');
+    // Nobody wants to read a whole page.
+    expect(reason(`Error: the prices should come from somewhere\n\nReceived string: "${'price '.repeat(40)}"`)).toBe('the prices should come from somewhere');
+  });
+  it('lists what should not be there', () => {
+    expect(reason('Error: expect(received).toEqual(expected) // deep equality\n\n- Expected  - 1\n+ Received  + 4\n\n- Array []\n+ Array [\n+   "https://example.com/gone",\n+   "https://example.com/lost",\n+ ]\n')).toBe('It looks different: https://example.com/gone, https://example.com/lost');
+  });
+});
+
+describe('the letter', () => {
+  const found = find([report({ 'Gold-API.com says what they cost': result('unexpected', silent) })]);
+
+  it('says what does not work, and since when', () => {
+    const { title, body } = letter(found, about);
+    expect(title).toBe('One thing does not work: Gold and silver');
+    expect(body).toContain('### Gold and silver\n- **Gold-API.com says what they cost** – broken since 24 December.<br>`api.gold-api.com should answer`');
+    // The next day it still knows when that began.
+    const next = letter(found, { ...about, today: '2026-12-26' }, before(body));
+    expect(next.body).toContain('broken since 24 December');
+    expect(news(before(body), next.now)).toBe('');
+  });
+
+  it('does not believe that something works again before somebody has tried', () => {
+    const was = before(letter(found, about).body);
+    const short = find([report({ 'Coinbase steps in': result('expected') })]);
+    const left = still(short, was, '2026-12-27');
+    expect(left).toEqual([{ where: 'Gold and silver', what: 'Gold-API.com says what they cost', why: 'not tried again since 24 December' }]);
+    const { body, now } = letter({ ...short, broken: left }, { ...about, today: '2026-12-27' }, was);
+    expect(body).toContain('– broken since 24 December.<br>`not tried again since 24 December`');
+    expect(now).toEqual(was);
+    // It may have got another name, or somebody has taken it out.
+    expect(still(short, was, '2027-01-03')).toEqual([]);
+    expect(still(find([report({ 'Gold-API.com says what they cost': result('expected') })]), was, '2026-12-27')).toEqual([]);
+  });
+
+  it('says what has changed', () => {
+    const now = letter(find([report({ 'Binance knows the past': result('unexpected', '<!-- @somebody `x` -->') })]), about, { 'Gold and silver: Gold-API.com says what they cost': ['2026-12-01', '2026-12-23'] });
+    expect(news({ 'Gold and silver: Gold-API.com says what they cost': ['2026-12-01', '2026-12-23'] }, now.now)).toBe('New since the last time:\n- Gold and silver: Binance knows the past\n\nWorks again:\n- Gold and silver: Gold-API.com says what they cost');
+    // What a page has said is only quoted.
+    expect(now.body).toContain('`<!-- @somebody ’x’ -->`');
+    expect(before(now.body)).toEqual({ 'Gold and silver: Binance knows the past': ['2026-12-24', '2026-12-24'] });
+  });
+});

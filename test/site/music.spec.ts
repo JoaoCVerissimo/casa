@@ -134,7 +134,7 @@ test.describe('what comes out of the loudspeakers', { tag: '@heard' }, () => {
 });
 
 test.describe('the record player', () => {
-  test('does what a hand on it does', async ({ visit }) => {
+  test('does what a hand on it does', { tag: '@daily' }, async ({ visit }) => {
     const page = await visit('music/player/');
     const it = player(page);
     const at = (says: string) => find(it.locator('.touch'), says);
@@ -346,7 +346,7 @@ test.describe('the crate', () => {
     await expect(it.getByText('Choose some music')).toBeVisible();
   });
 
-  test('can be searched with the keys, and Enter puts a record on', async ({ visit }) => {
+  test('can be searched with the keys, and Enter puts a record on', { tag: '@daily' }, async ({ visit }) => {
     const page = await visit('music/records/');
     await records(page).locator('.covers a').nth(at).click();
     await page.locator('.here h2').focus();

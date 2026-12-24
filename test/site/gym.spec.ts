@@ -20,7 +20,7 @@ async function halfway(page: Page, wish: Wish, at: (plan: Plan) => number, worke
 const begins = ({ steps }: Plan, i: number) => steps.slice(0, i).reduce((sum, s) => sum + s.seconds, 0);
 
 test.describe('the plan for today', () => {
-  test('trains one of three parts of the body, the best exercise for each muscle first', async ({ visit }) => {
+  test('trains one of three parts of the body, the best exercise for each muscle first', { tag: '@daily' }, async ({ visit }) => {
     const page = await visit('gym/workout/');
     const it = sheet(page, 'workout');
     await expect(it.locator('.zones label')).toHaveCount(3);
@@ -86,7 +86,7 @@ test.describe('the plan for today', () => {
 });
 
 test.describe('a workout', () => {
-  test('counts down, waits when it is told to, and goes on', async ({ visit }) => {
+  test('counts down, waits when it is told to, and goes on', { tag: '@daily' }, async ({ visit }) => {
     const page = await visit('gym/workout/');
     const it = sheet(page, 'workout');
     const head = it.locator('.run .head');

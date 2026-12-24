@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:site": "astro build && playwright test --project=heard",
     "test:speed": "astro build && playwright test --project=speed --no-deps",
+    "test:live": "astro build && playwright test --project=live",
     "bake": "node --experimental-strip-types --no-warnings scripts/bake.ts",
     "postcards": "node --experimental-strip-types --no-warnings scripts/postcards.ts",
     "press": "node --experimental-strip-types --no-warnings scripts/press.ts",

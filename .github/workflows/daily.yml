@@ -1,0 +1,123 @@
+name: Daily check
+
+# Goes through the house once a day, the way a visitor would, and asks all neighbours for real. When something does not
+# work any more, it writes an issue that says what, and closes it as soon as all is well (scripts/letter.ts).
+#
+# The address of the house is the one in the "Website" field of this repository. Without one, it looks at a copy of its own.
+#
+# In a public repository all of this is free, so every feature gets tried every day. In a private one there are only so many
+# minutes a month: then only the most important ones are, and the others have their turn on Mondays.
+
+on:
+  schedule:
+    # Not at the full hour. That is when everybody else begins, and GitHub leaves some of them out.
+    - cron: '23 6 * * *'
+      timezone: Europe/Lisbon
+  workflow_dispatch:
+    inputs:
+      whole:
+        description: Every feature, and not only the most important ones
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily
+
+jobs:
+  plan:
+    name: What to look at
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.look.outputs.site }}
+      parts: ${{ steps.look.outputs.parts }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.whole }}
+        run: |
+          read -r visibility site <<< "$(gh api "repos/$GITHUB_REPOSITORY" --jq '[.visibility, (.homepage // "")] | join(" ")')"
+          case "$site" in https://*) echo "site=${site%/}" >> "$GITHUB_OUTPUT" ;; esac
+          if [ "$ASKED" = true ] || { [ "$GITHUB_EVENT_NAME" = schedule ] && { [ "$visibility" = public ] || [ "$(date +%u)" = 1 ]; }; }
+          then parts='{"name":"Every page and every neighbour","id":"a","tests":"--project=live"}
+            {"name":"Every feature, part 1 of 4","id":"b","tests":"--project=works --shard=1/4"}
+            {"name":"Every feature, part 2 of 4","id":"c","tests":"--project=works --shard=2/4"}
+            {"name":"Every feature, part 3 of 4","id":"d","tests":"--project=works --shard=3/4"}
+            {"name":"Every feature, part 4 of 4","id":"e","tests":"--project=works --shard=4/4"}'
+          else parts='{"name":"Every page, every neighbour, and the most important features","id":"a","tests":"--project=live --project=daily"}'; fi
+          echo "parts=$(jq -sc . <<< "$parts")" >> "$GITHUB_OUTPUT"
+
+  look:
+    name: ${{ matrix.part.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    env:
+      SITE: ${{ needs.plan.outputs.site }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: env.SITE == ''
+        run: pnpm build
+      - id: first
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: reports/${{ matrix.part.id }}-1.json
+        run: pnpm exec playwright test ${{ matrix.part.tests }} --reporter=list,json
+      # Somebody may just have been away for a moment.
+      - id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: reports/${{ matrix.part.id }}-2.json
+        run: sleep 600 && pnpm exec playwright test ${{ matrix.part.tests }} --last-failed --reporter=list,json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ matrix.part.id }}
+          path: reports
+          retention-days: 14
+      - if: steps.second.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.part.id }}
+          path: test-results
+          retention-days: 14
+
+  letter:
+    name: Say what broke
+    needs: [plan, look]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: reports-*
+          path: reports
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: ${{ needs.plan.outputs.site }}
+          JOBS: ${{ toJSON(needs) }}
+        run: mkdir -p reports && node --experimental-strip-types --no-warnings scripts/letter.ts reports --send | tee "$GITHUB_STEP_SUMMARY"

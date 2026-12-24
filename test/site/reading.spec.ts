@@ -170,7 +170,7 @@ test.describe('somebody’s own books', () => {
     await expect(books(page).locator('.covers')).not.toContainText('A letter to nobody');
   });
 
-  test('can be pictures of pages, and then nobody reads them aloud', async ({ visit, page }) => {
+  test('can be pictures of pages, and then nobody reads them aloud', { tag: '@daily' }, async ({ visit, page }) => {
     await visit('reading/books/');
     const scan = await printed(page, '<canvas width="840" height="1200"></canvas>'.repeat(6));
     await bring(page).setInputFiles([{ name: 'Old photographs.pdf', mimeType: 'application/pdf', buffer: scan }]);
@@ -235,7 +235,7 @@ test.describe('somebody’s own books', () => {
 /* The open book ----------------------------------------------------------------------------------- */
 
 test.describe('the open book', () => {
-  test('turns its pages, whatever somebody uses for it', async ({ visit, page }) => {
+  test('turns its pages, whatever somebody uses for it', { tag: '@daily' }, async ({ visit, page }) => {
     await visit('reading/book/', { hash: 'the-time-machine' });
     await opened(page, 'the-time-machine');
     await chapter(page, 4);
@@ -439,7 +439,7 @@ test.describe('the open book on a phone', () => {
 const byVoice = (page: Page) => page.addInitScript((id) => localStorage.setItem('reading:teller', JSON.stringify({ by: { [id]: 'voice' } })), CAROL);
 
 test.describe('the voice of the computer', () => {
-  test('reads line by line, shows where it is, and turns the pages', async ({ visit, page }) => {
+  test('reads line by line, shows where it is, and turns the pages', { tag: '@daily' }, async ({ visit, page }) => {
     await lips(page, { word: 8 });
     await byVoice(page);
     await visit('reading/book/', { hash: CAROL });

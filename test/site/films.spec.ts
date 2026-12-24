@@ -55,7 +55,7 @@ async function press(it: Locator): Promise<void> {
 }
 const picks = (page: Page, name: string) => press(player(page).getByRole('radio', { name }));
 
-test('a film becomes a record, but YouTube only hears of it once somebody wants it to', async ({ visit }) => {
+test('a film becomes a record, but YouTube only hears of it once somebody wants it to', { tag: '@daily' }, async ({ visit }) => {
   const { answers, sent } = youtube(REELS);
   const page = await visit('music/player/', { answers });
   await expect(film(page)).toBeHidden();

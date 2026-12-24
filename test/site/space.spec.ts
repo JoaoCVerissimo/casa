@@ -213,7 +213,7 @@ test.describe('the news', () => {
 test.describe('the missions', () => {
   const missions = (page: Page) => sheet(page, 'missions');
 
-  test('are all on one table, and each of them has a page', async ({ visit }) => {
+  test('are all on one table, and each of them has a page', { tag: '@daily' }, async ({ visit }) => {
     const page = await visit('planetarium/missions/', there);
     const it = missions(page);
     await expect(it.locator('.date')).toHaveText('24 December 2026today');
@@ -293,7 +293,7 @@ test.describe('the sky', () => {
     expect(address(page)).toBe('/planetarium/sky/');
   });
 
-  test('has the right things in it, by the almanac', async ({ visit }) => {
+  test('has the right things in it, by the almanac', { tag: '@daily' }, async ({ visit }) => {
     const page = await visit('planetarium/sky/', there);
     const it = sky(page);
     await expect(it.locator('.date')).toHaveText('01:00Thursday, 24 December 2026, now');
