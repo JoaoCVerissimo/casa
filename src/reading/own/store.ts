@@ -35,6 +35,8 @@ export interface Card {
 }
 
 const TABLES = ['cards', 'words', 'files'] as const;
+/** How long a browser may think about which books there are, in milliseconds. */
+const PATIENCE = 5_000;
 type Table = (typeof TABLES)[number];
 
 const asked = <T>(it: IDBRequest<T>): Promise<T> =>
@@ -91,7 +93,9 @@ export const isPassing = (id: string): boolean => passing.cards.has(id);
 export async function cards(): Promise<Card[]> {
   let all: Card[] = [];
   try {
-    all = await asked<Card[]>((await opened()).transaction('cards').objectStore('cards').getAll());
+    // A browser that does not answer has none. Nobody should stand in front of the shelf forever.
+    const late = new Promise<never>((_, fail) => setTimeout(fail, PATIENCE, new Error('No answer')));
+    all = await Promise.race([opened().then((db) => asked<Card[]>(db.transaction('cards').objectStore('cards').getAll())), late]);
   } catch {
     // Nothing gets kept in here.
   }
@@ -100,7 +104,8 @@ export async function cards(): Promise<Card[]> {
 
 /** Puts a book away. All of it, or nothing. */
 export async function put(card: Card, words: Words | null, files: Blob[]): Promise<void> {
-  const all: [Table, unknown][] = [['cards', card], ['words', words], ['files', files]];
+  // A private window of Safari does not take any files. If it hears that first, it says so. If not, it never answers again.
+  const all: [Table, unknown][] = [['files', files], ['words', words], ['cards', card]];
   try {
     const db = await opened();
     // Browsers throw things away when a disk is full. Books they were asked to keep go last.

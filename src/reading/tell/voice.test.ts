@@ -62,6 +62,9 @@ describe('the voice of the computer', () => {
     it_.voice.play(ALL.indexOf('Nobody'));
     expect(it_.queue[0]!.text).toBe('Nobody knew.');
     it_.voice.play(ALL.indexOf('knew'));
+    // Whoever has been interrupted needs a moment.
+    expect(it_.queue.length).toBe(0);
+    vi.advanceTimersByTime(100);
     expect(it_.queue[0]!.text).toBe('knew.');
   });
 
@@ -84,11 +87,41 @@ describe('the voice of the computer', () => {
     expect([it_.queue.length, it_.heard]).toEqual([0, []]);
   });
 
+  it('asks again if it falls silent, and goes on where it was', () => {
+    const it_ = stage();
+    it_.voice.play(ALL.indexOf('knew'));
+    // This one gets lost.
+    it_.queue.splice(0);
+    let waited = 0;
+    while (!it_.queue.length && waited < 9000) {
+      vi.advanceTimersByTime(100);
+      waited += 100;
+    }
+    // Not at once, because somebody may only be taking a breath.
+    expect(waited).toBeGreaterThan(2000);
+    expect(it_.queue[0]!.text).toBe('knew.');
+    it_.next();
+    expect(it_.heard).toEqual(['Nobody knew.']);
+  });
+
+  it('goes on at the last word if it stops in the middle of a line', () => {
+    const it_ = stage();
+    it_.voice.play(ALL.indexOf('Nobody'));
+    const [now] = it_.queue;
+    now!.onstart!();
+    now!.onboundary!({ name: 'word', charIndex: 7, charLength: 4 });
+    // The lid of the computer is closed, and opened again.
+    it_.queue.splice(0);
+    vi.advanceTimersByTime(12_000);
+    expect(it_.queue[0]!.text).toBe('knew.');
+  });
+
   it('gives up on a voice that never answers', () => {
     const it_ = stage();
     it_.voice.play(0);
-    vi.advanceTimersByTime(15_000);
+    vi.advanceTimersByTime(30_000);
     expect(it_.heard).toEqual(['stuck: This voice does not answer. Another one may do.']);
+    expect(it_.queue.length).toBe(0);
   });
 });
 

@@ -21,7 +21,7 @@ type Who = Speaker<SpeechSynthesisVoice>;
 const THINKS = 4000;
 /** Whoever goes back wants to hear this line again, unless it has only just begun. In seconds. */
 const AGAIN = 2.5;
-export const SPEEDS = [0.7, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5] as const;
+export const SPEEDS = [0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const;
 
 export class Teller {
   volume: Volume | null = null;
@@ -233,11 +233,20 @@ export class Teller {
     return at[to]!;
   }
 
+  /** The line it is at, or would go on with. */
+  get ahead(): Span | null {
+    const { volume } = this;
+    if (!volume || this.line) return this.line;
+    const lines = this.linesIn(this.chapter);
+    const from = volume.at[this.chapter]!;
+    const it = lines[lineAt(lines, this.letter - from)];
+    return it ? [from + it.from, from + it.to] : null;
+  }
   /** How long it takes until that letter, in seconds. */
-  until(letter: number): number {
+  until(letter: number, from = this.letter): number {
     if (!this.volume) return 0;
-    if (!this.reads) return Math.max(0, letter - this.letter) / PACE / this.kept.speed;
-    return this.reads.long(this.letter, letter);
+    if (!this.reads) return Math.max(0, letter - from) / PACE / this.kept.speed;
+    return this.reads.long(from, letter);
   }
   get chapter(): number {
     return this.volume ? blockAt(this.volume.at, this.letter) : 0;

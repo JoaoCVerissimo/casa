@@ -14,16 +14,29 @@ export interface Synth {
 
 /** Voices that live somewhere else stop in the middle of whatever takes longer than a quarter of a minute. */
 const [NEAR_MOST, FAR_MOST] = [280, 170];
-/** How long to wait for the first word, in milliseconds. The first voice of the day can take five seconds to wake up. */
-const PATIENCE = 14_000;
+/**
+ * A voice that has been interrupted needs a moment before it can go on, in milliseconds. If somebody asks it to in the same
+ * instant, one time in eight it never says another word. That was in Chrome on a Mac, and with this it did not happen once.
+ */
+const BREATH = 90;
+/** How long to wait for a word before asking again, in milliseconds. The first voice of the day can take five seconds to wake up. */
+const PATIENCE = { first: 8000, asleep: 5000, far: 6000, near: 2600 };
+/** So many times. If that does not help either, nothing does. */
+const AGAIN = 2;
+/** Somebody in this computer has already said something, so it can. */
+let awake = false;
 
 interface Coming {
   it: SpeechSynthesisUtterance;
   chapter: number;
+  /** The line, and which one that is. */
   line: Line;
+  n: number;
   /** How many letters of it were left out, because somebody goes on in the middle. */
   cut: number;
   begun?: boolean;
+  /** The last word it has got to. */
+  got?: number;
 }
 
 export class Voice implements Reads {
@@ -40,6 +53,7 @@ export class Voice implements Reads {
   private pause = 0;
   private watch = 0;
   private began = 0;
+  private hushed = -Infinity;
 
   constructor(private synth: Synth, private make: (text: string) => SpeechSynthesisUtterance, private says: Says, private chapters: readonly Chapter[], private at: readonly number[], private lang = '') {}
 
@@ -69,14 +83,23 @@ export class Voice implements Reads {
     const cut = it && inside > it.from && inside < it.to ? Math.max(0, it.at.findIndex((i) => i >= inside)) : 0;
     this.next = { chapter, line: it && inside >= it.to ? line + 1 : Math.max(0, line), cut };
     this.says.waiting(true);
-    this.fill();
-    this.wait();
+    this.ask(BREATH - (performance.now() - this.hushed));
+  }
+  /** Hands over the next lines, now or in a moment. */
+  private ask(soon: number, again = 0): void {
+    const go = () => {
+      this.fill();
+      this.wait(again);
+    };
+    if (soon > 0) this.pause = window.setTimeout(go, soon);
+    else go();
   }
 
   stop(): void {
     clearTimeout(this.pause);
     clearTimeout(this.watch);
     this.next = null;
+    if (this.coming.length) this.hushed = performance.now();
     // They all say that they have been interrupted, and nobody wants to know.
     this.coming = [];
     this.synth.cancel();
@@ -90,7 +113,7 @@ export class Voice implements Reads {
       if (this.until !== null && this.at[chapter]! + (lines[line]?.from ?? 0) >= this.until) return null;
       if (line < lines.length) {
         this.next = { chapter, line: line + 1, cut: 0 };
-        return { chapter, line: lines[line]!, cut };
+        return { chapter, line: lines[line]!, n: line, cut };
       }
       // Nobody wants to hear all the notes of a book one after the other.
       let to = chapter + 1;
@@ -117,7 +140,7 @@ export class Voice implements Reads {
       it.rate = this.speed;
       it.volume = this.volume;
       it.onstart = () => {
-        one.begun = true;
+        one.begun = awake = true;
         this.begin(one);
       };
       it.onboundary = (e) => {
@@ -126,6 +149,7 @@ export class Voice implements Reads {
         const from = one.cut + e.charIndex;
         const long = e.charLength || /^[^\s,;:.!?…]*/.exec(say.slice(from))![0].length;
         const base = this.at[one.chapter]!;
+        one.got = from;
         if (long && at[from] !== undefined) this.says.word(base + at[from], base + (at[from + long - 1] ?? at[from]!) + 1);
       };
       it.onend = () => this.over(one);
@@ -143,6 +167,8 @@ export class Voice implements Reads {
   private begin(one: Coming): void {
     if (this.coming[0] !== one) return;
     clearTimeout(this.watch);
+    // A computer that has been asleep may have forgotten that it was in the middle of something.
+    this.watch = window.setTimeout(() => this.again(0), (one.line.say.length / this.pace / this.speed) * 2500 + 6000);
     this.began = performance.now();
     this.says.waiting(false);
     this.says.line(this.at[one.chapter]! + one.line.from, this.at[one.chapter]! + one.line.to);
@@ -151,6 +177,7 @@ export class Voice implements Reads {
   private over(one: Coming): void {
     if (this.coming[0] !== one) return;
     this.coming.shift();
+    clearTimeout(this.watch);
     const letters = one.line.say.length - one.cut;
     const took = ((performance.now() - this.began) / 1000) * this.speed;
     if (letters > 60 && took > 1) this.pace += (Math.min(30, Math.max(6, letters / took)) - this.pace) * 0.15;
@@ -166,13 +193,18 @@ export class Voice implements Reads {
     else this.pause = window.setTimeout(more, (one.line.rest * 1000) / this.speed);
   }
 
-  /** If it does not begin to talk after a while, it never will. */
-  private wait(): void {
+  /** If it does not begin to talk after a while, it gets asked again. */
+  private wait(again = 0): void {
     clearTimeout(this.watch);
-    this.watch = window.setTimeout(() => {
-      this.stop();
-      this.says.stuck('This voice does not answer. Another one may do.');
-    }, PATIENCE);
+    const { first, asleep, far, near } = PATIENCE;
+    this.watch = window.setTimeout(() => this.again(again), awake ? (this.speaker?.far ? far : near) : again ? asleep : first);
+  }
+  private again(times: number): void {
+    const [now] = this.coming;
+    this.stop();
+    if (!now || times >= AGAIN) return this.says.stuck('This voice does not answer. Another one may do.');
+    this.next = { chapter: now.chapter, line: now.n, cut: now.got ?? now.cut };
+    this.ask(BREATH * 3, times + 1);
   }
 
   long(from: number, to: number): number {

@@ -140,7 +140,12 @@ async function theirs(card: Card): Promise<Volume> {
 /** Opens any of them. What somebody has brought along comes first: that way their own copy fills an empty place. */
 export async function volume(id: string): Promise<Volume> {
   const card = await cardOf(id);
-  if (card) return card.kind === 'sound' ? spoken(card) : theirs(card);
-  if (BOOKS.some((b) => b.id === id && !b.bring)) return ours(id);
-  throw new Plainly(BOOKS.some((b) => b.id === id) ? 'There is no copy of this one in the house. If you have one of your own, it opens right here.' : GONE);
+  const book = BOOKS.find((b) => b.id === id);
+  if (card) {
+    const it = await (card.kind === 'sound' ? spoken(card) : theirs(card));
+    // Files are often called something odd. If the house knows the book, it knows its name.
+    return book ? Object.assign(it, { title: book.title, author: book.author }) : it;
+  }
+  if (book && !book.bring) return ours(id);
+  throw new Plainly(book ? 'There is no copy of this one in the house. If you have one of your own, it opens right here.' : GONE);
 }
