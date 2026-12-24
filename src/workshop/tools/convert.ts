@@ -40,6 +40,9 @@ interface Item {
   says: HTMLElement;
 }
 
+/** More than that is too much for the program that reads old formats. */
+const LARGE = 1.9e9;
+
 const PICTURE: readonly (readonly [PictureGoal, string, string])[] = [
   ['jpeg', 'JPEG', 'Small, and opens everywhere. Made for photos.'],
   ['png', 'PNG', 'Keeps every pixel, and opens everywhere.'],
@@ -314,7 +317,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
       if (plan.possible || plan.never) return plan;
     }
     // Somebody else may know how, as long as it is not too much for them.
-    if (it.file.size > 1.9e9) return plan ?? { possible: false, loses: ['This file is too large for the program that reads old formats.'] };
+    if (it.file.size > LARGE) return plan ?? { possible: false, loses: ['This file is too large for the program that reads old formats.'] };
     if (it.older === undefined) {
       fill(it.says, 'Your browser cannot do that by itself. Getting a program that can (10 MB, only once).');
       it.older = await old.do('lookAt', [it.file]);
@@ -323,13 +326,27 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
     return other?.possible ? { ...other, old: true } : (plan ?? { possible: false, loses: other?.loses ?? ['I do not know how to do that.'] });
   }
 
-  async function one(it: Item, at: (share: number) => void): Promise<{ blob: Blob; end: string; says: string }> {
-    const plan = it.plan!;
-    if (it.sort !== 'picture') {
-      const goal = goalOf(it) as Goal;
-      const blob = plan.old ? await old.do('make', [it.file, it.older!, goal, howFor(it), mostFor()], at) : await films.do('make', [it.file, goal, howFor(it), mostFor()], at);
-      return { blob, end: KINDS[goal].ends[0]!, says: plan.loses.length ? '' : 'nothing got lost' };
+  async function film(it: Item, at: (share: number) => void): Promise<{ blob: Blob; end: string; says: string }> {
+    const [goal, h_, most] = [goalOf(it) as Goal, howFor(it), mostFor()];
+    const done = (blob: Blob, { loses }: Plan) => ({ blob, end: KINDS[goal].ends[0]!, says: loses.length ? '' : 'nothing got lost' });
+    let plan: Plan = it.plan!;
+    if (!it.plan!.old) {
+      try {
+        return done(await films.do('make', [it.file, goal, h_, most], at), plan);
+      } catch (e) {
+        // Some browsers promise more than they can do, like Safari with a FLAC. Before anybody has to read that, somebody else gets a try.
+        if (stopped || e instanceof Plainly || it.file.size > LARGE) throw e;
+        progress.go(`${it.file.name}: your browser could not do it after all. Getting a program that can (10 MB, only once).`);
+        if (it.older === undefined) it.older = await old.do('lookAt', [it.file]);
+        plan = it.older ? oldPlan(it.older, goal, h_, most) : plan;
+        if (!it.older || !plan.possible) throw e;
+      }
     }
+    return done(await old.do('make', [it.file, it.older!, goal, h_, most], at), plan);
+  }
+
+  async function one(it: Item, at: (share: number) => void): Promise<{ blob: Blob; end: string; says: string }> {
+    if (it.sort !== 'picture') return film(it, at);
     const want = wanted(it);
     const end = KINDS[want.to].ends[0]!;
     if (untouched(it, want)) return { blob: it.file, end, says: 'exactly as it was' };

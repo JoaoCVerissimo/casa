@@ -352,6 +352,19 @@ test.describe('from one format into another', () => {
     expect(after.data.includes(before.buffer.subarray(44))).toBe(true);
   });
 
+  // Safari says it can read a FLAC, and then it cannot. Here nobody can read any sound.
+  test('finds somebody else when the browser has promised too much', async ({ visit, page }) => {
+    await page.route(/films\.worker-[^/]+\.js$/, async (route) => {
+      const answer = await route.fetch();
+      await route.fulfill({ response: answer, body: `AudioDecoder.prototype.decode = () => { throw new DOMException('Decoding failed', 'EncodingError'); };\n${await answer.text()}` });
+    });
+    await visit('workshop/convert/');
+    await give(page, 'convert', kept('film.mp4'));
+    await known(page);
+    await become(page, 'MP3');
+    expect(await film((await convert(page)).data)).toMatchObject({ format: 'MP3', video: null, audio: { codec: 'mp3' } });
+  });
+
   test('does several at once, and packs them together', async ({ visit }) => {
     const page = await visit('workshop/convert/');
     const it = tool(page, 'convert');

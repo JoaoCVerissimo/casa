@@ -394,6 +394,19 @@ test.describe('the crate', () => {
     expect((await state(page)).album).toBe(third.id);
   });
 
+  // Safari says it can read a FLAC, and then it cannot. Here nobody can read any sound a piece at a time.
+  test('plays it even if the browser has promised too much', async ({ visit, page }) => {
+    await page.addInitScript(() => {
+      AudioDecoder.prototype.decode = () => {
+        throw new DOMException('Decoding failed', 'EncodingError');
+      };
+    });
+    await visit('music/records/');
+    await records(page).getByRole('link', { name: 'Put it on' }).click();
+    await land(page, 'music/player');
+    await plays(page);
+  });
+
   test('has room for what somebody brings along, and keeps it to itself', async ({ visit, page }) => {
     const sent: string[] = [];
     page.on('request', (r) => r.method() !== 'GET' && sent.push(`${r.method()} ${r.url()}`));

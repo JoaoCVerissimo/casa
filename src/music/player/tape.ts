@@ -37,6 +37,12 @@ async function piecewise(sound: Sound): Promise<Reel | null> {
     return null;
   }
   const sink: AudioSampleSink = new m.AudioSampleSink(track);
+  // Some browsers promise more than they can do, like Safari with a FLAC. So everybody has to show it once.
+  const shown = await track.getFirstTimestamp().then((t) => sink.getSample(t)).then((some) => (some?.close(), !!some), () => false);
+  if (!shown) {
+    input.dispose();
+    return null;
+  }
   const [rate, all] = await Promise.all([track.getSampleRate(), track.getNumberOfChannels()]);
   const ears = Math.min(2, all);
   return {

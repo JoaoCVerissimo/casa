@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import { onRadio, FRONT, SHOWN } from '../../src/reading/plan';
 import { hear, level, listen } from './ear';
 import { apart, kept, text, tone, type Given } from './files';
@@ -100,9 +100,11 @@ test.describe('the bookcase', () => {
 test.describe('somebody’s own books', () => {
   const bring = (page: Page) => books(page).locator('.bring input');
   const chosen = (page: Page) => books(page).locator('.chosen');
-  /** Chrome prints it, so it is a real one. */
+  /** Chrome prints it, so it is a real one. The others do not print for a test. */
   const printed = async (page: Page, html: string): Promise<Buffer> => {
-    const sheet = await page.context().newPage();
+    const here = page.context().browser()!;
+    const chrome = here.browserType().name() === 'chromium' ? here : await chromium.launch({ channel: 'chrome' });
+    const sheet = await chrome.newPage();
     await sheet.setContent(`<style>@page{margin:0;size:420px 600px}body{margin:0}section{height:600px;box-sizing:border-box;padding:60px 50px;break-after:page;font:17px/1.5 serif}h1{font-size:26px}canvas{display:block;break-after:page;width:420px;height:600px}</style>${html}`);
     await sheet.evaluate(() => document.querySelectorAll('canvas').forEach((it, i) => {
       const g = it.getContext('2d')!;
@@ -112,14 +114,17 @@ test.describe('somebody’s own books', () => {
       g.fillRect(120, 300, 300, 300);
     }));
     const pdf = await sheet.pdf({ preferCSSPageSize: true, printBackground: true });
-    await sheet.close();
+    await (chrome === here ? sheet : chrome).close();
     return pdf;
   };
 
-  test('stay in this browser until somebody throws them away', async ({ visit, page }) => {
+  const letter = text('a-letter.md', '# A letter to nobody\n\nThis is the first line of it. And this is the second.\n\nNothing else.\n');
+
+  test('stay in this browser until somebody throws them away', async ({ visit, page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Every window of a test is a private one, and Safari keeps no files in those.');
     test.slow();
     await visit('reading/books/');
-    await bring(page).setInputFiles([text('a-letter.md', '# A letter to nobody\n\nThis is the first line of it. And this is the second.\n\nNothing else.\n')]);
+    await bring(page).setInputFiles([letter]);
     await expect(chosen(page).locator('h3')).toHaveText('A letter to nobody');
     await expect(chosen(page)).toContainText('It is kept in this browser, and nowhere else.');
 
@@ -146,6 +151,23 @@ test.describe('somebody’s own books', () => {
     await visit('reading/books/');
     await expect(books(page).locator('.covers')).toContainText('A letter to nobody');
     await expect(books(page).locator('.covers')).not.toContainText('Seven days');
+  });
+
+  test('can be read even where nothing is kept, for as long as the page is open', async ({ visit, page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Not in here', 'InvalidStateError');
+      };
+    });
+    await visit('reading/books/');
+    await bring(page).setInputFiles([letter]);
+    await expect(chosen(page).locator('h3')).toHaveText('A letter to nobody');
+    await expect(chosen(page)).toContainText('This browser does not keep anything, so it is gone when you close this page.');
+    await chosen(page).getByRole('link', { name: 'Read it' }).click();
+    await land(page, 'reading/book');
+    await expect(volume(page).locator('.pane.on')).toContainText('This is the first line of it.');
+    await visit('reading/books/');
+    await expect(books(page).locator('.covers')).not.toContainText('A letter to nobody');
   });
 
   test('can be pictures of pages, and then nobody reads them aloud', async ({ visit, page }) => {

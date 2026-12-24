@@ -14,6 +14,8 @@ export interface Track {
   codec: string | null;
   /** The same for people: H.264, 1280 × 720. */
   text: string;
+  /** A sound with more than 16 bits. */
+  deep?: true;
 }
 export interface FilmFacts {
   seconds: number;
@@ -87,7 +89,7 @@ export function oldPlan({ tracks }: FilmFacts, goal: Goal, how: How, most?: numb
   if (!sound) args.push('-an');
   else if (copies(sound)) args.push('-c:a', 'copy');
   else {
-    const to: Partial<Record<Goal, string[]>> = { mp3: ['libmp3lame', '-q:a', how === 'smaller' ? '4' : '0'], wav: ['pcm_s16le'], flac: ['flac'], ogg: ['libvorbis', '-q:a', how === 'smaller' ? '3' : '7'], webm: ['libvorbis', '-q:a', how === 'smaller' ? '3' : '7'] };
+    const to: Partial<Record<Goal, string[]>> = { mp3: ['libmp3lame', '-q:a', how === 'smaller' ? '4' : '0'], wav: [sound.deep ? 'pcm_s24le' : 'pcm_s16le'], flac: ['flac'], ogg: ['libvorbis', '-q:a', how === 'smaller' ? '3' : '7'], webm: ['libvorbis', '-q:a', how === 'smaller' ? '3' : '7'] };
     args.push('-c:a', ...(to[goal] ?? ['aac', '-b:a', how === 'smaller' ? '112k' : '224k']));
     if (goal !== 'wav' && goal !== 'flac') loses.push(how === 'smaller' ? 'The sound gets saved again, a little less exactly.' : `The sound has to be saved again, because ${how === 'anywhere' && !onlySound ? 'not everything can play' : `${name} cannot hold`} ${codecName(sound.codec)}.`);
   }
@@ -116,7 +118,7 @@ export function readLog(log: string): FilmFacts | null {
       const fps = /([\d.]+) fps/.exec(rest)?.[1];
       if (!width) [width, height] = [Number(size?.[1] ?? 0), Number(size?.[2] ?? 0)];
       tracks.push({ sort: 'video', codec, text: [codecName(codec), size && `${size[1]} × ${size[2]}`, fps && `${fps} pictures a second`].filter(Boolean).join(', ') });
-    } else if (sort === 'Audio') tracks.push({ sort: 'sound', codec, text: codecName(codec) });
+    } else if (sort === 'Audio') tracks.push({ sort: 'sound', codec, text: codecName(codec), ...(/\((?:2\d|3[012]) bit\)|, s32p?\b/.test(rest) && { deep: true }) });
     else tracks.push({ sort: 'other', codec, text: sort.toLowerCase() });
   }
   return tracks.length ? { seconds: time ? +time[1]! * 3600 + +time[2]! * 60 + +time[3]! : 0, width, height, tracks, hdr: false, old: true } : null;

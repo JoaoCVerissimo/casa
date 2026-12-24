@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import { rooms } from './addresses';
 import { expect, land, test } from './kit';
@@ -13,41 +14,50 @@ const windows = [
   { name: 'tall', width: 390, height: 844 },
 ];
 
-/** How far two pictures are apart, on average, if the second one is moved by a few pixels. */
+/**
+ * How far two pictures are apart, on average, if the second one is moved by a few pixels. The coach comes in, and there
+ * are prices on the board. None of that is on the picture, so the squares that differ the most do not count.
+ */
 function apart(a: Buffer, b: Buffer, wide: number, high: number, dx = 0, dy = 0): number {
-  const edge = 12;
-  let sum = 0;
-  for (let y = edge; y < high - edge; y++) for (let x = edge; x < wide - edge; x++) sum += Math.abs(a[y * wide + x]! - b[(y + dy) * wide + x + dx]!);
-  return sum / ((wide - 2 * edge) * (high - 2 * edge));
+  const [edge, side] = [12, 24];
+  const squares: number[] = [];
+  for (let top = edge; top + side <= high - edge; top += side)
+    for (let left = edge; left + side <= wide - edge; left += side) {
+      let sum = 0;
+      for (let y = top; y < top + side; y++) for (let x = left; x < left + side; x++) sum += Math.abs(a[y * wide + x]! - b[(y + dy) * wide + x + dx]!);
+      squares.push(sum / side ** 2);
+    }
+  const most = squares.sort((p, q) => p - q).slice(0, Math.floor(squares.length * 0.8));
+  return most.reduce((sum, v) => sum + v, 0) / most.length;
 }
 
 for (const { name, width, height } of windows) {
   test.describe(`a ${name} window`, () => {
     test.use({ viewport: { width, height } });
     for (const room of rooms) {
-      test(`gets a picture of the ${room || 'library'} that looks like it`, async ({ page, visit }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        // At first the house does not even begin, so there is nothing but the picture.
-        let begins = false;
-        await page.route(/_astro\/Casa\.astro[^/]*\.js$/, (route) => (begins ? route.continue() : route.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: '' })));
+      test(`gets a picture of the ${room || 'library'} that looks like it`, async ({ browser, page, visit }) => {
+        // The picture is packed tightly, so that it is there at once. Small things are softer on it, hence the squint.
+        const grey = async (page: Page) => sharp(await page.screenshot()).greyscale().blur(3).raw().toBuffer();
         // Pictures leave out the sun, which shines on something else every few minutes. At night there is none.
         const at = '2026-12-23T02:00';
-        await page.goto(`/${room && `${room}/`}?at=${at}`);
-        const card = page.locator('.postcard img');
-        await expect.poll(() => card.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0).catch(() => false)).toBe(true);
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(600);
-        // The picture is packed tightly, so that it is there at once. Small things are softer on it, hence the squint.
-        const grey = async () => sharp(await page.screenshot()).greyscale().blur(3).raw().toBuffer();
-        const before = await grey();
-        begins = true;
+        // In this window the house does not even begin, so there is nothing but the picture.
+        const early = await browser.newPage({ reducedMotion: 'reduce' });
+        await early.route(/_astro\/Casa\.astro[^/]*\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+        await early.goto(`/${room && `${room}/`}?at=${at}`);
+        await expect.poll(() => early.locator('.postcard img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0).catch(() => false)).toBe(true);
+        await early.evaluate(() => document.fonts.ready);
+        await early.waitForTimeout(600);
+        const before = await grey(early);
+        await early.close();
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await visit(room && `${room}/`, { at, answers: world });
-        await expect(card).toHaveCount(0);
-        const after = await grey();
+        await expect(page.locator('.postcard img')).toHaveCount(0);
+        const after = await grey(page);
 
         const still = apart(before, after, width, height);
         const moved = [[6, 0], [-6, 0], [0, 6], [0, -6]].map(([dx, dy]) => apart(before, after, width, height, dx, dy));
-        expect(still).toBeLessThan(4.5);
+        test.info().annotations.push({ type: 'apart', description: `${still.toFixed(2)}, and moved ${moved.map((m) => m.toFixed(2)).join(' ')}` });
+        expect(still).toBeLessThan(3);
         // It would look less like it anywhere else.
         for (const m of moved) expect(m).toBeGreaterThan(still * 1.7);
       });

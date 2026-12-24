@@ -66,6 +66,9 @@ describe('old films', () => {
     expect(easy.args).toContain('libx264');
     expect(easy.loses).toEqual(['The picture has to be saved again, because not everything can play MPEG-4 (DivX, Xvid).']);
     expect(oldPlan(facts, 'wav', 'exact').args).toContain('pcm_s16le');
+    // A recording from a studio has more bits, and none of them should get lost.
+    const studio = readLog("Input #0, flac, from '/in/film':\n  Duration: 00:00:03.00, start: 0.000000, bitrate: 1500 kb/s\n  Stream #0:0: Audio: flac, 96000 Hz, stereo, s32 (24 bit)\n")!;
+    expect(oldPlan(studio, 'wav', 'exact')).toMatchObject({ loses: [], args: expect.arrayContaining(['pcm_s24le']) as string[] });
     expect(oldPlan({ ...facts, tracks: facts.tracks.slice(0, 1) }, 'mp3', 'exact')).toMatchObject({ possible: false, never: true });
   });
   it('have even sizes', () => {

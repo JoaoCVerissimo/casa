@@ -16,8 +16,9 @@ export default defineConfig({
   vite: {
     // `pnpm dev` works these out before anybody asks for them.
     server: { warmup: { clientFiles: ['./src/casa/main.ts', './src/*/room.ts'] } },
-    // Some of the workshop's tools do their work in the background, and load what they need in pieces.
-    worker: { format: 'es' },
+    // Some of the workshop's tools do their work in the background, and load what they need in pieces. What more than one
+    // piece needs gets a file of its own. In the first one it would be there twice: Safari starts that one anew for whoever imports it.
+    worker: { format: 'es', rollupOptions: { output: { manualChunks: (id) => (id.includes('/node_modules/mediabunny/') ? 'mediabunny' : undefined) } } },
     // Known from the start, so that `pnpm dev` does not reload the page when a tool is picked up for the first time.
     optimizeDeps: {
       include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', 'astronomy-engine', 'satellite.js', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc', 'pdfjs-dist/legacy/build/pdf.min.mjs'],

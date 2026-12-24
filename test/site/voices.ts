@@ -109,8 +109,10 @@ export async function tapes(page: Page): Promise<string[]> {
     if (asked.at(-1) !== pathname) asked.push(pathname);
     const many = Math.round(seconds * RATE);
     const all = 44 + many;
-    const from = Number(/bytes=(\d+)-/.exec(route.request().headers().range ?? '')?.[1] ?? 0);
-    const to = Math.min(all, from + PIECE);
+    const [, first = '0', last] = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range ?? '') ?? [];
+    const from = Number(first);
+    // Safari begins with only two bytes, and gives up when it gets more than it has asked for.
+    const to = Math.min(all, from + PIECE, last ? Number(last) + 1 : all);
     // In this kind of file, 128 is silence.
     const body = Buffer.alloc(to - from, 128);
     if (from < 44) {

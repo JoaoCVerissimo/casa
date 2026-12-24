@@ -11,7 +11,6 @@ import type { Finance } from './finance';
 import { line } from './lines';
 import { list } from './market/list';
 import { live } from './market/live';
-import { clock } from './market/now';
 import type { SheetId } from './pages';
 import { BOARD, cellAt, FACE, ROOM, SMALL, SPOTS, type SpotId, X } from './plan';
 import { things } from './things';
@@ -103,7 +102,6 @@ export function places(casa: Casa, { stage, board, cities }: Finance): Place[] {
   });
   // Whoever comes straight in here sees it once the room is there.
   casa.spare(write);
-  clock.now = () => casa.now();
 
   const stocks = flat(casa, 'stocks', {
     at: [BOARD.x, (FACE.low + FACE.high) / 2, BOARD.z],

@@ -22,13 +22,12 @@ export async function lower(b: Uint8Array): Promise<Find | null> {
   const { data } = g.getImageData(0, 0, w, rows);
   // After the last block there may be a few bits left over, and they draw one more, all the way to the left.
   const skip = Math.ceil((16 * w) / wide) + 1;
-  let last = -1;
-  for (let y = 0; y < rows; y++) {
-    let [low, high] = [255, 0];
-    for (let i = (y * w + skip) * 4 + 1; i < (y + 1) * w * 4; i += 4) [low, high] = [Math.min(low, data[i]!), Math.max(high, data[i]!)];
-    // Where there is nothing, all of a row has the same colour.
-    if (high - low > 12) last = y;
-  }
+  // Where there is nothing, everything has the same colour, down to the last corner.
+  const none = data.subarray(-4);
+  const drawn = (y: number) => data.subarray((y * w + skip) * 4, (y + 1) * w * 4).some((v, i) => Math.abs(v - none[i & 3]!) > 12);
+  let last = rows - 1;
+  while (last >= 0 && !drawn(last)) last--;
+  // The colours of the last row run into the one or two after it.
   if (last < 8) return null;
   const height = top + last + 1;
   return { where: 'below', kind: 'jpeg', data: sized(b, height), how: String(height - it.height) };

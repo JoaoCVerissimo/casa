@@ -13,6 +13,9 @@ export const nameOf = (file: string): string => file.replace(/\.[^.]{1,5}$/, '')
 /** The one answer everybody gives. If there are several, it is nobody's. */
 export const agreed = (all: (string | undefined)[]): string | undefined => (all[0] && all.every((a) => a === all[0]) ? all[0] : undefined);
 
+/** No browser knows the ending of an audiobook. Safari only plays it when somebody says that it is an MP4 like any other. */
+const known = (file: File): File => (/\.m4[ab]$/i.test(file.name) ? new File([file], file.name, { type: 'audio/mp4', lastModified: file.lastModified }) : file);
+
 export async function tagged(file: File): Promise<Tagged> {
   const m = await import('mediabunny');
   const input = new m.Input({ source: new m.BlobSource(file), formats: m.ALL_FORMATS });
@@ -21,7 +24,7 @@ export async function tagged(file: File): Promise<Tagged> {
     if (!track) throw new Error('There is no sound in it');
     const [seconds, tags] = await Promise.all([track.computeDuration(), input.getMetadataTags().catch(() => ({}) as MetadataTags)]);
     if (!(seconds > 0.05)) throw new Error('It is over before it begins');
-    return { file, seconds, tags };
+    return { file: known(file), seconds, tags };
   } finally {
     input.dispose();
   }

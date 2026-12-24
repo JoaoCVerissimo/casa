@@ -13,9 +13,10 @@ import { brotliCompressSync, constants } from 'node:zlib';
 
 const [port = '4321', folder = fileURLToPath(new URL('../dist', import.meta.url))] = process.argv.slice(2);
 const KINDS: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/vnd.microsoft.icon',
-  '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.epub': 'application/epub+zip', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.opus': 'audio/ogg',
+  '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.epub': 'application/epub+zip', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.opus': 'audio/ogg', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.wav': 'audio/wav',
+  '.bin': 'application/octet-stream',
 };
 
 interface Written {
@@ -55,7 +56,9 @@ createServer((ask, answer) => {
     if (!existsSync(file)) return void answer.writeHead(404, { 'content-type': 'text/plain' }).end('There is nothing here.');
   }
 
-  const kind = KINDS[extname(file)] ?? 'application/octet-stream';
+  const kind = KINDS[extname(file)];
+  // A browser does not start a script that calls itself something else, so this should not go by unnoticed.
+  if (!kind) return void answer.writeHead(500, { 'content-type': 'text/plain' }).end(`I do not know what a ${extname(file)} is. See scripts/serve.ts.`);
   const letters = /^text|json|svg/.test(kind);
   const data = read(file, letters);
   headers['content-type'] = kind;

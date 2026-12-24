@@ -52,6 +52,16 @@ test.describe('the finished files', () => {
   });
 });
 
+test('nobody imports the file a worker starts with', () => {
+  // Safari would start it a second time for that, and then everything in there happens twice.
+  const dist = new URL('../../dist/_astro/', import.meta.url);
+  const scripts = readdirSync(dist).filter((f) => f.endsWith('.js'));
+  const workers = scripts.filter((f) => /\.worker-/.test(f));
+  expect(workers.length).toBeGreaterThan(5);
+  const text = scripts.map((f) => [f, readFileSync(new URL(f, dist), 'utf8')] as const);
+  expect(workers.flatMap((w) => text.filter(([, t]) => new RegExp(`(from|import)\\s*\\(?["'\`]\\./${w.replaceAll('.', '\\.')}`).test(t)).map(([f]) => `${f} imports ${w}`))).toEqual([]);
+});
+
 test('an address nobody lives at leads back to the library', async ({ page }) => {
   const answer = await page.goto('/attic/of/my/neighbour/');
   expect(answer!.status()).toBe(404);
