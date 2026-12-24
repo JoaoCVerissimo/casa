@@ -373,8 +373,8 @@ export class Casa {
     try {
       [room] = await Promise.all([coming, between]);
     } catch {
-      // No connection, perhaps. A fresh start either works or says what is wrong.
-      location.assign(`${this.address(to)}${hash}`);
+      // No connection, perhaps. A fresh start either works or says what is wrong. But only if they still want to go there.
+      if (turn === this.leaving) location.assign(`${this.address(to)}${hash}`);
       return;
     }
     if (turn !== this.leaving) return;

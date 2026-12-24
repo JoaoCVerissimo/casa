@@ -74,8 +74,10 @@ export class Desks<News extends object, H extends Hand = Hand> {
       console.error(e);
       it.coming = undefined;
       const house = await knock();
-      // Within one visit, Safari never asks twice for the same script. So whoever has tried it again comes in again.
-      if (again && house === 'same') return comeIn();
+      // That may have taken a while, and by now somebody has come back to it.
+      if (it.coming) return;
+      // Within one visit, Safari never asks twice for the same script. So whoever has tried it again comes in again, if they are still here.
+      if (again && house === 'same' && this.current === id) return comeIn();
       // Otherwise it is up to them. Whatever else is going on in the house ends when they leave it.
       const key = document.createElement('button');
       key.className = 'key';

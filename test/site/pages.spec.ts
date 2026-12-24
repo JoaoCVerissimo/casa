@@ -68,6 +68,18 @@ test.describe('with a bad connection', () => {
     let left = many;
     return page.route(what, (route) => (left-- > 0 ? route.abort() : route.continue()));
   };
+  /** Keeps an answer back until somebody lets it through, and then gives the page a moment to do something about it. */
+  const slow = async (page: Page, what: RegExp) => {
+    let open!: () => void;
+    const soon = new Promise<void>((done) => (open = done));
+    await page.route(what, (route) => soon.then(() => route.continue()));
+    return async () => {
+      const answer = page.waitForResponse(what);
+      open();
+      await (await answer).finished();
+      await page.waitForTimeout(1000);
+    };
+  };
   const alive = (page: Page) => expect(page.locator('.casa.ready')).toBeAttached({ timeout: 20_000 * PATIENT });
   const toRead = async (page: Page) => {
     await expect(page.locator('html')).not.toHaveClass(/live/);
@@ -107,6 +119,25 @@ test.describe('with a bad connection', () => {
     await expect(page).toHaveURL(/\/music\/$/);
     await expect(page.getByRole('link', { name: 'The records' })).toBeVisible();
   });
+  test('does not open the address of a room that somebody has turned away from', async ({ page }) => {
+    let visits = 0;
+    page.on('request', (it) => it.isNavigationRequest() && visits++);
+    await page.goto('/');
+    await alive(page);
+    let lose!: () => void;
+    const soon = new Promise<void>((done) => (lose = done));
+    await page.route(/_astro\/room\.[\w-]+\.js$/, (route) => soon.then(() => route.abort()));
+    const sent = page.waitForRequest(/_astro\/room\.[\w-]+\.js$/);
+    await touch(page, 'music');
+    await sent;
+    await expect(page).toHaveURL(/\/music\/$/);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/music/);
+    lose();
+    await page.waitForTimeout(1500);
+    expect(visits).toBe(1);
+    await land(page, '');
+  });
   test('asks again for a sheet, as soon as somebody wants it to', async ({ page }) => {
     await page.goto('/workshop/');
     await alive(page);
@@ -116,6 +147,45 @@ test.describe('with a bad connection', () => {
     await expect(it).toContainText('This tool did not arrive. Are you online?');
     await it.getByRole('button', { name: 'Try again' }).click();
     await expect(it.getByLabel('From')).toBeVisible();
+  });
+  // While nobody has said yet whether the house is still the same.
+  test('leaves a sheet alone that has arrived in the meantime', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chrome asks twice for the same script within one visit');
+    await page.goto('/workshop/');
+    await alive(page);
+    const open = await slow(page, /\/workshop\/random\/$/);
+    await lose(page, /_astro\/random\.[\w-]+\.js$/, 1);
+    const knocks = page.waitForRequest(/\/workshop\/random\/$/);
+    await page.getByRole('link', { name: 'Random number' }).first().click();
+    await knocks;
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/workshop\/$/);
+    await page.getByRole('link', { name: 'Random number' }).first().click();
+    const it = page.locator('[data-tool=random]');
+    await expect(it.getByLabel('From')).toBeVisible();
+    await open();
+    await expect(it.getByLabel('From')).toBeVisible();
+    await expect(it).not.toContainText('did not arrive');
+  });
+  test('does not come in again when they have gone somewhere else', async ({ page }) => {
+    let visits = 0;
+    page.on('request', (it) => it.isNavigationRequest() && visits++);
+    await page.goto('/workshop/');
+    await alive(page);
+    await lose(page, /_astro\/random\.[\w-]+\.js$/, Infinity);
+    await page.getByRole('link', { name: 'Random number' }).first().click();
+    const again = page.locator('[data-tool=random]').getByRole('button', { name: 'Try again' });
+    await expect(again).toBeVisible();
+    const open = await slow(page, /\/workshop\/random\/$/);
+    const knocks = page.waitForRequest(/\/workshop\/random\/$/);
+    await again.click();
+    await knocks;
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/workshop\/$/);
+    await open();
+    expect(visits).toBe(1);
+    await page.getByRole('link', { name: 'Random number' }).first().click();
+    await expect(again).toBeVisible();
   });
   test('stays where it is when the postcard gets lost', async ({ page }) => {
     let visits = 0;
