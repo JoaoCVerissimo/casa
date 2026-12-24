@@ -5,16 +5,18 @@ import { defineConfig } from '@playwright/test';
  * They use the Chrome that is installed on the computer, and they never ask anybody on the internet anything, apart from
  * those in `test/live`. With `SITE=https://…` they go to that address instead, and try what is really there.
  */
-const site = process.env.SITE?.replace(/\/+$/, '');
+const site = process.env.SITE?.replace(/\/+$/, '') || undefined;
 const mac = process.platform === 'darwin';
-/** Without a graphics card everything still works, only much slower. That is how it runs on GitHub. */
+/** Without a graphics card everything still works, only slower. That is how it runs on GitHub. */
 const slow = !!process.env.CI;
+/** Without one, Chrome does the graphics by calculation, and that takes half a minute for a paper with a lot of fine lines on it. So it had better draw those the old way. */
+const BY_HAND = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-accelerated-2d-canvas', '--disable-gpu-rasterization'];
 const alone = { fullyParallel: false, workers: 1 };
 /** Speed needs a computer that has nothing else to do, and the finished files are only here. */
 const rest = { testIgnore: site ? /speed|finished/ : /speed/, grepInvert: /@heard/ };
 const chrome = {
   channel: 'chrome',
-  launchOptions: { args: ['--hide-scrollbars', '--ignore-gpu-blocklist', ...(mac ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] },
+  launchOptions: { args: ['--hide-scrollbars', '--ignore-gpu-blocklist', ...(mac && !process.env.BY_HAND ? ['--use-angle=metal', '--enable-gpu'] : BY_HAND)] },
 };
 
 export default defineConfig({
@@ -48,7 +50,8 @@ export default defineConfig({
     // The same as the first one, in the other two kinds of browsers. `pnpm exec playwright install webkit firefox` gets them.
     // How much a room weighs, and how often it gets drawn, is the same everywhere, and only Chrome lets anybody count it.
     { name: 'safari', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'webkit' } },
-    { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } } } },
+    // Firefox has nothing to draw a room with when it runs on Linux without a window. `xvfb-run` gives it one that nobody sees.
+    { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', headless: process.platform !== 'linux' } },
 
     // What runs every day: all pages with the real neighbours, one after the other, because some of them only answer so often.
     // And of everything else, the most important thing.

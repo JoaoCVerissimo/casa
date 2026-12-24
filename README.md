@@ -54,6 +54,8 @@ With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tr
 | Every morning | A visit to the house that is online: every page, every neighbour, and what steps in when one of them does not answer. Then the features. If something does not work any more, there is an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. | `daily.yml` |
 | Once a month | Newer versions of what this is built with, as a pull request that has to pass all of the above. | `dependabot.yml` |
 
+In a public repository all of this is free. In a private one GitHub only gives away so many minutes a month. So there the daily visit tries the most important features, and all the others only on Mondays, and Safari's engine and Firefox never get to see more than the most important ones. Those are the tests with `@daily` in their name.
+
 The daily visit also says when something is about to run out, like the holidays in Hong Kong or the path of a mission. If nothing happens in a public repository for two months, GitHub stops such visits. They can be switched on again under Actions.
 
 ## Keeping it up to date

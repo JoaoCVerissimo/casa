@@ -74,6 +74,16 @@ describe('the letter', () => {
     expect(still(find([report({ 'Gold-API.com says what they cost': result('expected') })]), was, '2026-12-27')).toEqual([]);
   });
 
+  it('is short when everything breaks at once, because that is one thing', () => {
+    const all = Array.from({ length: 30 }, (_, i) => ({ where: i < 28 ? 'The house' : 'Space', what: `/${i}/ opens`, why: i < 29 ? 'Nobody answers' : 'Something else' }));
+    const { title, body } = letter({ tried: all.map((it) => `${it.where}: ${it.what}`), broken: all, not: [] }, about);
+    expect(title).toBe('30 things do not work: The house, Space');
+    expect(body).toContain('**29 of them broke in the same way, so it is probably one thing:** `Nobody answers`');
+    expect(body).toContain('<summary>And 23 more</summary>');
+    expect(body.indexOf('/4/ opens')).toBeLessThan(body.indexOf('And 23 more'));
+    expect(Object.keys(before(body))).toHaveLength(30);
+  });
+
   it('says what has changed', () => {
     const now = letter(find([report({ 'Binance knows the past': result('unexpected', '<!-- @somebody `x` -->') })]), about, { 'Gold and silver: Gold-API.com says what they cost': ['2026-12-01', '2026-12-23'] });
     expect(news({ 'Gold and silver: Gold-API.com says what they cost': ['2026-12-01', '2026-12-23'] }, now.now)).toBe('New since the last time:\n- Gold and silver: Binance knows the past\n\nWorks again:\n- Gold and silver: Gold-API.com says what they cost');

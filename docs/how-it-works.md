@@ -157,6 +157,8 @@ All of this was made in Chrome, and GitHub also tries it in Safari's engine and 
 
 Most of the tests never ask anybody on the internet anything, because then they would fail whenever somebody else has a bad day. `test/site/kit.ts` stands between the browser and everybody else, and whatever has no answer that is made up fails the test.
 
+GitHub's computers have no graphics card, so there the browser works out every picture by itself, and everybody gets more time. If something only fails there, `BY_HAND=1 CI=1 pnpm exec playwright test` does it the same way here.
+
 `test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
 
 `scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true.

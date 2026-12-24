@@ -1,0 +1,20 @@
+name: Get ready
+description: Fetches what the house is built with, and another browser if somebody asks for one. Chrome is there already.
+
+inputs:
+  browser:
+    description: webkit or firefox
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - if: inputs.browser
+      run: pnpm exec playwright install --with-deps ${{ inputs.browser }}
+      shell: bash

@@ -51,6 +51,19 @@ function hush(): void {
   if ('SpeechSynthesis' in window) SpeechSynthesis.prototype.speak = () => {};
 }
 
+/** What browsers say that does no harm. */
+const REMARKS = new RegExp([
+  // Reading a picture back for a test makes the graphics card wait, and the ear is of an old kind. Chrome says so.
+  'GPU stall', 'GL Driver', 'ScriptProcessorNode',
+  // Safari and Firefox look once, a few seconds after the page is there, whether everything that has been sent for is in use by then.
+  'was preloaded using link preload', 'preloaded with link preload was not used',
+  // Three.js makes room for the smaller versions of a picture before there is a picture, and Firefox would like to know why. And it says that every graphics card has its own way of softening a shadow.
+  'incurring lazy initialization', 'Depth texture comparison requests',
+].join('|'));
+
+/** GitHub's computers have no graphics card, and only two processors for everything. There it takes longer until somebody is anywhere. */
+export const PATIENT = process.env.CI ? 4 : 1;
+
 export const test = plain.extend<Kit>({
   hush: [
     async ({ context, browserName }, use) => {
@@ -71,9 +84,7 @@ export const test = plain.extend<Kit>({
     let fine: RegExp | undefined;
     page.on('pageerror', (e) => wrong.push(`error: ${e.message}`));
     page.on('console', (m) => {
-      // Reading a picture back for a test makes the graphics card wait, and the ear is of an old kind. Chrome says so.
-      // Safari looks once, a few seconds after the page is there, whether everything that has been sent for is in use by then.
-      if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|ScriptProcessorNode|was preloaded using link preload/.test(m.text()) && !fine?.test(m.text())) wrong.push(`${m.type()}: ${m.text()}`);
+      if (['error', 'warning'].includes(m.type()) && !REMARKS.test(m.text()) && !fine?.test(m.text())) wrong.push(`${m.type()}: ${m.text()}`);
     });
     page.on('response', (r) => r.status() >= 400 && wrong.push(`${r.status()}: ${r.url()}`));
     await context.route((url) => url.origin !== home, async (route) => {
@@ -91,7 +102,7 @@ export const test = plain.extend<Kit>({
       answers = some;
       fine = may;
       await page.goto(`/${path}?at=${at}${hash && `#${hash}`}`);
-      await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 });
+      await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 * PATIENT });
       return page;
     });
   },
@@ -100,8 +111,8 @@ export const test = plain.extend<Kit>({
 /** Waits until somebody has arrived somewhere. */
 export async function land(page: Page, id: string): Promise<void> {
   const casa = page.locator('.casa');
-  await expect(casa).toHaveAttribute('data-here', id, { timeout: 15_000 });
-  await expect(casa).not.toHaveAttribute('data-walking', /.*/, { timeout: 15_000 });
+  await expect(casa).toHaveAttribute('data-here', id, { timeout: 15_000 * PATIENT });
+  await expect(casa).not.toHaveAttribute('data-walking', /.*/, { timeout: 15_000 * PATIENT });
 }
 
 /** On to the next thing that can be pressed. On a Mac, Safari passes by the links, unless somebody holds down Option as well. */

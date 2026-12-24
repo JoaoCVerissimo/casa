@@ -94,6 +94,8 @@ const nameOf = ({ where, what }: { where: string; what: string }): string => `${
 export const before = (body: string): Before => JSON.parse(/<!-- before (\{.*\}) -->/.exec(body)?.[1] ?? '{}') as Before;
 
 const CHECK = 'The check';
+/** More than this in one place, and most of them get folded away. */
+const LONG = 8;
 /** So many days somebody waits for the long check, which only comes once a week. After that, there is no such test any more. */
 const WEEK = 8;
 
@@ -110,15 +112,21 @@ export function letter(found: Found, about: { site: string; today: string; run: 
     const [name, old] = [nameOf(b), was[nameOf(b)]];
     return [name, [old?.[0] ?? about.today, tried.includes(name) ? about.today : (old?.[1] ?? about.today)]];
   }));
-  const parts = [...new Set(broken.map(({ where }) => where))].map((where) => [
-    `### ${where}`,
-    ...broken.filter((b) => b.where === where).map((b) => `- **${b.what}** – broken since ${day(now[nameOf(b)]![0])}.${b.why && `<br>${quoted(b.why)}`}`),
-  ].join('\n'));
+  const parts = [...new Set(broken.map(({ where }) => where))].map((where) => {
+    const lines = broken.filter((b) => b.where === where).map((b) => `- **${b.what}** – broken since ${day(now[nameOf(b)]![0])}.${b.why && `<br>${quoted(b.why)}`}`);
+    const [first, rest] = lines.length > LONG ? [lines.slice(0, LONG - 3), lines.slice(LONG - 3)] : [lines, []];
+    return [`### ${where}`, ...first, ...(rest.length ? [`\n<details><summary>And ${rest.length} more</summary>\n`, ...rest, '</details>'] : [])].join('\n');
+  });
+  // If everything breaks at once, and always for the same reason, then it is one thing, and nobody has to read all of it to find that out.
+  const why = new Map<string, number>();
+  for (const b of broken) if (b.why) why.set(b.why, (why.get(b.why) ?? 0) + 1);
+  const [same, times] = [...why].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
   return {
     title: `${many(broken.length)}: ${[...new Set(broken.map(({ where }) => where))].join(', ')}`.slice(0, 200),
     now,
     body: [
       `I have tried ${tried.length} things at ${about.site}, and what failed got a second chance ten minutes later. This is what is left. The names say what should be true.`,
+      ...(times >= LONG / 2 ? [`**${times === broken.length ? `All ${times}` : `${times} of them`} broke in the same way, so it is probably one thing:** ${quoted(same)}`] : []),
       ...parts,
       ...(not.length ? [`<details><summary>Nobody could look at ${not.length === 1 ? 'one thing' : `${not.length} things`}</summary>\n\n${not.map(({ what, why }) => `- ${what}. ${why}.`).join('\n')}\n</details>`] : []),
       `[What the check has seen](${about.run}), with pictures at the end of the page. This letter changes by itself, and it is closed as soon as everything works again.`,
