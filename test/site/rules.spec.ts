@@ -32,7 +32,7 @@ test.describe('the house rules', () => {
   });
 
   test('hold for whatever has found its way into a page', async ({ visit }) => {
-    const page = await visit('workshop/', { fine: /Content Security Policy|Refused to|violates/ });
+    const page = await visit('workshop/', { fine: /Content.Security.Policy|Refused to|violates|Loading failed for the/ });
     const got = await page.evaluate(async () => {
       const stranger = 'https://stranger.example';
       const refused: string[] = [];
@@ -50,7 +50,11 @@ test.describe('the house rules', () => {
       document.getElementById('way-in')!.click();
       const form = Object.assign(document.createElement('form'), { action: `${stranger}/`, method: 'post' });
       document.body.append(form);
-      form.submit();
+      try {
+        form.submit();
+      } catch {
+        // Firefox does not only refuse, it says so.
+      }
       await new Promise((go) => setTimeout(go, 600));
       return { calls, refused, title: document.title, at: location.pathname };
     });

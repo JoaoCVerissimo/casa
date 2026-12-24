@@ -23,10 +23,6 @@ export interface Heard {
 
 /** Puts the ear in place. It has to be there before the page makes any sound. */
 export async function listen(page: Page): Promise<void> {
-  // Without a graphics card the computer draws and listens with the same two hands, and drops pieces of the sound. What the room looks like does not matter here.
-  if (process.env.CI) await page.addInitScript(() => {
-    for (const draw of ['drawElements', 'drawElementsInstanced', 'drawArrays', 'drawArraysInstanced'] as const) WebGL2RenderingContext.prototype[draw] = () => {};
-  });
   await page.addInitScript(() => {
     const ear: Ear = { on: false, air: null, pieces: [] };
     window.ear = ear;

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { pages, rooms } from './addresses';
 import { kept, painted, picture, text } from './files';
-import { expect, land, tab, test } from './kit';
+import { expect, land, PATIENT, settled, tab, test } from './kit';
 import { lips } from './voices';
 import { world, ways } from './world';
 import { youtube } from './youtube';
@@ -16,6 +16,7 @@ const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-pra
 async function fair(page: Page): Promise<void> {
   // What is still fading in has too little contrast for a moment.
   await page.waitForTimeout(700);
+  await settled(page);
   await page.evaluate(axe.source);
   const broken = await page.evaluate(async (values) => {
     // What is inside a frame belongs to somebody else.
@@ -63,7 +64,7 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
       await fair(page);
       await sheet.getByLabel('A link from YouTube').fill('https://youtu.be/a-Song_0001');
       await page.keyboard.press('Enter');
-      await expect(sheet.locator('.on h3')).toHaveText('A Song', { timeout: 15_000 });
+      await expect(sheet.locator('.on h3')).toHaveText('A Song', { timeout: 15_000 * PATIENT });
       await fair(page);
     });
 
@@ -140,19 +141,21 @@ test('every place in every room can be reached with the Tab key, and left with E
     const reached = new Set<string>();
     for (let i = 0; i < places.length + 6; i++) {
       await tab(page);
-      await page.waitForTimeout(250);
-      const it = await page.evaluate(() => {
+      // Where there are words, those are the links. Where there are none, the things themselves are, and show their name.
+      const id = await page.evaluate(() => {
         const it = document.activeElement as HTMLElement | null;
-        // Where there are words, those are the links. Where there are none, the things themselves are, and show their name.
-        const id = it?.dataset.to ?? it?.dataset.spot;
-        if (!id) return null;
-        const { outlineStyle, outlineWidth } = getComputedStyle(it!);
-        const label = it!.querySelector('.label');
-        return { id, seen: label ? Number(getComputedStyle(label).opacity) > 0.9 : outlineStyle !== 'none' && parseFloat(outlineWidth) > 0 };
+        return it?.dataset.to ?? it?.dataset.spot;
       });
-      if (!it) continue;
-      expect(it.seen, `${it.id} shows that it has the focus`).toBe(true);
-      reached.add(it.id);
+      if (!id) continue;
+      const seen = () =>
+        page.evaluate(() => {
+          const it = document.activeElement!;
+          const { outlineStyle, outlineWidth } = getComputedStyle(it);
+          const label = it.querySelector('.label');
+          return label ? Number(getComputedStyle(label).opacity) > 0.9 : outlineStyle !== 'none' && parseFloat(outlineWidth) > 0;
+        });
+      await expect.poll(seen, { message: `${id} shows that it has the focus`, timeout: 1500 * PATIENT, intervals: [50] }).toBe(true);
+      reached.add(id);
     }
     expect([...reached].sort()).toEqual([...places].sort());
   }

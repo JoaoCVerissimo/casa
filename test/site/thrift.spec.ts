@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { rooms, type Room } from './addresses';
-import { expect, land, test } from './kit';
+import { expect, land, PATIENT, test } from './kit';
 import { ways, world } from './world';
 
 /**
@@ -173,48 +173,55 @@ test.describe('only what moves is drawn again', () => {
   });
 
   /** And whatever is not drawn again has to be what would have been there. */
-  for (const room of [...rooms, 'book'])
-    test(`without leaving anything behind: ${called(room)}`, async ({ visit, page }) => {
-      test.slow();
-      await visit(room, ways(room));
-      if (room === 'book') await page.keyboard.press('ArrowRight');
-      // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
-      if (!room) {
-        await go(page, 'tv');
-        await page.waitForTimeout(4000);
-        await go(page, '');
-      }
-      await page.evaluate(() => window.casa['hints'].enough());
-      for (let i = 0; i < 4; i++) {
-        await page.waitForTimeout(3000);
-        const off = await page.evaluate(async () => {
-          const { casa } = window;
-          const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-          const scene = document.querySelector<HTMLCanvasElement>('.scene')!;
-          const look = () => {
-            const it = Object.assign(document.createElement('canvas'), { width: scene.width, height: scene.height });
-            const pen = it.getContext('2d', { willReadFrequently: true })!;
-            pen.drawImage(scene, 0, 0);
-            return pen.getImageData(0, 0, it.width, it.height).data;
-          };
-          // Everybody freezes. What the window shows now should be the same as a new picture of all of it.
-          const things = [...casa['things'].values()];
-          const moves = things.map((it) => it.update);
-          for (const it of things) it.update = () => false;
-          await wait(250);
-          const before = look();
-          casa.wake();
-          await wait(250);
-          const after = look();
-          things.forEach((it, i) => (it.update = moves[i]));
-          casa.wake();
-          let many = 0;
-          for (let i = 0; i < before.length; i += 4) many += Number(Math.max(Math.abs(before[i]! - after[i]!), Math.abs(before[i + 1]! - after[i + 1]!), Math.abs(before[i + 2]! - after[i + 2]!)) > 6);
-          return many;
-        });
-        expect(off, 'pixels that were out of date').toBeLessThan(60);
-      }
-    });
+  test.describe('without leaving anything behind', () => {
+    test.use({ drawn: true });
+    for (const room of [...rooms, 'book'])
+      test(called(room), async ({ visit, page }) => {
+        test.slow();
+        await visit(room, ways(room));
+        if (room === 'book') await page.keyboard.press('ArrowRight');
+        // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
+        if (!room) {
+          await go(page, 'tv');
+          await page.waitForTimeout(4000);
+          await go(page, '');
+        }
+        await page.evaluate(() => window.casa['hints'].enough());
+        for (let i = 0; i < 4; i++) {
+          await page.waitForTimeout(3000);
+          const off = await page.evaluate(async () => {
+            const { casa } = window;
+            const drawn = async () => {
+              // On a slow computer, the last picture may still be on its way.
+              for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+              await new Promise((done) => setTimeout(done, 200));
+            };
+            const scene = document.querySelector<HTMLCanvasElement>('.scene')!;
+            const look = () => {
+              const it = Object.assign(document.createElement('canvas'), { width: scene.width, height: scene.height });
+              const pen = it.getContext('2d', { willReadFrequently: true })!;
+              pen.drawImage(scene, 0, 0);
+              return pen.getImageData(0, 0, it.width, it.height).data;
+            };
+            // Everybody freezes. What the window shows now should be the same as a new picture of all of it.
+            const things = [...casa['things'].values()];
+            const moves = things.map((it) => it.update);
+            for (const it of things) it.update = () => false;
+            await drawn();
+            const before = look();
+            casa.wake();
+            await drawn();
+            const after = look();
+            things.forEach((it, i) => (it.update = moves[i]));
+            casa.wake();
+            let many = 0;
+            for (let i = 0; i < before.length; i += 4) many += Number(Math.max(Math.abs(before[i]! - after[i]!), Math.abs(before[i + 1]! - after[i + 1]!), Math.abs(before[i + 2]! - after[i + 2]!)) > 6);
+            return many;
+          });
+          expect(off, 'pixels that were out of date').toBeLessThan(60);
+        }
+      });
+  });
 });
 
 /**
@@ -230,7 +237,7 @@ test.describe('every shader is ready before somebody moves', () => {
       await count(page);
       await visit(room, ways(room));
       // What is far away can wait until there is nothing else to do.
-      await expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 20_000 }).toBe(0);
+      await expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 20_000 * PATIENT }).toBe(0);
       await page.waitForTimeout(500);
       const { shaders } = await asked(page);
       expect(shaders, 'how many there are').toBeLessThanOrEqual(SHADERS);
@@ -271,6 +278,25 @@ test('when pictures keep coming late, they are coarser on the way, and sharp aga
   expect(least).toBeLessThan(full * 0.8);
   await land(page, 'gym');
   expect(await wide()).toBe(full);
+});
+
+/** Without a graphics card there may be two pictures a second, and nobody wants to wait for a hundred of them. See `patience.ts`. */
+test('when every picture takes half a second, a walk still takes no longer than it should', async ({ visit, page }) => {
+  await page.addInitScript(() => {
+    const next = window.requestAnimationFrame;
+    window.requestAnimationFrame = (then) => next(() => setTimeout(() => then(performance.now()), 500));
+  });
+  await visit('');
+  const long = await page.evaluate(async () => {
+    const { casa } = window;
+    await casa.enter('music');
+    const from = performance.now();
+    await casa.go('music');
+    while (casa.here !== 'music' || casa.flying) await new Promise((done) => setTimeout(done, 20));
+    return performance.now() - from;
+  });
+  // The way there takes three seconds, and there is one picture that everybody waits for. If they waited for all of them, it would be sixteen.
+  expect(long).toBeLessThan(process.env.CI ? 12_000 : 8000);
 });
 
 test.describe('nothing stays behind when somebody has left', () => {

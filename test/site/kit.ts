@@ -25,8 +25,18 @@ interface Kit {
   visit(path?: string, ways?: Ways): Promise<Page>;
   /** Everything that went wrong on the way. A test only passes when nothing did. */
   wrong: string[];
+  /**
+   * Whether the rooms get drawn. Without a graphics card that takes most of the time, and most tests never look at a room.
+   * So there somebody has to ask for it: `test.use({ drawn: true })`.
+   */
+  drawn: boolean;
   /** Nobody wants to hear the tests. */
   hush: void;
+}
+
+/** Everything is ready to be drawn, and then it is not. */
+function blind(): void {
+  for (const draw of ['drawElements', 'drawElementsInstanced', 'drawArrays', 'drawArraysInstanced'] as const) WebGL2RenderingContext.prototype[draw] = () => {};
 }
 
 /** Turns the loudspeakers down, but only behind everything the page does itself. */
@@ -59,16 +69,25 @@ const REMARKS = new RegExp([
   'was preloaded using link preload', 'preloaded with link preload was not used',
   // Three.js makes room for the smaller versions of a picture before there is a picture, and Firefox would like to know why. And it says that every graphics card has its own way of softening a shadow.
   'incurring lazy initialization', 'Depth texture comparison requests',
+  // Firefox does not know everything that YouTube's player may be allowed to do, and wonders about whoever is only there to send somebody on.
+  'Skipping unsupported feature name', 'classified as a bounce tracker',
+  // What goes on inside Firefox when a test hands it a file, or takes one.
+  'execution of microtasks on this page was reordered', 'chrome://juggler/',
 ].join('|'));
+
+/** What browsers say when somebody does not answer. In a few tests that is the idea. */
+export const SILENCE = /ERR_FAILED|CORS request did not succeed|Module source URI is not allowed|Loading failed for the/;
 
 /** GitHub's computers have no graphics card, and only two processors for everything. There it takes longer until somebody is anywhere. */
 export const PATIENT = process.env.CI ? 4 : 1;
 
 export const test = plain.extend<Kit>({
+  drawn: [!process.env.CI, { option: true }],
   hush: [
-    async ({ context, browserName }, use) => {
+    async ({ context, browserName, drawn }, use) => {
       // Chrome keeps quiet by itself when it has no window. The others would play everything out loud.
       if (browserName !== 'chromium') await context.addInitScript(hush);
+      if (!drawn) await context.addInitScript(blind);
       await use();
     },
     { auto: true },
@@ -115,6 +134,14 @@ export async function land(page: Page, id: string): Promise<void> {
   await expect(casa).not.toHaveAttribute('data-walking', /.*/, { timeout: 15_000 * PATIENT });
 }
 
+/** Waits until nothing fades in or out any more. What goes on forever does not count, and neither does what only moves along while somebody scrolls. */
+export const settled = (page: Page): Promise<void> => page.evaluate(async () => {
+  // Whatever somebody has just asked for only begins with the next picture.
+  for (let i = 0; i < 2; i++) await new Promise((go) => requestAnimationFrame(go));
+  const moving = () => document.getAnimations().filter((a) => a.timeline === document.timeline && a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity);
+  while (moving().length) await Promise.allSettled(moving().map((a) => a.finished));
+});
+
 /** On to the next thing that can be pressed. On a Mac, Safari passes by the links, unless somebody holds down Option as well. */
 export const tab = (page: Page): Promise<void> => page.keyboard.press(process.platform === 'darwin' && page.context().browser()!.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
 
@@ -160,10 +187,12 @@ export const address = (page: Page): string => {
 
 /** What a page saves while somebody does something. */
 export async function saves(page: Page, act: () => Promise<unknown>, many = 1): Promise<{ name: string; path: string; data: Buffer }[]> {
+  // On Linux, Safari's engine does not want any spaces in the name of a file.
+  const name = (of: string) => (process.platform === 'linux' && page.context().browser()!.browserType().name() === 'webkit' ? of.replaceAll('_', ' ') : of);
   const all = new Promise<{ name: string; path: string; data: Buffer }[]>((done) => {
     const got: Promise<{ name: string; path: string; data: Buffer }>[] = [];
     page.on('download', (d) => {
-      got.push(d.path().then((path) => ({ name: d.suggestedFilename(), path, data: readFileSync(path) })));
+      got.push(d.path().then((path) => ({ name: name(d.suggestedFilename()), path, data: readFileSync(path) })));
       if (got.length === many) void Promise.all(got).then(done);
     });
   });

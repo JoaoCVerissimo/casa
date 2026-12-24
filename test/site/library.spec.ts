@@ -1,7 +1,7 @@
 import { chapters, links, projects } from '../../src/data/profile';
 import { spreads } from '../../src/library/book/scenes';
 import { volumes } from '../../src/library/shelf/volumes';
-import { address, expect, land, test, touch } from './kit';
+import { address, expect, land, PATIENT, test, touch } from './kit';
 
 test('the library has a name, and nothing to read', async ({ visit }) => {
   const page = await visit();
@@ -23,15 +23,19 @@ test.describe('the shelf', () => {
     await expect(reader.getByRole('heading', { level: 3 })).toHaveText(first.title);
     await expect.poll(() => address(page)).toBe(`/shelf/#${first.id}`);
 
-    // It has to lie open before somebody can take the next one.
-    await page.waitForTimeout(1800);
+    // It is still on its way out of the shelf. Whoever wants the next one does not have to ask twice.
     await page.keyboard.press('ArrowRight');
     await expect(reader.locator('h3')).toHaveText(volumes[1]!.title);
-    await page.waitForTimeout(900);
     await reader.getByRole('button', { name: 'Previous' }).click();
     await expect(reader.locator('h3')).toHaveText(first.title);
-    await page.waitForTimeout(900);
     await reader.getByRole('button', { name: 'Next' }).click();
+    await expect(reader.locator('h3')).toHaveText(volumes[1]!.title);
+    await page.waitForTimeout(1800);
+    await reader.getByRole('button', { name: 'Previous' }).click();
+    await expect(reader.locator('h3')).toHaveText(first.title);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await expect(reader.locator('h3')).toHaveText(volumes[3]!.title);
+    for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowLeft');
     await expect(reader.locator('h3')).toHaveText(volumes[1]!.title);
     // Whoever wants to put it back does not have to wait until it lies still.
     await reader.getByRole('button', { name: 'Put it back' }).click();
@@ -232,6 +236,6 @@ test.describe('the animals', () => {
     const where = () => page.evaluate(() => ['cat', 'owl'].map((id) => document.querySelector(`.here [data-spot="${id}"]`)!.getBoundingClientRect()).map(({ x, y }) => [Math.round(x), Math.round(y)]));
     const from = await where();
     // Within a minute, at least one of them has moved on.
-    await expect.poll(async () => (await where()).some(([x, y], i) => Math.hypot(x! - from[i]![0]!, y! - from[i]![1]!) > 40), { timeout: 60_000, intervals: [1000] }).toBe(true);
+    await expect.poll(async () => (await where()).some(([x, y], i) => Math.hypot(x! - from[i]![0]!, y! - from[i]![1]!) > 40), { timeout: 60_000 * PATIENT, intervals: [1000] }).toBe(true);
   });
 });

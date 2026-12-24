@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
 import { apart, film, kept, looks, painted, picture, pixels, text, tone, type Given } from './files';
-import { drag, expect, land, saves, tab, test, touch } from './kit';
+import { drag, expect, land, PATIENT, saves, tab, test, touch } from './kit';
 import { world } from './world';
 
 const tool = (page: Page, id: string) => page.locator(`[data-tool=${id}]`);
@@ -113,10 +113,10 @@ test.describe('pictures into a PDF', () => {
     const page = await visit('workshop/pdf/');
     const it = tool(page, 'pdf');
     await give(page, 'pdf', await picture('large.png', painted(2600, 1800)));
-    await expect(it).toContainText('The pictures go in exactly as they are.', { timeout: 20_000 });
+    await expect(it).toContainText('The pictures go in exactly as they are.', { timeout: 20_000 * PATIENT });
     const [large] = await saves(page, press(page, 'pdf', 'Press'));
     await it.getByText('Make the file smaller').click();
-    await expect(it).toContainText('The pictures get saved again for that', { timeout: 20_000 });
+    await expect(it).toContainText('The pictures get saved again for that', { timeout: 20_000 * PATIENT });
     const [small] = await saves(page, press(page, 'pdf', 'Press'));
     expect(small!.data.length).toBeLessThan(large!.data.length / 2);
   });
@@ -217,7 +217,7 @@ test.describe('cutting a picture', () => {
 test.describe('from one format into another', () => {
   const said = (page: Page) => tool(page, 'convert').locator('.things').innerText();
   /** Until it knows what everything is, and what is going to happen to it. */
-  const known = (page: Page) => expect.poll(() => said(page), { timeout: 60_000 }).not.toMatch(/Having a look|only once/);
+  const known = (page: Page) => expect.poll(() => said(page), { timeout: 60_000 * PATIENT }).not.toMatch(/Having a look|only once/);
   const become = async (page: Page, to: string) => {
     await tool(page, 'convert').locator('section:visible').getByRole('radio', { name: to, exact: true }).first().check();
     await known(page);
@@ -485,10 +485,10 @@ test.describe('hiding files in a picture', () => {
     await expect(it.locator('.story')).toContainText('it has a password');
     await it.getByRole('textbox', { name: 'Password', exact: true }).fill('open sesame');
     await page.keyboard.press('Enter');
-    await expect(it.locator('.problem', { hasText: 'not the password' })).toBeVisible({ timeout: 20_000 });
+    await expect(it.locator('.problem', { hasText: 'not the password' })).toBeVisible({ timeout: 20_000 * PATIENT });
     await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
     await page.keyboard.press('Enter');
-    await expect(it.locator('.found')).toContainText('The key is under the mat.', { timeout: 20_000 });
+    await expect(it.locator('.found')).toContainText('The key is under the mat.', { timeout: 20_000 * PATIENT });
   });
 
   /** It takes a moment to find out how much fits into a large photo. */
@@ -590,7 +590,7 @@ test.describe('the X-ray', () => {
     await expect(it.locator('.story')).toContainText('it has a password');
     await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
     await page.keyboard.press('Enter');
-    await expect(it.locator('.found')).toContainText('Turn left at the oak', { timeout: 20_000 });
+    await expect(it.locator('.found')).toContainText('Turn left at the oak', { timeout: 20_000 * PATIENT });
   });
 
   test('finds a picture in a picture, and puts it on the light box', async ({ visit }) => {
@@ -690,10 +690,10 @@ test.describe('locking files', () => {
     await expect(it).toContainText('diary.txt.age is locked.');
     await it.getByRole('textbox', { name: 'Password', exact: true }).fill('guess');
     await it.getByRole('button', { name: 'Open', exact: true }).click();
-    await expect(it.locator('.problem', { hasText: 'not the password' })).toBeVisible({ timeout: 20_000 });
+    await expect(it.locator('.problem', { hasText: 'not the password' })).toBeVisible({ timeout: 20_000 * PATIENT });
     await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
     await page.keyboard.press('Enter');
-    await expect(it.locator('.found')).toContainText('Dear diary', { timeout: 20_000 });
+    await expect(it.locator('.found')).toContainText('Dear diary', { timeout: 20_000 * PATIENT });
     const [back] = await saves(page, press(page, 'lock', 'Save'));
     expect(back!.name).toBe('diary.txt');
     expect(back!.data).toEqual(file.buffer);
@@ -735,7 +735,7 @@ test.describe('locking files', () => {
     await give(page, 'lock', { name: locked!.name, mimeType: '', buffer: locked!.data });
     await it.getByRole('textbox', { name: 'Password', exact: true }).fill(word);
     await page.keyboard.press('Enter');
-    await expect(it.locator('.found li')).toHaveCount(2, { timeout: 20_000 });
+    await expect(it.locator('.found li')).toHaveCount(2, { timeout: 20_000 * PATIENT });
     const [back] = await saves(page, () => it.locator('.found li', { hasText: 'photo.jpg' }).getByRole('button', { name: 'Save' }).click());
     expect(back!.data).toEqual(photo.buffer);
   });
@@ -748,7 +748,11 @@ test.describe('bringing a file along', () => {
       const carried = new DataTransfer();
       carried.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }));
       const at = document.querySelector('canvas')!;
-      if (how === 'paste') return void document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: carried, bubbles: true, cancelable: true }));
+      if (how === 'paste') {
+        // Firefox makes such an event, but forgets what is on the clipboard.
+        const paste = Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: carried });
+        return void document.body.dispatchEvent(paste);
+      }
       const say = (what: string) => at.dispatchEvent(new DragEvent(what, { dataTransfer: carried, bubbles: true, cancelable: true }));
       say('dragenter');
       if (!document.documentElement.classList.contains('dropping')) throw new Error('Nobody holds their hands out');

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { pages, rooms } from './addresses';
-import { expect, land, test } from './kit';
+import { expect, land, PATIENT, test } from './kit';
 import { ways } from './world';
 
 test.describe('every page', () => {
@@ -68,7 +68,7 @@ test.describe('with a bad connection', () => {
     let left = many;
     return page.route(what, (route) => (left-- > 0 ? route.abort() : route.continue()));
   };
-  const alive = (page: Page) => expect(page.locator('.casa.ready')).toBeAttached({ timeout: 20_000 });
+  const alive = (page: Page) => expect(page.locator('.casa.ready')).toBeAttached({ timeout: 20_000 * PATIENT });
   const toRead = async (page: Page) => {
     await expect(page.locator('html')).not.toHaveClass(/live/);
     await expect(page.locator('.place.here')).toBeVisible();

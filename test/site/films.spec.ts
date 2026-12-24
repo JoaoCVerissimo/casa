@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { tone } from './files';
-import { address, expect, land, test } from './kit';
+import { address, expect, land, PATIENT, SILENCE, test } from './kit';
 import { FILMED, player, plays, records, says, state } from './turntable';
 import { youtube, type Reel } from './youtube';
 
@@ -42,7 +42,7 @@ const together = (page: Page, id?: string) =>
     // A broadcast is as long as it likes.
     const off = deck.disc!.album.sides[0]![0]!.endless ? 0 : Math.abs(at - track.from - now.at);
     return off < 0.3 ? 'together' : `off by ${off.toFixed(2)}`;
-  }, id), { message: 'the film and the needle should be together', timeout: 25_000 }).toBe('together');
+  }, id), { message: 'the film and the needle should be together', timeout: 25_000 * PATIENT }).toBe('together');
 const now = (page: Page) => page.evaluate(() => window.tube.now);
 /**
  * Presses something on the same sheet as the film. Right after scrolling, Chrome still thinks that the film is where it
@@ -114,7 +114,7 @@ test('whatever somebody does to one of them, the other does as well', async ({ v
     window.tube.asked.length = 0;
     window.tube.to(20);
   });
-  await expect.poll(async () => (await state(page)).at, { timeout: 15_000 }).toBeLessThan(40);
+  await expect.poll(async () => (await state(page)).at, { timeout: 15_000 * PATIENT }).toBeLessThan(40);
   await together(page);
   expect(await page.evaluate(() => window.tube.asked)).toEqual([]);
 
@@ -144,8 +144,8 @@ test('whatever somebody does to one of them, the other does as well', async ({ v
 
 test.describe('after the last note', () => {
   /** The needle goes around a few more times, and then the arm takes its time as well. That is about sixteen seconds. */
-  const HOME = { timeout: 40_000 };
-  test.describe.configure({ timeout: 90_000 });
+  const HOME = { timeout: 40_000 * PATIENT };
+  test.describe.configure({ timeout: 90_000 * PATIENT });
   /** Has a short one on, right before its end. */
   const last = async (page: Page, then: string) => {
     await brings(page, link(THREE));
@@ -154,7 +154,7 @@ test.describe('after the last note', () => {
     await expect(player(page).getByRole('radio', { name: 'Turn it over once' })).toBeHidden();
     await picks(page, then);
     await page.evaluate(() => window.deck.play(38));
-    await expect.poll(async () => (await now(page))!.state, { timeout: 15_000 }).toBe(0);
+    await expect.poll(async () => (await now(page))!.state, { timeout: 15_000 * PATIENT }).toBe(0);
   };
 
   test('it is quiet, and the arm goes home', async ({ visit }) => {
@@ -199,9 +199,9 @@ test('a list stops after the last note, for whoever likes it quiet', async ({ vi
   await together(page, ONE);
   await picks(page, 'Stop');
   await page.evaluate(() => window.deck.play(57));
-  await expect(player(page).locator('.on h3')).toHaveText('The Second', { timeout: 15_000 });
+  await expect(player(page).locator('.on h3')).toHaveText('The Second', { timeout: 15_000 * PATIENT });
   await expect.poll(async () => (await now(page))!.state).toBe(2);
-  await expect.poll(async () => { const s = await state(page); return s.on || s.down; }, { timeout: 15_000 }).toBe(false);
+  await expect.poll(async () => { const s = await state(page); return s.on || s.down; }, { timeout: 15_000 * PATIENT }).toBe(false);
   // The next one is there, for whoever wants it after all.
   await press(player(page).getByRole('button', { name: 'Play', exact: true }));
   await together(page, TWO);
@@ -275,7 +275,9 @@ test('a link can be pasted anywhere, and dropped as well', async ({ visit }) => 
       const data = new DataTransfer();
       data.setData('text/plain', text);
       if (kind === 'drop') data.setData('text/uri-list', text);
-      document.body.dispatchEvent(kind === 'paste' ? new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }) : new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+      const how = { bubbles: true, cancelable: true };
+      // Firefox can make both of them, but forgets what was on the clipboard.
+      document.body.dispatchEvent(kind === 'paste' ? Object.defineProperty(new ClipboardEvent('paste', how), 'clipboardData', { value: data }) : new DragEvent('drop', { dataTransfer: data, ...how }));
     }, [kind, text] as const);
   await gets('paste', 'Nothing in here');
   await expect(player(page).locator('.paste')).toBeHidden();
@@ -323,7 +325,7 @@ test('it says so when YouTube does not play it, and the last record stays', asyn
 test('it says so when there is no way to YouTube, and tries again', async ({ visit }) => {
   const { answers } = youtube(REELS);
   let open = false;
-  const page = await visit('music/player/', { answers: { ...answers, 'www.youtube.com': (url) => (open ? answers['www.youtube.com']!(url) : null) }, fine: /ERR_FAILED/ });
+  const page = await visit('music/player/', { answers: { ...answers, 'www.youtube.com': (url) => (open ? answers['www.youtube.com']!(url) : null) }, fine: SILENCE });
   await brings(page, link(SONG));
   await expect(player(page).locator('.paste .says')).toContainText('YouTube does not answer.');
   open = true;
@@ -334,7 +336,7 @@ test('it says so when there is no way to YouTube, and tries again', async ({ vis
 test('some browsers want somebody to press Play in the film itself', async ({ visit }) => {
   const page = await visit('music/player/', { answers: youtube(REELS, {}, true).answers });
   await brings(page, link(SONG));
-  await expect(says(player(page))).toHaveText(/^Now press Play in the film itself/, { timeout: 15_000 });
+  await expect(says(player(page))).toHaveText(/^Now press Play in the film itself/, { timeout: 15_000 * PATIENT });
   await page.evaluate(() => window.tube.press());
   await together(page);
   await expect(says(player(page))).toBeEmpty();
@@ -360,7 +362,7 @@ test('with another record on, nothing of YouTube’s is left', async ({ visit })
   await expect(film(page)).toBeHidden();
   expect(address(page)).toBe('/music/player/');
   // And there is a sound again, one of our own.
-  await expect.poll(() => page.evaluate(() => Math.max(...window.deck.loud)), { timeout: 15_000 }).toBeGreaterThan(0.004);
+  await expect.poll(() => page.evaluate(() => Math.max(...window.deck.loud)), { timeout: 15_000 * PATIENT }).toBeGreaterThan(0.004);
   for (const name of ['Dust in the groove', 'Just as loud in every room', 'A little faster or slower']) await expect(player(page).getByLabel(name)).toBeVisible();
 });
 

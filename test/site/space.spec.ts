@@ -1,10 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { address, drag, expect, land, test } from './kit';
+import { address, drag, expect, land, PATIENT, SILENCE, test } from './kit';
 import { NIGHT, silent, space } from './space';
 import { youtube } from './youtube';
 
-/** The browser complains when somebody does not answer. Here that is the idea. */
-const SILENCE = /ERR_FAILED/;
 const sheet = (page: Page, id: string) => page.locator(`[data-planetarium=${id}]`);
 const there = { at: NIGHT, answers: space() };
 /** Where it is, once it does not move any more. */
@@ -15,7 +13,7 @@ async function settled(it: Locator): Promise<{ x: number; y: number }> {
     const was = at;
     at = { x: x + width / 2, y: y + height / 2 };
     expect(Math.hypot(at.x - was.x, at.y - was.y)).toBeLessThan(0.5);
-  }).toPass({ intervals: [250], timeout: 9000 });
+  }).toPass({ intervals: [250], timeout: 9000 * PATIENT });
   return at;
 }
 
@@ -27,7 +25,8 @@ test.describe('launches', () => {
     // Whoever gives the house a time of its own stops all clocks. Here, they have to go on.
     await page.goto('/planetarium/launches/');
     const count = launches(page).locator('.count');
-    await expect(count).toHaveText(/^T− 01:2[23]:\d\d$/);
+    // It starts in 83 minutes, and on a slow computer the page takes some of them to get here.
+    await expect(count).toHaveText(/^T− 01:[12]\d:\d\d$/);
     const before = await count.innerText();
     await expect(count).not.toHaveText(before);
   });
@@ -334,7 +333,7 @@ test.describe('the sky', () => {
     const it = sky(page);
     await expect(it.locator('.one h3')).toHaveText('Orion');
     const name = it.locator('.names > *', { hasText: 'Rigel' });
-    await expect(name).toBeVisible({ timeout: 10_000 });
+    await expect(name).toBeVisible({ timeout: 10_000 * PATIENT });
     const at = await settled(name);
     await drag(page, { x: 300, y: 500 }, { x: 380, y: 470 });
     const now = await settled(name);

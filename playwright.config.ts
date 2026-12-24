@@ -51,7 +51,8 @@ export default defineConfig({
     // How much a room weighs, and how often it gets drawn, is the same everywhere, and only Chrome lets anybody count it.
     { name: 'safari', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'webkit' } },
     // Firefox has nothing to draw a room with when it runs on Linux without a window. `xvfb-run` gives it one that nobody sees.
-    { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', headless: process.platform !== 'linux' } },
+    // And some pictures it has just saved it opens in a tab of their own. That is its own idea, and a test would wait for the file forever.
+    { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', headless: process.platform !== 'linux', launchOptions: { firefoxUserPrefs: { 'browser.download.viewableInternally.enabledTypes': '' } } } },
 
     // What runs every day: all pages with the real neighbours, one after the other, because some of them only answer so often.
     // And of everything else, the most important thing.

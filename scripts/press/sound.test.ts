@@ -55,7 +55,8 @@ describe('the house piano', () => {
     expect(pitch(key('C4'))).toBeCloseTo(261.626, 2);
   });
 
-  it('is in tune, and every note dies away', () => {
+  // It works out nine seconds of a piano, string by string. On a computer that has a lot of other things to do, that takes a while.
+  it('is in tune, and every note dies away', { timeout: 120_000 }, () => {
     for (const name of ['C3', 'G4', 'E5']) {
       const k = key(name);
       const [left] = piano({ notes: [{ at: 0, key: k, speed: 0.7, until: 2.8 }], pedal: [], seconds: 3 });

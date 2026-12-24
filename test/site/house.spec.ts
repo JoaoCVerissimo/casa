@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { rooms } from './addresses';
-import { address, expect, land, tab, test, touch } from './kit';
+import { address, expect, land, PATIENT, tab, test, touch } from './kit';
 import { world } from './world';
 
 test.describe('walking around', () => {
@@ -105,7 +105,7 @@ test.describe('walking around', () => {
     const from = Date.now();
     await page.evaluate(() => window.casa.go('shelf'));
     await land(page, 'shelf');
-    expect(Date.now() - from).toBeLessThan(1000);
+    expect(Date.now() - from).toBeLessThan(1000 * PATIENT);
     for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks', 'planetarium/sky', 'planetarium/missions']) {
       await page.evaluate((to) => window.casa.go(to), id);
       await land(page, id);
@@ -130,13 +130,14 @@ test.describe('the clock', () => {
     await page.locator('.here .clock').focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => window.casa.hurrying)).toBe(true);
-    await expect.poll(bright, { timeout: 20_000, intervals: [100] }).toBeGreaterThan(0.95);
-    await expect.poll(() => page.evaluate(() => window.casa.hurrying), { timeout: 30_000 }).toBe(false);
+    await expect.poll(bright, { timeout: 20_000 * PATIENT, intervals: [100] }).toBeGreaterThan(0.95);
+    await expect.poll(() => page.evaluate(() => window.casa.hurrying), { timeout: 30_000 * PATIENT }).toBe(false);
     await expect.poll(bright).toBeCloseTo(now, 2);
   });
 });
 
 test.describe('the light', () => {
+  test.use({ drawn: true });
   for (const room of rooms) {
     // Nobody would see the stars if it were not night under the dome all day long.
     const always = room === 'planetarium';

@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test';
-import { address, expect, land, test } from './kit';
+import { address, expect, land, SILENCE, test } from './kit';
 import { everybody, SHARE, SHARES, tradingview, without } from './market';
 
-/** The browser complains when somebody does not answer. Here that is the idea. */
-const SILENCE = /ERR_FAILED/;
 const TV = 'widgets.tradingview-widget.com';
 
 const stocks = (page: Page) => page.locator('[data-finance=stocks]');

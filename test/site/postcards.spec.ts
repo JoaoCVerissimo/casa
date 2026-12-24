@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import { rooms } from './addresses';
-import { expect, land, test } from './kit';
+import { expect, land, PATIENT, test } from './kit';
 import { world } from './world';
 
 /**
@@ -33,18 +33,18 @@ function apart(a: Buffer, b: Buffer, wide: number, high: number, dx = 0, dy = 0)
 
 for (const { name, width, height } of windows) {
   test.describe(`a ${name} window`, () => {
-    test.use({ viewport: { width, height } });
+    test.use({ viewport: { width, height }, drawn: true });
     for (const room of rooms) {
       test(`gets a picture of the ${room || 'library'} that looks like it`, async ({ browser, page, visit }) => {
         // The picture is packed tightly, so that it is there at once. Small things are softer on it, hence the squint.
-        const grey = async (page: Page) => sharp(await page.screenshot()).greyscale().blur(3).raw().toBuffer();
+        const grey = async (page: Page) => sharp(await page.screenshot({ timeout: 30_000 * PATIENT })).greyscale().blur(3).raw().toBuffer();
         // Pictures leave out the sun, which shines on something else every few minutes. At night there is none.
         const at = '2026-12-23T02:00';
         // In this window the house does not even begin, so there is nothing but the picture.
         const early = await browser.newPage({ reducedMotion: 'reduce' });
         await early.route(/_astro\/Casa\.astro[^/]*\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
         await early.goto(`/${room && `${room}/`}?at=${at}`);
-        await expect.poll(() => early.locator('.postcard img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0).catch(() => false)).toBe(true);
+        await early.locator('.postcard img').evaluate((img: HTMLImageElement) => img.decode());
         await early.evaluate(() => document.fonts.ready);
         await early.waitForTimeout(600);
         const before = await grey(early);

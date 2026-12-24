@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { BEST, exercise, EXERCISES, type Id } from '../../src/gym/training/exercises';
 import { plan, suits, type Plan, type Wish } from '../../src/gym/training/session';
 import { beeps, hear, listen, note, part } from './ear';
-import { expect, saves, test } from './kit';
+import { expect, PATIENT, saves, test } from './kit';
 
 const sheet = (page: Page, id: string) => page.locator(`[data-gym=${id}]`);
 const name = (id: Id) => exercise(id).name;
@@ -63,25 +63,28 @@ test.describe('the plan for today', () => {
     await expect(it.locator('.sum')).not.toContainText('dumbbells');
   });
 
-  test('shows how it is done, and offers something else', async ({ visit }) => {
-    const page = await visit('gym/workout/');
-    const it = sheet(page, 'workout');
-    const row = it.locator('h3:has-text("circle") + ol .move').first();
-    const before = await row.locator('.who > span').textContent();
-    await row.locator('h4 button').click();
-    await expect(row.locator('.how li').first()).toBeVisible();
-    await expect(row.getByRole('link', { name: 'Watch a person do it' })).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/results\?search_query=how%20to%20do%20/);
-    // The coach moves: two pictures of the mat, a moment apart, are not the same.
-    const { width, height } = page.viewportSize()!;
-    const mat = () => page.screenshot({ clip: { x: 0, y: height * 0.2, width: width * 0.5, height: height * 0.7 } });
-    await expect.poll(async () => {
-      const one = await mat();
-      await page.waitForTimeout(500);
-      return one.equals(await mat());
-    }).toBe(false);
-    await row.locator('.others button').first().click();
-    const after = await it.locator('h3:has-text("circle") + ol .move').first().locator('.who > span').textContent();
-    expect(after).not.toBe(before);
+  test.describe(() => {
+    test.use({ drawn: true });
+    test('shows how it is done, and offers something else', async ({ visit }) => {
+      const page = await visit('gym/workout/');
+      const it = sheet(page, 'workout');
+      const row = it.locator('h3:has-text("circle") + ol .move').first();
+      const before = await row.locator('.who > span').textContent();
+      await row.locator('h4 button').click();
+      await expect(row.locator('.how li').first()).toBeVisible();
+      await expect(row.getByRole('link', { name: 'Watch a person do it' })).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/results\?search_query=how%20to%20do%20/);
+      // The coach moves: two pictures of the mat, a moment apart, are not the same.
+      const { width, height } = page.viewportSize()!;
+      const mat = () => page.screenshot({ clip: { x: 0, y: height * 0.2, width: width * 0.5, height: height * 0.7 } });
+      await expect.poll(async () => {
+        const one = await mat();
+        await page.waitForTimeout(500);
+        return one.equals(await mat());
+      }).toBe(false);
+      await row.locator('.others button').first().click();
+      const after = await it.locator('h3:has-text("circle") + ol .move').first().locator('.who > span').textContent();
+      expect(after).not.toBe(before);
+    });
   });
 });
 
@@ -98,7 +101,8 @@ test.describe('a workout', () => {
     const [from, t] = [await left(), Date.now()];
     expect(from).toBeGreaterThan(597);
     await page.waitForTimeout(3000);
-    expect(Math.abs(from - (await left()) - (Date.now() - t) / 1000)).toBeLessThan(1.2);
+    // Both of them are whole seconds, and it takes a moment to ask.
+    expect(Math.abs(from - (await left()) - (Date.now() - t) / 1000)).toBeLessThan(process.env.CI ? 2.5 : 1.2);
     // Escape stops the clock, and does not lead out of the room.
     await page.keyboard.press('Escape');
     await expect(head).toContainText('Paused');
@@ -224,7 +228,7 @@ test.describe('a workout', () => {
     await visit('gym/workout/');
     const gym = sheet(page, 'workout');
     await gym.getByRole('button', { name: 'Go on' }).click();
-    await expect(gym.locator('.after h3')).toHaveText('Well done.', { timeout: 12_000 });
+    await expect(gym.locator('.after h3')).toHaveText('Well done.', { timeout: 12_000 * PATIENT });
     const sets = it.blocks[0]!.picks.length * it.blocks[0]!.rounds;
     await expect(gym.locator('.after')).toContainText(`15 minutes and ${sets} sets`);
     await gym.getByRole('link', { name: 'See the diary' }).click();

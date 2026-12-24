@@ -1,8 +1,6 @@
-import { expect, test } from './kit';
+import { expect, PATIENT, SILENCE, test } from './kit';
 import { BITCOIN, BLOCK, everybody, EURO, GOLD, live, SILVER, TODAY, without } from './market';
 
-/** The browser complains when somebody does not answer. Here that is the idea. */
-const SILENCE = /ERR_FAILED/;
 /** Amounts, the way the house writes them. */
 const euros = (v: number, digits = 2) => `€${v.toLocaleString('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 const dollars = (v: number, digits = 2) => euros(v, digits).replace('€', '$');
@@ -65,7 +63,7 @@ test.describe('gold and silver', () => {
     const it = page.locator('[data-finance=gold] .tiles strong').first();
     await expect(it).toHaveText(euros(GOLD * EURO));
     gold = 4100;
-    await expect(it).toHaveText(euros(4100 * EURO), { timeout: 15_000 });
+    await expect(it).toHaveText(euros(4100 * EURO), { timeout: 15_000 * PATIENT });
   });
 
   test('asks somebody else when nobody answers', async ({ visit }) => {

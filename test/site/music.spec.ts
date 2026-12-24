@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { hear, level, listen, note } from './ear';
 import { text, tone, type Given } from './files';
-import { address, drag, expect, land, swipe, test } from './kit';
+import { address, drag, expect, land, PATIENT, swipe, test } from './kit';
 import { HEARD, player, plays, RECORDS, records, says, state } from './turntable';
 
 /** The same, and the first note has come. */
@@ -221,7 +221,7 @@ test.describe('the record player', () => {
     // It asks a few times, and the needle waits up there for the first note.
     await expect(says(it)).toHaveText('Waiting for the music…');
     expect((await state(page)).down).toBe(false);
-    await expect(says(it)).toContainText('The music did not arrive. Are you online?', { timeout: 20_000 });
+    await expect(says(it)).toContainText('The music did not arrive. Are you online?', { timeout: 20_000 * PATIENT });
     expect((await state(page)).on).toBe(false);
     await page.unroute(/\.mp3$/);
     await it.getByRole('button', { name: 'Play', exact: true }).click();
@@ -261,7 +261,7 @@ test.describe('after the last note', () => {
     await page.evaluate(() => window.deck.play(window.deck.side!.out - 0.5));
   };
   const begins = async (page: Page, side: number) => {
-    await expect.poll(async () => (await state(page)).side, { timeout: 20_000 }).toBe(side);
+    await expect.poll(async () => (await state(page)).side, { timeout: 20_000 * PATIENT }).toBe(side);
     await plays(page);
     expect((await state(page)).at).toBeLessThan(4);
   };
@@ -272,7 +272,7 @@ test.describe('after the last note', () => {
     await last(page);
     await begins(page, 1);
     await last(page);
-    await expect.poll(async () => (await state(page)).on, { timeout: 20_000 }).toBe(false);
+    await expect.poll(async () => (await state(page)).on, { timeout: 20_000 * PATIENT }).toBe(false);
     expect(await state(page)).toMatchObject({ side: 1, playing: false, down: false });
   });
 
@@ -281,7 +281,7 @@ test.describe('after the last note', () => {
     await puts(page, ...both);
     await player(page).getByRole('radio', { name: 'Stop' }).check();
     await last(page);
-    await expect.poll(async () => (await state(page)).on, { timeout: 20_000 }).toBe(false);
+    await expect.poll(async () => (await state(page)).on, { timeout: 20_000 * PATIENT }).toBe(false);
     expect(await state(page)).toMatchObject({ side: 0, playing: false, down: false });
   });
 
@@ -317,7 +317,7 @@ test.describe('every record in the house can be heard', () => {
           await plays(page);
           expect((await state(page)).rpm).toBe(speed);
           // The needle hears it, whether the loudspeakers are on or not.
-          await expect.poll(() => page.evaluate(() => Math.max(...window.deck.loud)), { message: `${track.title} should make a sound`, timeout: 15_000, intervals: [50] }).toBeGreaterThan(0.004);
+          await expect.poll(() => page.evaluate(() => Math.max(...window.deck.loud)), { message: `${track.title} should make a sound`, timeout: 15_000 * PATIENT, intervals: [50] }).toBeGreaterThan(0.004);
         }
       }
       await expect(says(it)).toBeEmpty();

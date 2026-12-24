@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Written } from '../../src/music/records';
-import { expect } from './kit';
+import { expect, PATIENT } from './kit';
 
 const folder = fileURLToPath(new URL('../../src/music/records/', import.meta.url));
 /** Every record in the house, in the order they stand in the crate. A new one gets tested without anybody doing anything. */
@@ -25,4 +25,4 @@ export const plays = (page: Page) =>
   expect.poll(() => page.evaluate(() => {
     const { down, speed, rpm, pitch, held } = window.deck.state;
     return down && !held && Math.abs(speed / (((rpm === 33 ? 100 / 3 : rpm) / 60) * (1 + pitch / 100)) - 1) < 0.0005;
-  }), { message: 'the record should play', timeout: 20_000 }).toBe(true);
+  }), { message: 'the record should play', timeout: 20_000 * PATIENT }).toBe(true);

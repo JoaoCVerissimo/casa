@@ -2,7 +2,7 @@ import { chromium, type Page } from '@playwright/test';
 import { onRadio, FRONT, SHOWN } from '../../src/reading/plan';
 import { hear, level, listen } from './ear';
 import { apart, kept, text, tone, type Given } from './files';
-import { address, drag, expect, land, swipe, test } from './kit';
+import { address, drag, expect, land, PATIENT, SILENCE, swipe, test } from './kit';
 import { BOOKS, lips, tapes } from './voices';
 
 /** The attic: a bookcase, a book that opens, and a radio that reads it aloud. */
@@ -17,7 +17,7 @@ const opened = (page: Page, id: string) =>
   expect.poll(() => page.evaluate(() => {
     const { reader, open } = (window.pages as typeof window.pages | undefined) ?? {};
     return open?.there && open.leaf === null && reader?.volume && reader.pages ? reader.volume.id : 'not yet';
-  }), { message: 'the book should lie open', timeout: 15_000 }).toBe(id);
+  }), { message: 'the book should lie open', timeout: 15_000 * PATIENT }).toBe(id);
 const at = (page: Page) => page.evaluate(() => {
   const { reader } = window.pages;
   return { ...reader.at, from: reader.from, to: reader.to, pages: reader.pages };
@@ -130,7 +130,7 @@ test.describe('somebody’s own books', () => {
 
     const lines = 'Somebody has printed this line on a page of this book. '.repeat(8);
     await bring(page).setInputFiles([{ name: 'Seven days.pdf', mimeType: 'application/pdf', buffer: await printed(page, Array.from({ length: 7 }, (_, i) => `<section><h1>Day ${i + 1}</h1><p>${lines}</p></section>`).join('')) }]);
-    await expect(chosen(page).locator('h3')).toHaveText('Seven days', { timeout: 20_000 });
+    await expect(chosen(page).locator('h3')).toHaveText('Seven days', { timeout: 20_000 * PATIENT });
     await expect(books(page).locator('.covers b')).toHaveCount(BOOKS.length + 2);
 
     // The next time, both are still there.
@@ -174,7 +174,7 @@ test.describe('somebody’s own books', () => {
     await visit('reading/books/');
     const scan = await printed(page, '<canvas width="840" height="1200"></canvas>'.repeat(6));
     await bring(page).setInputFiles([{ name: 'Old photographs.pdf', mimeType: 'application/pdf', buffer: scan }]);
-    await expect(chosen(page)).toContainText('These are pictures of pages, so nobody can read them aloud.', { timeout: 20_000 });
+    await expect(chosen(page)).toContainText('These are pictures of pages, so nobody can read them aloud.', { timeout: 20_000 * PATIENT });
     await expect(chosen(page).getByRole('link', { name: 'Listen' })).toHaveCount(0);
     await chosen(page).getByRole('link', { name: 'Read it' }).click();
     await land(page, 'reading/book');
@@ -223,10 +223,13 @@ test.describe('somebody’s own books', () => {
     await land(page, 'reading/radio');
     const chapters = radio(page).getByLabel('Chapter', { exact: true });
     await expect(chapters.locator('option')).toHaveText(['Opening', 'Capítulo um – “Início”', 'The End']);
-    // It is only six seconds long, so it goes on to the next chapter by itself in no time.
-    await expect(radio(page).locator('.where')).toContainText('Capítulo um');
+    // It is only six seconds long, so it goes on to the next chapter by itself in no time, and maybe to the last one as well.
+    const where = radio(page).locator('.where');
+    await expect(where).toContainText(/Capítulo um|The End/);
+    await chapters.selectOption('Opening');
+    await expect(where).toContainText('Opening');
     await chapters.selectOption('The End');
-    await expect(radio(page).locator('.where')).toContainText('The End');
+    await expect(where).toContainText('The End');
     const letter = await page.evaluate(() => window.teller.letter);
     expect(letter).toBeGreaterThanOrEqual(await page.evaluate(() => window.teller.volume!.at[2]!));
   });
@@ -274,32 +277,36 @@ test.describe('the open book', () => {
     await shows(page, 4, last);
   });
 
-  // While a page turns, what is on it is a picture. Nobody should see where one begins and the other ends.
-  test('paints its pages just like they are', async ({ visit, page }) => {
-    await visit('reading/book/', { hash: 'stock-operator' });
-    await opened(page, 'stock-operator');
-    await chapter(page, 6);
-    await page.keyboard.press('ArrowRight');
-    await shows(page, 6, 2);
-    const clip = await page.evaluate(() => {
-      const { x, y, wide, high } = window.pages.open.format;
-      return { x: x - wide + 30, y: y + 12, width: wide * 2 - 60, height: high - 24 };
-    });
-    await page.mouse.move(640, 790);
-    const real = await page.screenshot({ clip });
-    for (const way of [1, -1] as const) {
-      expect(await page.evaluate((way) => window.pages.reader.take(way), way)).toBe(true);
-      await expect.poll(() => page.evaluate(() => window.pages.open.leaf)).not.toBeNull();
-      await page.waitForTimeout(400);
-      const painted = await page.screenshot({ clip });
-      expect((await apart(real, painted)).mean, way > 0 ? 'forwards' : 'backwards').toBeLessThan(1.6);
-      await page.evaluate(() => window.pages.reader.release(false, true));
+  test.describe(() => {
+    test.use({ drawn: true });
+    // While a page turns, what is on it is a picture. Nobody should see where one begins and the other ends.
+    test('paints its pages just like they are', async ({ visit, page, browserName }) => {
+      await visit('reading/book/', { hash: 'stock-operator' });
+      await opened(page, 'stock-operator');
+      await chapter(page, 6);
+      await page.keyboard.press('ArrowRight');
       await shows(page, 6, 2);
-    }
-    // Two pages that are not the same are a lot further apart.
-    await page.keyboard.press('ArrowRight');
-    await shows(page, 6, 4);
-    expect((await apart(real, await page.screenshot({ clip }))).mean).toBeGreaterThan(8);
+      const clip = await page.evaluate(() => {
+        const { x, y, wide, high } = window.pages.open.format;
+        return { x: x - wide + 30, y: y + 12, width: wide * 2 - 60, height: high - 24 };
+      });
+      await page.mouse.move(640, 790);
+      const real = await page.screenshot({ clip });
+      for (const way of [1, -1] as const) {
+        expect(await page.evaluate((way) => window.pages.reader.take(way), way)).toBe(true);
+        await expect.poll(() => page.evaluate(() => window.pages.open.leaf)).not.toBeNull();
+        await page.waitForTimeout(400);
+        const painted = await page.screenshot({ clip });
+        // If everything were a pixel further along, this would be 8 or more. On Linux, Safari's engine draws letters in a picture a bit thinner than on a page.
+        expect((await apart(real, painted)).mean, way > 0 ? 'forwards' : 'backwards').toBeLessThan(browserName === 'webkit' && process.platform === 'linux' ? 3 : 1.6);
+        await page.evaluate(() => window.pages.reader.release(false, true));
+        await shows(page, 6, 2);
+      }
+      // Two pages that are not the same are a lot further apart.
+      await page.keyboard.press('ArrowRight');
+      await shows(page, 6, 4);
+      expect((await apart(real, await page.screenshot({ clip }))).mean).toBeGreaterThan(8);
+    });
   });
 
   test('has contents, and a way back from wherever they lead', async ({ visit, page }) => {
@@ -639,7 +646,7 @@ test.describe('the radio', () => {
     await expect(sheet.getByLabel('Who reads').locator('option').first()).toHaveText(`A person: ${by}`);
     expect(asked, 'nothing gets asked for before somebody wants to hear it').toEqual([]);
     await sheet.getByRole('button', { name: 'Listen' }).click();
-    await expect(sheet.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 });
+    await expect(sheet.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 15_000 * PATIENT });
     expect(asked).toEqual([`/download/${parts[0]!.file}`]);
     // Whoever reads says first what it is. The book begins after that.
     await expect.poll(() => page.evaluate(() => window.teller.line?.[0])).toBe(parts[0]!.says![0]);
@@ -648,7 +655,7 @@ test.describe('the radio', () => {
     await expect.poll(() => page.evaluate(() => [window.teller.on, window.teller.waiting, window.teller.line?.[0]])).toEqual([true, false, parts[1]!.says![0]]);
     // It is said when it is said: the line that is marked goes with the time.
     const line = await page.evaluate(() => window.teller.line![0]);
-    await expect.poll(() => page.evaluate(() => window.teller.line![0]), { timeout: 15_000 }).toBeGreaterThan(line);
+    await expect.poll(() => page.evaluate(() => window.teller.line![0]), { timeout: 15_000 * PATIENT }).toBeGreaterThan(line);
     // The computer can do it as well, from there.
     await sheet.getByLabel('Who reads').selectOption({ label: 'Ann, this computer' });
     await expect.poll(() => page.evaluate(() => window.lips.said.length)).toBeGreaterThan(0);
@@ -658,9 +665,9 @@ test.describe('the radio', () => {
   test('says so when a recording does not arrive', async ({ visit, page }) => {
     test.slow();
     await page.route('https://archive.org/**', (route) => route.abort());
-    await visit('reading/radio/', { fine: /ERR_FAILED/ });
+    await visit('reading/radio/', { fine: SILENCE });
     await radio(page).getByRole('button', { name: 'Listen' }).click();
-    await expect(radio(page).locator('.says')).toHaveText(/^The recording did not arrive/, { timeout: 30_000 });
+    await expect(radio(page).locator('.says')).toHaveText(/^The recording did not arrive/, { timeout: 30_000 * PATIENT });
     await expect(radio(page).getByRole('button', { name: 'Listen' })).toBeVisible();
   });
 });
