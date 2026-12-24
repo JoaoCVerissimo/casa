@@ -7,7 +7,7 @@ pnpm install && pnpm dev    # then look at http://localhost:4321
 pnpm test                   # before you open the pull request
 ```
 
-If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and a quarter of an hour. Once the pull request is open, GitHub only tries every page and the most important features.
+If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and a quarter of an hour. Once the pull request is open, GitHub only tries every page and the most important features. It can't be merged before that has gone through.
 
 ## A record
 

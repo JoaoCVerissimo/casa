@@ -53,7 +53,7 @@ With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tr
 
 | When | What | Where |
 | --- | --- | --- |
-| For every pull request, and whenever something gets into `main` | `pnpm test`, `pnpm build` and `pnpm test:core`: all the small parts by themselves, every page, and the most important features. That takes a few minutes. | `check.yml` |
+| For every pull request | `pnpm test`, `pnpm build` and `pnpm test:core`: all the small parts by themselves, every page, and the most important features. That takes a few minutes, and nothing gets into `main` without it. | `check.yml` |
 | Every Monday | A visit to the house that is online: every page, every neighbour, what steps in when one of them does not answer, and the most important features. | `rounds.yml` |
 | On the second Monday of the month | Everything, in Chrome, in Safari's engine and in Firefox. Only the tests for speed stay at home, because GitHub's computers have no graphics card. | `rounds.yml` |
 | On the first of the month | Newer versions of what this is built with, as pull requests. | `dependabot.yml` |
@@ -80,9 +80,9 @@ pnpm bind <file> <name> # makes a book for the reading room out of an e-book, a 
 
 The result of `pnpm build` is nothing but files, so any host for static files will do. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
 
-- Vercel builds `main` by itself, and every other branch at an address of its own.
-- A new version of `main` only gets to the real address once `check.yml` has gone through, so about five minutes later. A broken one stays outside. If something can't wait, there is “Force Promote” at Vercel.
-- Vercel knows that check by the name of its job, “The most important things”. Whoever calls it something else has to choose it again there, under Settings, Build and Deployment, Deployment Checks. Otherwise nothing new gets online any more.
+- Vercel builds `main` by itself, and every other branch at an address of its own. What gets into `main` is online about a minute later.
+- Nothing gets into `main` except by a pull request with a green check. That is a rule at GitHub, under Settings, Rules, and there are no exceptions, not even for whoever owns the house. If `main` has changed since the check, the pull request needs a click on “Update branch”, and is checked again.
+- The rule knows the check by the name of its job, “The most important things”. Whoever calls it something else has to change it in the rule as well. Otherwise no pull request gets in any more.
 - The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
 - The rounds go to the address in the “Website” field of the repository.
 - The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
