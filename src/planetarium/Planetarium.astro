@@ -1,0 +1,37 @@
+---
+import '@fontsource-variable/besley';
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+import { sheets } from './pages';
+import './style.css';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Hall room="planetarium" name="the planetarium" title={`The planetarium, ${person.name}`} here={at === 'planetarium'} things={sheets.map((s) => ({ id: `planetarium/${s.id}`, label: s.name }))}>
+  <h2 slot="name" class="aside" tabindex="-1">The planetarium</h2>
+  <nav aria-label="In the planetarium">
+    {sheets.map((s) => <a data-to={`planetarium/${s.id}`} href={`${base}planetarium/${s.id}/`}>{s.name}</a>)}
+  </nav>
+</Hall>
+{
+  sheets.map((s) => (
+    <section class:list={['place', 'tool', { here: at === `planetarium/${s.id}` }]} data-planetarium={s.id} data-title={`${s.name}, ${person.name}`}>
+      {['sky', 'missions', 'orbit'].includes(s.id) && <div class="touch" aria-hidden="true" />}
+      <div class="sheet">
+        <h2 tabindex="-1">{s.name}</h2>
+        <p class="what">{s.text}</p>
+        <div class="body">
+          <noscript>
+            <p>All of this changes from minute to minute, so this page needs JavaScript to find out.</p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+  ))
+}

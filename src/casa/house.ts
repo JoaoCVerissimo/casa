@@ -9,13 +9,14 @@ export const STOREY = 2.85;
 
 /**
  * The doors in it, by the room they lead to: the middle of each opening, and the floor it stands on.
- * Every room lies straight behind its door. There is space for two more on the floor above.
+ * Every room lies straight behind its door. There is space for one more on the floor above, at x = -6.4.
  */
 export const DOORS = {
   workshop: { x: -3.2, y: 0 },
   gym: { x: 3.2, y: 0 },
   music: { x: -3.2, y: STOREY },
   finance: { x: 3.2, y: STOREY },
+  planetarium: { x: 6.4, y: STOREY },
 } as const;
 export type DoorId = keyof typeof DOORS;
 export const DOOR = { wide: 0.92, high: 2.06, frame: 0.13, deep: WALL.front - WALL.back } as const;

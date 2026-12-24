@@ -200,7 +200,7 @@ export class Library {
     this.sign = new Sign(scene, 'TARDIS');
     scene.add(this.clock.group);
 
-    this.doors = [this.door('workshop', -1), this.door('gym', 1), this.door('music', -1), this.door('finance', 1)];
+    this.doors = [this.door('workshop', -1), this.door('gym', 1), this.door('music', -1), this.door('finance', 1), this.door('planetarium', 1)];
   }
 
   /** A door that stands ajar, with light behind it. It opens for whoever reaches for it, and lets them through. */
@@ -210,7 +210,7 @@ export class Library {
     const behind = this.stage.large(new THREE.Mesh(new THREE.PlaneGeometry(DOOR.wide, DOOR.high), this.beyond));
     behind.position.set(x, y + DOOR.high / 2, HALL.north - DOOR.deep);
     const sign = decal(plan, boxOf(`sign ${id}`), 'Z', [0, 0, 1, 1], 0.002);
-    const name = made({ map: gilded(1416, 240, id.toUpperCase(), 182, 16), more: { transparent: true, depthWrite: false } });
+    const name = made({ map: gilded(1416, 240, id.toUpperCase(), 156, 14), more: { transparent: true, depthWrite: false } });
     this.signs.push(name);
     // What gets through falls onto the floor, on the side where the door has no hinges.
     const patch = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.2).translate(-0.2, -1.1, 0).rotateX(-Math.PI / 2), this.spill);

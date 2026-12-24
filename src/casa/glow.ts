@@ -17,7 +17,7 @@ const SQUARE = new THREE.PlaneGeometry();
 export class Glow {
   private material: Bright;
 
-  constructor(private scene: THREE.Scene) {
+  constructor(private scene: THREE.Object3D) {
     halo ??= HALO();
     this.material = new Bright({ map: halo, faces: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
   }
@@ -33,6 +33,16 @@ export class Glow {
     this.scene.add(it);
     return it;
   }
+}
+
+/** What light looks like in a globe of white glass. */
+export function frosted(): THREE.CanvasTexture {
+  return lettering(64, 128, (g) => {
+    const glow = g.createLinearGradient(0, 0, 0, 128);
+    for (const [at, c] of [[0, '#a8a8a8'], [0.3, '#e2e2e2'], [0.55, '#ffffff'], [0.82, '#e8e8e8'], [1, '#b4b4b4']] as const) glow.addColorStop(at, c);
+    g.fillStyle = glow;
+    g.fillRect(0, 0, 64, 128);
+  });
 }
 
 /** A name in gold leaf on wood: bright where it faces the light, dark below. */
