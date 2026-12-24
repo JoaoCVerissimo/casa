@@ -140,6 +140,21 @@ export const flown = (): Promise<Kept<Launch[]>> => list('previous/?limit=10&mod
 export const quiet = ({ net, sure, status }: Launch, now: number): boolean =>
   (status === 'go' || status === 'open') && sure !== 'later' && net + (sure === 'day' ? 86_400_000 : 10 * 60_000) < now;
 
+/**
+ * What is still to come. The library calls some of them "upcoming" that have landed an hour ago. Those are on the other
+ * list, and so is what nobody has said a word about for hours. Only the one that somebody is `watching` stays, so that they
+ * get to see how it ends.
+ */
+export function ahead(all: readonly Launch[], now: number, watching?: string): Launch[] {
+  const since = now - 3 * 3_600_000;
+  return all.filter((l) => {
+    if (l.id === watching && l.net > since) return true;
+    if (['worked', 'partly', 'failed'].includes(l.status)) return false;
+    // One that is held back keeps its old time until somebody finds a new one.
+    return (l.net > since || ['hold', 'open'].includes(l.status)) && !quiet(l, since);
+  });
+}
+
 /** The one that everybody waits for: the next one with a time, or one that has only just left. */
 export function next(all: readonly Launch[], now: number): Launch | undefined {
   return all.filter((l) => l.sure === 'time' && l.net > now - 10 * 60_000 && (l.net > now || l.status !== 'hold')).sort((a, b) => a.net - b.net)[0];

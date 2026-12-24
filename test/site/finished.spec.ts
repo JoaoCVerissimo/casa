@@ -4,7 +4,7 @@ import { expect, test } from './kit';
 
 /* These look at what the build has made, without a browser. */
 
-test.describe('the finished files', () => {
+test.describe('the finished files', { tag: '@core' }, () => {
   const dist = new URL('../../dist/', import.meta.url);
   const files = readdirSync(dist, { recursive: true }).map(String);
   const html = files.filter((f) => f.endsWith('.html'));
@@ -37,7 +37,7 @@ test.describe('the finished files', () => {
   });
 });
 
-test('nobody imports the file a worker starts with', () => {
+test('nobody imports the file a worker starts with', { tag: '@core' }, () => {
   // Safari would start it a second time for that, and then everything in there happens twice.
   const dist = new URL('../../dist/_astro/', import.meta.url);
   const scripts = readdirSync(dist).filter((f) => f.endsWith('.js'));

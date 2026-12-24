@@ -1,9 +1,10 @@
 import { type APIRequestContext, type BrowserContext, expect, type Locator, type Page, test as plain } from '@playwright/test';
+import { letIn } from '../door';
 
 /**
- * These tests go through the pages that are online, like anybody else, and ask all neighbours for real. They run once a
- * day, see `.github/workflows/daily.yml`. When one of them fails, what it is called ends up in the letter that says what
- * broke (`scripts/letter.ts`), so that has to be a sentence somebody understands without having seen the test.
+ * These tests go through the pages that are online, like anybody else, and ask all neighbours for real. They run every
+ * Monday, see `.github/workflows/rounds.yml`. When one of them fails, what it is called ends up in the letter that says
+ * what broke (`scripts/letter.ts`), so that has to be a sentence somebody understands without having seen the test.
  */
 export { expect };
 
@@ -69,7 +70,7 @@ export const test = plain.extend<Kit>({
         if (r.status() >= 400 && ours(r.url())) wrong.push(`${r.url()} said ${r.status()}`);
       });
       page.on('websocket', (line) => line.on('framereceived', () => said(line.url(), 200)));
-      await page.goto(`/${path}`);
+      letIn(await page.goto(`/${path}`));
       await expect(page.locator('.casa'), 'the house should open').toHaveClass(/\bready\b/, { timeout: 60_000 });
       return page;
     });

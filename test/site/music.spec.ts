@@ -134,7 +134,7 @@ test.describe('what comes out of the loudspeakers', { tag: '@heard' }, () => {
 });
 
 test.describe('the record player', () => {
-  test('does what a hand on it does', { tag: '@daily' }, async ({ visit }) => {
+  test('does what a hand on it does', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('music/player/');
     const it = player(page);
     const at = (says: string) => find(it.locator('.touch'), says);
@@ -223,7 +223,8 @@ test.describe('the record player', () => {
     await expect(says(it)).toHaveText('Waiting for the music…');
     expect((await state(page)).down).toBe(false);
     await expect(says(it)).toContainText('The music did not arrive. Are you online?', { timeout: 20_000 * PATIENT });
-    expect((await state(page)).on).toBe(false);
+    // The motor hears of it right away, but it only says so with the next picture.
+    await expect.poll(async () => (await state(page)).on).toBe(false);
     await page.unroute(/\.mp3$/);
     await it.getByRole('button', { name: 'Play', exact: true }).click();
     await plays(page);
@@ -413,7 +414,7 @@ test.describe('the crate', () => {
     await expect(it.getByText('Choose some music')).toBeVisible();
   });
 
-  test('can be searched with the keys, and Enter puts a record on', { tag: '@daily' }, async ({ visit }) => {
+  test('can be searched with the keys, and Enter puts a record on', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('music/records/');
     await records(page).locator('.covers a').nth(at).click();
     await page.locator('.here h2').focus();

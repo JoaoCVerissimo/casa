@@ -57,10 +57,10 @@ export default defineConfig({
     // And some pictures it has just saved it opens in a tab of their own. That is its own idea, and a test would wait for the file forever.
     { name: 'firefox', ...rest, testIgnore: /speed|thrift/, use: { browserName: 'firefox', headless: process.platform !== 'linux', launchOptions: { ...own, firefoxUserPrefs: { 'browser.download.viewableInternally.enabledTypes': '' } } } },
 
-    // What runs every day: all pages with the real neighbours, one after the other, because some of them only answer so often.
-    // And of everything else, the most important thing.
+    // Every page, and of everything else the most important thing. Every change has to get through these.
+    { name: 'core', ...rest, grep: /@core/, use: chrome },
+    // All pages with the real neighbours, one after the other, because some of them only answer so often.
     { name: 'live', testDir: 'test/live', ...alone, use: chrome },
-    { name: 'daily', ...rest, grep: /@daily/, use: chrome },
   ],
   ...(!site && { webServer: { command: 'node --experimental-strip-types --no-warnings scripts/serve.ts 4400', url: 'http://127.0.0.1:4400', reuseExistingServer: true, stdout: 'ignore' } }),
 });

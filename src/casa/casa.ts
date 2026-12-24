@@ -338,12 +338,12 @@ export class Casa {
     this.wake();
   }
 
-  /** Nobody needs the picture of the room any more, once the room has come out in front of it. */
+  /** Nobody needs the picture of the room any more, once the room has come out in front of it. A slow computer begins with that late. */
   private postcard(): void {
     const card = this.root.querySelector<HTMLElement>('.postcard');
     const [x, y] = (card?.querySelector('img')?.dataset.touched ?? '').split(' ').map(Number);
     if (y) (document.elementFromPoint(x!, y)?.closest('a, button') as HTMLElement | null)?.click();
-    setTimeout(() => card?.remove(), 600);
+    void Promise.allSettled(this.renderer.domElement.getAnimations().map((it) => it.finished)).then(() => card?.remove());
   }
 
   /** Walks somewhere. */
@@ -373,8 +373,8 @@ export class Casa {
     try {
       [room] = await Promise.all([coming, between]);
     } catch {
-      // No connection, perhaps. A fresh start either works or says what is wrong.
-      location.assign(`${this.address(to)}${hash}`);
+      // No connection, perhaps. A fresh start either works or says what is wrong. But only if they still want to go there.
+      if (turn === this.leaving) location.assign(`${this.address(to)}${hash}`);
       return;
     }
     if (turn !== this.leaving) return;

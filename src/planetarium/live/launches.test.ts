@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { type Launch, next, quiet, span, type Theirs, tidy } from './launches';
+import { ahead, type Launch, next, quiet, span, type Theirs, tidy } from './launches';
 import { tidy as stories } from './news';
 
 const starlink: Theirs = {
@@ -46,6 +46,20 @@ it('waits for the one that comes next, and looks after the one that has just lef
   expect(next([l('b', 90), l('gone', -3), l('old', -40)], now)?.name).toBe('gone');
   expect(next([l('b', 90), l('stuck', -3, { status: 'hold' })], now)?.name).toBe('b');
   expect(next([], now)).toBeUndefined();
+});
+
+it('looks forward to what has not flown yet, and to nothing else', () => {
+  const now = 1e12;
+  const l = (id: string, minutes: number, status: Launch['status'], more: Partial<Launch> = {}): Launch => ({ ...tidy(starlink), id, net: now + minutes * 60_000, status, ...more });
+  const all = [
+    l('forgotten', -300, 'flying'), l('silent', -300, 'go'), l('worked', -74, 'worked'), l('failed', -60, 'failed'), l('partly', -50, 'partly'),
+    l('held', -9000, 'hold'), l('some day', -600, 'open', { sure: 'day' }), l('late', -30, 'go'), l('up there', -20, 'flying'), l('next', 30, 'go'), l('then', 90, 'open'),
+  ];
+  const still = ['held', 'some day', 'late', 'up there', 'next', 'then'];
+  expect(ahead(all, now).map(({ id }) => id)).toEqual(still);
+  // Whoever has watched it leave gets to know how that went. But not for the rest of the day.
+  expect(ahead(all, now, 'worked').map(({ id }) => id)).toEqual(['worked', ...still]);
+  expect(ahead(all, now + 3 * 3_600_000, 'worked').map(({ id }) => id)).not.toContain('worked');
 });
 
 it('knows when nobody has said yet how it went', () => {

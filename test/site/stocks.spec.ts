@@ -16,7 +16,7 @@ async function look(page: Page, words: string, name: string): Promise<void> {
 const rows = (page: Page) => stocks(page).locator('.watch tbody tr');
 
 test.describe('stock prices', () => {
-  test('finds a share, and shows what it costs and where it has been', async ({ visit }) => {
+  test('finds a share, and shows what it costs and where it has been', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('finance/stocks/', { answers: everybody });
     const sheet = stocks(page);
     const field = sheet.getByRole('combobox', { name: 'Look something up' });
@@ -219,7 +219,7 @@ test.describe('the markets', () => {
     await expect(day(page).locator('.bars .on')).toHaveCount(0);
   });
 
-  test('shows how they are doing, and more about one of them', async ({ visit }) => {
+  test('shows how they are doing, and more about one of them', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('finance/markets/', { answers: everybody });
     const sheet = page.locator('[data-finance=markets]');
     await expect(sheet.locator('tv-tickers')).toHaveAttribute('symbols', /^FOREXCOM:SPXUSD,/);

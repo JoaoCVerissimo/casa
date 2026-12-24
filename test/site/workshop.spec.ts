@@ -43,7 +43,7 @@ test.describe('random numbers', () => {
     await expect(it).toContainText(/Before: [789]/);
   });
 
-  test('lie between the two, both ends included', { tag: '@daily' }, async ({ visit, page }) => {
+  test('lie between the two, both ends included', { tag: '@core' }, async ({ visit, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await visit('workshop/random/');
     const it = tool(page, 'random');
@@ -74,7 +74,7 @@ test.describe('random numbers', () => {
 });
 
 test.describe('pictures into a PDF', () => {
-  test('puts all of them on one page, exactly as they are', { tag: '@daily' }, async ({ visit }) => {
+  test('puts all of them on one page, exactly as they are', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/pdf/');
     const it = tool(page, 'pdf');
     const photo = await picture('holiday.jpg', painted(320, 200));
@@ -126,7 +126,7 @@ test.describe('cutting a picture', () => {
   /** What the frame says about itself: how wide, how high, from the left, from the top. */
   const frame = async (page: Page) => (await tool(page, 'crop').locator('.frame').getAttribute('aria-label'))!.match(/\d+/g)!.map(Number) as [number, number, number, number];
 
-  test('cuts out what is in the frame, to the last pixel', { tag: '@daily' }, async ({ visit }) => {
+  test('cuts out what is in the frame, to the last pixel', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/crop/');
     const it = tool(page, 'crop');
     const whole = painted(400, 260);
@@ -265,7 +265,7 @@ test.describe('from one format into another', () => {
     expect(small.data.length).toBeLessThan(good.data.length / 2);
   });
 
-  test('opens photos from an iPhone, and makes icons', { tag: '@daily' }, async ({ visit }) => {
+  test('opens photos from an iPhone, and makes icons', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/convert/');
     await give(page, 'convert', kept('phone.heic'));
     await known(page);
@@ -310,7 +310,7 @@ test.describe('from one format into another', () => {
     expect(await film(made.data)).toMatchObject({ format: 'Matroska', video: { codec: 'avc', width: 160, height: 120 }, audio: { codec: 'aac', rate: 44_100 } });
   });
 
-  test('takes the sound out of a film, and makes a GIF of it', { tag: '@daily' }, async ({ visit }) => {
+  test('takes the sound out of a film, and makes a GIF of it', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/convert/');
     await give(page, 'convert', kept('film.mp4'));
     await known(page);
@@ -325,7 +325,7 @@ test.describe('from one format into another', () => {
     expect(Math.abs(gif.pages - 24)).toBeLessThanOrEqual(2);
   });
 
-  test('sends for help with old formats', { tag: '@daily' }, async ({ visit }) => {
+  test('sends for help with old formats', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/convert/');
     await give(page, 'convert', kept('old.avi'));
     await known(page);
@@ -384,7 +384,7 @@ test.describe('from one format into another', () => {
 test.describe('what a picture knows', () => {
   const note = { IFD0: { Make: 'Casa', Model: 'Test 1', Artist: 'Nobody' }, IFD2: { ISO: '200', DateTimeOriginal: '2026:03:21 15:00:00' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '38/1 42/1 36/1', GPSLongitudeRef: 'W', GPSLongitude: '9/1 8/1 0/1' } };
 
-  test('says everything about it, and where it was taken', { tag: '@daily' }, async ({ visit }) => {
+  test('says everything about it, and where it was taken', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/metadata/');
     const it = tool(page, 'metadata');
     await give(page, 'metadata', await picture('photo.jpg', painted(300, 200).withExif(note)));
@@ -442,7 +442,7 @@ test.describe('hiding files in a picture', () => {
     await expect(it.locator('.story')).not.toContainText('Having a look');
   };
 
-  test('puts them into the pixels, where nobody sees them', { tag: '@daily' }, async ({ visit }) => {
+  test('puts them into the pixels, where nobody sees them', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/hide/');
     const it = tool(page, 'hide');
     const photo = await picture('photo.jpg', painted(300, 200));
@@ -545,7 +545,7 @@ test.describe('the X-ray', () => {
     await expect(it.locator('.story p').first()).toHaveText('Nothing is hidden in it, as far as I can tell.');
   });
 
-  test('finds files behind a picture, and gives them back', { tag: '@daily' }, async ({ visit }) => {
+  test('finds files behind a picture, and gives them back', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/xray/');
     const photo = await picture('photo.jpg', painted(300, 200));
     const zip = Buffer.from(zipSync({ 'plan.txt': strToU8(plan), 'deep/map.png': new Uint8Array((await picture('map.png', painted(40, 30))).buffer) }));
@@ -667,7 +667,7 @@ test.describe('the X-ray', () => {
 });
 
 test.describe('locking files', () => {
-  test('nobody opens it without the password', { tag: '@daily' }, async ({ visit }) => {
+  test('nobody opens it without the password', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/lock/');
     const it = tool(page, 'lock');
     const file = text('diary.txt', 'Dear diary, today I have tested a lock.');

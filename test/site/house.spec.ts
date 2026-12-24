@@ -5,7 +5,7 @@ import { world } from './world';
 
 test.describe('walking around', () => {
   for (const room of rooms.slice(1)) {
-    test(`through the door to the ${room} and back`, { tag: '@daily' }, async ({ visit }) => {
+    test(`through the door to the ${room} and back`, { tag: '@core' }, async ({ visit }) => {
       const page = await visit('', { answers: world });
       await touch(page, room);
       await land(page, room);
@@ -21,7 +21,7 @@ test.describe('walking around', () => {
     });
   }
 
-  test('with nothing but a keyboard', async ({ visit }) => {
+  test('with nothing but a keyboard', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
     const said: (string | undefined)[] = [];
     for (let i = 0; i < 13; i++) {
@@ -147,7 +147,10 @@ test.describe('the light', () => {
       const look = async (at: string) => {
         await visit(room && `${room}/`, { at, answers: world });
         await expect(page.locator('.postcard img')).toHaveCount(0);
-        const { channels } = await sharp(await photo(page)).stats();
+        const picture = await photo(page);
+        // On GitHub this has gone wrong once, and nobody had seen the picture.
+        await test.info().attach(at, { body: picture, contentType: 'image/png' });
+        const { channels } = await sharp(picture).stats();
         const [r, g, b] = channels.map((c) => c.mean) as [number, number, number];
         return { bright: (r + g + b) / 3, blue: b / r };
       };

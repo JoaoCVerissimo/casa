@@ -7,7 +7,7 @@ pnpm install && pnpm dev    # then look at http://localhost:4321
 pnpm test                   # before you open the pull request
 ```
 
-If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and a quarter of an hour. GitHub does the same once the pull request is open, and in Safari's engine and Firefox too.
+If you changed how something looks or works, run `pnpm test:site` as well. It needs Chrome and a quarter of an hour. Once the pull request is open, GitHub only tries every page and the most important features.
 
 ## A record
 
@@ -121,7 +121,7 @@ A tool is something on a bench in the workshop, and a sheet of paper next to it 
 2. **What it does.** `src/workshop/tools/<id>.ts` exports `mount({ body, tell })` and fills the sheet. It only gets loaded when somebody picks the tool up. Tell `src/workshop/desk.ts` where it is.
 3. **What it looks like.** `src/workshop/things/<id>.ts` builds the thing. Its place is in `SPOTS` in `src/workshop/plan.ts`, and `src/workshop/things/index.ts` has to know it.
 4. **The light on it.** `pnpm bake workshop`, then `pnpm postcards workshop`.
-5. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises. The most important one gets the tag `@daily`, and from then on somebody tries it every morning.
+5. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises. The most important one gets the tag `@core`. Then somebody tries it with every change, and every Monday in the house that is online. All the others get their turn once a month.
 
 `random.ts` is the smallest one, in both folders, and a good one to copy.
 

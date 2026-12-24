@@ -57,7 +57,7 @@ export class Crew<J extends Jobs> {
     };
     it.onerror = (e) => {
       e.preventDefault();
-      this.stop(new Error(e.message || 'The part that does the work did not arrive. Are you online?'));
+      this.stop(new Error(e.message || 'The part that does the work did not arrive. Are you online? If you are, reload the page.'));
     };
     return it;
   }

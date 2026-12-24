@@ -1,5 +1,6 @@
 import { expect, test as plain, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { letIn } from '../door';
 
 export { expect };
 
@@ -85,10 +86,12 @@ export const PATIENT = process.env.CI ? 4 : 1;
 export const test = plain.extend<Kit>({
   drawn: [!process.env.CI, { option: true }],
   hush: [
-    async ({ context, browserName, drawn }, use) => {
+    async ({ context, browserName, drawn }, use, info) => {
       // Chrome keeps quiet by itself when it has no window. The others would play everything out loud.
       if (browserName !== 'chromium') await context.addInitScript(hush);
       if (!drawn) await context.addInitScript(blind);
+      // Every single picture can take seconds there, and on a bad day twice as many.
+      else if (process.env.CI) info.setTimeout(info.timeout * 3);
       await use();
     },
     { auto: true },
@@ -116,12 +119,15 @@ export const test = plain.extend<Kit>({
       if (answer instanceof Text) return route.fulfill({ contentType: answer.type, body: answer.body, headers });
       return route.fulfill({ json: answer, headers });
     });
+    // Whoever answers for others like this has Chrome keep nothing any more, so it would send for the picture in its tab at
+    // every step. A round through the real house did that several times a second, and Vercel took it for an attack.
+    await context.route(`${home}/favicon.svg`, (route) => route.fulfill({ path: 'public/favicon.svg', contentType: 'image/svg+xml' }));
     // Nobody picks up. A test that needs a live line lays one itself.
     await context.routeWebSocket(() => true, (line) => void line.close());
     await use(async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {
       answers = some;
       fine = may;
-      await page.goto(`/${path}?at=${at}${hash && `#${hash}`}`);
+      letIn(await page.goto(`/${path}?at=${at}${hash && `#${hash}`}`));
       await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 * PATIENT });
       return page;
     });

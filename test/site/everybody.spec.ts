@@ -154,7 +154,8 @@ test('every place in every room can be reached with the Tab key, and left with E
           const label = it.querySelector('.label');
           return label ? Number(getComputedStyle(label).opacity) > 0.9 : outlineStyle !== 'none' && parseFloat(outlineWidth) > 0;
         });
-      await expect.poll(seen, { message: `${id} shows that it has the focus`, timeout: 1500 * PATIENT, intervals: [50] }).toBe(true);
+      // Whoever gets to a door has the room behind it built, and on a slow computer nothing else happens until that is there.
+      await expect.poll(seen, { message: `${id} shows that it has the focus`, timeout: 6000 * PATIENT, intervals: [50] }).toBe(true);
       reached.add(id);
     }
     expect([...reached].sort()).toEqual([...places].sort());

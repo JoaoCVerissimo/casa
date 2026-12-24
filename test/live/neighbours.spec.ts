@@ -108,6 +108,7 @@ test.describe('Bitcoin', () => {
   });
   test('mempool.space knows the newest block, and what a payment costs', async ({ open }) => {
     const page = await open('finance/bitcoin/');
+    await from(page, 'mempool.space');
     await expect(sheet(page), 'it should know the block').toContainText(/This is block \d,?\d{3},\d{3}|This is block \d{3},\d{3}/);
     await expect(sheet(page), 'it should know what a payment costs').toContainText(/To send some costs about \D\d/);
   });

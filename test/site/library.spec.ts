@@ -12,7 +12,7 @@ test('the library has a name, and nothing to read', async ({ visit }) => {
 });
 
 test.describe('the shelf', () => {
-  test('gives out a book, and takes it back', { tag: '@daily' }, async ({ visit }) => {
+  test('gives out a book, and takes it back', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
     await touch(page, 'shelf');
     await land(page, 'shelf');
@@ -107,7 +107,7 @@ test.describe('the shelf', () => {
 });
 
 test.describe('the pop-up book', () => {
-  test('opens at the cover, and its pages can be turned', { tag: '@daily' }, async ({ visit }) => {
+  test('opens at the cover, and its pages can be turned', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
     await touch(page, 'book');
     await land(page, 'book');
@@ -169,7 +169,7 @@ test.describe('the television', () => {
     await expect(heard).toBeEmpty();
   });
 
-  test('finds a page by its number, from the keyboard and from the remote', { tag: '@daily' }, async ({ visit }) => {
+  test('finds a page by its number, from the keyboard and from the remote', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('tv/');
     const heard = page.locator('.heard');
     await expect(heard).not.toBeEmpty();
@@ -209,7 +209,7 @@ test.describe('the television', () => {
 
 test.describe('the animals', () => {
   for (const [animal, name, to] of [['cat', 'GitHub', links.github], ['owl', 'LinkedIn', links.linkedin]] as const) {
-    test(`the ${animal} knows the way to ${name}`, { tag: '@daily' }, async ({ visit, context }) => {
+    test(`the ${animal} knows the way to ${name}`, { tag: '@core' }, async ({ visit, context }) => {
       const page = await visit('', { answers: { [new URL(to).host]: () => ({}) } });
       const spot = page.locator(`.here [data-spot="${animal}"]`);
       await expect(spot).toHaveAttribute('href', to);

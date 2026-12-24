@@ -6,7 +6,7 @@ const euros = (v: number, digits = 2) => `€${v.toLocaleString('en-GB', { minim
 const dollars = (v: number, digits = 2) => euros(v, digits).replace('€', '$');
 
 test.describe('gold and silver', () => {
-  test('shows what an ounce costs, in any currency and by any weight', async ({ visit }) => {
+  test('shows what an ounce costs, in any currency and by any weight', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('finance/gold/', { answers: everybody });
     const tool = page.locator('[data-finance=gold]');
     const [gold, silver] = [tool.locator('.tiles label').nth(0), tool.locator('.tiles label').nth(1)];
@@ -97,7 +97,7 @@ test.describe('gold and silver', () => {
 });
 
 test.describe('bitcoin', () => {
-  test('shows every trade as it happens', async ({ visit, page }) => {
+  test('shows every trade as it happens', { tag: '@core' }, async ({ visit, page }) => {
     const market = await live(page);
     await visit('finance/bitcoin/', { answers: everybody });
     const tool = page.locator('[data-finance=bitcoin]');
@@ -156,7 +156,7 @@ test.describe('bitcoin', () => {
 });
 
 test.describe('the cycles', () => {
-  test('puts the price next to its realized, balanced and terminal price', async ({ visit }) => {
+  test('puts the price next to its realized, balanced and terminal price', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('finance/cycles/', { answers: everybody });
     const tool = page.locator('[data-finance=cycles]');
     const row = (name: string) => tool.getByRole('row', { name });

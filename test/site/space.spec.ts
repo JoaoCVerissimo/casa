@@ -41,7 +41,8 @@ test.describe('launches', () => {
     await expect(it.locator('.one dl')).toContainText('B1095, on flight number 10. It is supposed to come back (A Ship).');
     await it.getByText('What happens when').click();
     await expect(it.locator('.steps tr')).toHaveText(['−35:00Prop LoadStart of loading', '0:00Liftoff', '+2:26MECOThe main engines stop']);
-    // The others, with what is known about them. Nobody means midnight when they only know the day.
+    // The others, with what is known about them. Nobody means midnight when they only know the day. What has flown is not among them.
+    await expect(it.getByRole('heading', { name: 'And after that' })).toBeVisible();
     await expect(it.locator('.flights li')).toHaveText([/Nobody says what it isLong March 2C, CASCSaturday 26 December$/, /Many SatellitesStarship, SpaceXSaturday 2 January .* · On hold/]);
     await it.getByRole('radio', { name: 'NASA' }).check();
     await expect(it.locator('.one h3')).toHaveText('A Telescope');
@@ -54,6 +55,7 @@ test.describe('launches', () => {
     await it.locator('.flights button', { hasText: 'Many Satellites' }).click();
     await expect(it.locator('.one h3')).toHaveText('Many Satellites');
     await expect(it.locator('.one .state')).toHaveText('On hold');
+    await expect(it.getByRole('heading', { name: 'The others' })).toBeVisible();
     await it.getByRole('radio', { name: 'Just flown' }).check();
     await expect(it.locator('.one h3')).toHaveText('A Late One');
     await expect(it.locator('.one .state')).toHaveText('Nobody has said yet how it went');
@@ -230,7 +232,7 @@ test.describe('the news', () => {
 test.describe('the missions', () => {
   const missions = (page: Page) => sheet(page, 'missions');
 
-  test('are all on one table, and each of them has a page', { tag: '@daily' }, async ({ visit }) => {
+  test('are all on one table, and each of them has a page', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('planetarium/missions/', there);
     const it = missions(page);
     await expect(it.locator('.date')).toHaveText('24 December 2026today');
@@ -310,7 +312,7 @@ test.describe('the sky', () => {
     expect(address(page)).toBe('/planetarium/sky/');
   });
 
-  test('has the right things in it, by the almanac', { tag: '@daily' }, async ({ visit }) => {
+  test('has the right things in it, by the almanac', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('planetarium/sky/', there);
     const it = sky(page);
     await expect(it.locator('.date')).toHaveText('01:00Thursday, 24 December 2026, now');

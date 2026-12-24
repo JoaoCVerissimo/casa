@@ -55,7 +55,7 @@ async function press(it: Locator): Promise<void> {
 }
 const picks = (page: Page, name: string) => press(player(page).getByRole('radio', { name }));
 
-test('a film becomes a record, but YouTube only hears of it once somebody wants it to', { tag: '@daily' }, async ({ visit }) => {
+test('a film becomes a record, but YouTube only hears of it once somebody wants it to', { tag: '@core' }, async ({ visit }) => {
   const { answers, sent } = youtube(REELS);
   const page = await visit('music/player/', { answers });
   await expect(film(page)).toBeHidden();
@@ -191,6 +191,22 @@ test('a list goes on by itself, one record after the other', async ({ visit }) =
   await expect(number).toHaveText('Number 3 of 3 on the list');
   // It has been the same player all the time, so nothing had to be asked for again.
   expect(sent).toHaveLength(2);
+});
+
+test('the next one comes, even if the cover of the one before is still being printed', async ({ visit, page }) => {
+  // On a slow computer that takes a while. And whoever is quicker than that does not have to wait for it.
+  await page.addInitScript(() => {
+    const print = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...how) { setTimeout(() => print.apply(this, how), 1500); };
+  });
+  await visit('music/player/', { answers: youtube(REELS, { [LIST]: [ONE, TWO, THREE] }).answers });
+  await brings(page, link(ONE, `&list=${LIST}`));
+  await together(page, ONE);
+  await press(player(page).getByRole('button', { name: 'The next one' }));
+  await expect.poll(async () => (await now(page))?.id).toBe(TWO);
+  await press(player(page).getByRole('button', { name: 'The next one' }));
+  await together(page, THREE);
+  await expect(player(page).locator('.on h3')).toHaveText('The Third');
 });
 
 test('a list stops after the last note, for whoever likes it quiet', async ({ visit }) => {
