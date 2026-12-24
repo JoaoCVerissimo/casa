@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
-    "preview": "astro preview",
+    "preview": "node --experimental-strip-types --no-warnings scripts/serve.ts",
     "test": "vitest run",
     "test:site": "astro build && playwright test --project=heard",
     "test:speed": "astro build && playwright test --project=speed --no-deps",

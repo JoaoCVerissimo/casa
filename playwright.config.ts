@@ -39,5 +39,5 @@ export default defineConfig({
     // Two at a time would slow each other down.
     { name: 'speed', testMatch: /speed/, dependencies: ['heard'], ...alone },
   ],
-  webServer: { command: 'pnpm exec astro preview --host 127.0.0.1 --port 4400', url: 'http://127.0.0.1:4400', reuseExistingServer: true, stdout: 'ignore' },
+  webServer: { command: 'node --experimental-strip-types --no-warnings scripts/serve.ts 4400', url: 'http://127.0.0.1:4400', reuseExistingServer: true, stdout: 'ignore' },
 });

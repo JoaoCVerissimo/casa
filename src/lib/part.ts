@@ -3,7 +3,7 @@ import { Plainly } from './plainly';
 
 /**
  * Sends for one of the large parts. They travel packed, whatever the server thinks of that:
- * see `packed` in `astro.config.mjs`. While I work on the site they are not.
+ * see `packed` in `scripts/finish.ts`. While I work on the site they are not.
  */
 export async function part(url: string, what: string): Promise<Uint8Array<ArrayBuffer>> {
   let bytes: Uint8Array<ArrayBuffer>;
