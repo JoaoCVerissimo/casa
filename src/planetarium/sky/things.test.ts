@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { figures, unpacked } from './catalogue';
+import { figures, linked, unpacked } from './catalogue';
 import { wayTo } from './heaven';
 import { figureStories, namedBy, starStories } from './stories';
 import { planets, shapeAt, shapes, Things } from './things';
@@ -26,6 +26,17 @@ describe('the stars', () => {
     const names = stars.flatMap((s) => s.name ?? []);
     expect(new Set(names).size).toBe(names.length);
   });
+});
+
+test('the lines of a figure lead from star to star', () => {
+  const way = (name: string) => stars.find((s) => s.name === name)!.way;
+  const leads = (from: string, to: string) => linked(way(from)).some((it) => it.reduce((sum, v, i) => sum + v * way(to)[i]!, 0) > 0.99999);
+  expect(linked(way('Betelgeuse'))).toHaveLength(4);
+  expect(leads('Betelgeuse', 'Bellatrix')).toBe(true);
+  expect(leads('Castor', 'Pollux')).toBe(true);
+  expect(leads('Castor', 'Betelgeuse')).toBe(false);
+  // Nothing begins at a star that is in no figure.
+  expect(linked([0.36, 0.48, 0.8])).toEqual([]);
 });
 
 test('everything has an address of its own', () => {

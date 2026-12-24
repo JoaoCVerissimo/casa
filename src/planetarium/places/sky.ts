@@ -8,6 +8,7 @@ import { onSpot, spot } from '../ground';
 import { type Name, Names } from '../names';
 import { DOME, MACHINE, MIDDLE } from '../plan';
 import type { Planetarium } from '../planetarium';
+import { linked } from '../sky/catalogue';
 import type { Xyz } from '../sky/heaven';
 import { shapeAt, type Thing, things, type Things } from '../sky/things';
 import { raining } from '../sky/tonight';
@@ -66,6 +67,8 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
     up: boolean;
     /** It is only there for whoever looks at least that closely. */
     lens: number;
+    /** Which stars the lines go to that begin here. */
+    next?: Xyz[];
   }
   let tags: Tag[] = [];
   const ways: Tag[] = ['North', 'East', 'South', 'West'].map((text, i) => {
@@ -82,12 +85,14 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
         const { rank } = (it as Extract<Thing, { kind: 'figure' }>).figure;
         return tag(it, 10 + rank, rank === 1 ? 9 : rank === 2 ? 0.8 : 0.5, { over: true, off: 0 });
       }),
-      ...them.lights.flatMap((it) => (it.kind === 'star' && it.star.name ? [tag(it, 20 + it.star.mag, 0.75 * 2 ** ((1.3 - it.star.mag) * 0.78))] : [])),
+      ...them.lights.flatMap((it) => (it.kind === 'star' && it.star.name ? [tag(it, 20 + it.star.mag, 0.75 * 2 ** ((1.3 - it.star.mag) * 0.78), { next: linked(it.way) })] : [])),
     ];
     settle();
     casa.wake();
   }, () => undefined);
 
+  /** Where something in the sky is in the room, on the inside of the dome. */
+  const onDome = ([x, y, z]: Xyz) => new THREE.Vector3(x, y, z).multiplyScalar(DOME.r - 0.08).add(EYE);
   const wayOf = (it: Thing): Xyz => (it.kind === 'planet' ? dome.seen.find((s) => s.id === it.body)!.way : it.way);
   /** Puts all names to where their things are by now. */
   function settle(): void {
@@ -102,13 +107,13 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
     const { w, h, beside } = free(casa, root, casa.width, casa.height);
     const about = (t: Tag) => t.thing === on || t.thing === over;
     const some = tags.filter((t) => t.up && (about(t) || (shows.names && (t.lens >= hold.lens) && (t.kind !== 'figure' || shows.figures))))
-      .map((t) => (about(t) ? { ...t, rank: t.thing === on ? -2 : -1, id: t.id } : t));
+      .map((t) => ({ ...t, ...(about(t) && { rank: t.thing === on ? -2 : -1 }), ...(shows.figures && t.next && { lines: t.next.map((to) => onDome(dome.into(to))) }) }));
     const it = on && tags.find((t) => t.thing === on);
     names.about = on?.id ?? null;
     // The moon is large. Everything else is a dot, however closely somebody looks.
     const wide = !it || on!.kind === 'figure' ? 0 : on!.id === 'moon' ? (2.2 * it.off * casa.height) / 2 / (DOME.r - 0.1) / pose.lens + 16 : 32;
     const spare = on?.kind === 'star' && !on.star.name ? dome.into(on.way) : null;
-    names.ring = wide && it?.up ? { at: it.at, wide } : spare && spare[1] > 0 ? { at: new THREE.Vector3(...spare).multiplyScalar(DOME.r - 0.08).add(EYE), wide: 32 } : null;
+    names.ring = wide && it?.up ? { at: it.at, wide } : spare && spare[1] > 0 ? { at: onDome(spare), wide: 32 } : null;
     names.show([...ways, ...some], pose, casa.width, casa.height, beside ? w + 14 : w, h);
   }
 

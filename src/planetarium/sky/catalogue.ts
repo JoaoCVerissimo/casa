@@ -65,3 +65,9 @@ export function colourOf(hue: number): [r: number, g: number, b: number] {
   const t = (hue - low) / (high - low);
   return a.map((v, i) => v + (b[i]! - v) * t) as [number, number, number];
 }
+
+/** The stars that the lines of the figures lead to from this one. */
+export function linked(way: Xyz): Xyz[] {
+  const same = (it: Xyz) => it[0] * way[0] + it[1] * way[1] + it[2] * way[2] > 0.999995;
+  return figures.flatMap(({ lines }) => lines.flatMap((line) => line.flatMap((it, i) => (same(it) ? [line[i - 1], line[i + 1]].filter((to) => to !== undefined) : []))));
+}

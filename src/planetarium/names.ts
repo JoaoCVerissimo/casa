@@ -17,6 +17,8 @@ export interface Name {
   kind?: string;
   /** It belongs right on top of its place, and not next to it. */
   over?: boolean;
+  /** Where the lines lead to that begin at its dot, in metres. A name does not like to be crossed out. */
+  lines?: readonly THREE.Vector3[];
 }
 
 interface Tag {
@@ -35,6 +37,21 @@ interface Tag {
 /** To the right of it, to the left, above, below, and in the corners. */
 const SIDES = [[1, 0], [-1, 0], [0, -1], [0, 1], [0.8, -0.8], [-0.8, -0.8], [0.8, 0.8], [-0.8, 0.8]] as const;
 const GAP = 7;
+
+/** Whether a straight line from one point to another goes through a box. */
+export function crosses([x, y]: readonly [number, number], [u, v]: readonly [number, number], left: number, top: number, right: number, bottom: number): boolean {
+  let [from, to] = [0, 1];
+  for (const [step, low, high] of [[u - x, left - x, right - x], [v - y, top - y, bottom - y]] as const) {
+    if (step === 0) {
+      if (low > 0 || high < 0) return false;
+      continue;
+    }
+    const [a, b] = [low / step, high / step];
+    from = Math.max(from, Math.min(a, b));
+    to = Math.min(to, Math.max(a, b));
+  }
+  return from < to;
+}
 
 /** Names next to things in the room. They are part of the page, so they are as sharp as any other text, and never on top of each other. */
 export class Names {
@@ -65,13 +82,16 @@ export class Names {
     const { camera, p, tags } = this;
     aim(camera, pose, width / height);
     const seen = new Set<string>();
-    /** Where that is in the window, in pixels, and how far in front. */
-    const project = (it: THREE.Vector3): [x: number, y: number, far: number] | null => {
+    /** Where that is, in pixels, and how far in front. It may be outside of the window. */
+    const anywhere = (it: THREE.Vector3): [x: number, y: number, far: number] | null => {
       const far = p.copy(it).applyMatrix4(camera.matrixWorldInverse).z;
       if (far > -0.12) return null;
       p.applyMatrix4(camera.projectionMatrix);
-      const [x, y] = [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
-      return x < -20 || y < -20 || x > right + 20 || y > low + 20 ? null : [x, y, -far];
+      return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, -far];
+    };
+    const project = (it: THREE.Vector3): ReturnType<typeof anywhere> => {
+      const at = anywhere(it);
+      return at && (at[0] < -20 || at[1] < -20 || at[0] > right + 20 || at[1] > low + 20) ? null : at;
     };
     const all = names.flatMap((it) => {
       const [x, y, far] = project(it.at) ?? [];
@@ -105,7 +125,14 @@ export class Names {
         return [x + a * off + (a < 0 ? -w : a > 0 ? 0 : -w / 2), y + b * off + (b < 0 ? -high : b > 0 ? 0 : -high / 2)];
       };
       const free = ([a, b]: [number, number]) => a > 4 && b > top + 4 && a + w < right - 4 && b + high < low - 4 && taken.every(([c, d, e, f]) => a > c + e + 3 || a + w + 3 < c || b > d + f || b + high < d);
-      const side = (it.over ? [0] : [tag.side, 0, 1, 2, 3, 4, 5, 6, 7]).find((s) => free(spot(s)));
+      const ends = it.lines?.flatMap((to) => anywhere(to) ?? []) ?? [];
+      /** No line goes through its letters. They do not take up all of the height. */
+      const clear = ([a, b]: [number, number]) => {
+        for (let i = 0; i < ends.length; i += 3) if (crosses([x, y], [ends[i]!, ends[i + 1]!], a - 1, b + 3, a + w + 1, b + high - 2)) return false;
+        return true;
+      };
+      const good = (it.over ? [0] : [tag.side, 0, 1, 2, 3, 4, 5, 6, 7]).filter((s) => free(spot(s)));
+      const side = good.find((s) => clear(spot(s))) ?? good[0];
       if (side === undefined) continue;
       const [a, b] = spot(side);
       tag.side = side;
