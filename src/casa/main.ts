@@ -35,6 +35,7 @@ const rooms: Rooms = {
   music: () => import('../music/room'),
   finance: () => import('../finance/room'),
   planetarium: () => import('../planetarium/room'),
+  reading: () => import('../reading/room'),
 };
 
 const [at, sheet] = root.dataset.at!.split('/');
@@ -47,10 +48,11 @@ if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pic
 if (room === 'finance' && sheet) void import('../finance/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'planetarium' && sheet) void import('../planetarium/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'reading' && sheet) void import('../reading/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 
 const gl = renderer();
-// Only the library has old books in it.
-if (gl) ahead(gl, ['plain', 'pattern', ...(room ? [] : ['bound' as const])]);
+// Only the library and the reading room have old books in them.
+if (gl) ahead(gl, ['plain', 'pattern', ...(room && room !== 'reading' ? [] : ['bound' as const])]);
 const casa = gl && new Casa(root, gl, rooms, root.dataset.base!);
 if (!casa) document.documentElement.classList.remove('live');
 // The console can walk around as well: `casa.go('gym')`. The tests use it to look behind the scenes.

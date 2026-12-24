@@ -173,8 +173,15 @@ a:hover {
   .corner {
     top: max(10px, env(safe-area-inset-top));
     left: max(12px, env(safe-area-inset-left));
+    /* What does not fit beside the way back goes below it. */
+    flex-wrap: wrap;
     gap: 8px;
+    max-width: calc(100vw - 24px);
+    pointer-events: none;
 
+    > * {
+      pointer-events: auto;
+    }
     .label {
       padding: 8px 13px 9px;
       font-size: 18px;

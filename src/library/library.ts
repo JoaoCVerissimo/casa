@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bookShape, put } from '../casa/books';
 import { Bright } from '../casa/bright';
 import { Clock } from '../casa/clock';
 import { Door } from '../casa/door';
@@ -19,7 +20,7 @@ import { Cat } from './animals/cat-body';
 import { OwlBody } from './animals/owl-body';
 import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, OVER, plan, REACH, rows, RUG } from './plan';
 import { rug } from './rug';
-import { bookShape, oldBooks, type Taken } from './shelving';
+import { oldBooks, type Taken } from './shelving';
 import { Sign } from './sign';
 import { air, made, probe } from './stuff';
 
@@ -201,7 +202,7 @@ export class Library {
     scene.add(this.clock.group);
 
     // The last one is so far to the side that nobody would see the light behind it if it opened the other way.
-    this.doors = [this.door('workshop', -1), this.door('gym', 1), this.door('music', -1), this.door('finance', 1), this.door('planetarium', -1)];
+    this.doors = [this.door('workshop', -1), this.door('gym', 1), this.door('music', -1), this.door('finance', 1), this.door('planetarium', -1), this.door('reading', 1)];
   }
 
   /** A door that stands ajar, with light behind it. It opens for whoever reaches for it, and lets them through. */
@@ -281,13 +282,8 @@ export class Library {
     const [far, near] = [lotOf(bookShape()), lotOf(bookShape(5, 0.03))];
     stage.later(() => {
       const lots = oldBooks(taken);
-      for (const [books, lot] of [[far, lots.far], [near, lots.near]] as const) {
-        books.geometry.setAttribute('sheet', new THREE.InstancedBufferAttribute(lot.share, 4));
-        books.geometry.setAttribute('book', new THREE.InstancedBufferAttribute(lot.book, 4));
-        books.instanceMatrix = new THREE.InstancedBufferAttribute(lot.matrix, 16);
-        books.instanceColor = new THREE.InstancedBufferAttribute(lot.colour, 3);
-        books.count = lot.many;
-      }
+      put(far, lots.far);
+      put(near, lots.near);
     });
   }
 

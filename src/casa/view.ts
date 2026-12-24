@@ -126,6 +126,8 @@ function drawn(): THREE.CanvasTexture {
 }
 
 let picture: THREE.Texture | undefined;
+/** The town, painted once for everybody who has a window. Red is how far away something is, green a lamp, and blue what it is made of. */
+export const town = (): THREE.Texture => (picture ??= drawn());
 
 /** Lisbon, the way it looks from the windows in the back of the house. */
 export class View {
@@ -140,7 +142,7 @@ export class View {
 
   /** What it is painted on, with its middle at `at`. The picture is twice as wide as it is high. */
   constructor(at: Vec, canvas: THREE.BufferGeometry = new THREE.PlaneGeometry(15, 7.5)) {
-    this.paint.uMap.value = picture ??= drawn();
+    this.paint.uMap.value = town();
     const material = new THREE.ShaderMaterial({
       uniforms: this.paint,
       side: THREE.DoubleSide,

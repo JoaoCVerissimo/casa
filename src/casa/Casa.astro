@@ -21,6 +21,8 @@ import Music from '../music/Music.astro';
 import { postcards } from './postcards';
 import Shelf from '../library/shelf/Shelf.astro';
 import Tv from '../library/tv/Tv.astro';
+import readingLight from '../reading/light.webp?url';
+import Reading from '../reading/Reading.astro';
 import workshopLight from '../workshop/light.webp?url';
 import Workshop from '../workshop/Workshop.astro';
 import './style.css';
@@ -33,12 +35,14 @@ interface Props {
 }
 const { at = '', title, description } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const above = at.includes('/') ? `${at.slice(0, at.lastIndexOf('/'))}/` : '';
+const above = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '';
+/** What that is called, until the first script gets here and asks its hall. */
+const back = `${above || 'library'}${['music', 'finance', 'reading'].includes(above) ? ' room' : ''}`;
 
 /** What the first room needs before anybody can see it. The page itself asks for that, before the first script has even arrived. */
-const room = ['workshop', 'gym', 'music', 'finance', 'planetarium'].find((r) => at.split('/')[0] === r) ?? '';
+const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading'].find((r) => at.split('/')[0] === r) ?? '';
 const fonts = room === 'workshop' ? [garamond] : room === 'music' ? [garamond, italic] : [garamond, italic, besley];
-const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, '': libraryLight }[room]!;
+const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, '': libraryLight }[room]!;
 /** Building a room takes a moment. Until then there is a postcard of it, with about the light it has now. */
 const post = at === room ? postcards(room) : null;
 ---
@@ -98,7 +102,7 @@ const post = at === room ? postcards(room) : null;
     }
     <canvas class="scene" aria-hidden="true"></canvas>
     <div class="corner">
-      <nav aria-label="Way back"><a class="label home" href={`${base}${above}`} hidden={!at}>Back to the {above ? above.slice(0, -1) : 'library'}</a></nav>
+      <nav aria-label="Way back"><a class="label home" href={`${base}${above && `${above}/`}`} hidden={!at}>Back to the {back}</a></nav>
     </div>
 
     <main>
@@ -111,6 +115,7 @@ const post = at === room ? postcards(room) : null;
       <Music at={at} />
       <Finance at={at} />
       <Planetarium at={at} />
+      <Reading at={at} />
     </main>
   </div>
   {
@@ -177,6 +182,15 @@ const post = at === room ? postcards(room) : null;
       <script>
         import { begin } from './main';
         import { open } from '../planetarium/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'reading' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../reading/room';
         begin(open);
       </script>
     )
