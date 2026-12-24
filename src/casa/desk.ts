@@ -1,3 +1,5 @@
+import { comeIn, knock } from './knock';
+
 /** What a sheet of paper gets when somebody wants to read it. */
 export interface Desk<N = unknown> {
   /** The free part of it. */
@@ -48,8 +50,8 @@ export class Desks<News extends object, H extends Hand = Hand> {
     return this.current === null ? undefined : this.bench(this.current).hand;
   }
 
-  /** Somebody goes there. */
-  pickUp = async (id: keyof News): Promise<void> => {
+  /** Somebody goes there, or tries it `again`. */
+  pickUp = async (id: keyof News, again = false): Promise<void> => {
     this.current = id;
     const it = this.bench(id);
     const body = it.root.querySelector<HTMLElement>('.body')!;
@@ -71,12 +73,15 @@ export class Desks<News extends object, H extends Hand = Hand> {
     } catch (e) {
       console.error(e);
       it.coming = undefined;
-      body.replaceChildren(this.sorry);
-      const again = document.createElement('button');
-      again.className = 'key';
-      again.textContent = 'Try again';
-      again.onclick = () => void this.pickUp(id);
-      body.append(again);
+      const house = await knock();
+      // Within one visit, Safari never asks twice for the same script. So whoever has tried it again comes in again.
+      if (again && house === 'same') return comeIn();
+      // Otherwise it is up to them. Whatever else is going on in the house ends when they leave it.
+      const key = document.createElement('button');
+      key.className = 'key';
+      key.textContent = house === 'new' ? 'Come in again' : 'Try again';
+      key.onclick = () => void (house === 'new' ? comeIn() : this.pickUp(id, true));
+      body.replaceChildren(house === 'new' ? 'The house has been rebuilt since you came in, and this is only in the new one. ' : this.sorry, key);
     }
   };
 

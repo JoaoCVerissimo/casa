@@ -71,6 +71,10 @@ The light of the first room is what takes longest, so the page asks for it befor
 
 If a file gets lost on the way, `bring` asks for it again, a few times. If a script gets lost, the page loads once more, and if that doesn't help, it becomes a plain page with everything there is to read.
 
+What is on a sheet of paper is only sent for when somebody goes there (`src/casa/desk.ts`). If that gets lost, the sheet says so and has a key to try again. Safari never asks twice for the same script within one visit, so if it still doesn't come, the key leaves the house and comes in again, right to the same sheet.
+
+The same thing happens when a new version goes online while somebody is inside: every script is called after what is in it, so the old ones that have changed are gone. `src/casa/knock.ts` finds out by looking at the page once more. Then the sheet says that the house has been rebuilt, and asks them to come in again. It doesn't do that by itself, because the music would stop and files on the other sheets would be gone. Walking into a room that is only in the new house simply opens its address.
+
 ## Neighbours
 
 `src/data/neighbours.ts` is everybody the house asks for something, and three things go by that list:
