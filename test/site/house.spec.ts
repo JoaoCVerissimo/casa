@@ -1,12 +1,12 @@
 import sharp from 'sharp';
 import { rooms } from './addresses';
 import { address, expect, land, test, touch } from './kit';
-import { everybody } from './market';
+import { world } from './world';
 
 test.describe('walking around', () => {
   for (const room of rooms.slice(1)) {
     test(`through the door to the ${room} and back`, async ({ visit }) => {
-      const page = await visit('', { answers: everybody });
+      const page = await visit('', { answers: world });
       await touch(page, room);
       await land(page, room);
       expect(address(page)).toBe(`/${room}/`);
@@ -24,12 +24,12 @@ test.describe('walking around', () => {
   test('with nothing but a keyboard', async ({ visit }) => {
     const page = await visit();
     const said: (string | undefined)[] = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 11; i++) {
       await page.keyboard.press('Tab');
       said.push(await page.evaluate(() => (document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!).trim()));
     }
-    expect(said.slice(0, 9)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'The finance room', 'GitHub', 'LinkedIn']);
-    expect(said[9]).toMatch(/^It is 15:00 in Lisbon/);
+    expect(said.slice(0, 10)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'GitHub', 'LinkedIn']);
+    expect(said[10]).toMatch(/^It is 15:00 in Lisbon/);
 
     await page.locator('.here [data-spot="shelf"]').focus();
     await page.keyboard.press('Enter');
@@ -101,12 +101,12 @@ test.describe('walking around', () => {
 
   test('for somebody who does not want things to move', async ({ visit, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await visit('', { answers: everybody });
+    await visit('', { answers: world });
     const from = Date.now();
     await page.evaluate(() => window.casa.go('shelf'));
     await land(page, 'shelf');
     expect(Date.now() - from).toBeLessThan(1000);
-    for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks']) {
+    for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks', 'planetarium/sky', 'planetarium/missions']) {
       await page.evaluate((to) => window.casa.go(to), id);
       await land(page, id);
     }
@@ -138,15 +138,18 @@ test.describe('the clock', () => {
 
 test.describe('the light', () => {
   for (const room of rooms) {
-    test(`in the ${room || 'library'} comes from the sky by day, and from the lamps at night`, async ({ visit }) => {
+    // Nobody would see the stars if it were not night under the dome all day long.
+    const always = room === 'planetarium';
+    test(`in the ${room || 'library'} ${always ? 'is the same at any time' : 'comes from the sky by day, and from the lamps at night'}`, async ({ visit }) => {
       const look = async (at: string) => {
-        const page = await visit(room && `${room}/`, { at, answers: everybody });
+        const page = await visit(room && `${room}/`, { at, answers: world });
         const { channels } = await sharp(await page.screenshot()).stats();
         const [r, g, b] = channels.map((c) => c.mean) as [number, number, number];
         return { bright: (r + g + b) / 3, blue: b / r };
       };
       const [noon, night] = [await look('2026-06-21T13:00'), await look('2026-12-23T02:00')];
-      expect(noon.blue).toBeGreaterThan(night.blue * 1.04);
+      if (always) expect(Math.abs(noon.bright / night.bright - 1)).toBeLessThan(0.1);
+      else expect(noon.blue).toBeGreaterThan(night.blue * 1.04);
       // Eyes get used to both of them. Nothing is ever black, and nothing blinds anybody.
       for (const { bright } of [noon, night]) {
         expect(bright).toBeGreaterThan(24);

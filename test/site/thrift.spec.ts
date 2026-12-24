@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { rooms, type Room } from './addresses';
 import { expect, land, test } from './kit';
-import { everybody } from './market';
+import { ways, world } from './world';
 
 /**
  * What makes the house quick and smooth, in numbers that are the same on every computer: how much it sends for,
@@ -79,7 +79,7 @@ async function busy(page: Page, seconds: number): Promise<{ windows: number; dra
  * What a visitor has to wait for, in thousands of bytes, the way a server sends them. Whoever needs more than this
  * should have a good reason, and raise it. Everything else can come once the room is there.
  */
-const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850 };
+const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850, planetarium: 810 };
 
 test.describe('a visitor only waits for what the room needs', () => {
   for (const room of rooms)
@@ -91,7 +91,7 @@ test.describe('a visitor only waits for what the room needs', () => {
         const size = (b: Buffer) => (/html|css|javascript|json|svg/.test(r.headers()['content-type'] ?? '') ? gzipSync(b).length : b.length);
         all.push(r.body().then((b) => ({ url, size: size(b) }), () => ({ url, size: 0 })));
       });
-      await visit(room, { answers: everybody });
+      await visit(room, ways(room));
       const got = (await Promise.all([...all])).sort((a, b) => b.size - a.size);
       const sum = Math.round(got.reduce((n, it) => n + it.size, 0) / 1000);
       expect(sum, `The largest of them: ${got.slice(0, 6).map((it) => `${it.url} ${Math.round(it.size / 1000)}`).join(', ')}`).toBeLessThan(SENT[room]);
@@ -105,7 +105,7 @@ test.describe('nothing gets drawn', () => {
       test(called(room), async ({ visit, page }) => {
         test.slow();
         await count(page);
-        await visit(room, { answers: everybody });
+        await visit(room, ways(room));
         for (const id of [room, ...(await places(page, room))]) {
           await go(page, id);
           await page.waitForTimeout(1200);
@@ -139,11 +139,11 @@ test.describe('nothing gets drawn', () => {
  * the time. A cat, an owl and a clock are small, and so is a coach at the other end of the room.
  */
 test.describe('only what moves is drawn again', () => {
-  const MOST: Record<Room, number> = { '': 6, workshop: 0.5, gym: 18, music: 0.5, finance: 0.5 };
+  const MOST: Record<Room, number> = { '': 6, workshop: 0.5, gym: 18, music: 0.5, finance: 0.5, planetarium: 0.5 };
   for (const room of rooms)
     test(called(room), async ({ visit, page }) => {
       await count(page);
-      await visit(room, { answers: everybody });
+      await visit(room, ways(room));
       await page.waitForTimeout(3000);
       expect((await busy(page, 4)).windows).toBeLessThan(MOST[room]);
       if (room !== 'gym') return;
@@ -173,7 +173,7 @@ test.describe('only what moves is drawn again', () => {
   for (const room of [...rooms, 'book'])
     test(`without leaving anything behind: ${called(room)}`, async ({ visit, page }) => {
       test.slow();
-      await visit(room, { answers: everybody });
+      await visit(room, ways(room));
       if (room === 'book') await page.keyboard.press('ArrowRight');
       // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
       if (!room) {
@@ -225,7 +225,7 @@ test.describe('every shader is ready before somebody moves', () => {
     test(called(room), async ({ visit, page }) => {
       test.slow();
       await count(page);
-      await visit(room, { answers: everybody });
+      await visit(room, ways(room));
       // What is far away can wait until there is nothing else to do.
       await expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 20_000 }).toBe(0);
       await page.waitForTimeout(500);
@@ -274,7 +274,7 @@ test.describe('nothing stays behind when somebody has left', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
   test('neither on the graphics card nor on the page', async ({ visit, page }) => {
     test.slow();
-    await visit('', { answers: everybody });
+    await visit('', { answers: world });
     const left = () => page.evaluate(() => ({ ...window.casa.renderer.info.memory, elements: document.querySelectorAll('*').length }));
     const all: Awaited<ReturnType<typeof left>>[] = [];
     for (let i = 0; i < 4; i++) {

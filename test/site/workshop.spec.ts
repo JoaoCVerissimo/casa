@@ -5,7 +5,7 @@ import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
 import { apart, film, kept, looks, painted, picture, pixels, text, tone, type Given } from './files';
 import { expect, land, saves, test, touch } from './kit';
-import { everybody } from './market';
+import { world } from './world';
 
 const tool = (page: Page, id: string) => page.locator(`[data-tool=${id}]`);
 /** Gives a tool some files, through whatever asks for them at the moment. */
@@ -15,7 +15,7 @@ const unzip = async (data: Buffer) => Promise.all((await readZip(new Blob([new U
 
 test.describe('the workshop', () => {
   test('has a thing on the bench for every tool', async ({ visit }) => {
-    const page = await visit('workshop/', { answers: everybody });
+    const page = await visit('workshop/', { answers: world });
     const ids = await page.locator('[data-room=workshop] [data-spot^="workshop/"]').evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.spot!));
     expect(ids.length).toBeGreaterThanOrEqual(8);
     // Going to each of them takes a while. A few are enough, there is a test for the pages of all of them.

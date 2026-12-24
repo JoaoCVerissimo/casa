@@ -3,7 +3,7 @@ import axe from 'axe-core';
 import { pages, rooms } from './addresses';
 import { kept, painted, picture, text } from './files';
 import { expect, land, test } from './kit';
-import { everybody } from './market';
+import { world, ways } from './world';
 import { youtube } from './youtube';
 
 /**
@@ -33,7 +33,7 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
 
     for (const id of pages) {
       test(`/${id}`, async ({ visit, page }) => {
-        await visit(id && `${id}/`, { answers: everybody });
+        await visit(id && `${id}/`, ways(id));
         await fair(page);
       });
     }
@@ -99,7 +99,7 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
 
 test('every place in every room can be reached with the Tab key, and left with Escape', async ({ visit, page }) => {
   test.slow();
-  await visit('', { answers: everybody });
+  await visit('', { answers: world });
   for (const room of rooms) {
     await page.evaluate((to) => window.casa.go(to), room);
     await land(page, room);

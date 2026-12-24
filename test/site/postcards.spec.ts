@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { rooms } from './addresses';
 import { expect, land, test } from './kit';
-import { everybody } from './market';
+import { world } from './world';
 
 /**
  * While a room is being built, there is a picture of it. Nobody should notice when the real one takes its place,
@@ -35,7 +35,7 @@ for (const { name, width, height } of windows) {
           await route.continue();
         });
         // Pictures leave out the sun, which shines on something else every few minutes. At night there is none.
-        const there = visit(room && `${room}/`, { at: '2026-12-23T02:00', answers: everybody });
+        const there = visit(room && `${room}/`, { at: '2026-12-23T02:00', answers: world });
         const card = page.locator('.postcard img');
         await expect.poll(() => card.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0).catch(() => false)).toBe(true);
         await page.evaluate(() => document.fonts.ready);

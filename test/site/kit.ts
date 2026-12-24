@@ -7,7 +7,7 @@ export { expect };
 export type Answers = Record<string, (url: URL) => unknown>;
 /** An answer that is not data, but a page or a script. */
 export class Text {
-  constructor(readonly type: 'text/html' | 'text/javascript', readonly body: string) {}
+  constructor(readonly type: 'text/html' | 'text/javascript' | 'text/plain', readonly body: string) {}
 }
 
 export interface Ways {

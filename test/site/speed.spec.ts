@@ -2,7 +2,7 @@ import type { Browser, Page } from '@playwright/test';
 import { rooms } from './addresses';
 import { tone } from './files';
 import { expect, land, test, touch } from './kit';
-import { everybody } from './market';
+import { world } from './world';
 
 /**
  * How long things take, and whether they move smoothly. `pnpm test:speed` runs these, on a computer that has
@@ -135,7 +135,7 @@ test.describe('moves smoothly', () => {
   for (const id of ['shelf', 'book', 'tv', ...rooms.slice(1)])
     test(`the way to the ${id} and back`, async ({ visit, page }) => {
       const first = await best(FIRST, async () => {
-        await visit('', { answers: everybody });
+        await visit('', { answers: world });
         // Somebody looks around for a moment before they go anywhere.
         await wait(page, 4);
         return pictures(page, () => touch(page, id).then(() => land(page, id)));
@@ -237,7 +237,7 @@ const felt = async (page: Page, act: () => Promise<unknown>) => {
 test('answers at once when somebody touches something', async ({ visit, page }) => {
   test.slow();
   await feel(page);
-  await visit('workshop/random', { answers: everybody });
+  await visit('workshop/random', { answers: world });
   // The very first press on a page takes 50 of them, even if there is nothing on it but a button.
   const limits = { longest: 120 };
   const tool = page.locator('[data-tool=random]');

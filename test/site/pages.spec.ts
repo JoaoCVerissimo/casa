@@ -2,13 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { pages, rooms } from './addresses';
 import { expect, test } from './kit';
-import { everybody } from './market';
+import { ways } from './world';
 
 test.describe('every page', () => {
   for (const id of pages) {
     test(`/${id}`, async ({ visit, page }) => {
-      // Only the finance room asks other people for something, all by itself.
-      await visit(id && `${id}/`, { answers: id.startsWith('finance') ? everybody : {} });
+      // Only the finance room and the planetarium ask other people for something, all by themselves.
+      await visit(id && `${id}/`, /^(finance|planetarium)/.test(id) ? ways(id) : {});
       await expect(page.locator('.casa')).toHaveAttribute('data-here', id);
       await expect(page.locator('.place.here')).toHaveCount(1);
       // The way back leads one step up. From the library there is none.
