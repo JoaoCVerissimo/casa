@@ -19,6 +19,7 @@ import libraryLight from '../library/light.webp?url';
 import musicLight from '../music/light.webp?url';
 import Music from '../music/Music.astro';
 import { postcards } from './postcards';
+import Rules from '../library/rules/Rules.astro';
 import Shelf from '../library/shelf/Shelf.astro';
 import Tv from '../library/tv/Tv.astro';
 import readingLight from '../reading/light.webp?url';
@@ -47,7 +48,7 @@ const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finan
 const post = at === room ? postcards(room) : null;
 ---
 
-<Base title={title} description={description} theme="#2b1a10">
+<Base title={title} description={description} theme="#2b1a10" room={room || 'library'}>
   <script is:inline slot="head">
     const { classList } = document.documentElement;
     classList.add('live');
@@ -121,6 +122,7 @@ const post = at === room ? postcards(room) : null;
       <Shelf here={at === 'shelf'} />
       <Book here={at === 'book'} />
       <Tv here={at === 'tv'} />
+      <Rules here={at === 'rules'} />
       <Workshop at={at} />
       <Gym at={at} />
       <Music at={at} />

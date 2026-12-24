@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { pages, rooms } from './addresses';
-import { expect, test } from './kit';
+import { expect, land, test } from './kit';
 import { ways } from './world';
 
 test.describe('every page', () => {
@@ -26,7 +26,7 @@ test.describe('the finished files', () => {
   const read = new Map(html.map((f) => [f, readFileSync(new URL(f, dist), 'utf8')]));
 
   test('has a page for everything, and nothing else', () => {
-    expect(html.map((f) => f.replace(/\/?index\.html$/, '')).sort()).toEqual([...pages].sort());
+    expect(html.map((f) => f.replace(/\/?index\.html$/, '')).sort()).toEqual([...pages, '404.html'].sort());
   });
 
   test('says what other people have made, in their own words', () => {
@@ -37,7 +37,7 @@ test.describe('the finished files', () => {
     const tell = (what: RegExp) => [...read].map(([f, text]) => what.exec(text)?.[1] ?? `nothing in ${f}`);
     for (const all of [tell(/<title>([^<]+)<\/title>/), tell(/<meta name="description" content="([^"]+)"/)]) {
       expect(all.filter((t) => t.startsWith('nothing in'))).toEqual([]);
-      expect(new Set(all).size).toBe(pages.length);
+      expect(new Set(all).size).toBe(read.size);
     }
   });
 
@@ -52,13 +52,22 @@ test.describe('the finished files', () => {
   });
 });
 
+test('an address nobody lives at leads back to the library', async ({ page }) => {
+  const answer = await page.goto('/attic/of/my/neighbour/');
+  expect(answer!.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'There is no such room' })).toBeVisible();
+  await expect.poll(() => page.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'Back to the library' }).click();
+  await land(page, '');
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  for (const id of [...rooms, 'shelf', 'book', 'tv', 'music/records']) {
+  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'music/records']) {
     test(`/${id} can still be read`, async ({ page }) => {
       await page.goto(`/${id && `${id}/`}`);
       const words = (await page.locator('.place.here').innerText()).trim();
-      expect(words.length).toBeGreaterThan(id.includes('/') || ['shelf', 'book', 'tv'].includes(id) ? 80 : 15);
+      expect(words.length).toBeGreaterThan(id.includes('/') || ['shelf', 'book', 'tv', 'rules'].includes(id) ? 80 : 15);
       // Somebody can get to the other rooms from here, or back.
       expect(await page.locator('a[href^="/"]:visible').count()).toBeGreaterThan(0);
       // And whatever leads to another part of the page does.

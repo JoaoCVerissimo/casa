@@ -7,6 +7,7 @@ import { owl } from './animals/owl';
 import { book } from './book/book';
 import { Library, stand } from './library';
 import sheetUrl from './light.webp?url';
+import { rules } from './rules/rules';
 import { taken } from './shelf/layout';
 import { shelf } from './shelf/shelf';
 import { tv } from './tv/tv';
@@ -28,7 +29,7 @@ export async function open(casa: Casa): Promise<Room> {
     stand,
     clock,
     things: [
-      shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), ...library.doors, sign.thing(() => casa.hurrying),
+      shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), rules(casa, stage), ...library.doors, sign.thing(() => casa.hurrying),
       cat(casa, stage, library.low, library.cat, friends), owl(casa, stage, library.high, library.owl, friends),
     ],
     alive: [{ it: clock.hands }, { it: library.cat.group, shade: library.cat.shade }, { it: library.owl.group }],

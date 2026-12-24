@@ -458,6 +458,14 @@ export const GLOBE = { x: -4.55, y: 0.86, z: -6.3, r: 0.24 } as const;
   box([x - 0.16, y - 0.16, z - 0.16], [x + 0.16, y + 0.16, z + 0.16], { sides: '', ghost: true, white: 0.4 });
 }
 
+/** A brass stand between the stairs and the globe. It holds the house rules, turned to whoever comes in. `y` is where the frame begins, which can move and is not part of the plan. */
+export const NOTICE = { x: -5.6, y: 1.02, z: -7.35, turn: 0.26 } as const;
+{
+  const { x, y, z } = NOTICE;
+  piece(turned([[0.001, 0], [0.165, 0], [0.172, 0.008], [0.166, 0.018], [0.14, 0.026], [0.1, 0.034], [0.05, 0.046], [0.03, 0.062], [0.022, 0.085], [0.028, 0.1], [0.018, 0.118], [0.0125, 0.16], [0.0125, 0.5], [0.019, 0.515], [0.023, 0.53], [0.019, 0.545], [0.0115, 0.56], [0.0115, y - 0.06], [0.018, y - 0.045], [0.021, y - 0.03], [0.012, y - 0.01], [0.008, y]], 28), [x, 0, z], { skin: 'brass' });
+  box([x - 0.007, 0.1, z - 0.007], [x + 0.007, y, z + 0.007], { sides: '', ghost: true });
+}
+
 /** The ladder leans against the shelves next to the niche. */
 {
   const [x, half] = [-2.17, 0.2];
@@ -576,6 +584,7 @@ plan.finish({
     book: [SPOT.x, TABLE.top + 0.34, SPOT.z + 0.3],
     clock: [0, CLOCK.y, inner.north + 0.35],
     globe: [GLOBE.x, GLOBE.y + 0.1, GLOBE.z + 0.4],
+    rules: [NOTICE.x + 0.08, NOTICE.y + 0.24, NOTICE.z + 0.3],
     air: [0.4, 4.2, -3.4],
     ...Object.fromEntries(PERCHES.map(({ id, at: [x, y, z], turn }): [string, Vec] => [`perch ${id}`, [x + 0.2 * Math.sin(turn), y + 0.2, z + 0.2 * Math.cos(turn)]])),
     ...Object.fromEntries(Array.from({ length: GROUND.columns * GROUND.rows }, (_, i): [string, Vec] =>

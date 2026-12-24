@@ -1,0 +1,49 @@
+/* The house rules, next to the notice they are on. */
+[data-rules] .sheet {
+  .all {
+    margin: 0;
+    padding: 0;
+    counter-reset: rule;
+    list-style: none;
+
+    > li {
+      margin-top: 26px;
+      counter-increment: rule;
+    }
+  }
+  h3 {
+    display: flex;
+    gap: 13px;
+    margin: 0;
+
+    &::before {
+      flex: none;
+      width: 0.62em;
+      color: #8a5a1c;
+      font-weight: 500;
+      text-align: right;
+      content: counter(rule);
+    }
+  }
+  p {
+    margin: 7px 0 0;
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+  }
+  table {
+    margin: 4px 0 16px;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .room {
+    padding: 20px 0 6px;
+    border: 0;
+    color: var(--soft);
+    font-size: 17px;
+  }
+  [scope='row'] {
+    width: 9.2em;
+  }
+}

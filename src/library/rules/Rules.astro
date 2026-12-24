@@ -1,0 +1,92 @@
+---
+import { neighbours, type Neighbour } from '../../data/neighbours';
+import { links, person } from '../../data/profile';
+import { RULES } from './list';
+import './style.css';
+
+interface Props {
+  /** This is the page somebody asked for. */
+  here: boolean;
+}
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+/** Vercel says so itself while it builds the site. */
+const host = process.env.VERCEL ? 'The pages come from Vercel, and like every web server it sees' : 'Whoever hands out the pages sees, like every web server,';
+const rooms: Record<Neighbour['room'], string> = { finance: 'In the finance room', planetarium: 'In the planetarium', music: 'In the music room', reading: 'In the reading room' };
+const out = { target: '_blank', rel: 'noopener noreferrer' };
+---
+
+<section class:list={['place', 'tool', { here: Astro.props.here }]} data-rules data-title={`House rules, ${person.name}`}>
+  <div class="sheet">
+    <h2 tabindex="-1">House rules</h2>
+    <ol class="all">
+      <li>
+        <h3>{RULES[0]}</h3>
+        <p>
+          There are no accounts in here, no ads and no cookies of mine, and I do not keep track of who comes in. {host} the
+          address of the computer that asks for them.
+        </p>
+      </li>
+      <li>
+        <h3>{RULES[1]}</h3>
+        <p>
+          The workshop does its work on your own computer, so your files never leave it. What you pick, your workouts and
+          the books you bring along are kept in this browser, and nowhere else. Whoever deletes what it has stored for this
+          site deletes all of that as well.
+        </p>
+      </li>
+      <li>
+        <h3>{RULES[2]}</h3>
+        <p>
+          Some things in here come from somebody else. Your browser asks for them itself, so these neighbours see its
+          address, and what it wants to know. It has been told not to talk to anybody who is not on this list.
+        </p>
+        <table>
+          {
+            Object.entries(rooms).map(([room, name]) => (
+              <tbody>
+                <tr>
+                  <th class="room" colspan="2" scope="rowgroup">
+                    {name}
+                  </th>
+                </tr>
+                {neighbours.filter((n) => n.room === room).map((n) => (
+                  <tr>
+                    <th scope="row">
+                      <a href={n.link} {...out}>{n.name}</a>
+                    </th>
+                    <td>
+                      {n.what}.{n.only && ` Only when you ${n.only}.`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))
+          }
+        </table>
+        <p>
+          Films, and some of the records, play in YouTube’s own player. That makes this house a user of the YouTube API
+          Services, and once you press play, YouTube’s <a href="https://www.youtube.com/t/terms" {...out}>terms</a> and
+          Google’s <a href="https://policies.google.com/privacy" {...out}>privacy policy</a> apply. The player may show
+          ads and set cookies. Nothing it says about you gets kept in here.
+        </p>
+      </li>
+      <li>
+        <h3>{RULES[3]}</h3>
+        <p>
+          Prices can be late, or wrong. And the gym only knows what you have told it: if something hurts, stop, and ask a
+          doctor instead of a web page.
+        </p>
+      </li>
+      <li>
+        <h3>{RULES[4]}</h3>
+        <p>
+          When it is awake, it knows the way to <a href={links.github} {...out}>GitHub</a>, and the owl knows the way to <a
+            href={links.linkedin}
+            {...out}>LinkedIn</a
+          >. That is where to find me if something does not work, or if something of yours is in here and should not be.
+          What I have borrowed from others is <a href={`${base}licences.txt`}>on a list of its own</a>.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>

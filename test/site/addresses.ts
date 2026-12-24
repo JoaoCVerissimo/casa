@@ -12,4 +12,4 @@ export type Room = '' | keyof typeof inside;
 export const rooms = ['', ...Object.keys(inside)] as Room[];
 
 /** Every address in the house. */
-export const pages = ['', 'shelf', 'book', 'tv', ...Object.entries(inside).flatMap(([room, all]) => [room, ...all.map((it) => `${room}/${it.id}`)])];
+export const pages = ['', 'shelf', 'book', 'tv', 'rules', ...Object.entries(inside).flatMap(([room, all]) => [room, ...all.map((it) => `${room}/${it.id}`)])];

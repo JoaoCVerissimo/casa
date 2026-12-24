@@ -3,7 +3,7 @@ import type { Casa } from '../../casa/casa';
 import { Probe, type Around } from '../../casa/probe';
 import type { Thing } from '../../casa/room';
 import type { Stage } from '../../casa/stage';
-import { ARMCHAIR, GLOBE, GROUND, plan, RUG, TABLE } from '../plan';
+import { ARMCHAIR, GLOBE, GROUND, NOTICE, plan, RUG, TABLE } from '../plan';
 import { air, probe } from '../stuff';
 import { Cat, towards } from './cat-body';
 import { ahead, between, HOLDS, placed, taken, type Body, type Hold } from './cat-moves';
@@ -38,7 +38,7 @@ class Floor {
 export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Friends): Thing {
   const floor = new Floor();
   const ground = new Ground(plan.boxes, { west: -7.5, east: 7.5, north: -8.5, south: 4.6 }, {
-    rounds: [{ at: [GLOBE.x, GLOBE.z], r: 0.3 }, { at: [-2.17, -8.3], r: 0.24 }],
+    rounds: [{ at: [GLOBE.x, GLOBE.z], r: 0.3 }, { at: [NOTICE.x, NOTICE.z], r: 0.17 }, { at: [-2.17, -8.3], r: 0.24 }],
     dear: [{ at: [TABLE.x, TABLE.z], wide: TABLE.long, deep: TABLE.wide }],
   });
   /** The rug is only a finger thick, but a paw would sink into it. */
