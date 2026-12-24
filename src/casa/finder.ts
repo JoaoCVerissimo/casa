@@ -16,13 +16,13 @@ export interface Shelf {
 
 /** Where to look something up. What fits comes up below it, and there is less of it with every letter. */
 export function finder(label: string, hint: string, { look, none: nothing, ready }: Shelf): HTMLElement {
-  const [field, list] = [unique('look'), unique('found')];
+  const [field, list] = [unique('look'), unique('fits')];
   let all: Fit[] = [];
   /** The one that the arrow keys are on. */
   let at = -1;
   const found = h('ul', { id: list, role: 'listbox', 'aria-label': 'What fits' });
   const none = h('p', { class: 'none', role: 'status', hidden: true });
-  const below = h('div', { class: 'found', hidden: true }, found, none);
+  const below = h('div', { class: 'fits', hidden: true }, found, none);
   const input = h('input', {
     id: field, role: 'combobox', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, placeholder: hint, enterKeyHint: 'search',
     'aria-controls': list, 'aria-expanded': 'false', 'aria-autocomplete': 'list',

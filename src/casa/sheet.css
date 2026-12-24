@@ -324,7 +324,7 @@ html:not(.live) .sheet {
       color: #8b7353;
     }
   }
-  .found {
+  .fits {
     position: absolute;
     z-index: 3;
     top: 100%;

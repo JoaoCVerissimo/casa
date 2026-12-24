@@ -118,7 +118,7 @@ html:not(.live) [data-finance] .touch {
   }
 
   /* A green dot for what has a live price. */
-  .found .on::after {
+  .fits .on::after {
     display: inline-block;
     width: 7px;
     height: 7px;
@@ -128,7 +128,7 @@ html:not(.live) [data-finance] .touch {
     translate: 0 -3px;
     content: '';
   }
-  .found [aria-selected='true'] .on::after {
+  .fits [aria-selected='true'] .on::after {
     background: #8fcf8f;
   }
 
