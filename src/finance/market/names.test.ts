@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { close, letters, parse, plainly, search, symbolic, where } from './names';
+import { close, plainly } from '../../lib/search';
+import { letters, parse, search, symbolic, where } from './names';
 
 const all = parse(readFileSync(new URL('./names.txt', import.meta.url), 'utf8'));
 const found = (text: string, most?: number) => search(all, text, most).map((n) => n.symbol);

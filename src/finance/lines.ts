@@ -1,5 +1,6 @@
+import { bare } from '../lib/search';
 import type { Quote } from './market/live';
-import { bare, letters as lettersOf, type Named } from './market/names';
+import { letters as lettersOf, type Named } from './market/names';
 
 /** What is on the board, line by line. `src/casa/flaps.ts` is how it gets there. */
 
