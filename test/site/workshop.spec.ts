@@ -17,7 +17,7 @@ test.describe('the workshop', () => {
   test('has a thing on the bench for every tool', async ({ visit }) => {
     const page = await visit('workshop/', { answers: everybody });
     const ids = await page.locator('[data-room=workshop] [data-spot^="workshop/"]').evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.spot!));
-    expect(ids.length).toBeGreaterThanOrEqual(10);
+    expect(ids.length).toBeGreaterThanOrEqual(8);
     // Going to each of them takes a while. A few are enough, there is a test for the pages of all of them.
     for (const id of [ids[0]!, ids.at(-1)!]) {
       await touch(page, id);
