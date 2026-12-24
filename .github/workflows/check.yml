@@ -55,11 +55,13 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
       - run: pnpm exec playwright test ${{ matrix.tests }}
+      # Also for a test that only went through the second time. More often than not, that was right about something.
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
           name: what-went-wrong-chrome-${{ matrix.id }}
           path: test-results
+          if-no-files-found: ignore
           retention-days: 7
 
   others:
@@ -84,8 +86,9 @@ jobs:
         with: { name: dist, path: dist }
       - run: pnpm exec playwright test --project=${{ matrix.browser.id }} ${{ matrix.part.tests }}
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
           name: what-went-wrong-${{ matrix.browser.id }}-${{ matrix.part.id }}
           path: test-results
+          if-no-files-found: ignore
           retention-days: 7
