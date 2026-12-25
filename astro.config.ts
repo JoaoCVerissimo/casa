@@ -12,6 +12,8 @@ export default defineConfig({
   ...(site && { site }),
   devToolbar: { enabled: false },
   trailingSlash: 'ignore',
+  // Where a line ends in the source, there is a space on the page. Astro would leave it out otherwise, and glue two words together.
+  compressHTML: true,
   integrations: [packed, straight, guarded],
   vite: {
     // `pnpm dev` works these out before anybody asks for them.

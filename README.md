@@ -22,7 +22,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 
 ## Running it
 
-It needs Node 22.13 or newer, and [pnpm](https://pnpm.io).
+It needs Node 22.23.4 or newer, and [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
