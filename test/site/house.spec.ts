@@ -150,6 +150,8 @@ test.describe('the walls', () => {
         const inside = casa as unknown as { seen: { stage: { scene: import('three').Scene } }[]; aimed(room: unknown): import('three').Camera; view(id: string): unknown; pose: unknown; here: string; look: { x: number; y: number } };
         const [room] = inside.seen as [(typeof inside.seen)[0]];
         const gl = renderer.getContext();
+        // Twice as fine as the screen: a slit can be thinner than a dot, and then it depends on the window whether it shows.
+        renderer.setDrawingBufferSize(innerWidth, innerHeight, 2);
         const [wide, high] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
         const picture = (nothing: number) => {
           renderer.setClearColor(nothing, 1);

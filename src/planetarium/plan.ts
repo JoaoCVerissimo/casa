@@ -94,8 +94,8 @@ for (const k of every) {
   frame(0.012, 0.075, 0.05, DARK);
 }
 
-/** The round ledge between the walls and the dome. */
-piece(inward(stepped([[5.24, BEAM + 0.32], [5.1, BEAM + 0.32], [5.1, BEAM + 0.36], [5.02, BEAM + 0.4], [4.98, BEAM + 0.44], [4.98, DOME.y], [5.2, DOME.y]].map(([r, y]) => [r!, y!]), 84)), [MIDDLE.x, 0, MIDDLE.z], { skin: WOOD, along: 0 });
+/** The round ledge between the walls and the dome. The corners are further out than the walls, and it has to get there too. */
+piece(inward(stepped([[FLAT / Math.cos(STEP / 2) - 0.2, BEAM + 0.32], [5.1, BEAM + 0.32], [5.1, BEAM + 0.36], [5.02, BEAM + 0.4], [4.98, BEAM + 0.44], [4.98, DOME.y], [5.2, DOME.y]].map(([r, y]) => [r!, y!]), 84)), [MIDDLE.x, 0, MIDDLE.z], { skin: WOOD, along: 0 });
 piece(ring(4.985, 0.011, 112, 6).rotateX(Math.PI / 2), [MIDDLE.x, BEAM + 0.425, MIDDLE.z], { skin: GILT, along: 0 });
 
 /** Where the columns stand: in every corner. */
