@@ -51,6 +51,104 @@
     }
   }
 
+  /* Every page of a PDF, to be put into another order. */
+  .leaves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 18px 14px;
+    max-height: 62vh;
+    margin: 0;
+    padding: 6px 6px 10px;
+    overflow: auto;
+    list-style: none;
+
+    li {
+      position: relative;
+      cursor: grab;
+    }
+    .sheet-of {
+      position: relative;
+      display: grid;
+      height: 148px;
+      place-items: center;
+    }
+    img {
+      max-width: 100%;
+      max-height: 148px;
+      background: #fffdf8;
+      box-shadow: 0 1px 2px rgb(60 35 5 / 0.35), 0 7px 14px -6px rgb(60 35 5 / 0.5);
+    }
+    /* While nobody has drawn it yet. */
+    img:not([src]) {
+      width: 104px;
+      height: 147px;
+      color: transparent;
+    }
+    button {
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    button:hover:enabled {
+      background: rgb(120 80 30 / 0.16);
+    }
+    button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .sheet-of button {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 28px;
+      height: 28px;
+      padding: 0 0 3px;
+      background: var(--paper);
+      box-shadow: inset 0 0 0 1px #90713f;
+    }
+    .sheet-of button:hover {
+      background: #e5d1a5;
+    }
+    .turns {
+      display: grid;
+      grid-template-columns: 1fr 46px 1fr;
+      margin-top: 7px;
+
+      input {
+        width: 46px;
+        height: 30px;
+        padding: 0;
+        text-align: center;
+      }
+    }
+    .lifted {
+      opacity: 0.35;
+    }
+    /* Where a page is going to end up, and where a file does. */
+    .here-before::before,
+    .here-after::before,
+    .last::after {
+      position: absolute;
+      inset-block: 0 34px;
+      right: -9px;
+      width: 4px;
+      background: #a3461c;
+      content: '';
+    }
+    .here-before::before {
+      right: auto;
+      left: -9px;
+    }
+    .last::after {
+      width: 0;
+      border-left: 2px dashed #7a4a16;
+      background: none;
+    }
+  }
+
   /* Pages, the way they will come out of the press. */
   .pages {
     display: flex;
@@ -339,6 +437,17 @@
     }
   }
 
+  .naming {
+    align-items: end;
+    gap: 14px;
+
+    .field {
+      flex: 0 1 380px;
+    }
+    input {
+      width: 100%;
+    }
+  }
   .keys {
     align-items: center;
   }

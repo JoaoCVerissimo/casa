@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import sharp from 'sharp';
 import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
-import { apart, film, kept, looks, painted, picture, pieces, pixels, text, tone, type Given } from './files';
+import { apart, film, kept, looks, painted, picture, pieces, pixels, text, tone, tops, type Given } from './files';
 import { drag, expect, land, PATIENT, saves, tab, test, touch } from './kit';
 import { world } from './world';
 
@@ -905,6 +905,102 @@ test.describe('cutting a film', () => {
     await tool(page, 'cut').getByRole('link', { name: 'There is another tool for those.' }).click();
     await land(page, 'workshop/crop');
     await expect(tool(page, 'crop').locator('.frame')).toBeVisible({ timeout: 20_000 * PATIENT });
+  });
+});
+
+test.describe('the pages of a PDF', () => {
+  /** The pages on the bench, from the first to the last. */
+  const order = (page: Page) => tool(page, 'pages').locator('.leaves img').evaluateAll((all) => all.map((img) => (img as HTMLImageElement).alt.replace(/^Page (\d+) of (\w).*/, '$2$1')).join(' '));
+
+  test('puts two of them together, in any order', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/pages/');
+    const it = tool(page, 'pages');
+    await give(page, 'pages', kept('alpha.pdf'), kept('beta.pdf'));
+    await expect(it).toContainText('7 pages in one file.', { timeout: 20_000 * PATIENT });
+    expect(await order(page)).toBe('a1 a2 a3 a4 b1 b2 b3');
+    // One can see what is on them.
+    await expect.poll(() => it.locator('.leaves img').first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(200);
+    await it.getByRole('button', { name: 'Later: page 1 of alpha.pdf' }).click();
+    await it.getByLabel('Place of page 3 of beta.pdf').fill('1');
+    await page.keyboard.press('Enter');
+    await it.getByRole('button', { name: 'Take it out: page 3 of alpha.pdf' }).click();
+    expect(await order(page)).toBe('b3 a2 a1 a4 b1 b2');
+    const [file] = await saves(page, press(page, 'pages', 'Staple'));
+    expect(file!.name).toBe('beta pages.pdf');
+    expect(await tops(file!.data)).toEqual(['beta page 3', 'alpha page 2', 'alpha page 1', 'alpha page 4', 'beta page 1', 'beta page 2']);
+  });
+
+  test('takes one apart', async ({ visit }) => {
+    const page = await visit('workshop/pages/');
+    const it = tool(page, 'pages');
+    await give(page, 'pages', kept('alpha.pdf'));
+    await it.getByRole('radio', { name: 'Several files' }).check({ timeout: 20_000 * PATIENT });
+    await it.getByLabel('A new file after page').fill('9');
+    await expect(it).toContainText('There are only 4 pages.');
+    await expect(it.getByRole('button', { name: 'Staple' })).toBeDisabled();
+    await it.getByLabel('A new file after page').fill('1, 3');
+    await expect(it).toContainText('4 pages in 3 files, packed together.');
+    await it.getByLabel('Name', { exact: true }).fill('My part');
+    const [zip] = await saves(page, press(page, 'pages', 'Staple'));
+    expect(zip!.name).toBe('My part.zip');
+    const files = await unzip(zip!.data);
+    expect(files.map((f) => f.name)).toEqual(['My part 1.pdf', 'My part 2.pdf', 'My part 3.pdf']);
+    expect(await Promise.all(files.map((f) => tops(f.data)))).toEqual([['alpha page 1'], ['alpha page 2', 'alpha page 3'], ['alpha page 4']]);
+    await it.getByRole('radio', { name: 'A file for every page' }).check();
+    await expect(it).toContainText('4 pages in 4 files');
+  });
+
+  test('keeps only some pages, and changes its mind', async ({ visit }) => {
+    const page = await visit('workshop/pages/');
+    const it = tool(page, 'pages');
+    await give(page, 'pages', kept('alpha.pdf'));
+    await it.getByLabel('Only these pages').fill('2-9', { timeout: 20_000 * PATIENT });
+    await press(page, 'pages', 'Keep them')();
+    await expect(it.getByLabel('Only these pages')).toHaveClass(/wrong/);
+    await it.getByLabel('Only these pages').fill('3-, 1');
+    await press(page, 'pages', 'Keep them')();
+    expect(await order(page)).toBe('a3 a4 a1');
+    await press(page, 'pages', 'Undo')();
+    expect(await order(page)).toBe('a1 a2 a3 a4');
+    // With the mouse it is easier to just take one and put it somewhere else.
+    await it.locator('.leaves li').nth(3).dragTo(it.locator('.leaves li').nth(1), { targetPosition: { x: 8, y: 60 } });
+    expect(await order(page)).toBe('a1 a4 a2 a3');
+    await press(page, 'pages', 'Start over')();
+    await expect(it.locator('.drop').first()).toBeVisible();
+  });
+
+  test('asks for the password, and says what happens to it', async ({ visit }) => {
+    const page = await visit('workshop/pages/');
+    const it = tool(page, 'pages');
+    await give(page, 'pages', kept('locked.pdf'));
+    await expect(it).toContainText('locked.pdf is locked.', { timeout: 20_000 * PATIENT });
+    await page.keyboard.type('guess');
+    await page.keyboard.press('Enter');
+    await expect(it).toContainText('That is not the password.');
+    await it.getByLabel('Password', { exact: true }).fill('secret');
+    await page.keyboard.press('Enter');
+    await expect(it).toContainText('It still needs the same password.');
+    await it.getByRole('button', { name: 'Take it out: page 1 of locked.pdf' }).click();
+    const [file] = await saves(page, press(page, 'pages', 'Staple'));
+    await expect(tops(file!.data)).rejects.toMatchObject({ name: 'PasswordException' });
+    expect(await tops(file!.data, 'secret')).toEqual(['alpha page 2', 'alpha page 3', 'alpha page 4']);
+    // Together with another one, that does not work.
+    await it.locator('.drop:visible input').setInputFiles([kept('beta.pdf')]);
+    await expect(it).toContainText('Where pages of several files come together, the password gets lost.');
+    const [both] = await saves(page, press(page, 'pages', 'Staple'));
+    expect(await tops(both!.data)).toHaveLength(6);
+  });
+
+  test('is polite about what is not a PDF', async ({ visit }) => {
+    const page = await visit('workshop/pages/');
+    const it = tool(page, 'pages');
+    await give(page, 'pages', text('notes.txt', 'Not a PDF.'), { name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 and nothing else') }, await picture('holiday.png', painted(60, 40)), kept('beta.pdf'));
+    await expect(it).toContainText('3 pages in one file.', { timeout: 20_000 * PATIENT });
+    await expect(it).toContainText('notes.txt is not a PDF.');
+    await expect(it).toContainText('broken.pdf is damaged, or it is something else.');
+    await it.getByRole('link', { name: 'Another tool turns it into a PDF.' }).click();
+    await land(page, 'workshop/pdf');
+    await expect(tool(page, 'pdf').locator('.page')).toBeVisible({ timeout: 20_000 * PATIENT });
   });
 });
 

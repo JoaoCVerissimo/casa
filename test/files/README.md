@@ -8,3 +8,4 @@ Files for the tests that would be too much work to make on the spot. Nobody owns
 - `six.mp4`: six seconds of the same test picture, ten pictures a second, with a whole one every two seconds (`-g 20 -keyint_min 20 -sc_threshold 0`). That is where it can be cut without saving it again.
 - `six.wmv`: the same six seconds as WMV 8 and WMA. Its own list of places is only a rough one, so whoever jumps to the whole picture at four seconds ends up at the one before.
 - `rising.flac`: three seconds of a tone that rises and never repeats itself, in pieces of 512 samples.
+- `alpha.pdf` and `beta.pdf`: four pages of A4 and three of American paper, printed by Chrome, with bookmarks and with links to other pages. `locked.pdf` is the first one with the password `secret`, saved by the PDF software of a Mac.

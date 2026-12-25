@@ -138,7 +138,7 @@ async function theirs(card: Card): Promise<Volume> {
     async picture(src, wide) {
       if (card.sort === 'epub') return (await import('./text/epub')).pictureIn(await bytes(), src);
       if (card.sort !== 'pdf') return null;
-      scan ??= Promise.all([import('./own/pdf'), bytes()]).then(async ([{ drawn, mozilla }, data]) => {
+      scan ??= Promise.all([import('../lib/mozilla'), bytes()]).then(async ([{ drawn, mozilla }, data]) => {
         const doc = await (await mozilla())(data);
         return (n: number, w: number) => drawn(doc, n, w);
       });

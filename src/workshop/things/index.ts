@@ -6,6 +6,7 @@ import { cut, type CutNews } from './cut';
 import { hide, type HideNews } from './hide';
 import { lock, type LockNews } from './lock';
 import { metadata, type MetadataNews } from './metadata';
+import { pages, type PagesNews } from './pages';
 import { pdf, type PdfNews } from './pdf';
 import { random, type RandomNews } from './random';
 import { xray, type XrayNews } from './xray';
@@ -21,7 +22,8 @@ export interface News {
   xray: XrayNews;
   lock: LockNews;
   cut: CutNews;
+  pages: PagesNews;
 }
 
 /** How to build the things themselves. */
-export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock, cut };
+export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock, cut, pages };

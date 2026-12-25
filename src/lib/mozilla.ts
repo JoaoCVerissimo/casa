@@ -1,6 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { part } from '../../lib/part';
-import type { Reader } from '../text/pdf';
+import { part } from './part';
 
 /** Pictures inside a PDF can be packed in ways that no browser knows. The parts that unpack them are only sent for when there is one. */
 const UNPACKS: Record<string, () => Promise<{ default: string }>> = {
@@ -17,12 +16,15 @@ class Parts {
   }
 }
 
+/** Opens a PDF. If it is locked and that is not the password, it fails with a `PasswordException`. */
+export type Opens = (data: Uint8Array, password?: string) => Promise<PDFDocumentProxy>;
+
 /** Mozilla's own reader, the one that is in Firefox. Half a megabyte on its way here, sent for when somebody brings a PDF. */
-export async function mozilla(): Promise<Reader> {
+export async function mozilla(): Promise<Opens> {
   const [{ getDocument, GlobalWorkerOptions }, { default: worker }] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.min.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
   GlobalWorkerOptions.workerSrc = worker;
   // It takes the bytes away from whoever hands them over.
-  return (data) => getDocument({ data: data.slice(), BinaryDataFactory: Parts, wasmUrl: './', useWorkerFetch: false, useSystemFonts: true, verbosity: 0 }).promise;
+  return (data, password) => getDocument({ data: data.slice(), password, BinaryDataFactory: Parts, wasmUrl: './', useWorkerFetch: false, useSystemFonts: true, verbosity: 0 }).promise;
 }
 
 /** A page the way it looks, for books that are only pictures of pages. */

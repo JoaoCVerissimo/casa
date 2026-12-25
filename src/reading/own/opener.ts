@@ -12,7 +12,7 @@ export async function read(data: Uint8Array, file: string, report?: (share: numb
   const sort = sortOf(data);
   if (sort !== 'pdf') return { sort, words: await opener.do('open', [data, file, sort]) };
   // This one brings its own back room along.
-  const [{ mozilla }, { pdf }] = await Promise.all([import('./pdf'), import('../text/pdf')]);
+  const [{ mozilla }, { pdf }] = await Promise.all([import('../../lib/mozilla'), import('../text/pdf')]);
   const name = nameOf(file);
   const { picture: _, cover: __, ...words } = complete(await pdf(data, name, await mozilla(), report), name);
   return { sort, words };
