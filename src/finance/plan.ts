@@ -426,9 +426,10 @@ export const SPOTS = {
   gold: { at: [X - 1.12, TABLE.top + 0.003, TABLE.z + 0.06] as Vec, turn: 0.16, size: [0.56, 0.62, 0.3] as Vec },
   cycles: { at: [X, TABLE.top + 0.003, TABLE.z + 0.16] as Vec, turn: 0, size: [0.56, 0.36, 0.28] as Vec },
   bitcoin: { at: [X + 1.12, TABLE.top + 0.003, TABLE.z + 0.04] as Vec, turn: -0.12, size: [0.36, 0.56, 0.36] as Vec },
+  savings: { at: [X + 0.61, TABLE.top + 0.003, TABLE.z + 0.06] as Vec, turn: -0.06, size: [0.46, 0.17, 0.12] as Vec },
 } as const;
 export type SpotId = keyof typeof SPOTS;
-for (const [id, share] of [['gold', [0.8, 0.12, 0.8]], ['bitcoin', [0.8, 0.8, 0.8]], ['cycles', [0.95, 0.75, 0.9]]] as const) {
+for (const [id, share] of [['gold', [0.8, 0.12, 0.8]], ['bitcoin', [0.8, 0.8, 0.8]], ['cycles', [0.95, 0.75, 0.9]], ['savings', [0.94, 0.5, 0.7]]] as const) {
   const { at, turn, size: [w, h, d] } = SPOTS[id];
   part(at[0], at[2], turn, [0, at[1] + 0.004 + (h * share[1]) / 2, 0], [w * share[0], h * share[1], d * share[2]], { sides: 'xXYzZ', fine: 4, ghost: true, white: 0.35 });
 }
@@ -514,7 +515,7 @@ plan.finish({
   ],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [1, 'bounced'], [2, 'direct'], [2, 'bounced']],
   probes: () => ({
-    gold: infront('gold', 0.34, 0.3), bitcoin: infront('bitcoin', 0.3, 0.3), cycles: infront('cycles', 0.24, 0.3),
+    gold: infront('gold', 0.34, 0.3), bitcoin: infront('bitcoin', 0.3, 0.3), cycles: infront('cycles', 0.24, 0.3), savings: infront('savings', 0.16, 0.16),
     clock: [X, CLOCK.y, north + 0.32], globe: [X, 3.2, -16.2], bar: [X, FACE.high + 0.2, north + 0.7], glass: [X - 0.6, TABLE.top + 0.36, TABLE.z],
   }),
 });

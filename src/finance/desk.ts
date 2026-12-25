@@ -15,6 +15,7 @@ const desks = new Desks<News>(
     gold: () => import('./sheets/gold'),
     bitcoin: () => import('./sheets/bitcoin'),
     cycles: () => import('./sheets/cycles'),
+    savings: () => import('./sheets/savings'),
   },
   (id) => document.querySelector<HTMLElement>(`[data-finance="${id}"]`)!,
   'This page did not arrive. Are you online? ',
