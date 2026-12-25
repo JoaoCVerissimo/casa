@@ -50,6 +50,8 @@ export const SPOTS = {
   hide: { at: [X - 1.42, 0, -20.2], turn: 0.2, size: [0.86, 1.86, 0.7] },
   xray: { at: [X + 4.02, 1.45, ROOM.north + 0.112], turn: 0, size: [0.98, 0.78, 0.12] },
   lock: { at: [X + 1.62, 0, -20.25], turn: -0.24, size: [0.7, 0.98, 0.6] },
+  cut: { at: on('right', 0.24, 0.24), turn: -0.16, size: [0.52, 0.24, 0.2] },
+  pages: { at: on('left', -0.12, 0.17), turn: 0.16, size: [0.5, 0.13, 0.3] },
 } satisfies Record<string, { at: Vec; turn: number; size: Vec }>;
 export type Spot = keyof typeof SPOTS;
 
@@ -424,17 +426,25 @@ for (const { at: [x, y, z], r } of LAMPS) {
 
 /* The tools themselves stop the light too ------------------------------------------------------ */
 
+/** Where the nose of the stapler is, seen from the pile of paper, and which way it looks. */
+export const STAPLER = { x: -0.082, z: -0.11, turn: -0.62 } as const;
 export const SCREEN = { at: on('right', -1.08, -0.3), turn: 0.42, wide: 0.52, high: 0.39, up: 0.2 } as const;
 for (const [id, { at, turn, size }] of Object.entries(SPOTS) as [Spot, { at: Vec; turn: number; size: Vec }][]) {
   const [w, h, d] = size;
   // Roughly: most of them are thinner than the room they take.
-  const share = { random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1] }[id] as Vec;
+  const share = { random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1], cut: [0.94, 0.4, 0.7], pages: [0.37, 0.12, 0.85] }[id] as Vec;
   const low = id === 'hide' ? 0.62 : 0.004;
   part(at[0], at[2], turn, [0, at[1] + low + (h * share[1]) / 2, 0], [w * share[0], h * share[1], d * share[2]], { sides: 'xXYzZ', fine: 4, ghost: true, white: 0.35 });
 }
 {
   const { at, turn, wide, high, up } = SCREEN;
   part(at[0], at[2], turn, [0, at[1] + up + high / 2, 0], [wide, high, 0.012], { sides: 'zZ', fine: 8, ghost: true, white: 0.8 });
+}
+{
+  // The stapler reaches over the pile from behind, and is much narrower than it.
+  const { at, turn } = SPOTS.pages;
+  const { x, z, turn: its } = STAPLER;
+  part(at[0], at[2], turn, [x - Math.cos(its) * 0.1, at[1] + 0.022, z + Math.sin(its) * 0.1], [0.15, 0.032, 0.04], { sides: 'xXYzZ', fine: 4, ghost: true, white: 0.35 });
 }
 
 /* Light --------------------------------------------------------------------------------------- */
@@ -458,7 +468,7 @@ plan.finish({
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [1, 'bounced']],
   probes: () => ({
     random: infront('random', 0.3, 0.3), pdf: infront('pdf', 0.36, 0.36), crop: infront('crop', 0.22, 0.2), convert: infront('convert', 0.36, 0.3), metadata: infront('metadata', 0.3, 0.26),
-    hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
+    hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), cut: infront('cut', 0.2, 0.2), pages: infront('pages', 0.16, 0.24), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
     clock: [X, CLOCK.y, north + 0.3], lamp: [TABLES.left.x, 2.5, TABLES.left.z + 0.4],
   }),
 });

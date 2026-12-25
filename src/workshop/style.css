@@ -51,6 +51,104 @@
     }
   }
 
+  /* Every page of a PDF, to be put into another order. */
+  .leaves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 18px 14px;
+    max-height: 62vh;
+    margin: 0;
+    padding: 6px 6px 10px;
+    overflow: auto;
+    list-style: none;
+
+    li {
+      position: relative;
+      cursor: grab;
+    }
+    .sheet-of {
+      position: relative;
+      display: grid;
+      height: 148px;
+      place-items: center;
+    }
+    img {
+      max-width: 100%;
+      max-height: 148px;
+      background: #fffdf8;
+      box-shadow: 0 1px 2px rgb(60 35 5 / 0.35), 0 7px 14px -6px rgb(60 35 5 / 0.5);
+    }
+    /* While nobody has drawn it yet. */
+    img:not([src]) {
+      width: 104px;
+      height: 147px;
+      color: transparent;
+    }
+    button {
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    button:hover:enabled {
+      background: rgb(120 80 30 / 0.16);
+    }
+    button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .sheet-of button {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 28px;
+      height: 28px;
+      padding: 0 0 3px;
+      background: var(--paper);
+      box-shadow: inset 0 0 0 1px #90713f;
+    }
+    .sheet-of button:hover {
+      background: #e5d1a5;
+    }
+    .turns {
+      display: grid;
+      grid-template-columns: 1fr 46px 1fr;
+      margin-top: 7px;
+
+      input {
+        width: 46px;
+        height: 30px;
+        padding: 0;
+        text-align: center;
+      }
+    }
+    .lifted {
+      opacity: 0.35;
+    }
+    /* Where a page is going to end up, and where a file does. */
+    .here-before::before,
+    .here-after::before,
+    .last::after {
+      position: absolute;
+      inset-block: 0 34px;
+      right: -9px;
+      width: 4px;
+      background: #a3461c;
+      content: '';
+    }
+    .here-before::before {
+      right: auto;
+      left: -9px;
+    }
+    .last::after {
+      width: 0;
+      border-left: 2px dashed #7a4a16;
+      background: none;
+    }
+  }
+
   /* Pages, the way they will come out of the press. */
   .pages {
     display: flex;
@@ -202,6 +300,167 @@
   .grip:is([data-grip='1,-1'], [data-grip='-1,1']) { cursor: nesw-resize; }
   .grip:is([data-grip='0,-1'], [data-grip='0,1']) { cursor: ns-resize; }
   .grip:is([data-grip='1,0'], [data-grip='-1,0']) { cursor: ew-resize; }
+
+  /* A film on the cutting table. */
+  .projected {
+    display: grid;
+    justify-items: center;
+    background: #17100a;
+
+    video,
+    canvas {
+      max-width: 100%;
+      max-height: min(46vh, 480px);
+    }
+    video {
+      width: 100%;
+      cursor: pointer;
+    }
+  }
+  .film {
+    --grip: 16px;
+    --holes: repeating-linear-gradient(90deg, transparent 0 5px, #e9d8b2 5px 12px, transparent 12px 17px) 50% / auto 6px repeat-x;
+    position: relative;
+    padding: 12px var(--grip);
+    background: #1d130c;
+    touch-action: pan-y;
+    cursor: pointer;
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset: 3px 0 auto;
+      height: 6px;
+      background: var(--holes);
+      content: '';
+    }
+    &::after {
+      inset: auto 0 3px;
+    }
+    &.sounds {
+      background: #f3e6c6;
+      box-shadow: inset 0 0 0 1px #90713f;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 64px;
+    }
+    i {
+      position: absolute;
+      inset-block: 0;
+      pointer-events: none;
+    }
+    /* What stays behind. */
+    .gone {
+      background: rgb(36 20 6 / 0.68);
+    }
+    &.sounds .gone {
+      background: rgb(120 84 40 / 0.42);
+    }
+    .before {
+      left: 0;
+      width: calc(var(--grip) + (100% - 2 * var(--grip)) * var(--real-of));
+    }
+    .after {
+      right: 0;
+      width: calc(var(--grip) + (100% - 2 * var(--grip)) * var(--rest-of));
+    }
+    /* What comes along because there is no whole picture any later. */
+    .sooner {
+      left: calc(var(--grip) + (100% - 2 * var(--grip)) * var(--real-of));
+      width: calc((100% - 2 * var(--grip)) * (var(--from-of) - var(--real-of)));
+      background: repeating-linear-gradient(135deg, rgb(224 170 62 / 0.75) 0 3px, rgb(36 20 6 / 0.4) 3px 8px);
+    }
+    .now {
+      left: calc(var(--grip) + (100% - 2 * var(--grip)) * var(--now-of) - 1px);
+      width: 2px;
+      background: #c2391f;
+      box-shadow: 0 0 0 1px rgb(255 246 224 / 0.6);
+    }
+    /* Two slides on top of each other. Only their grips can be touched. */
+    input {
+      position: absolute;
+      inset: 0;
+      width: calc(100% - var(--grip));
+      height: 100%;
+      margin: 0;
+      background: none;
+      appearance: none;
+      pointer-events: none;
+
+      &::-webkit-slider-runnable-track {
+        height: 100%;
+      }
+      &::-webkit-slider-thumb {
+        width: var(--grip);
+        height: 100%;
+        background: var(--brass);
+        box-shadow: 0 0 0 1px rgb(40 20 5 / 0.6), 0 2px 7px rgb(40 20 5 / 0.6);
+        appearance: none;
+        pointer-events: auto;
+        cursor: ew-resize;
+      }
+      &::-moz-range-thumb {
+        width: var(--grip);
+        height: 100%;
+        border: 0;
+        border-radius: 0;
+        background: var(--brass);
+        box-shadow: 0 0 0 1px rgb(40 20 5 / 0.6), 0 2px 7px rgb(40 20 5 / 0.6);
+        pointer-events: auto;
+        cursor: ew-resize;
+      }
+      &:focus-visible {
+        outline: none;
+      }
+      &:focus-visible::-webkit-slider-thumb {
+        outline: 3px solid #a3461c;
+        outline-offset: 2px;
+      }
+      &:focus-visible::-moz-range-thumb {
+        outline: 3px solid #a3461c;
+        outline-offset: 2px;
+      }
+    }
+    --brass: linear-gradient(90deg, transparent 6px, rgb(70 40 8 / 0.7) 6px 7px, transparent 7px 9px, rgb(70 40 8 / 0.7) 9px 10px, transparent 10px), linear-gradient(90deg, #f0cf86, #c0913b);
+    .to {
+      left: var(--grip);
+    }
+    &.late .from {
+      z-index: 1;
+    }
+  }
+
+  .naming {
+    align-items: end;
+    gap: 14px;
+
+    .field {
+      flex: 0 1 380px;
+    }
+    input {
+      width: 100%;
+    }
+  }
+  .keys {
+    align-items: center;
+  }
+  .timed {
+    align-items: end;
+    gap: 14px;
+
+    output {
+      display: block;
+      padding-block: 9px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
 
   /* The light box, and what is found with it. */
   .glass {

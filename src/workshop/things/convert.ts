@@ -12,7 +12,7 @@ export type ConvertNews = { done: number | null; picture?: { it: CanvasImageSour
 const BODY = enamel('#3f4a42', 0.42);
 
 /** A reel with holes in it, lying in x and y. */
-function reel(r: number): THREE.BufferGeometry {
+export function reel(r: number): THREE.BufferGeometry {
   const shape = new THREE.Shape().absarc(0, 0, r, 0, Math.PI * 2);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;

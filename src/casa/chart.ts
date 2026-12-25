@@ -39,6 +39,8 @@ const STEPS: [apart: number, falls: (d: Date) => boolean, write: Intl.DateTimeFo
   [365 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0, { year: 'numeric' }],
   [730 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0 && d.getFullYear() % 2 === 0, { year: 'numeric' }],
   [1826 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0 && d.getFullYear() % 5 === 0, { year: 'numeric' }],
+  [3652 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0 && d.getFullYear() % 10 === 0, { year: 'numeric' }],
+  [7305 * DAY, (d) => d.getHours() === 0 && d.getDate() === 1 && d.getMonth() === 0 && d.getFullYear() % 20 === 0, { year: 'numeric' }],
 ];
 
 /** The moments between two others that deserve a date. */

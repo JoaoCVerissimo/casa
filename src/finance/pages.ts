@@ -14,5 +14,6 @@ export const sheets = [
   { id: 'gold', name: 'Gold and silver', text: 'What an ounce costs right now, and what yours is worth.' },
   { id: 'bitcoin', name: 'Bitcoin', text: 'What it costs right now, trade by trade.' },
   { id: 'cycles', name: 'Bitcoin cycles', text: 'The price next to its realized, balanced and terminal price, since the beginning.', wide: true },
+  { id: 'savings', name: 'Savings over time', text: 'So much a month, for so many years. What becomes of it, and what that still buys.' },
 ] as const satisfies Sheet[];
 export type SheetId = (typeof sheets)[number]['id'];

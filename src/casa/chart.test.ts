@@ -20,7 +20,7 @@ describe('a chart', () => {
   });
   it('never writes more dates than fit', () => {
     const now = +new Date(2026, 11, 23);
-    for (const days of [1, 7, 30, 365, 1500, 6000]) {
+    for (const days of [1, 7, 30, 365, 1500, 6000, 14_600, 36_525]) {
       const found = dates(now - days * 86_400_000, now, 7);
       expect(found.length, `${days} days`).toBeGreaterThan(1);
       expect(found.length, `${days} days`).toBeLessThanOrEqual(9);
@@ -28,7 +28,7 @@ describe('a chart', () => {
   });
   it('writes at least two dates, on narrow charts too', () => {
     // Every day of a year, because it depends on where the first of a month falls.
-    for (let day = 0; day < 366; day++) for (const days of [1, 7, 30, 365, 1500, 6000]) {
+    for (let day = 0; day < 366; day++) for (const days of [1, 7, 30, 365, 1500, 6000, 14_600, 36_525]) {
       const now = +new Date(2026, 0, 1 + day, 9, 40);
       const found = dates(now - days * 86_400_000, now, 3.4);
       expect(found.length, `${days} days until ${new Date(now).toDateString()}`).toBeGreaterThan(1);

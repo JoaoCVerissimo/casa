@@ -186,3 +186,63 @@ test.describe('the cycles', () => {
     await expect(tool.getByRole('row', { name: 'Realized price' })).toContainText(/\$\d/);
   });
 });
+
+test.describe('savings over time', () => {
+  const sheet = '[data-finance=savings]';
+  /** What a hundred at the end of every month and a thousand to begin with become. */
+  const grown = (years: number, growth: number) => {
+    const i = (1 + growth) ** (1 / 12) - 1;
+    return 1000 * (1 + growth) ** years + (i ? (100 * ((1 + i) ** (years * 12) - 1)) / i : 1200 * years);
+  };
+
+  /** This month, so many years from now. */
+  const later = (years: number) => new Date(new Date().getFullYear() + years, new Date().getMonth(), 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+  test('says what becomes of it, and what that still buys', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('finance/savings/', { answers: everybody });
+    const tool = page.locator(sheet);
+    await expect(tool.locator('.answer')).toHaveText(`${euros(grown(20, 0.04), 0)}after 20 years, if it goes like that`);
+    const cells = tool.locator('.lines .number');
+    await expect(cells).toHaveText([euros(25_000, 0), euros(grown(20, 0.04), 0), euros(grown(20, 0.04) / 1.02 ** 20, 0)]);
+    await expect(tool.locator('caption')).toHaveText(`At the end, in ${later(20)}`);
+    await tool.getByLabel('For so many years').fill('30');
+    await tool.getByLabel('Growth a year, in %').fill('5,5');
+    await tool.getByRole('radio', { name: 'Dollar' }).check();
+    await expect(tool.locator('.total')).toHaveText(dollars(grown(30, 0.055), 0));
+    // With nothing but prices going up, it only shrinks.
+    await tool.getByLabel('Growth a year, in %').fill('0');
+    await expect(cells).toHaveText([dollars(37_000, 0), dollars(37_000, 0), dollars(37_000 / 1.02 ** 30, 0)]);
+    // It is nobody's business to say what to do with that.
+    await expect(tool).toContainText('This is a sum, not advice.');
+  });
+
+  test('shows any month on the way there', async ({ visit }) => {
+    const page = await visit('finance/savings/', { answers: everybody });
+    const tool = page.locator(sheet);
+    const time = tool.getByRole('slider', { name: 'What you put in, and what there is, over time' });
+    await time.focus();
+    await page.keyboard.press('Home');
+    await expect(tool.locator('caption')).toHaveText('Today');
+    await expect(tool.locator('.lines .number')).toHaveText(Array(3).fill(euros(1000, 0)));
+    for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
+    await expect(tool.locator('caption')).toHaveText(later(1));
+    await expect(tool.locator('.lines .number').nth(1)).toHaveText(euros(grown(1, 0.04), 0));
+    await expect(time).toHaveAttribute('aria-valuetext', `${later(1)}: ${euros(grown(1, 0.04), 0)}`);
+  });
+
+  test('says so when there is nothing to work with, and remembers the rest', async ({ visit }) => {
+    const page = await visit('finance/savings/', { answers: everybody });
+    const tool = page.locator(sheet);
+    await tool.getByLabel('Every month').fill('a lot');
+    await expect(tool).toContainText('One of these numbers makes no sense to me.');
+    await expect(tool.getByLabel('Every month')).toHaveClass(/wrong/);
+    await expect(tool.locator('.answer')).toBeHidden();
+    await tool.getByLabel('Every month').fill('0');
+    await tool.getByLabel('To begin with').fill('0');
+    await expect(tool).toContainText('Nothing goes in, so nothing comes out.');
+    await tool.getByLabel('Every month').fill('250');
+    await expect(tool.locator('.answer')).toBeVisible();
+    await page.reload();
+    await expect(tool.getByLabel('Every month')).toHaveValue('250');
+  });
+});
