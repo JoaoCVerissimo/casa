@@ -100,7 +100,7 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 | `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
 | `test/` | The tests that look at more than one file: `site/` with made-up neighbours, `live/` with the real ones. The others are next to what they test. |
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to add a record, a book, a tool, an exercise or a room. [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to add a record, a book, a tool, an exercise or a room. [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are. [CLAUDE.md](CLAUDE.md) is the short version for whoever works on this with Claude Code, and [REVIEW.md](REVIEW.md) is what its reviews look for.
 
 ## Adding to the portfolio
 
