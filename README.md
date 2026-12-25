@@ -13,10 +13,10 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
 | `/tv/` | A tube television with a teletext channel, remote included. |
 | `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
-| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, and an X-ray shows what is hidden in a picture. Files never leave the computer. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, one cuts films without making them any worse, one puts PDFs together and takes them apart, and an X-ray shows what is hidden in a picture. Files never leave the computer. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
 | `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
-| `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles. |
+| `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles, and stacks of coins that show what comes of saving a little every month. |
 | `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
 | `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. |
 
@@ -130,7 +130,7 @@ Most of what this is built on is under the MIT licence: [three.js](https://three
 | [Mediabunny](https://github.com/Vanilagy/mediabunny) | MPL 2.0 | Films and sounds. Its encoders contain FFmpeg's AAC and LAME (LGPL), and libFLAC (BSD). |
 | [ExifReader](https://github.com/mattiasw/ExifReader) | MPL 2.0 | What a photo knows about itself. |
 | [magick-wasm](https://github.com/dlemstra/magick-wasm) | Apache 2.0 | Picture formats. |
-| [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 | Reading somebody's PDF. It only gets loaded for that. |
+| [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 | Reading somebody's PDF, and bringing its pages into another order. It only gets loaded for that. |
 | [age-encryption](https://github.com/FiloSottile/typage) | BSD | Locking files. |
 | [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD | The stars, their names, the lines between them and the Milky Way. |
 | [world-atlas](https://github.com/topojson/world-atlas) | ISC | The coasts on the globe. |

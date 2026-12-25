@@ -155,6 +155,14 @@ A clean copy holds the same picture and the same sound, bit by bit, in a new box
 
 The ffmpeg that is there for old formats has a mistake in it: half the time, it never finishes writing a JPEG. So it writes PNGs. `old.wmv` in `test/files` is a film it happens with every time.
 
+## Cutting without saving again
+
+Saving a film again makes it a little worse every time. So **Cut a film** takes the same bits, only fewer of them, see `cuts.ts` in `src/workshop/kit`. There is a catch: most pictures in a film only say what is different from the one before, and only every few seconds there is a whole one. A film can only begin at one of those, so the sheet says where that is. Whoever wants another moment can have the picture saved again, and the sound still stays as it is.
+
+What gets lost on the way depends on the file, and there is no list of it. So `terms` cuts off a tenth of a second, compares what it says about itself with the original, and the sheet says what is missing before anybody presses the button.
+
+**PDF pages** works the same way. PDF.js, which the reading room has as well (`src/lib/mozilla.ts`), copies whatever belongs to a page, and nothing gets drawn again. If all pages come from one file, its password stays. If they come from several, it is gone, and so are their titles and authors. The sheet says so beforehand, and afterwards it opens what came out and counts the pages.
+
 ## Other browsers
 
 All of this was made in Chrome, and GitHub also tries it in Safari's engine and in Firefox. What to look out for:
