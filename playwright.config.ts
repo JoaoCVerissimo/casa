@@ -7,6 +7,8 @@ import { defineConfig } from '@playwright/test';
  */
 const site = process.env.SITE?.replace(/\/+$/, '') || undefined;
 const mac = process.platform === 'darwin';
+/** Two copies of the house on one computer need one each, or the second one looks at the first one's site without a word. */
+const port = process.env.PORT ?? '4400';
 /** Without a graphics card everything still works, only slower. That is how it runs on GitHub. */
 const slow = !!process.env.CI;
 /** Without one, Chrome does the graphics by calculation, and that takes half a minute for a paper with a lot of fine lines on it. So it had better draw those the old way. */
@@ -33,7 +35,7 @@ export default defineConfig({
   retries: slow ? 1 : 0,
   reporter: slow ? [['github'], ['list']] : 'list',
   use: {
-    baseURL: site ?? 'http://127.0.0.1:4400',
+    baseURL: site ?? `http://127.0.0.1:${port}`,
     viewport: { width: 1280, height: 800 },
     acceptDownloads: true,
     actionTimeout: slow ? 45_000 : 9_000,
@@ -62,5 +64,5 @@ export default defineConfig({
     // All pages with the real neighbours, one after the other, because some of them only answer so often.
     { name: 'live', testDir: 'test/live', ...alone, use: chrome },
   ],
-  ...(!site && { webServer: { command: 'node --experimental-strip-types --no-warnings scripts/serve.ts 4400', url: 'http://127.0.0.1:4400', reuseExistingServer: true, stdout: 'ignore' } }),
+  ...(!site && { webServer: { command: `node --experimental-strip-types --no-warnings scripts/serve.ts ${port}`, url: `http://127.0.0.1:${port}`, reuseExistingServer: true, stdout: 'ignore' } }),
 });
