@@ -33,6 +33,7 @@
     "@mediabunny/aac-encoder": "1.66.5",
     "@mediabunny/flac-encoder": "1.66.5",
     "@mediabunny/mp3-encoder": "1.66.5",
+    "@noble/hashes": "2.5.1",
     "age-encryption": "0.3.1",
     "astro": "^6.4.8",
     "astronomy-engine": "2.1.19",

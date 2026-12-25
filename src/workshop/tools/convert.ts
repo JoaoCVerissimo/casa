@@ -3,7 +3,7 @@ import { bar } from '../kit/bar';
 import { calmly, choice, fill, h, key, tick, type Choice, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { facts, type Facts } from '../kit/facts';
-import { codecName, lasts, oldPlan, SOUNDS, type FilmFacts, type FilmGoal, type Goal, type How, type Plan, type SoundGoal } from '../kit/film';
+import { codecName, FILMS, LARGE, lasts, oldPlan, SOUNDS, type FilmFacts, type FilmGoal, type Goal, type How, type Plan, type SoundGoal } from '../kit/film';
 import { fresh, result, safe, save } from '../kit/files';
 import { keep } from '../../casa/keep';
 import { KINDS, look, stem, type Kind } from '../kit/kind';
@@ -39,9 +39,6 @@ interface Item {
   el: HTMLElement;
   says: HTMLElement;
 }
-
-/** More than that is too much for the program that reads old formats. */
-const LARGE = 1.9e9;
 
 const PICTURE: readonly (readonly [PictureGoal, string, string])[] = [
   ['jpeg', 'JPEG', 'Small, and opens everywhere. Made for photos.'],
@@ -85,7 +82,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
   let working = false;
   let stopped = false;
 
-  const zone = drop('Choose files', { accept: `${PICTURES},video/*,audio/*,.mkv,.avi,.wmv,.flv,.ts,.mts,.m2ts,.vob,.flac,.opus`, take, more: 'Pictures, films and sounds, as many as you like.' });
+  const zone = drop('Choose files', { accept: `${PICTURES},${FILMS}`, take, more: 'Pictures, films and sounds, as many as you like.' });
   const list = h('ul', { class: 'files things' });
   const more = drop('Add more', { take });
   more.className = 'drop slim';

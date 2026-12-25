@@ -13,7 +13,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
 | `/tv/` | A tube television with a teletext channel, remote included. |
 | `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
-| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, and an X-ray shows what is hidden in a picture. Files never leave the computer. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
 | `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
 | `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles. |

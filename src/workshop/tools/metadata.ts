@@ -2,22 +2,24 @@ import ExifReader, { type ExpandedTags } from 'exifreader';
 import { carry, type Desk, type Hand } from '../desk';
 import { CLEANERS } from '../kit/clean';
 import { mainColours } from '../kit/colours';
-import { copier, fill, h, key, svg, type Kid } from '../../casa/dom';
+import { copier, fill, h, key, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
+import { bar } from '../kit/bar';
 import { aboutDrawing, cleanDrawing } from '../kit/drawing';
 import { facts, type Facts } from '../kit/facts';
 import { save, saved } from '../kit/files';
-import { ending, kindOf, KINDS, stem, type Kind } from '../kit/kind';
+import { FILMS, LARGE, type FilmNotes } from '../kit/film';
+import { filmSections, filmStory, knowFilm, tellingFilm, type FilmKnown } from '../kit/filmed';
+import { ending, kindOf, KINDS, look, stem, type Kind } from '../kit/kind';
 import { AGAIN } from '../kit/again';
 import type { KindId } from '../kit/magick';
 import { everything, know, sections, story, telling, type Known, type Row } from '../kit/notes';
 import { bytes, many, plain } from '../../lib/numbers';
 import { close, draw, open, PICTURES, type Opened } from '../kit/picture';
-import { told } from '../../lib/plainly';
-import { magick, own } from '../kit/workers';
+import { Plainly, told } from '../../lib/plainly';
+import { an, fingerprint, inWords, map, named, raw, savedHere, shape, table } from '../kit/sheets';
+import { films, magick, old, own } from '../kit/workers';
 import type { MetadataNews } from '../things/metadata';
-
-const an = (name: string) => `${/^([aeiou]|HE|MP|M4|X)/i.test(name) ? 'an' : 'a'} ${name}`;
 
 async function read(b: Uint8Array): Promise<ExpandedTags> {
   try {
@@ -28,6 +30,12 @@ async function read(b: Uint8Array): Promise<ExpandedTags> {
   }
 }
 
+/** Where the camera was looking, in degrees. */
+function facing(tags: ExpandedTags): number | null {
+  const it = Number((tags.exif as Record<string, { description?: string }> | undefined)?.GPSImgDirection?.description ?? NaN);
+  return Number.isFinite(it) ? it : null;
+}
+
 /** Looks for a word in a file. */
 function holds(b: Uint8Array, word: string): boolean {
   const w = Uint8Array.from(word, (c) => c.charCodeAt(0));
@@ -35,22 +43,17 @@ function holds(b: Uint8Array, word: string): boolean {
   return false;
 }
 
-/** The shape of a picture in small numbers: 3 : 2. */
-function shape(w: number, h: number): string {
-  for (let d = 1; d <= 21; d++) {
-    const n = (w / h) * d;
-    if (Math.abs(n - Math.round(n)) < 0.004 * d) return `${Math.round(n)} : ${d}`;
-  }
-  return `${plain(w / h)} : 1`;
-}
-
-const table = (rows: Row[]): HTMLElement =>
-  h('table', { class: 'facts' }, h('tbody', null, rows.map(({ name, value, why }) => h('tr', null, h('th', { scope: 'row' }, name), h('td', null, value, why ? h('small', null, why) : null)))));
+/** One, two and three. */
+const listed = (it: string[]): string => (it.length > 1 ? `${it.slice(0, -1).join(', ')} and ${it.at(-1)}` : it[0]!);
+const signature = (): Kid => [h('h3', null, 'Signed'), h('p', null, 'It carries Content Credentials (C2PA): a signed note about where it comes from and what was done to it. '), h('p', { class: 'source' }, 'Whether the signature is right, I do not check.')];
 
 export function mount({ body, tell }: Desk<MetadataNews>): Hand {
   let pic: Opened | null = null;
-  const zone = drop('Choose a picture', { accept: PICTURES, many: false, take });
-  const again = drop('Look at another one', { accept: PICTURES, many: false, take });
+  /** Changes with every file, so that nobody waits for an answer about the one before. */
+  let turn = 0;
+  const accept = `${PICTURES},${FILMS}`;
+  const zone = drop('Choose a file', { accept, many: false, take, more: 'A picture, a film or a sound.' });
+  const again = drop('Look at another one', { accept, many: false, take });
   again.className = 'drop slim';
   const note = h('p', { 'aria-live': 'polite' });
   const sheet = h('div', { class: 'stack' });
@@ -58,22 +61,114 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
 
   async function take([file]: File[]): Promise<void> {
     if (!file) return;
+    const mine = ++turn;
     fill(note, 'Reading…');
     try {
+      const kind = await look(file);
+      if (kind.sort === 'video' || kind.sort === 'sound') return await film(file, kind, mine);
+      if (kind.sort === 'other') throw new Plainly(`${file.name} is neither a picture nor a film nor a sound${kind.id === 'file' ? '' : `, it is ${an(kind.name)}`}.`);
       const it = await open(file, (why) => fill(note, why));
       const b = new Uint8Array(await file.arrayBuffer());
       const [tags, hash] = await Promise.all([read(b), crypto.subtle?.digest('SHA-256', b)]);
-      if (pic) close(pic);
+      if (mine !== turn) return close(it);
+      ready();
       pic = it;
-      fill(note);
-      zone.hidden = true;
-      again.hidden = false;
       show(it, b, tags, hash);
       tell({ picture: { it: it.el, w: it.el.naturalWidth || it.width, h: it.el.naturalHeight || it.height } });
     } catch (e) {
-      fill(note, h('span', { class: 'problem' }, told(e)));
+      if (mine === turn) fill(note, h('span', { class: 'problem' }, told(e)));
     }
   }
+  /** There is something to read now, instead of a place to put it. */
+  function ready(): void {
+    if (pic) close(pic);
+    pic = null;
+    fill(note);
+    zone.hidden = true;
+    again.hidden = false;
+  }
+
+  /* Films and sounds --------------------------------------------------------------------------- */
+
+  async function film(file: File, kind: Kind, mine: number): Promise<void> {
+    let it = await films.do('notes', [file]).catch(() => null);
+    if (!it) {
+      if (file.size > LARGE) throw new Plainly('This is an old format, and too large for the program that reads those.');
+      if (mine === turn) fill(note, 'An old format. Getting the program that reads it (10 MB, only once).');
+      it = await old.do('notes', [file]);
+    }
+    if (!it) throw new Plainly('I cannot read this one. It may be damaged, or not finished downloading.');
+    const seen = await still(file, it);
+    if (mine !== turn) return;
+    ready();
+    const known = knowFilm(it);
+    const print = h('span', null, 'Working it out…');
+    fill(sheet,
+      h('div', { class: 'row meet' }, seen && h('div', { class: 'mounted' }, framed(seen, file.name)), h('div', { class: 'story' }, filmStory(it, known).map((line) => h('p', null, line)))),
+      copyOfFilm(file, kind, it, known),
+      filmSections(it, known, file.size).map(({ name, rows }) => [h('h3', null, name), table(rows), name === 'Where' && known.place && map(known.place, known.facing)]),
+      it.signed && signature(),
+      h('h3', null, 'The file'), table([...named(file, kind), { name: 'Size', value: bytes(file.size) }, savedHere(file), fingerprint(print)]),
+      raw(it.labels),
+    );
+    if (seen) tell({ picture: { it: seen, w: seen.width, h: seen.height } });
+    // A large film takes a while to go through, and nobody has to wait for that.
+    fill(print, await own.do('fingerprint', [file]).then(inWords, () => 'I could not read all of it'));
+  }
+
+  /** One picture out of a film, or the cover of a record. */
+  async function still(file: File, it: FilmNotes): Promise<ImageBitmap | null> {
+    try {
+      if (it.strands.some((s) => s.sort === 'video')) {
+        if (!it.facts.old) return await films.do('poster', [file]);
+        const blob = await old.do('poster', [file, it.facts.seconds]);
+        return blob && (await createImageBitmap(blob));
+      }
+      return it.cover && (await createImageBitmap(new Blob([it.cover.data as BlobPart], { type: it.cover.type })));
+    } catch {
+      return null;
+    }
+  }
+  function framed(it: ImageBitmap, name: string): HTMLElement {
+    const s = Math.min(1, 420 / Math.max(it.width, it.height));
+    const el = draw(it, it.width * s, it.height * s);
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', name);
+    return el;
+  }
+
+  function copyOfFilm(file: File, kind: Kind, it: FilmNotes, known: FilmKnown): Kid {
+    // Nothing gets promised that I could not keep.
+    if (kind.id === 'ts') return h('p', { class: 'source' }, 'This format has no place for notes. Some video cameras write the date in between the pictures, though, and I cannot take that out.');
+    const count = tellingFilm(it.labels).length;
+    const gone = [count > 0 && many(count, 'note'), known.place && 'the place', it.made && 'the day it was made', it.chapters.length > 0 && 'its chapters', it.beside.length > 0 && 'what runs alongside'].filter(Boolean) as string[];
+    const out = h('div', { 'aria-live': 'polite' });
+    const progress = bar();
+    const go = key('Save a clean copy', async () => {
+      go.disabled = true;
+      fill(out);
+      progress.go('Moving it into a new box…');
+      try {
+        let clean = it.facts.old ? null : await films.do('clean', [file, kind.id], progress.at);
+        if (!clean) {
+          if (file.size > LARGE) throw new Plainly('This file is too large for the program that can do that.');
+          progress.go('Getting a program that can do that (10 MB, only once).');
+          clean = await old.do('clean', [file, kind.id, it.facts.seconds], progress.at);
+        }
+        const again = it.facts.old ? await old.do('notes', [clean]) : await films.do('notes', [clean]);
+        const left = again ? tellingFilm(again.labels).length + again.beside.length + again.chapters.length + (again.made ? 1 : 0) : 0;
+        fill(out, saved(clean, `${stem(file.name)} clean.${ending(file.name) || kind.ends[0]}`, !again ? 'I could not read it again, so have a look yourself' : left ? `${many(left, 'note')} left` : 'I looked again: nothing is left'));
+      } catch (e) {
+        fill(out, h('p', { class: 'problem' }, told(e)));
+      }
+      progress.stop();
+      go.disabled = false;
+    });
+    const what = it.strands.some((s) => s.sort === 'video') ? 'Picture and sound stay' : 'The sound stays';
+    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${listed(gone)}. ${what} the same, bit by bit.` : 'There is hardly anything to clean.')), progress.el, out);
+  }
+
+  /* Pictures ----------------------------------------------------------------------------------- */
 
   function show(it: Opened, b: Uint8Array, tags: ExpandedTags, hash?: ArrayBuffer): void {
     const { file, kind } = it;
@@ -92,12 +187,12 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       h('div', { class: 'row meet' }, h('div', { class: 'mounted' }, h('img', { src: it.url, alt: file.name })), h('div', { class: 'story' }, words.map((line) => h('p', null, line)))),
       copyOf(it, b, known, talk.length || lines.length, !!rest),
       lines.length > 0 && [h('h3', null, 'Written in it'), table(lines)],
-      sections(tags, known).map(({ name, rows }) => [h('h3', null, name), table(rows), name === 'Where' && known.place && map(known.place, tags)]),
-      signed && [h('h3', null, 'Signed'), h('p', null, 'It carries Content Credentials (C2PA): a signed note about where it comes from and what was done to it. '), h('p', { class: 'source' }, 'Whether the signature is right, I do not check.')],
+      sections(tags, known).map(({ name, rows }) => [h('h3', null, name), table(rows), name === 'Where' && known.place && map(known.place, facing(tags))]),
+      signed && signature(),
       h('h3', null, 'The picture'), table(looks(it, about, tags)),
       swatches(it),
       preview(tags, it),
-      h('h3', null, 'The file'), table(paper(it, b, about, hash)),
+      h('h3', null, 'The file'), paper(it, b, about, hash),
       rest && behind(rest, it),
       about.comments.length > 0 && [h('h3', null, 'Written into it'), about.comments.map((c) => h('blockquote', null, c.slice(0, 2000)))],
       raw(all),
@@ -126,20 +221,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       go.disabled = false;
     });
     const gone = [notes > 0 && many(notes, 'note'), known.place && 'the place', known.serial && 'the serial number', extra && 'what comes after the picture'].filter(Boolean) as string[];
-    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${gone.length > 1 ? `${gone.slice(0, -1).join(', ')} and ${gone.at(-1)}` : gone[0]}. ${same ? 'The picture itself stays the same, to the last pixel.' : drawn ? 'It looks the same.' : 'This format cannot be cleaned as it is.'}` : 'There is hardly anything to clean.')), out);
-  }
-
-  function map({ lat, lon }: { lat: number; lon: number }, tags: ExpandedTags): Kid {
-    const facing = Number((tags.exif as Record<string, { description?: string }> | undefined)?.GPSImgDirection?.description ?? NaN);
-    const where = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-    return h('div', { class: 'row place-of' },
-      Number.isFinite(facing) && svg('svg', { viewBox: '-50 -50 100 100', class: 'compass', role: 'img', 'aria-label': `The camera was looking at ${Math.round(facing)} degrees` },
-        svg('circle', { r: 46 }), Array.from({ length: 24 }, (_, i) => svg('path', { d: `M0-46V${i % 6 ? -42 : -37}`, transform: `rotate(${i * 15})` })),
-        svg('text', { y: -23, 'text-anchor': 'middle' }, 'N'), svg('path', { class: 'needle', d: 'M0-34 7 0 0 34-7 0Z', transform: `rotate(${facing})` }), svg('path', { class: 'point', d: 'M0-34 7 0H-7Z', transform: `rotate(${facing})` })),
-      h('div', null,
-        h('p', { class: 'row chips' }, h('a', { class: 'key quiet', target: '_blank', rel: 'noreferrer', href: `https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lon.toFixed(6)}#map=16/${lat.toFixed(6)}/${lon.toFixed(6)}` }, 'Look at the map'), copier(() => where, 'Copy the place')),
-        h('p', { class: 'source' }, 'Only the map gets to know the place, and only when you open it.')),
-    );
+    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${listed(gone)}. ${same ? 'The picture itself stays the same, to the last pixel.' : drawn ? 'It looks the same.' : 'This format cannot be cleaned as it is.'}` : 'There is hardly anything to clean.')), out);
   }
 
   function looks(it: Opened, about: Facts, tags: ExpandedTags): Row[] {
@@ -189,18 +271,14 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
     return [h('h3', null, 'Hidden in it'), h('div', { class: 'row meet' }, h('div', { class: 'mounted small' }, el), text)];
   }
 
-  function paper({ file, kind }: Opened, b: Uint8Array, about: Facts, hash?: ArrayBuffer): Row[] {
-    const end = ending(file.name);
-    const wrong = end && !kind.ends.includes(end) && kind.id !== 'raw';
+  function paper({ file, kind }: Opened, b: Uint8Array, about: Facts, hash?: ArrayBuffer): HTMLElement {
     const raw = about.width && about.height && about.bits ? about.width * about.height * 3 * Math.ceil(about.bits / 8) * about.frames : 0;
-    const rows: (Row | false)[] = [
-      { name: 'Name', value: file.name, why: wrong ? `It is called .${end}, but really it is ${an(kind.name)}` : undefined },
-      { name: 'Format', value: kind.name },
+    return table([
+      ...named(file, kind),
       { name: 'Size', value: bytes(b.length), why: raw > b.length * 1.5 ? `Without packing it would be ${bytes(raw)}` : undefined },
-      file.lastModified > 0 && { name: 'Saved here', value: new Date(file.lastModified).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' }), why: 'What this computer says, not the picture' },
-      !!hash && { name: 'Fingerprint', value: [...new Uint8Array(hash)].map((v) => v.toString(16).padStart(2, '0')).join('').replace(/(.{8})(?=.)/g, '$1 '), why: 'SHA-256. Two files with the same one are the same file' },
-    ];
-    return rows.filter((r) => r !== false);
+      savedHere(file),
+      !!hash && fingerprint(inWords(new Uint8Array(hash))),
+    ]);
   }
 
   /** Something follows after the end of the picture. */
@@ -208,16 +286,6 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
     const kind = kindOf(rest);
     const what = kind.id === 'mp4' ? 'a short film: this is a moving photo' : kind.id === 'jpeg' ? 'another JPEG, often a brighter version for good screens' : kind.id === 'zip' ? 'a ZIP file. Somebody has hidden something in here' : kind.id === 'file' ? 'something I do not know' : an(kind.name);
     return [h('h3', null, 'After the end'), h('p', null, `The picture is over, and then ${bytes(rest.length)} follow. It is ${what}.`), h('div', null, key('Save it on its own', () => save(new Blob([rest as BlobPart], { type: kind.mime }), `${stem(it.file.name)} (behind).${kind.ends[0] || 'bin'}`), true))];
-  }
-
-  function raw(all: ReturnType<typeof everything>): Kid {
-    if (!all.length) return null;
-    const rows = all.map((r) => ({ el: h('tr', null, h('td', null, h('small', null, r.group)), h('th', { scope: 'row' }, r.name), h('td', null, r.value)), text: `${r.group} ${r.name} ${r.value}`.toLowerCase() }));
-    const search = h('input', { type: 'text', placeholder: 'Search', autocomplete: 'off', 'aria-label': 'Search all of it', oninput: () => {
-      const words = search.value.toLowerCase().split(/\s+/);
-      for (const { el, text } of rows) el.hidden = !words.every((w) => text.includes(w));
-    } });
-    return h('details', { class: 'all-of-it' }, h('summary', null, `All of it, as it is written (${plain(all.length)})`), h('div', { class: 'stack' }, h('div', { class: 'row' }, search, copier(() => all.map((r) => `${r.group}\t${r.name}\t${r.value}`).join('\n'), 'Copy all')), h('table', { class: 'facts' }, h('tbody', null, rows.map((r) => r.el)))));
   }
 
   fill(body, zone, note, sheet, again);

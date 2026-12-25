@@ -280,7 +280,8 @@
     flex: none;
     padding: 6px;
 
-    img {
+    img,
+    canvas {
       display: block;
       max-width: 210px;
       max-height: 210px;

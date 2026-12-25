@@ -90,6 +90,15 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
       });
     }
 
+    test('the metadata tool, once it has got a film', async ({ visit, page }) => {
+      await visit('workshop/metadata/');
+      const tool = page.locator('[data-tool=metadata]');
+      await tool.locator('.drop:visible input').first().setInputFiles([kept('phone.mov')]);
+      await expect(tool.locator('.story')).toBeVisible();
+      await page.waitForTimeout(1200);
+      await fair(page);
+    });
+
     test('a book that somebody reads aloud, and every card on it', async ({ visit, page }) => {
       await lips(page, { word: 400 });
       await page.addInitScript(() => localStorage.setItem('reading:teller', JSON.stringify({ by: { 'a-christmas-carol': 'voice' } })));

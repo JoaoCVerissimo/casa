@@ -335,6 +335,14 @@ test.describe('from one format into another', () => {
     expect(Math.abs(made.seconds - 1)).toBeLessThan(0.2);
   });
 
+  test('and does not wait forever for the first picture of a Windows film', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    await give(page, 'convert', kept('old.wmv'));
+    await known(page);
+    await become(page, 'MP4');
+    expect(await film((await convert(page)).data)).toMatchObject({ format: 'MP4', video: { width: 320, height: 180 } });
+  });
+
   test('brings a sound there and back again, as it was', async ({ visit }) => {
     const page = await visit('workshop/convert/');
     const it = tool(page, 'convert');
@@ -425,6 +433,40 @@ test.describe('what a picture knows', () => {
     await give(page, 'metadata', { ...png, name: 'photo.jpg', buffer: Buffer.concat([png.buffer, Buffer.from('and something else')]) });
     await expect(it).toContainText('It is called .jpg, but really it is a PNG');
     await expect(it).toContainText('The picture is over, and then 18 bytes follow.');
+  });
+
+  test('knows as much about a film', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    const it = tool(page, 'metadata');
+    await give(page, 'metadata', kept('phone.mov'));
+    await expect(it.locator('.story')).toContainText('Filmed with an iPhone 15 Pro on Saturday, 21 March 2026 at 15:00.');
+    await expect(it.getByRole('link', { name: 'Look at the map' })).toHaveAttribute('href', /^https:\/\/www\.openstreetmap\.org\/\?mlat=38\.710000&mlon=-9\.133300#/);
+    await expect(it.getByRole('row', { name: 'Pictures a second' })).toContainText('30');
+    await expect(it.getByRole('row', { name: 'Fingerprint' })).toContainText(/([0-9a-f]{8} ){7}[0-9a-f]{8}/);
+    // One of its pictures is there to look at, and it is not black.
+    const [r, g, b] = await it.locator('.mounted canvas').evaluate((c: HTMLCanvasElement) => [...c.getContext('2d')!.getImageData(c.width / 2, c.height / 2, 1, 1).data]);
+    expect(Math.max(r!, g!, b!)).toBeGreaterThan(60);
+    const [clean] = await saves(page, press(page, 'metadata', 'Save a clean copy'));
+    await expect(it.locator('.done-with')).toContainText('nothing is left');
+    expect(clean!.name).toBe('phone clean.mov');
+    expect(clean!.data.includes('iPhone')).toBe(false);
+    expect(await film(clean!.data)).toMatchObject({ video: { width: 192, height: 108 } });
+  });
+
+  test('about one in an old format, and about a sound', async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    const it = tool(page, 'metadata');
+    await give(page, 'metadata', kept('old.wmv'));
+    await expect(it.locator('.story')).toContainText('It is called “A day out”.', { timeout: 20_000 * PATIENT });
+    await expect(it.locator('.mounted canvas')).toBeVisible();
+    const [clean] = await saves(page, press(page, 'metadata', 'Save a clean copy'));
+    await expect(it.locator('.done-with')).toContainText('nothing is left');
+    expect(clean!.name).toBe('old clean.wmv');
+    await give(page, 'metadata', kept('chapters.m4b'));
+    await expect(it.getByRole('heading', { name: 'Chapters' })).toBeVisible();
+    await expect(it.getByRole('heading', { name: 'The sound' })).toBeVisible();
+    // Whatever was there about the film before is gone.
+    await expect(it).not.toContainText('A day out');
   });
 
   test('is polite about what it cannot read', async ({ visit }) => {
