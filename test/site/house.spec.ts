@@ -136,6 +136,49 @@ test.describe('the clock', () => {
   });
 });
 
+test.describe('the walls', () => {
+  test.use({ drawn: true });
+  for (const room of rooms) {
+    test(`of the ${room || 'library'} have no holes in them`, async ({ visit, page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await visit(room && `${room}/`, { answers: world });
+      // Behind the walls there is nothing. While somebody reaches for a door, there is the room behind it, and its windows
+      // once shone through a slit above the shelves. So nothing gets painted black, and then white: whatever changes is a hole.
+      const holes = await page.evaluate(() => {
+        const { casa } = window;
+        const { renderer } = casa as unknown as { renderer: import('three').WebGLRenderer };
+        const inside = casa as unknown as { seen: { stage: { scene: import('three').Scene } }[]; aimed(room: unknown): import('three').Camera; view(id: string): unknown; pose: unknown; here: string; look: { x: number; y: number } };
+        const [room] = inside.seen as [(typeof inside.seen)[0]];
+        const gl = renderer.getContext();
+        const [wide, high] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+        const picture = (nothing: number) => {
+          renderer.setClearColor(nothing, 1);
+          renderer.render(room.stage.scene, inside.aimed(room));
+          const all = new Uint8Array(wide * high * 4);
+          gl.readPixels(0, 0, wide, high, gl.RGBA, gl.UNSIGNED_BYTE, all);
+          return all;
+        };
+        const found: string[] = [];
+        // With the head turned as far as it goes to either side.
+        for (const [x, y] of [[-1, 1], [1, -1]] as const) {
+          Object.assign(inside.look, { x, y });
+          inside.pose = inside.view(inside.here);
+          const [black, white] = [picture(0x000000), picture(0xffffff)];
+          let many = 0;
+          let first = '';
+          for (let i = 0; i < black.length; i += 4) {
+            if (white[i]! - black[i]! < 6) continue;
+            if (!many++) first = `${(i / 4) % wide}, ${high - 1 - Math.floor(i / 4 / wide)}`;
+          }
+          if (many) found.push(`${many} dots, one of them at ${first}`);
+        }
+        return found;
+      });
+      expect(holes).toEqual([]);
+    });
+  }
+});
+
 test.describe('the light', () => {
   test.use({ drawn: true });
   for (const room of rooms) {

@@ -24,7 +24,12 @@ import { oldBooks, type Taken } from './shelving';
 import { Sign } from './sign';
 import { air, made, probe } from './stuff';
 
-/** The room itself, and the back of every shelf, seen wherever a book is missing. That is the darkest place there is, also in the niche, or its books would not stand out. */
+/**
+ * The room itself, and the back of every shelf, seen wherever a book is missing. That is the darkest place there is, also
+ * in the niche, or its books would not stand out. What the bookcases carry on their heads sticks out a little, and so do two
+ * of the boards over a door. So there is a sliver to see of the one from below, and of the others from above. All of that
+ * comes last, because every board gets its piece of the tree in turn, and the others should keep theirs.
+ */
 const walls = () => shell(plan, (tag) => tag !== 'floor', (quad) => {
   for (const r of rows) {
     const b = plan.boxes[r.box]!;
@@ -32,6 +37,13 @@ const walls = () => shell(plan, (tag) => tag !== 'floor', (quad) => {
     quad({ ...b, size: b.size.map((d, k) => (k === 1 ? r.clear : d)) as Box['size'], at: [b.at[0], r.foot + r.clear / 2, b.at[2]] },
       r.wall.out, (s, t) => sheetAt(plan, r.box, r.wall.out, s, t), r.clear > 0.5 ? 0.46 : 0.4, -sign * (b.size[axis]! / 2 - 0.002));
   }
+  plan.boxes.forEach((b, i) => {
+    const side = b.tag === 'head' ? 'y' : b.tag === 'cap' || b.tag === 'lintel' ? 'Y' : null;
+    if (!side) return;
+    // It gets the light of the front, only less of it. In the north that runs along x, and on the other two walls along z.
+    const front = b.sides.at(-1)!;
+    quad(b, side, (s, t) => sheetAt(plan, i, front, front === 'Z' ? s : t, side === 'y' ? 0 : 1), side === 'y' ? 0.4 : 0.8);
+  });
 });
 
 /** Where to stand to see all of it. Two things have to be in the picture at any size: a sliver of the sky, and the foot of the stairs. */
