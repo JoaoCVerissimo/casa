@@ -90,11 +90,13 @@ export function mount({ body, tell }: Desk<PagesNews>): Hand {
 
   /** Draws small pictures of the pages, but only of those that somebody gets to see, and one after the other. */
   let turn: Promise<unknown> = Promise.resolve();
+  const asked = new WeakSet<Element>();
   const seen = new IntersectionObserver((all) => {
     for (const { target, isIntersecting } of all) {
       const item = isIntersecting && items.find((it) => it.el === target);
       if (!item) continue;
       seen.unobserve(target);
+      asked.add(target);
       turn = turn.then(async () => {
         const { drawn } = await import('../../lib/mozilla');
         const picture = await drawn(item.from.doc, item.page + 1, WIDE).catch(() => null);
@@ -258,7 +260,7 @@ export function mount({ body, tell }: Desk<PagesNews>): Hand {
       it.sooner.disabled = !i;
       it.later.disabled = i === n - 1;
       it.el.classList.toggle('last', last.has(it));
-      if (!it.img.src) seen.observe(it.el);
+      if (!asked.has(it.el)) seen.observe(it.el);
     });
     cuts.hidden = as !== 'some';
     after.classList.toggle('wrong', !all);
