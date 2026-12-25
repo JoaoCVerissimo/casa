@@ -18,10 +18,12 @@ import { Plainly } from '../../lib/plainly';
 
 Logging.level = LogLevel.Errors;
 
-const FORMATS: Record<Exclude<Goal, 'gif'>, (large: boolean) => OutputFormat> = {
-  mp4: (large) => new Mp4OutputFormat({ fastStart: large ? 'reserve' : 'in-memory' }),
-  mov: (large) => new MovOutputFormat({ fastStart: large ? 'reserve' : 'in-memory' }),
-  m4a: () => new Mp4OutputFormat({ fastStart: 'in-memory' }),
+/** An MP4 has three places for what is written in it. Not every one of them can hold everything. */
+export type Place = 'auto' | 'mdta' | 'udta';
+const FORMATS: Record<Exclude<Goal, 'gif'>, (large: boolean, place?: Place) => OutputFormat> = {
+  mp4: (large, metadataFormat = 'auto') => new Mp4OutputFormat({ fastStart: large ? 'reserve' : 'in-memory', metadataFormat }),
+  mov: (large, metadataFormat = 'auto') => new MovOutputFormat({ fastStart: large ? 'reserve' : 'in-memory', metadataFormat }),
+  m4a: (_, metadataFormat = 'auto') => new Mp4OutputFormat({ fastStart: 'in-memory', metadataFormat }),
   mkv: () => new MkvOutputFormat(),
   webm: () => new WebMOutputFormat(),
   mp3: () => new Mp3OutputFormat(),
@@ -30,12 +32,15 @@ const FORMATS: Record<Exclude<Goal, 'gif'>, (large: boolean) => OutputFormat> = 
   ogg: () => new OggOutputFormat(),
 };
 /** What to use when something has to be saved again. */
-const VIDEO: Partial<Record<Goal, VideoCodec>> = { mp4: 'avc', mov: 'avc', mkv: 'avc', webm: 'vp9' };
+export const VIDEO: Partial<Record<Goal, VideoCodec>> = { mp4: 'avc', mov: 'avc', mkv: 'avc', webm: 'vp9' };
 const AUDIO: Record<Exclude<Goal, 'gif'>, AudioCodec> = { mp4: 'aac', mov: 'aac', m4a: 'aac', mkv: 'aac', webm: 'opus', ogg: 'opus', mp3: 'mp3', flac: 'flac', wav: 'pcm-s16' };
 /** What nearly every telephone and television can play. */
 const EASY: readonly string[] = ['avc', 'aac', 'mp3'];
 /** What may be copied into which box. An M4A could hold more, but nobody would expect that. */
 const copies = (codec: string, goal: Goal, how: How): boolean => (goal === 'm4a' ? codec === 'aac' : how === 'exact' || goal === 'mkv' || SOUNDS.includes(goal) || EASY.includes(codec));
+
+/** When its first picture or sound is due. That is 0, except in what a camera has cut out of something longer. */
+export const zero = async (input: Input): Promise<number> => Math.max(0, await input.getFirstTimestamp());
 
 export const openFilm = (file: Blob): Input => new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
 
@@ -71,7 +76,7 @@ export async function lookAt(file: Blob): Promise<FilmFacts | null> {
     if (!tracks.length) return null;
     const video = await input.getPrimaryVideoTrack();
     return {
-      seconds: (await input.getDurationFromMetadata()) ?? (await input.computeDuration()),
+      seconds: (await input.getDurationFromMetadata()) ?? (await input.computeDuration()) - (await zero(input)),
       width: video ? await video.getDisplayWidth() : 0,
       height: video ? await video.getDisplayHeight() : 0,
       tracks: await Promise.all(tracks.map(describe)),
@@ -156,8 +161,8 @@ async function peeled(file: Blob): Promise<Blob> {
   return file.slice(Math.min(from, to), Math.max(from, to), KINDS.mp3.mime);
 }
 
-/** The same box again, for a copy without the notes. */
-const SAME: Partial<Record<KindName, (large: boolean) => OutputFormat>> = { ...FORMATS, '3gp': FORMATS.mp4, m4a: FORMATS.mp4, aac: () => new AdtsOutputFormat() };
+/** The same box again, for a copy without the notes, or for a part of it. */
+export const SAME: Partial<Record<KindName, (large: boolean, place?: Place) => OutputFormat>> = { ...FORMATS, '3gp': FORMATS.mp4, m4a: FORMATS.mp4, aac: () => new AdtsOutputFormat() };
 
 /** The same picture and the same sound, bit by bit, in a new box that says nothing. Null when it takes another program to do that. */
 export async function clean(file: Blob, kind: KindName, report: (share: number) => void): Promise<Blob | null> {
@@ -277,7 +282,7 @@ export async function planFor(file: Blob, goal: Goal, how: How, most?: number): 
 }
 
 /** Where a finished film goes. Large ones go to a corner of the disk that belongs to this page, not into the memory. */
-async function outlet(size: number): Promise<{ target: Target; large: boolean; blob(mime: string): Promise<Blob>; drop(): void }> {
+export async function outlet(size: number): Promise<{ target: Target; large: boolean; blob(mime: string): Promise<Blob>; drop(): void }> {
   if (size > 120e6 && navigator.storage?.getDirectory) {
     try {
       const all = await (await navigator.storage.getDirectory()).getDirectoryHandle('films', { create: true });

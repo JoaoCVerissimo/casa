@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import sharp from 'sharp';
 import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
-import { apart, film, kept, looks, painted, picture, pixels, text, tone, type Given } from './files';
+import { apart, film, kept, looks, painted, picture, pieces, pixels, text, tone, type Given } from './files';
 import { drag, expect, land, PATIENT, saves, tab, test, touch } from './kit';
 import { world } from './world';
 
@@ -780,6 +780,131 @@ test.describe('locking files', () => {
     await expect(it.locator('.found li')).toHaveCount(2, { timeout: 20_000 * PATIENT });
     const [back] = await saves(page, () => it.locator('.found li', { hasText: 'photo.jpg' }).getByRole('button', { name: 'Save' }).click());
     expect(back!.data).toEqual(photo.buffer);
+  });
+});
+
+test.describe('cutting a film', () => {
+  /** Says where it should begin and end. */
+  const part = async (page: Page, from: string, to: string) => {
+    await tool(page, 'cut').getByLabel('From', { exact: true }).fill(from);
+    await tool(page, 'cut').getByLabel('To', { exact: true }).fill(to);
+  };
+
+  test('keeps the part somebody wants, bit by bit', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/cut/');
+    const it = tool(page, 'cut');
+    const whole = kept('six.mp4');
+    await give(page, 'cut', whole);
+    await expect(it).toContainText('Nothing gets saved again, so nothing gets worse.', { timeout: 20_000 * PATIENT });
+    await part(page, '2.5', '0:04');
+    // There is a whole picture every two seconds, and it says so before anything happens.
+    await expect(it).toContainText('Nothing gets saved again, so it begins 0.5 seconds sooner, at 0:02.0.');
+    await expect(it).toContainText('0:01.5 of 0:06.0');
+    const [file] = await saves(page, press(page, 'cut', 'Cut'));
+    expect(file!.name).toBe('six cut.mp4');
+    await expect(it.locator('.done-with')).toContainText('bit by bit what it was');
+    const made = await film(file!.data);
+    expect(made.format).toBe('MP4');
+    expect(made.seconds).toBeGreaterThan(1.95);
+    expect(made.seconds).toBeLessThan(2.35);
+    for (const sort of ['video', 'audio'] as const) {
+      const [before, after] = [await pieces(whole.buffer, sort), await pieces(file!.data, sort)];
+      // The same pieces in the same order, and not a bit is different.
+      const first = before.findIndex((p) => p.data.equals(after[0]!.data));
+      expect(after.length).toBeGreaterThan(15);
+      expect(after.every((p, i) => p.data.equals(before[first + i]!.data)), sort).toBe(true);
+      expect(Math.abs(before[first]!.at - after[0]!.at - 2)).toBeLessThan(0.04);
+    }
+  });
+
+  test('cuts a sound to the moment', async ({ visit }) => {
+    const page = await visit('workshop/cut/');
+    const it = tool(page, 'cut');
+    const whole = tone('three notes.wav', { hz: [300, 600, 900], seconds: 3 });
+    await give(page, 'cut', whole);
+    await expect(it).toContainText('Nothing gets saved again, so nothing gets worse.', { timeout: 20_000 * PATIENT });
+    // There is nothing to see, and nothing to choose.
+    await expect(it.locator('.projected')).toBeHidden();
+    await expect(it.getByRole('radio', { name: 'To the moment' })).toBeHidden();
+    await part(page, '1', '2');
+    const [file] = await saves(page, press(page, 'cut', 'Cut'));
+    expect(file!.name).toBe('three notes cut.wav');
+    const { seconds } = await film(file!.data);
+    expect(Math.abs(seconds - 1)).toBeLessThan(0.1);
+    const [all, some] = [whole.buffer.subarray(44), file!.data.subarray(file!.data.indexOf('data') + 8)];
+    const at = all.indexOf(some.subarray(0, 4000));
+    expect(all.subarray(at, at + some.length).equals(some)).toBe(true);
+    expect(Math.abs(at / 88_200 - 1)).toBeLessThan(0.05);
+  });
+
+  test('knows its way around films in an old format as well', async ({ visit }) => {
+    const page = await visit('workshop/cut/');
+    const it = tool(page, 'cut');
+    await give(page, 'cut', kept('old.avi'));
+    await expect(it).toContainText('Nothing gets saved again, so nothing gets worse.', { timeout: 40_000 * PATIENT });
+    // The browser can't play it. So there is nothing to press for that, only a picture.
+    await expect(it.getByRole('button', { name: 'Play', exact: true })).toBeHidden();
+    await part(page, '0.6', '0.9');
+    // There is only one whole picture in there, the first one.
+    await expect(it).toContainText('so it begins 0.6 seconds sooner, at 0:00.0.', { timeout: 20_000 * PATIENT });
+    await expect(it.getByRole('link', { name: 'As an MP4' })).toBeVisible();
+    const [file] = await saves(page, press(page, 'cut', 'Cut'));
+    expect(file!.name).toBe('old cut.avi');
+    expect(kindOf(new Uint8Array(file!.data)).id).toBe('avi');
+    await expect(it.locator('.done-with')).toContainText(/0:00\.(8|9)\d* long/);
+  });
+
+  test('begins where it says, even in a Windows film that does not know its way around', async ({ visit }) => {
+    const page = await visit('workshop/cut/');
+    const it = tool(page, 'cut');
+    await give(page, 'cut', kept('six.wmv'));
+    await expect(it).toContainText('Nothing gets saved again', { timeout: 40_000 * PATIENT });
+    await part(page, '4.5', '5.5');
+    await expect(it).toContainText('so it begins 0.4 seconds sooner, at 0:04.06.', { timeout: 20_000 * PATIENT });
+    await saves(page, press(page, 'cut', 'Cut'));
+    // If it jumps to where the film says that is, it begins two seconds sooner than that.
+    await expect(it.locator('.done-with')).toContainText(/0:01\.[45]\d* long/);
+  });
+
+  test('does not forget where and when it was filmed', async ({ visit }) => {
+    const page = await visit('workshop/cut/');
+    await give(page, 'cut', kept('phone.mov'));
+    await expect(tool(page, 'cut')).toContainText('nothing gets worse.', { timeout: 20_000 * PATIENT });
+    await expect(tool(page, 'cut')).not.toContainText('stays behind');
+    await part(page, '0', '0.5');
+    const [file] = await saves(page, press(page, 'cut', 'Cut'));
+    for (const it of ['com.apple.quicktime.location.ISO6709', '+38.7100-009.1333+012.345/', 'iPhone 15 Pro']) expect(file!.data.includes(it), it).toBe(true);
+  });
+
+  test('has two handles that never pass each other', async ({ visit }) => {
+    const page = await visit('workshop/cut/');
+    const it = tool(page, 'cut');
+    await give(page, 'cut', kept('six.mp4'));
+    const [from, to] = [it.getByRole('slider', { name: 'Where it begins' }), it.getByRole('slider', { name: 'Where it ends' })];
+    await expect(to).toHaveAttribute('aria-valuetext', '0:06.0', { timeout: 20_000 * PATIENT });
+    await part(page, '3', '4');
+    await from.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(it.getByLabel('From', { exact: true })).toHaveValue('0:03.01');
+    await page.keyboard.press('End');
+    await expect(from).toHaveAttribute('aria-valuetext', '0:05.9');
+    await expect(to).toHaveAttribute('aria-valuetext', '0:06.0');
+    // Longer than it is does not work, and neither does something that is no time at all.
+    await it.getByLabel('To', { exact: true }).fill('0:07');
+    await expect(it.getByLabel('To', { exact: true })).toHaveClass(/wrong/);
+    await it.getByLabel('To', { exact: true }).fill('later');
+    await expect(it.getByLabel('To', { exact: true })).toHaveClass(/wrong/);
+    await it.getByLabel('To', { exact: true }).blur();
+    await expect(it.getByLabel('To', { exact: true })).toHaveValue('0:06.0');
+  });
+
+  test('sends whoever has a picture to the tool for pictures', async ({ visit }) => {
+    const page = await visit('workshop/cut/');
+    await give(page, 'cut', await picture('holiday.png', painted(60, 40)));
+    await expect(tool(page, 'cut')).toContainText('holiday.png is a picture.');
+    await tool(page, 'cut').getByRole('link', { name: 'There is another tool for those.' }).click();
+    await land(page, 'workshop/crop');
+    await expect(tool(page, 'crop').locator('.frame')).toBeVisible({ timeout: 20_000 * PATIENT });
   });
 });
 

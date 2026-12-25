@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ALL_FORMATS, BufferSource, Input } from 'mediabunny';
+import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from 'mediabunny';
 import sharp from 'sharp';
 
 /** Files for the tools. Most are made right here out of numbers, so nobody has to be asked whether they may be used. */
@@ -11,7 +11,7 @@ export interface Given {
 }
 
 /** The three that are too much work to make here: a film, one in an old format, and a photo the way iPhones save it. The README next to them says how they were made. */
-export const kept = (name: 'film.mp4' | 'phone.mov' | 'old.avi' | 'old.wmv' | 'phone.heic' | 'chapters.m4b'): Given => ({ name, mimeType: '', buffer: readFileSync(fileURLToPath(new URL(`../files/${name}`, import.meta.url))) });
+export const kept = (name: 'film.mp4' | 'phone.mov' | 'old.avi' | 'old.wmv' | 'phone.heic' | 'chapters.m4b' | 'six.mp4' | 'six.wmv'): Given => ({ name, mimeType: '', buffer: readFileSync(fileURLToPath(new URL(`../files/${name}`, import.meta.url))) });
 
 export const text = (name: string, words: string): Given => ({ name, mimeType: 'text/plain', buffer: Buffer.from(words) });
 
@@ -105,4 +105,13 @@ export async function film(file: Buffer) {
     video: video && { codec: await video.getCodec(), width: await video.getDisplayWidth(), height: await video.getDisplayHeight() },
     audio: audio && { codec: await audio.getCodec(), rate: await audio.getSampleRate() },
   };
+}
+
+/** Every single piece that the picture or the sound of a film is made of, and when it is due. */
+export async function pieces(file: Buffer, sort: 'video' | 'audio'): Promise<{ at: number; data: Buffer }[]> {
+  const input = new Input({ source: new BufferSource(new Uint8Array(file)), formats: ALL_FORMATS });
+  const track = sort === 'video' ? await input.getPrimaryVideoTrack() : await input.getPrimaryAudioTrack();
+  const all: { at: number; data: Buffer }[] = [];
+  for await (const it of new EncodedPacketSink(track!).packets()) all.push({ at: it.timestamp, data: Buffer.from(it.data) });
+  return all;
 }

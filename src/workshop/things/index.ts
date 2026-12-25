@@ -2,6 +2,7 @@ import type { Gadget } from '../../casa/gadget';
 import type { ToolId } from '../tools';
 import { convert, type ConvertNews } from './convert';
 import { crop, type CropNews } from './crop';
+import { cut, type CutNews } from './cut';
 import { hide, type HideNews } from './hide';
 import { lock, type LockNews } from './lock';
 import { metadata, type MetadataNews } from './metadata';
@@ -19,7 +20,8 @@ export interface News {
   hide: HideNews;
   xray: XrayNews;
   lock: LockNews;
+  cut: CutNews;
 }
 
 /** How to build the things themselves. */
-export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock };
+export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock, cut };

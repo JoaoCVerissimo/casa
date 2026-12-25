@@ -99,6 +99,16 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
       await fair(page);
     });
 
+    test('the tool that cuts films, once it has got one', async ({ visit, page }) => {
+      await visit('workshop/cut/');
+      const tool = page.locator('[data-tool=cut]');
+      await tool.locator('.drop:visible input').first().setInputFiles([kept('six.mp4')]);
+      await expect(tool.getByRole('button', { name: 'Play the part' })).toBeVisible();
+      await tool.getByLabel('From', { exact: true }).fill('2.5');
+      await page.waitForTimeout(1200);
+      await fair(page);
+    });
+
     test('a book that somebody reads aloud, and every card on it', async ({ visit, page }) => {
       await lips(page, { word: 400 });
       await page.addInitScript(() => localStorage.setItem('reading:teller', JSON.stringify({ by: { 'a-christmas-carol': 'voice' } })));

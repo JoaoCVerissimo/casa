@@ -26,6 +26,7 @@ export const tools = [
   { id: 'hide', name: 'Files in a picture', text: 'Put files inside a picture, or get them out again.' },
   { id: 'xray', name: 'X-ray', text: 'What is hidden in a picture: files, words, and what its colours keep to themselves.', wide: true },
   { id: 'lock', name: 'Lock a file', text: 'Protect any file with a password.' },
+  { id: 'cut', name: 'Cut a film', text: 'Keep the part of a film or a sound that you want. Nothing gets saved again for that, so nothing gets worse.', wide: true },
 ] as const satisfies Tool[];
 
 export type ToolId = (typeof tools)[number]['id'];
