@@ -2,6 +2,7 @@
   "name": "casa",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "João Veríssimo's home on the web: the portfolio, and the place to build everything that comes after it.",
   "packageManager": "pnpm@10.32.1",

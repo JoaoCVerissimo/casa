@@ -114,6 +114,12 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 
 Only what is already public somewhere else belongs in `profile.ts`: no clients that nobody has named, and no private repositories. `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
 
+## Whose is this
+
+The code is under the [MIT licence](LICENSE): take it, change it, build a house of your own with it, and leave the note about where it comes from inside.
+
+That doesn't go for everything in here. The records and the books say for themselves whom they belong to, and what other people have made keeps its own licence, see below. And `src/data/profile.ts` and the pictures in the pop-up book are my life, so please put yours in there.
+
 ## Other people's work in here
 
 Most of what this is built on is under the MIT licence: [three.js](https://threejs.org), [Astro](https://astro.build), [Astronomy Engine](https://github.com/cosinekitty/astronomy), satellite.js, fflate, gifenc. Some of it asks for more:

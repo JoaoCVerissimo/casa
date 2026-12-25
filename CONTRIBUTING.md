@@ -160,6 +160,8 @@ Rooms are more work, so please ask first. A room is a folder in `src/` like the 
 
 ## The rest
 
+**Whose it is.** Code that you send is under the [MIT licence](LICENSE), like the rest of it. Your music stays yours, and `rights` says what others may do with it.
+
 **How it should look.** Classic and warm: wood, brass, leather, paper. Nothing white, nothing that glows for no reason. New materials go into `src/casa/skins.ts`.
 
 **How it should sound.** First person, plain and dry. No exclamation marks, and nothing made up: no invented numbers, reviews or clients.
