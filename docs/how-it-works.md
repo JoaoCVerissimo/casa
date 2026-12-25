@@ -147,6 +147,14 @@ A record that YouTube plays has nothing in its groove. `Pair` in `src/music/play
 
 On an address made of numbers, like `127.0.0.1`, YouTube refuses to play most music. On `localhost`, and on a real domain, it plays.
 
+## What a film knows about itself
+
+Every program and every phone has its own name for the same thing, and its own place for it. `labels.ts` in `src/workshop/kit` collects whatever is written in a file, as it is written there. `filmed.ts` knows what those names mean, and says it in plain words. It never reads a file itself, so a test can hand it anything.
+
+A clean copy holds the same picture and the same sound, bit by bit, in a new box. An MP3 doesn't even get that: its notes are glued on in front and behind, and packing it again would lose the note about how much silence to skip. Transport streams (`.ts`, `.mts`) don't get one, because cameras write the date in between the pictures there, and nobody should be told that it is gone.
+
+The ffmpeg that is there for old formats has a mistake in it: half the time, it never finishes writing a JPEG. So it writes PNGs. `old.wmv` in `test/files` is a film it happens with every time.
+
 ## Other browsers
 
 All of this was made in Chrome, and GitHub also tries it in Safari's engine and in Firefox. What to look out for:

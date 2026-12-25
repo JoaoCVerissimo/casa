@@ -22,7 +22,7 @@ export const tools = [
   { id: 'pdf', name: 'Picture to PDF', text: 'A picture becomes a page. A few of them can share one.' },
   { id: 'crop', name: 'Crop', text: 'Cut a picture to size.', wide: true },
   { id: 'convert', name: 'Converter', text: 'Pictures and videos, from any format into another. It says so when something would get lost.' },
-  { id: 'metadata', name: 'Metadata', text: 'Everything a picture knows about itself, and a clean copy without it.' },
+  { id: 'metadata', name: 'Metadata', text: 'Everything a picture, a film or a sound knows about itself, and a clean copy without it.' },
   { id: 'hide', name: 'Files in a picture', text: 'Put files inside a picture, or get them out again.' },
   { id: 'xray', name: 'X-ray', text: 'What is hidden in a picture: files, words, and what its colours keep to themselves.', wide: true },
   { id: 'lock', name: 'Lock a file', text: 'Protect any file with a password.' },

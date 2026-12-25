@@ -1,4 +1,5 @@
 import type { MetadataTags } from 'mediabunny';
+import { all, boxes, bytes, inside, marked, synchsafe, text, type Box } from './boxes';
 
 /**
  * The chapters inside a sound file. An audiobook is often one file with many of them, and it can be larger than what
@@ -11,48 +12,8 @@ export interface Cut {
   at: number;
 }
 
-const bytes = async (file: Blob, from: number, many: number): Promise<DataView> => new DataView(await file.slice(from, from + many).arrayBuffer());
-const text = (v: DataView, at: number, long: number, how = 'utf-8') => new TextDecoder(how).decode(new Uint8Array(v.buffer, v.byteOffset + at, Math.max(0, Math.min(long, v.byteLength - at))));
-/** Programs that write UTF-16 say so with the first two bytes. */
-const marked = (v: DataView, at: number, long: number): string => {
-  const sign = long > 1 ? v.getUint16(at) : 0;
-  return sign === 0xfeff ? text(v, at + 2, long - 2, 'utf-16be') : sign === 0xfffe ? text(v, at + 2, long - 2, 'utf-16le') : text(v, at, long);
-};
-
 /* m4b, m4a: boxes in boxes --------------------------------------------------------------------------- */
 
-/** What is in a box, without the name on it. */
-interface Box {
-  type: string;
-  from: number;
-  to: number;
-}
-async function* boxes(file: Blob, { from, to }: Omit<Box, 'type'>): AsyncGenerator<Box> {
-  while (from + 8 <= to) {
-    const head = await bytes(file, from, 16);
-    const small = head.getUint32(0);
-    // Large ones have their size further back, and the last one may just say "all the rest".
-    const [size, skip] = small === 1 ? [Number(head.getBigUint64(8)), 16] : [small || to - from, 8];
-    if (size < skip || from + size > to) return;
-    yield { type: text(head, 4, 4, 'latin1'), from: from + skip, to: from + size };
-    from += size;
-  }
-}
-/** Goes into one box after the other. */
-async function inside(file: Blob, box: Omit<Box, 'type'>, ...path: string[]): Promise<Box | null> {
-  let now: Box | null = { type: '', ...box };
-  for (const type of path) {
-    let found: Box | null = null;
-    for await (const it of boxes(file, now)) {
-      if (it.type !== type) continue;
-      found = it;
-      break;
-    }
-    if (!(now = found)) return null;
-  }
-  return now;
-}
-const all = (file: Blob, box: Box) => bytes(file, box.from, box.to - box.from);
 /** A table: how many rows there are, and then the rows. */
 const rows = <T>(v: DataView, from: number, wide: number, row: (at: number) => T): T[] => Array.from({ length: Math.min(v.getUint32(from), Math.floor((v.byteLength - from - 4) / wide)) }, (_, i) => row(from + 4 + i * wide));
 
@@ -131,8 +92,6 @@ async function subtitled(file: Blob, moov: Box): Promise<Cut[]> {
 
 /* mp3: frames at the beginning of the file ----------------------------------------------------------- */
 
-/** Seven bits to a byte, so that nobody mistakes it for sound. */
-const synchsafe = (v: DataView, at: number) => (v.getUint8(at) << 21) | (v.getUint8(at + 1) << 14) | (v.getUint8(at + 2) << 7) | v.getUint8(at + 3);
 /** A title in a frame says in its first byte how it is written. */
 const written = (v: DataView, at: number, long: number): string => {
   const how = v.getUint8(at);

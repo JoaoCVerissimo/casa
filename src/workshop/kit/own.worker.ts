@@ -1,3 +1,4 @@
+import { sha256 } from '@noble/hashes/sha2.js';
 import { CLEANERS } from './clean';
 import { Plainly } from '../../lib/plainly';
 import { printPixels, printPng } from './pdf';
@@ -16,6 +17,12 @@ const jobs = {
     const clean = CLEANERS[kind];
     if (!clean) throw new Plainly('I cannot clean this format without changing the picture.');
     return clean(bytes);
+  },
+  /** The fingerprint of a file, however large it is. What browsers have for this wants all of it at once. */
+  async fingerprint(file: Blob): Promise<Uint8Array> {
+    const it = sha256.create();
+    for (let at = 0; at < file.size; at += 4e6) it.update(new Uint8Array(await file.slice(at, at + 4e6).arrayBuffer()));
+    return it.digest();
   },
   /** What somebody has hidden in a picture. `sure` is false when only its pixels, seen by somebody else, can tell. */
   async find(bytes: Uint8Array, kind: string) {

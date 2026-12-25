@@ -13,7 +13,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
 | `/tv/` | A tube television with a teletext channel, remote included. |
 | `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
-| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. An X-ray shows what is hidden in a picture. Files never leave the computer. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, and an X-ray shows what is hidden in a picture. Files never leave the computer. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
 | `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
 | `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles. |
@@ -100,7 +100,7 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 | `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
 | `test/` | The tests that look at more than one file: `site/` with made-up neighbours, `live/` with the real ones. The others are next to what they test. |
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to add a record, a book, a tool, an exercise or a room. [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to add a record, a book, a tool, an exercise or a room. [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are. [CLAUDE.md](CLAUDE.md) is the short version for whoever works on this with Claude Code, and [REVIEW.md](REVIEW.md) is what its reviews look for.
 
 ## Adding to the portfolio
 
@@ -113,6 +113,12 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 **A teletext page:** add a `page(...)` call in `src/library/tv/pages.ts`. Numbers 701 to 799 are free.
 
 Only what is already public somewhere else belongs in `profile.ts`: no clients that nobody has named, and no private repositories. `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
+
+## Whose is this
+
+The code is under the [MIT licence](LICENSE): take it, change it, build a house of your own with it, and leave the note about where it comes from inside.
+
+That doesn't go for everything in here. The records and the books say for themselves whom they belong to, and what other people have made keeps its own licence, see below. And `src/data/profile.ts` and the pictures in the pop-up book are my life, so please put yours in there.
 
 ## Other people's work in here
 

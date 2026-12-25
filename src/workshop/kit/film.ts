@@ -1,4 +1,6 @@
+import type { Cut } from '../../lib/chaptered';
 import { KINDS } from './kind';
+import type { Label, Labels } from './labels';
 
 /** What films and sounds are, for the page and for the workers. */
 
@@ -26,6 +28,41 @@ export interface FilmFacts {
   /** An old format. It takes another program to read it, and more time. */
   old: boolean;
 }
+/** A picture or a sound in a film, looked at closely. */
+export interface Strand {
+  sort: 'video' | 'sound';
+  codec: string | null;
+  /** Its codec the way programs write it: avc1.64001e. */
+  exact: string | null;
+  /** The language, unless it does not say. */
+  language: string | null;
+  width?: number;
+  height?: number;
+  /** How far it has to be turned before anybody looks at it, in degrees. */
+  turned?: number;
+  /** Pictures a second. `steady` is false when it is not always the same. */
+  rate?: number;
+  steady?: boolean;
+  /** How it writes down light that is too bright for ordinary screens. */
+  bright?: 'HLG' | 'PQ' | null;
+  channels?: number;
+  /** How often a second the sound was measured. */
+  hertz?: number;
+}
+/** Everything a film or a sound says about itself. */
+export interface FilmNotes extends Omit<Labels, 'signed'> {
+  facts: FilmFacts;
+  /** What nearly every format has a place for. */
+  usual: { title?: string; artist?: string; album?: string; albumArtist?: string; genre?: string; description?: string; comment?: string; lyrics?: string; track?: string };
+  /** When the file was finished. The clock in it runs on UTC. */
+  made: Date | null;
+  cover: { data: Uint8Array; type: string } | null;
+  strands: Strand[];
+  chapters: Cut[];
+  /** Whether it carries a signature, and whether that says that a computer has made it up. */
+  signed: 'yes' | 'partly' | 'ai' | null;
+}
+
 /** What happens on the way to another format. */
 export interface Plan {
   possible: boolean;
@@ -36,6 +73,11 @@ export interface Plan {
   /** Nobody could do that, whatever program they use. */
   never?: boolean;
 }
+
+/** What to choose from, when films and sounds are wanted. */
+export const FILMS = 'video/*,audio/*,.mkv,.avi,.wmv,.flv,.ts,.mts,.m2ts,.vob,.flac,.opus';
+/** More than that is too much for the program that reads old formats. */
+export const LARGE = 1.9e9;
 
 export const GIF = 'A GIF has no sound, 256 colours and 12 pictures a second.';
 export const SOUNDS: readonly Goal[] = ['mp3', 'm4a', 'wav', 'flac', 'ogg'];
@@ -122,4 +164,27 @@ export function readLog(log: string): FilmFacts | null {
     else tracks.push({ sort: 'other', codec, text: sort.toLowerCase() });
   }
   return tracks.length ? { seconds: time ? +time[1]! * 3600 + +time[2]! * 60 + +time[3]! : 0, width, height, tracks, hdr: false, old: true } : null;
+}
+
+/** The same, but everything that somebody has written into it as well. */
+export function readNotes(log: string): FilmNotes | null {
+  const facts = readLog(log);
+  if (!facts) return null;
+  const labels: Label[] = [];
+  let group = 'File';
+  for (const line of log.split('\n')) {
+    const track = /^\s*Stream #0:(\d+)/.exec(line);
+    // After this it says what it would do with it, if it had something to do.
+    if (/^(Output #|Stream mapping|At least one output)/.test(line)) break;
+    if (track) group = `Track ${Number(track[1]) + 1}`;
+    const [, name, value] = /^ {4,8}([\w\u00a9@./ -]+?)\s*: (.+)$/.exec(line) ?? [];
+    if (name && !track && !/^(Stream|Chapter|Duration|cpb|CPB properties|Side data)\b/.test(name)) labels.push({ group, name, value: value!.trim() });
+  }
+  const get = (...names: string[]) => labels.find((l) => names.includes(l.name.toLowerCase()))?.value;
+  const made = new Date(get('creation_time') ?? NaN);
+  return {
+    facts, labels, made: made.getUTCFullYear() > 1980 ? made : null,
+    usual: { title: get('title'), artist: get('artist', 'author'), album: get('album'), albumArtist: get('album_artist'), genre: get('genre'), description: get('description'), comment: get('comment'), track: get('track')?.replace('/', ' of ') }, cover: null, chapters: [], beside: [], ready: null, signed: null,
+    strands: facts.tracks.filter((t) => t.sort !== 'other').map((t) => ({ sort: t.sort as Strand['sort'], codec: t.codec, exact: null, language: null, ...(t.sort === 'video' && { width: facts.width, height: facts.height, rate: Number(/([\d.]+) pictures a second/.exec(t.text)?.[1]) || undefined }) })),
+  };
 }

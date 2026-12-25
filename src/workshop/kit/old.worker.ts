@@ -1,7 +1,7 @@
 import start from '@ffmpeg/core';
 import wasm from '@ffmpeg/core/wasm?url';
-import { oldPlan, readLog, type FilmFacts, type Goal, type How } from './film';
-import { KINDS } from './kind';
+import { oldPlan, readLog, readNotes, type FilmFacts, type FilmNotes, type Goal, type How } from './film';
+import { KINDS, type KindName } from './kind';
 import { part } from '../../lib/part';
 import { Plainly } from '../../lib/plainly';
 import { report, serve } from '../../lib/serve';
@@ -40,10 +40,12 @@ async function run(file: Blob, before: string[], after: string[], out: string | 
 
 const jobs = {
   lookAt: async (file: Blob): Promise<FilmFacts | null> => readLog((await run(file, [], [], null)).log),
+  notes: async (file: Blob): Promise<FilmNotes | null> => readNotes((await run(file, [], [], null)).log),
   async poster(file: Blob, seconds: number): Promise<Blob | null> {
     try {
-      const { made } = await run(file, ['-ss', String(Math.min(1, seconds / 10))], ['-frames:v', '1', '-vf', "scale='min(640,iw*sar)':-2,setsar=1", '-q:v', '3', '-update', '1'], '/out.jpg');
-      return made && new Blob([made], { type: 'image/jpeg' });
+      // Not as a JPEG: half the time, this ffmpeg never finishes writing one, and then everybody behind it waits forever.
+      const { made } = await run(file, ['-ss', String(Math.min(1, seconds / 10))], ['-frames:v', '1', '-vf', "scale='min(640,iw*sar)':-2,setsar=1", '-c:v', 'png', '-update', '1'], '/out.png');
+      return made && new Blob([made], { type: 'image/png' });
     } catch {
       return null;
     }
@@ -53,6 +55,11 @@ const jobs = {
     // Old files often leave out when each picture is due.
     const { made } = await run(file, ['-fflags', '+genpts'], args, `/out.${KINDS[goal].ends[0]}`, facts.seconds);
     return new Blob([made!], { type: goal === 'm4a' ? 'audio/mp4' : KINDS[goal].mime });
+  },
+  /** The same picture and the same sound, in a new box that says nothing. */
+  async clean(file: Blob, kind: KindName, seconds: number): Promise<Blob> {
+    const { made } = await run(file, ['-fflags', '+genpts'], ['-map', '0:v?', '-map', '0:a?', '-c', 'copy', '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact'], `/out.${KINDS[kind].ends[0]}`, seconds);
+    return new Blob([made!], { type: KINDS[kind].mime });
   },
 };
 export type OldJobs = typeof jobs;

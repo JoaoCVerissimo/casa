@@ -1,11 +1,14 @@
 import {
-  ALL_FORMATS, BlobSource, BufferTarget, canEncodeAudio, CanvasSink, CanvasSource, Conversion, FlacOutputFormat, Input, Logging, LogLevel, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, NullTarget, OggOutputFormat, Output, Quality, StreamTarget, WavOutputFormat, WebMOutputFormat,
-  type AudioCodec, type ConversionAudioOptions, type ConversionVideoOptions, type InputAudioTrack, type InputTrack, type InputVideoTrack, type OutputFormat, type StreamTargetChunk, type Target, type VideoCodec,
+  ALL_FORMATS, AdtsOutputFormat, AttachedFile, BlobSource, BufferTarget, canEncodeAudio, CanvasSink, CanvasSource, Conversion, FlacOutputFormat, Input, Logging, LogLevel, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, NullTarget, OggOutputFormat, Output, Quality, RichImageData, StreamTarget, WavOutputFormat, WebMOutputFormat,
+  type AudioCodec, type ConversionAudioOptions, type ConversionVideoOptions, type InputAudioTrack, type InputTrack, type InputVideoTrack, type MetadataTags, type OutputFormat, type StreamTargetChunk, type Target, type VideoCodec,
 } from 'mediabunny';
-import { codecName, GIF, rarely, shrink, SOUNDS, type FilmFacts, type Goal, type How, type Plan, type Track } from './film';
-import { KINDS } from './kind';
+import { bytes as view, synchsafe, text } from '../../lib/boxes';
+import { chaptersIn } from '../../lib/chaptered';
+import { codecName, GIF, rarely, shrink, SOUNDS, type FilmFacts, type FilmNotes, type Goal, type How, type Plan, type Strand, type Track } from './film';
+import { KINDS, look, type KindName } from './kind';
+import { boxed, numbered, type Label } from './labels';
 import type { Moving } from './magick';
-import { plain } from '../../lib/numbers';
+import { bytes, plain } from '../../lib/numbers';
 import { Plainly } from '../../lib/plainly';
 
 /**
@@ -54,12 +57,18 @@ async function describe(track: InputTrack): Promise<Track> {
   return { sort: 'other', codec, text: 'subtitles' };
 }
 
+/** Somebody who looks for an MP3 finds one in nearly anything, and most of all in old films. */
+const OLD: readonly KindName[] = ['mpeg', 'avi', 'wmv', 'flv'];
+
 /** What is in a film. Null when this is one of the old formats. */
 export async function lookAt(file: Blob): Promise<FilmFacts | null> {
+  if (OLD.includes((await look(file)).id)) return null;
   const input = openFilm(file);
   try {
     if (!(await input.canRead())) return null;
     const tracks = await input.getTracks();
+    // It knows the box, but nothing in it.
+    if (!tracks.length) return null;
     const video = await input.getPrimaryVideoTrack();
     return {
       seconds: (await input.getDurationFromMetadata()) ?? (await input.computeDuration()),
@@ -69,6 +78,106 @@ export async function lookAt(file: Blob): Promise<FilmFacts | null> {
       hdr: video ? await video.hasHighDynamicRange() : false,
       old: false,
     };
+  } finally {
+    input.dispose();
+  }
+}
+
+/** What the library has found in there, for everything that is not made of boxes. */
+function written(raw: MetadataTags['raw']): Label[] {
+  return Object.entries(raw ?? {}).flatMap(([name, it]) => {
+    if (it === null) return [];
+    const say = (v: typeof it): string => {
+      if (typeof v === 'string') return v;
+      if (v instanceof RichImageData) return `a picture, ${bytes(v.data.length)}`;
+      if (v instanceof AttachedFile) return `a file${v.name ? ` called ${v.name}` : ''}, ${bytes(v.data.length)}`;
+      if (v instanceof Uint8Array) return bytes(v.length);
+      return Array.isArray(v) ? v.map(say).join(', ') : Object.entries(v).map(([k, w]) => `${k}: ${w}`).join(', ');
+    };
+    return { group: 'File', name, value: say(it) };
+  });
+}
+
+async function closely(track: InputVideoTrack | InputAudioTrack): Promise<Strand> {
+  const language = await track.getLanguageCode();
+  const it = { codec: await track.getCodec(), exact: await track.getCodecParameterString().catch(() => null), language: language === 'und' ? null : language };
+  if (track.isAudioTrack()) return { sort: 'sound', ...it, channels: await track.getNumberOfChannels(), hertz: await track.getSampleRate() };
+  const rate = await track.computeFrameRateMetrics();
+  const light: string | null | undefined = (await track.getColorSpace()).transfer;
+  return {
+    sort: 'video', ...it, width: await track.getDisplayWidth(), height: await track.getDisplayHeight(), turned: await track.getRotation(),
+    rate: rate.underlyingFrameRate ?? rate.medianFrameRate, steady: rate.underlyingFrameRate !== null,
+    bright: light === 'hlg' ? 'HLG' : light === 'pq' ? 'PQ' : null,
+  };
+}
+
+/** Everything a film or a sound says about itself. Null when this is one of the old formats. */
+export async function notes(file: Blob): Promise<FilmNotes | null> {
+  const facts = await lookAt(file);
+  if (!facts) return null;
+  const input = openFilm(file);
+  try {
+    const { mimeType } = await input.getFormat();
+    const tags = await input.getMetadataTags();
+    const { labels, signed, beside, ready } = /mp4|quicktime/.test(mimeType) ? await boxed(file) : { labels: [...(/matroska|webm/.test(mimeType) ? await numbered(file) : []), ...written(tags.raw)], signed: null, beside: [], ready: null };
+    const { title, artist, album, albumArtist, genre, description, comment, lyrics, creationTime: made, images } = tags;
+    return {
+      facts, labels, beside, ready,
+      usual: { title, artist, album, albumArtist, genre, description, comment, lyrics, track: tags.trackNumber ? [tags.trackNumber, tags.tracksTotal].filter(Boolean).join(' of ') : undefined },
+      // Whoever does not know what day it is writes down where his clock begins: 1904, or 1970.
+      made: made && made.getUTCFullYear() > 1980 ? made : null,
+      cover: images?.[0] ? { data: images[0].data, type: images[0].mimeType } : null,
+      strands: await Promise.all((await input.getTracks()).filter((t) => t.isVideoTrack() || t.isAudioTrack()).map(closely)),
+      chapters: await chaptersIn(file, tags, facts.seconds),
+      signed: signed === null ? null : /compositeWithTrained/i.test(signed) ? 'partly' : /trainedAlgorithmic/i.test(signed) ? 'ai' : 'yes',
+    };
+  } finally {
+    input.dispose();
+  }
+}
+
+/** An MP3 has its notes glued on in front and behind. Without them it is exactly what it was, down to the silence it skips. */
+async function peeled(file: Blob): Promise<Blob> {
+  let [from, to] = [0, file.size];
+  const at = async (where: number, many: number) => (where < from || where + many > to ? null : view(file, where, many));
+  for (;;) {
+    const v = await at(from, 10);
+    if (!v || text(v, 0, 3, 'latin1') !== 'ID3') break;
+    from += 10 + synchsafe(v, 6) + (v.getUint8(5) & 0x10 ? 10 : 0);
+  }
+  for (;;) {
+    const [old, ape, words] = await Promise.all([at(to - 128, 3), at(to - 32, 32), at(to - 15, 15)]);
+    if (old && text(old, 0, 3, 'latin1') === 'TAG') to -= 128;
+    // The size of this one leaves out its own beginning, if it has one.
+    else if (ape && text(ape, 0, 8, 'latin1') === 'APETAGEX') to -= Math.max(32, ape.getUint32(12, true)) + (ape.getUint32(20, true) >>> 31 ? 32 : 0);
+    else if (words && text(words, 6, 9, 'latin1') === 'LYRICS200') to -= 15 + (parseInt(text(words, 0, 6, 'latin1'), 10) || 0);
+    else break;
+  }
+  return file.slice(Math.min(from, to), Math.max(from, to), KINDS.mp3.mime);
+}
+
+/** The same box again, for a copy without the notes. */
+const SAME: Partial<Record<KindName, (large: boolean) => OutputFormat>> = { ...FORMATS, '3gp': FORMATS.mp4, m4a: FORMATS.mp4, aac: () => new AdtsOutputFormat() };
+
+/** The same picture and the same sound, bit by bit, in a new box that says nothing. Null when it takes another program to do that. */
+export async function clean(file: Blob, kind: KindName, report: (share: number) => void): Promise<Blob | null> {
+  if (kind === 'mp3') return peeled(file);
+  const format = SAME[kind];
+  if (!format) return null;
+  const input = openFilm(file);
+  const out = await outlet(file.size);
+  try {
+    const it = await Conversion.init({ input, output: new Output({ format: format(out.large), target: out.target }), tracks: 'all', copy: { mode: 'forced', shiftTolerance: Infinity }, tags: () => ({ creationTime: null }), showWarnings: false });
+    if (!it.isValid || it.discardedTracks.some(({ track }) => track.isVideoTrack() || track.isAudioTrack())) {
+      out.drop();
+      return null;
+    }
+    it.onProgress = (p) => report(p);
+    await it.execute();
+    return await out.blob(KINDS[kind].mime);
+  } catch (e) {
+    out.drop();
+    throw e;
   } finally {
     input.dispose();
   }

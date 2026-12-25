@@ -136,7 +136,7 @@ for (const wall of walls) {
       put([fa, head - 0.12, 0], [fb, head, POST.out + 0.022], { sides: `${out}${ends}y`, fine: 4 });
     }
     // What the bookcase carries on its head.
-    put([0, head, -SHELF.deep], [length, top, 0.022], { sides: out });
+    put([0, head, -SHELF.deep], [length, top, 0.022], { sides: out, tag: 'head' });
     if (last) {
       put([0, head + 0.12, 0], [length, head + 0.18, 0.05], { sides: `${out}yY`, fine: 2 });
       put([0, top - 0.3, 0], [length, top - 0.2, 0.09], { sides: `${out}y`, fine: 2 });
@@ -153,18 +153,20 @@ for (const [id, { x, y }] of Object.entries(DOORS)) {
   const [w, h, f] = [DOOR.wide / 2, y + DOOR.high, DOOR.frame];
   const z = HALL.north;
   const back = z - DOOR.deep;
+  // The frame goes in as far as the shelves next to it. Any less, and there is a slit to look through.
+  const inside = z - SHELF.deep;
   for (const side of [-1, 1]) {
     // The lining of the opening, and a post on either side of it.
     box([x + side * w, y, back], [x + side * (w + 0.03), h, z], { sides: side < 0 ? 'X' : 'x', fine: 5 });
-    box([x + side * w, y, z - 0.3], [x + side * (w + f), h + 0.02, z + 0.06], { sides: 'xXZ', fine: 5 });
+    box([x + side * w, y, inside], [x + side * (w + f), h + 0.02, z + 0.06], { sides: 'xXZ', fine: 5 });
     box([x + side * (w + 0.03), y + 0.3, z], [x + side * (w + f - 0.03), h - 0.12, z + 0.072], { sides: 'xXZ', skin: 'panel' });
     box([x + side * (w - 0.012), y, z], [x + side * (w + f + 0.012), y + 0.22, z + 0.082], { sides: 'xXZY', fine: 5 });
   }
   box([x - w, h, back], [x + w, h + 0.03, z], { sides: 'y', fine: 5 });
-  box([x - w - f, h, z - 0.3], [x + w + f, h + 0.1, z + 0.07], { sides: 'xXZy', fine: 5 });
-  box([x - w - f, h + 0.1, z - 0.3], [x + w + f, h + 0.3, z + 0.055], { sides: 'xXZ', fine: 5, skin: 'dark', tag: `sign ${id}` });
-  box([x - w - f - 0.05, h + 0.3, z - 0.3], [x + w + f + 0.05, h + 0.35, z + 0.12], { sides: 'xXZyY', fine: 4 });
-  box([x - w - f - 0.02, h + 0.35, z - 0.3], [x + w + f + 0.02, h + 0.44, z + 0.03], { sides: 'xXZ', fine: 4 });
+  box([x - w - f, h, inside], [x + w + f, h + 0.1, z + 0.07], { sides: 'xXyZ', fine: 5, tag: 'lintel' });
+  box([x - w - f, h + 0.1, inside], [x + w + f, h + 0.3, z + 0.055], { sides: 'xXZ', fine: 5, skin: 'dark', tag: `sign ${id}` });
+  box([x - w - f - 0.05, h + 0.3, inside], [x + w + f + 0.05, h + 0.35, z + 0.12], { sides: 'xXZyY', fine: 4 });
+  box([x - w - f - 0.02, h + 0.35, inside], [x + w + f + 0.02, h + 0.44, z + 0.03], { sides: 'xXZ', fine: 4, tag: 'cap' });
   box([x - w, y - 0.05, back], [x + w, y + 0.006, z + 0.02], { sides: 'YZ', fine: 6, skin: 'oak' });
 }
 

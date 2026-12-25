@@ -32,6 +32,9 @@ importers:
       '@mediabunny/mp3-encoder':
         specifier: 1.66.5
         version: 1.66.5(mediabunny@1.66.5)
+      '@noble/hashes':
+        specifier: 2.5.1
+        version: 2.5.1
       age-encryption:
         specifier: 0.3.1
         version: 0.3.1
