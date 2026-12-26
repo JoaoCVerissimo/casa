@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { rooms, type Room } from './addresses';
-import { expect, land, PATIENT, test } from './kit';
+import { expect, land, PATIENT, rested, test } from './kit';
 import { ways, world } from './world';
 
 /**
@@ -261,7 +261,7 @@ test.describe('every shader is ready before somebody moves', () => {
       await count(page);
       await visit(room, ways(room));
       // What is far away can wait until there is nothing else to do.
-      await expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 20_000 * PATIENT }).toBe(0);
+      await rested(page);
       await page.waitForTimeout(500);
       const { shaders } = await asked(page);
       expect(shaders, 'how many there are').toBeLessThanOrEqual(SHADERS);

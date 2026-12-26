@@ -37,6 +37,34 @@ test('a book comes off the shelf, its pages turn, and it goes back again', { tag
   await expect(page.locator('.casa')).toHaveAttribute('data-here', 'games/books');
 });
 
+test('whoever is in a hurry does not have to wait for a page to turn', async ({ visit }) => {
+  const page = await visit('games/books/', { hash: 'chess/2' });
+  await expect(heading(page)).toBeFocused();
+  const { flaps, moving } = await page.evaluate(async () => {
+    const next = document.querySelector<HTMLElement>('.reading [aria-label="The next page"]')!;
+    const soon = () => new Promise((go) => setTimeout(go, 90));
+    let flaps = 0;
+    for (let i = 0; i < 4; i++) {
+      next.click();
+      await soon();
+      flaps = Math.max(flaps, document.querySelectorAll('.reading .flap').length);
+    }
+    // The picture waits until its page has arrived.
+    return { flaps, moving: document.querySelector('.reading .picture .key:not(.quiet)')!.textContent };
+  });
+  expect(flaps).toBe(1);
+  expect(moving).toBe('Play');
+  await expect(heading(page)).toHaveText(books.chess[5]!.title);
+  await expect(picture(page).getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.locator('.reading .flap')).toHaveCount(0);
+  // A book that is closed in the middle of it stays quiet.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.waitForTimeout(900);
+  expect(await page.locator('.reading .picture .key:not(.quiet)').textContent()).toBe('Play');
+});
+
 test('from a game to its book, and from there back to the game', async ({ visit }) => {
   const page = await visit('games/patience/');
   await page.locator('[data-games=patience]').getByRole('link', { name: 'How to play' }).click();
@@ -52,7 +80,7 @@ test('from a game to its book, and from there back to the game', async ({ visit 
 });
 
 test.describe('the address', () => {
-  for (const [hash, title] of [['pool/4', 'Where the white one goes'], ['pool', TITLES.pool.title], ['pool/999', 'At this table'], ['pool/-3', TITLES.pool.title], ['pool/what', TITLES.pool.title]] as const) {
+  for (const [hash, title] of [['pool/4', 'Where the white one goes'], ['pool', TITLES.pool.title], ['pool/999', 'At this table'], ['pool/-3', TITLES.pool.title], ['pool/what', TITLES.pool.title], ['pool/%', TITLES.pool.title]] as const) {
     test(`#${hash} opens the book at “${title}”`, async ({ visit }) => {
       const page = await visit('games/books/', { hash });
       await expect(heading(page)).toHaveText(title);
@@ -229,8 +257,30 @@ test('says so when a book does not arrive, and tries again', async ({ visit }) =
   const it = book(page, 'pool');
   await expect(it).toContainText('This book did not arrive. Are you online?');
   lost = false;
+  await it.getByRole('button', { name: 'Try again' }).click();
+  await expect(it.getByRole('heading', { name: TITLES.pool.title })).toBeFocused();
+  await expect(it.getByRole('navigation', { name: 'Contents' }).getByRole('link')).toHaveCount(books.pool.length);
+});
+
+test('a slow book that is closed and opened again meanwhile still opens where it should', async ({ visit }) => {
+  const page = await visit('games/books/');
+  let arrive = () => {};
+  const waits = new Promise<void>((go) => (arrive = go));
+  await page.route(/\/_astro\/pool\..*\.js$/, async (route) => {
+    await waits;
+    await route.continue();
+  });
+  await page.getByRole('link', { name: TITLES.pool.title }).click();
+  const it = book(page, 'pool');
   await it.getByRole('button', { name: 'Put it back' }).click();
   await expect(it).toBeHidden();
+  await page.evaluate(() => void (location.hash = 'pool/4'));
+  await expect(it).toBeVisible();
+  // There is nothing to read yet, so nothing says that there is.
+  await expect(it.getByRole('heading')).toHaveCount(0);
+  arrive();
+  await expect(heading(page)).toHaveText('Where the white one goes');
+  expect(address(page)).toBe('/games/books/#pool/4');
 });
 
 test.describe('without JavaScript', () => {

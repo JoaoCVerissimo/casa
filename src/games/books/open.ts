@@ -26,7 +26,7 @@ const TURNS = 620;
 
 /** What is in the address after the #: which book, and which page of it. The first one, with the contents, is 0. */
 export function wanted(hash: string): { id: GameId; page: number } | null {
-  const [id = '', page] = decodeURIComponent(hash.slice(1)).split('/');
+  const [id = '', page] = hash.slice(1).split('/');
   return isGame(id) ? { id, page: Math.max(0, Math.floor(Number(page)) || 0) } : null;
 }
 
@@ -46,8 +46,10 @@ export class Reader {
   private before = this.side(-1);
   private after = this.side(1);
   private play = h('a', { class: 'key' }, 'Play it');
-  /** A page that is on its way over. */
-  private turning: Animation | null = null;
+  /** How often somebody has asked for a book. Only the last time counts, whichever arrives first. */
+  private asked = 0;
+  /** Lays down a page that is on its way over, right now. */
+  private settle: (() => void) | null = null;
 
   /** `moved` is told whenever somebody gets to another page, and that it is closed. */
   constructor(private base: string, private moved: (hash: string) => void) {
@@ -56,6 +58,7 @@ export class Reader {
       h('div', { class: 'under' }, key('Contents', () => this.turn(0), true), h('div', { class: 'turns' }, this.before, this.where, this.after), this.play, key('Put it back', () => this.el.close(), true)),
       this.says);
     this.el.addEventListener('close', () => {
+      this.settle?.();
       this.picture?.stop();
       this.moved('');
     });
@@ -90,7 +93,9 @@ export class Reader {
   /** Somebody takes it off the shelf, or follows a link into it. */
   async open(id: GameId, page: number): Promise<void> {
     if (this.el.open && this.id === id && this.at === page) return;
-    const other = this.id !== id;
+    const asked = ++this.asked;
+    // Or the same one, which has not arrived yet.
+    const other = this.id !== id || !this.pages.length;
     if (other) {
       this.picture?.stop();
       this.id = id;
@@ -109,12 +114,12 @@ export class Reader {
         pages = await LOAD[id]();
       } catch (e) {
         console.error(e);
-        if (this.id !== id) return;
+        if (asked !== this.asked) return;
         this.id = null;
         this.left.replaceChildren(h('p', { class: 'text' }, 'This book did not arrive. Are you online? '), key('Try again', () => void this.open(id, page)));
         return;
       }
-      if (this.id !== id) return;
+      if (asked !== this.asked) return;
       this.pages = pages;
     }
     // Whoever has closed it in the meantime does not want to read it any more.
@@ -131,7 +136,7 @@ export class Reader {
 
   /** Lays the book open there. `way` is which way the pages turn, or 0 if it has just been opened. */
   private show(to: number, way: -1 | 0 | 1): void {
-    this.turning?.finish();
+    this.settle?.();
     this.picture?.stop();
     const held = document.activeElement;
     const old = [this.left, this.right] as const;
@@ -159,8 +164,7 @@ export class Reader {
   private leaf(old: readonly [HTMLElement, HTMLElement], way: -1 | 1, done: () => void): void {
     const wide = getComputedStyle(this.paper).display === 'grid';
     if (!wide) {
-      this.turning = this.paper.animate([{ opacity: 0, translate: `${way * 28}px` }, { opacity: 1, translate: '0px' }], { duration: 260, easing: 'ease-out' });
-      this.turning.onfinish = done;
+      this.turning(this.paper.animate([{ opacity: 0, translate: `${way * 28}px` }, { opacity: 1, translate: '0px' }], { duration: 260, easing: 'ease-out' }), [], done);
       return;
     }
     const [stays, goes] = way > 0 ? old : [old[1], old[0]];
@@ -173,11 +177,19 @@ export class Reader {
       it.setAttribute('aria-hidden', 'true');
     }
     this.cover.append(under, leaf);
-    this.turning = leaf.animate([{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${way * -180}deg)` }], { duration: TURNS, easing: 'cubic-bezier(0.45, 0.05, 0.4, 1)' });
-    this.turning.onfinish = () => {
-      leaf.remove();
-      under.remove();
-      this.turning = null;
+    this.turning(leaf.animate([{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${way * -180}deg)` }], { duration: TURNS, easing: 'cubic-bezier(0.45, 0.05, 0.4, 1)' }), [leaf, under], done);
+  }
+
+  /** What is left over goes away when the page is there, or as soon as somebody does not want to wait for it. */
+  private turning(it: Animation, left: HTMLElement[], done: () => void): void {
+    const settle = () => {
+      this.settle = null;
+      it.cancel();
+      for (const el of left) el.remove();
+    };
+    this.settle = settle;
+    it.onfinish = () => {
+      settle();
       done();
     };
   }

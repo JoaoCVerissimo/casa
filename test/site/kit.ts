@@ -141,6 +141,12 @@ export async function land(page: Page, id: string): Promise<void> {
   await expect(casa).not.toHaveAttribute('data-walking', /.*/, { timeout: 15_000 * PATIENT });
 }
 
+/**
+ * Until the house has done what could wait. While something moves, each of those jobs waits for nine seconds at the most,
+ * see `chores` in `casa.ts`. The library has three, and the cat may well walk the whole time.
+ */
+export const rested = (page: Page): Promise<void> => expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 40_000 * PATIENT }).toBe(0);
+
 /** Waits until nothing fades in or out any more. What goes on forever does not count, and neither does what only moves along while somebody scrolls. */
 export const settled = (page: Page): Promise<void> => page.evaluate(async () => {
   // Whatever somebody has just asked for only begins with the next picture.
