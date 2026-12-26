@@ -292,7 +292,7 @@ export function pinball(casa: Casa, renderer: THREE.WebGLRenderer): Place {
     open();
     if (!game.on) return game.fresh();
     layer.setPointerCapture(e.pointerId);
-    if (game.waits) {
+    if (game.served) {
       hands.set(e.pointerId, 'plunger');
       game.plunge(true);
     } else {

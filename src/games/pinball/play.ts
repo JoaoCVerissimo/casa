@@ -16,6 +16,8 @@ export class Play extends Heard {
   news = '';
   /** How far the plunger is pulled, from 0 to 1, or -1 if nobody holds it. */
   pull = -1;
+  /** Somebody holds it, or wants to. A ball that has just been served still bounces a little, and nobody should have to pull twice because of that. */
+  private hand = false;
   /** Somebody has left in the middle of it. */
   paused = false;
   /** What has just been hit, and how long ago. Whoever draws it lets it light up for a moment. */
@@ -38,16 +40,20 @@ export class Play extends Heard {
   get idle(): boolean {
     return !this.on && performance.now() - this.ended > 1500;
   }
-  /** Whether the ball lies there and waits for somebody to pull the plunger. */
-  get waits(): boolean {
+  /** Whether the ball is down there, at the plunger. */
+  get served(): boolean {
     const { ball } = this.board;
-    return this.on && !!ball && ball.x > LANE && ball.y < START[1] + 0.012 && Math.abs(ball.vy) < 0.05;
+    return this.on && !!ball && ball.x > LANE && ball.y < START[1] + 0.012;
+  }
+  /** Whether it lies still as well, and waits for somebody to pull. */
+  get waits(): boolean {
+    return this.served && Math.abs(this.board.ball!.vy) < 0.05;
   }
 
   fresh(): void {
     this.score = start();
     this.news = 'Ball 1 of 5. Pull the plunger.';
-    this.paused = false;
+    this.paused = this.hand = false;
     this.pull = -1;
     this.pendulum.calm();
     this.serve();
@@ -67,6 +73,7 @@ export class Play extends Heard {
   }
   /** Somebody pulls the plunger, or lets go of it. */
   plunge(on: boolean): void {
+    this.hand = on;
     if (on) {
       this.wake();
       if (this.pull < 0 && this.waits) this.pull = 0;
@@ -93,6 +100,7 @@ export class Play extends Heard {
 
   /** Somebody goes away, or comes back. The ball stays where it is until they touch something. */
   rest(): void {
+    this.hand = false;
     this.pull = -1;
     for (const f of this.board.flippers) f.held = false;
     if (!this.on || this.paused || this.waits) return;
@@ -114,6 +122,7 @@ export class Play extends Heard {
     this.now += dt;
     for (const [id, ago] of this.hits) if (ago > 0.4) this.hits.delete(id); else this.hits.set(id, ago + dt);
     if (this.pull >= 0) this.pull = Math.min(1, this.pull + dt / PULLS);
+    else if (this.hand && this.waits) this.pull = 0;
     if (this.wait > 0 && (this.wait -= dt) <= 0) this.serve();
     const rests = this.waits && this.pull < 0;
     this.left += dt;

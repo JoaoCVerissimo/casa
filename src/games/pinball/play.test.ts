@@ -57,3 +57,27 @@ test('Whoever leaves finds the ball where it was, and whoever pushes too hard lo
   it.flip(1, true);
   expect(it.board.flippers[1]!.held).toBe(false);
 });
+
+test('Nobody has to pull twice, however soon after the ball has come up they begin.', () => {
+  // It bounces a little at first, and whoever pulled in the middle of that used to be ignored.
+  for (let early = 0; early < 0.2; early += 0.01) {
+    const it = new Play();
+    it.fresh();
+    for (let t = 0; t < early; t += 1 / 100) it.run(1 / 100);
+    it.plunge(true);
+    for (let i = 0; i < 60; i++) it.run(1 / 60);
+    expect(it.pull, `after ${early.toFixed(2)} seconds`).toBeGreaterThan(0.7);
+    it.plunge(false);
+    for (let i = 0; i < 20; i++) it.run(1 / 60);
+    expect(it.board.ball!.y).toBeGreaterThan(0.4);
+  }
+  // And whoever has let go in the meantime does not play it by accident.
+  const it = new Play();
+  it.fresh();
+  it.run(0.09);
+  it.plunge(true);
+  it.plunge(false);
+  for (let i = 0; i < 60; i++) it.run(1 / 60);
+  expect(it.pull).toBe(-1);
+  expect(it.waits).toBe(true);
+});
