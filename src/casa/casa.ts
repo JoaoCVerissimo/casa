@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { lisbonHours, sunOver } from '../lib/sun';
 import { dated } from '../lib/written';
 import { Backdrop } from './backdrop';
+import { STACKED } from './dom';
 import { Hall } from './hall';
 import { Hints } from './hints';
 import { lightAt, type Light } from './light';
@@ -61,7 +62,7 @@ export class Casa {
   private calm = false;
   private hints: Hints;
   /** A window without enough room for a sheet next to something, so it goes underneath. The same line is in `sheet.css`. */
-  private narrow = matchMedia('(max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait)');
+  private narrow = matchMedia(STACKED);
   width = innerWidth;
   height = innerHeight;
   /** Where the visitor is. Empty means the library. */
@@ -664,7 +665,7 @@ export class Casa {
       if (part) renderer.setScissor(part.x, this.height - part.y - part.h, part.w, part.h);
       renderer.setScissorTest(!!part);
       room();
-      // From a place you only see that place. From the hall, or on the way, you see everything.
+      // From a place you only see that place, and whatever lies `around`. From the hall, or on the way, you see everything.
       for (const room of rooms) for (const t of room.things) if (t === place || !place || this.flight) t.draw?.(renderer, this.within(room), this.width / this.height, this.shares.get(t.id)!);
     };
     for (const part of parts)
@@ -674,6 +675,7 @@ export class Casa {
           renderer.render(room.stage.scene, this.aimed(room));
         });
         renderer.autoClear = true;
+        if (place && !this.flight) for (const room of rooms) for (const t of room.things) if (t.around && t !== place) t.draw?.(renderer, this.within(room), this.width / this.height, 0);
         if (rests) backdrop.keep();
       });
     if (own && !whole) cut(own, () => backdrop.show());
