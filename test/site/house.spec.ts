@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { DOOR, DOORS, WALL } from '../../src/casa/house';
 import { rooms } from './addresses';
 import { address, expect, land, PATIENT, photo, tab, test, touch } from './kit';
 import { world } from './world';
@@ -180,6 +181,65 @@ test.describe('the walls', () => {
       expect(holes).toEqual([]);
     });
   }
+
+  test('keep the rooms behind them out of the library', async ({ visit, page }) => {
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // In summer the evening sun is low, and shines right through the games room towards the library.
+    await visit('', { at: '2026-06-21T19:30', answers: world });
+    for (const [id, { x, y }] of Object.entries(DOORS)) {
+      // Whoever reaches for a door sees the room behind it, but only through the door. The sky around the games room once
+      // came right through the wall, and stood next to the stairs. So the library gets painted without that room, and then with it.
+      await page.locator(`.here [data-spot="${id}"]`).dispatchEvent('pointerenter');
+      await page.waitForFunction(() => (window.casa as unknown as { seen: unknown[] }).seen.length === 2, null, { timeout: 30_000 * PATIENT });
+      const strangers = await page.evaluate((corners) => {
+        const casa = window.casa as unknown as {
+          renderer: import('three').WebGLRenderer; peek: { id: string; until: number }; stale: boolean;
+          look: Record<'x' | 'y' | 'tx' | 'ty', number>; seen: unknown[]; aimed(room: unknown): import('three').Camera; paint(passed: number): number;
+        };
+        const gl = casa.renderer.getContext();
+        const [wide, high] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+        const picture = (behind: boolean) => {
+          casa.peek.until = behind ? Infinity : 0;
+          casa.stale = true;
+          casa.paint(0);
+          const all = new Uint8Array(wide * high * 4);
+          gl.readPixels(0, 0, wide, high, gl.RGBA, gl.UNSIGNED_BYTE, all);
+          return all;
+        };
+        // Nothing else moves in between.
+        const now = performance.now();
+        performance.now = () => now;
+        const found: string[] = [];
+        for (const [x, y] of [[-1, 1], [1, -1]] as const) {
+          Object.assign(casa.look, { x, y, tx: x, ty: y });
+          const [without, both] = [picture(false), picture(true)];
+          const camera = casa.aimed(casa.seen[0]);
+          const [[left, low], [right, top]] = corners.map((it) => {
+            const { x, y } = camera.position.clone().set(...it).project(camera);
+            return [((x + 1) / 2) * wide, ((y + 1) / 2) * high];
+          }) as [[number, number], [number, number]];
+          let [many, through] = [0, 0];
+          let first = '';
+          for (let i = 0; i < both.length; i += 4) {
+            if (Math.max(...[0, 1, 2].map((k) => Math.abs(both[i + k]! - without[i + k]!))) < 6) continue;
+            const [px, py] = [(i / 4) % wide, Math.floor(i / 4 / wide)];
+            if (px > left - 2 && px < right + 2 && py > low - 2 && py < top + 2) {
+              through++;
+              continue;
+            }
+            if (!many++) first = `${px}, ${high - 1 - py}`;
+          }
+          if (many > 2) found.push(`${many} dots, one of them at ${first}`);
+          if (through < 100) found.push(`only ${through} dots of the room itself`);
+        }
+        delete (performance as { now?: () => number }).now;
+        return found;
+      }, [[x - DOOR.wide / 2, y, WALL.front], [x + DOOR.wide / 2, y + DOOR.high, WALL.front]] as [number, number, number][]);
+      expect.soft(strangers, id).toEqual([]);
+      await page.locator(`.here [data-spot="${id}"]`).dispatchEvent('pointerleave');
+    }
+  });
 });
 
 /** Of the door to the games room, only the upper half shows. The television is in front of the rest. */

@@ -35,7 +35,7 @@ pnpm exec astro build && pnpm exec playwright test --project=works --no-deps tes
 
 ## What goes wrong most often
 
-- **A gap in a wall.** Behind every door is the next room, already drawn, so it shines through any gap. A box only has the sides that its line in the plan names, and one that sticks out by two centimetres needs an underside as well. `the walls` in `test/site/house.spec.ts` looks for holes.
+- **A gap in a wall.** Behind every door is the next room, already drawn, so it shines through any gap. A box only has the sides that its line in the plan names, and one that sticks out by two centimetres needs an underside as well. `the walls` in `test/site/house.spec.ts` looks for holes, and for anything of that room outside of its door.
 - **The wood changes everywhere.** `shell()` in `src/casa/shell.ts` picks the grain of one side after the other with the same dice. Whatever is new comes last, or every board after it looks different.
 - **Light in the wrong places.** The size of a box, and which sides of it can be seen, decide where its light is on the sheet. Change either, and it has to be baked again.
 - **A slow first visit.** Every new shader costs a tenth of a second. Use `made()` with the skins there are. `test/site/thrift.spec.ts` counts shaders and bytes: if it complains, change your code, not its numbers.

@@ -5,10 +5,11 @@ import { Backdrop } from './backdrop';
 import { STACKED } from './dom';
 import { Hall } from './hall';
 import { Hints } from './hints';
+import { DOOR, DOORS, WALL, type DoorId } from './house';
 import { lightAt, type Light } from './light';
 import { Patience } from './patience';
 import { aim, alike, aside, blend, overlook, travel, type Pose } from './pose';
-import { join, outline, roomy, type Rect } from './rect';
+import { join, meet, outline, roomy, type Rect } from './rect';
 import { isPlace, type Place, type Room, type Thing } from './room';
 import { Sharp } from './sharp';
 
@@ -556,6 +557,20 @@ export class Casa {
     return join(now, before);
   }
 
+  /**
+   * Where a room behind a door can be seen from the library: in the opening, and nowhere else. Rooms do not end where their
+   * walls do. There is a sky around them, and the sun shines through their windows and out on the other side. All of that
+   * would stand between the bookshelves otherwise. Null when nobody can see the door.
+   */
+  private opening({ id }: Room): Rect | null {
+    // Whoever is already in the doorway has the wall behind them.
+    if (this.pose.at.z <= WALL.front) return { x: 0, y: 0, w: this.width, h: this.height };
+    const { x, y } = DOORS[id as DoorId];
+    const half = DOOR.wide / 2;
+    aim(this.camera, this.pose, this.width / this.height);
+    return outline(new THREE.Box3(new THREE.Vector3(x - half, y, WALL.front), new THREE.Vector3(x + half, y + DOOR.high, WALL.front)), this.camera, this.width, this.height, 0);
+  }
+
   private tick = (t: number): void => {
     this.frame = 0;
     if (document.hidden) return;
@@ -661,16 +676,34 @@ export class Casa {
     this.calm = !all;
     renderer.toneMappingExposure = this.pose.exposure;
     for (const room of rooms) room.stage.polish();
-    const cut = (part: Rect | null, room: () => void) => {
+    const only = (part: Rect | null) => {
       if (part) renderer.setScissor(part.x, this.height - part.y - part.h, part.w, part.h);
       renderer.setScissorTest(!!part);
+    };
+    // The first one is where the visitor is, or the library. The second one is behind a door of it.
+    const openings = rooms.map((room, i) => (i ? this.opening(room) : null));
+    /** Goes through the rooms, and draws no more of each one than there is to see. */
+    const each = (part: Rect | null, draw: (room: Room, i: number) => void) => {
+      rooms.forEach((room, i) => {
+        const door = openings[i];
+        const some = i && door ? (part ? meet(part, door) : door) : part;
+        if (i && !(door && some)) return;
+        only(some);
+        draw(room, i);
+      });
+      only(part);
+    };
+    const cut = (part: Rect | null, room: () => void) => {
+      only(part);
       room();
       // From a place you only see that place, and whatever lies `around`. From the hall, or on the way, you see everything.
-      for (const room of rooms) for (const t of room.things) if (t === place || !place || this.flight) t.draw?.(renderer, this.within(room), this.width / this.height, this.shares.get(t.id)!);
+      each(part, (room) => {
+        for (const t of room.things) if (t === place || !place || this.flight) t.draw?.(renderer, this.within(room), this.width / this.height, this.shares.get(t.id)!);
+      });
     };
     for (const part of parts)
       cut(part, () => {
-        rooms.forEach((room, i) => {
+        each(part, (room, i) => {
           renderer.autoClear = i === 0;
           renderer.render(room.stage.scene, this.aimed(room));
         });
