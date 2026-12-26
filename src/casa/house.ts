@@ -18,6 +18,7 @@ export const DOORS = {
   finance: { x: 3.2, y: STOREY },
   planetarium: { x: 6.4, y: STOREY },
   reading: { x: -6.4, y: STOREY },
+  games: { x: 6.4, y: 0 },
 } as const;
 export type DoorId = keyof typeof DOORS;
 export const DOOR = { wide: 0.92, high: 2.06, frame: 0.13, deep: WALL.front - WALL.back } as const;

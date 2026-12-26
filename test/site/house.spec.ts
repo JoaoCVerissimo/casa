@@ -24,12 +24,12 @@ test.describe('walking around', () => {
   test('with nothing but a keyboard', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
     const said: (string | undefined)[] = [];
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 14; i++) {
       await tab(page);
       said.push(await page.evaluate(() => (document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!).trim()));
     }
-    expect(said.slice(0, 12)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'House rules', 'GitHub', 'LinkedIn']);
-    expect(said[12]).toMatch(/^It is 15:00 in Lisbon/);
+    expect(said.slice(0, 13)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'The games room', 'House rules', 'GitHub', 'LinkedIn']);
+    expect(said[13]).toMatch(/^It is 15:00 in Lisbon/);
 
     await page.locator('.here [data-spot="shelf"]').focus();
     await page.keyboard.press('Enter');
@@ -106,7 +106,7 @@ test.describe('walking around', () => {
     await page.evaluate(() => window.casa.go('shelf'));
     await land(page, 'shelf');
     expect(Date.now() - from).toBeLessThan(1000 * PATIENT);
-    for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks', 'planetarium/sky', 'planetarium/missions']) {
+    for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks', 'games/pool', 'games/pinball', 'planetarium/sky', 'planetarium/missions']) {
       await page.evaluate((to) => window.casa.go(to), id);
       await land(page, id);
     }
@@ -181,6 +181,35 @@ test.describe('the walls', () => {
     });
   }
 });
+
+/** Of the door to the games room, only the upper half shows. The television is in front of the rest. */
+const BEHIND: Record<string, string> = { games: 'tv' };
+for (const [name, width, height] of [['wide window', 1280, 720], ['phone', 390, 844]] as const) {
+  test(`whatever somebody touches on a ${name} is what they get, and not what is behind it`, async ({ page, visit }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let touched = 0;
+    for (const room of rooms) {
+      await visit(room && `${room}/`, { answers: world });
+      const all = await page.evaluate(() => {
+        const at = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('.spot')?.dataset.spot;
+        return [...document.querySelectorAll<HTMLElement>('.here .spot[data-spot]')].flatMap((it) => {
+          const { x, y } = it.getBoundingClientRect();
+          if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return [];
+          return { id: it.dataset.spot!, middle: at(x, y), top: at(x, y - parseFloat(it.style.getPropertyValue('--h')) * 0.38) };
+        });
+      });
+      touched += all.length;
+      for (const { id, middle, top } of all) {
+        // Words at the bottom may lie over something. They lead to the same places.
+        if (middle) expect(middle, id).toBe(BEHIND[id] ?? id);
+        if (BEHIND[id]) expect(top).toBe(id);
+      }
+    }
+    // On a phone, some of them are further to the side.
+    expect(touched).toBeGreaterThan(12);
+  });
+}
 
 test.describe('the light', () => {
   test.use({ drawn: true });

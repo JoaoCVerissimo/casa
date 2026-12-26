@@ -112,14 +112,14 @@
       opacity: 0;
       animation: under linear both;
       animation-timeline: scroll(nearest);
-      animation-range: calc(42dvh - var(--strip) - 10px) calc(42dvh - var(--strip) + 6px);
+      animation-range: calc(var(--free, 42dvh) - var(--strip) - 10px) calc(var(--free, 42dvh) - var(--strip) + 6px);
       content: '';
     }
   }
   .live .sheet,
   .sheet {
     width: auto;
-    margin: calc(42dvh - var(--strip, 0px)) 0 0;
+    margin: calc(var(--free, 42dvh) - var(--strip, 0px)) 0 0;
     min-height: 58dvh;
     padding: 28px 24px 44px;
   }

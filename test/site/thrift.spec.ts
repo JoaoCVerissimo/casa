@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { rooms, type Room } from './addresses';
-import { expect, land, PATIENT, test } from './kit';
+import { expect, land, PATIENT, rested, test } from './kit';
 import { ways, world } from './world';
 
 /**
@@ -79,7 +79,7 @@ async function busy(page: Page, seconds: number): Promise<{ windows: number; dra
  * What a visitor has to wait for, in thousands of bytes, the way a server sends them. Whoever needs more than this
  * should have a good reason, and raise it. Everything else can come once the room is there.
  */
-const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850, planetarium: 810, reading: 650 };
+const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850, planetarium: 810, reading: 650, games: 800 };
 
 test.describe('a visitor only waits for what the room needs', { tag: '@core' }, () => {
   for (const room of rooms)
@@ -161,7 +161,7 @@ test.describe('nothing gets drawn', () => {
  * the time. A cat, an owl and a clock are small, and so is a coach at the other end of the room. A fire never rests.
  */
 test.describe('only what moves is drawn again', () => {
-  const MOST: Record<Room, number> = { '': 6, workshop: 0.5, gym: 18, music: 0.5, finance: 0.5, planetarium: 0.5, reading: 10 };
+  const MOST: Record<Room, number> = { '': 6, workshop: 0.5, gym: 18, music: 0.5, finance: 0.5, planetarium: 0.5, reading: 10, games: 0.5 };
   for (const room of rooms)
     test(called(room), async ({ visit, page }) => {
       await count(page);
@@ -261,7 +261,7 @@ test.describe('every shader is ready before somebody moves', () => {
       await count(page);
       await visit(room, ways(room));
       // What is far away can wait until there is nothing else to do.
-      await expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 20_000 * PATIENT }).toBe(0);
+      await rested(page);
       await page.waitForTimeout(500);
       const { shaders } = await asked(page);
       expect(shaders, 'how many there are').toBeLessThanOrEqual(SHADERS);

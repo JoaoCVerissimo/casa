@@ -141,6 +141,12 @@ export async function land(page: Page, id: string): Promise<void> {
   await expect(casa).not.toHaveAttribute('data-walking', /.*/, { timeout: 15_000 * PATIENT });
 }
 
+/**
+ * Until the house has done what could wait. While something moves, each of those jobs waits for nine seconds at the most,
+ * see `chores` in `casa.ts`. The library has three, and the cat may well walk the whole time.
+ */
+export const rested = (page: Page): Promise<void> => expect.poll(() => page.evaluate(() => window.casa['chores'].length), { timeout: 40_000 * PATIENT }).toBe(0);
+
 /** Waits until nothing fades in or out any more. What goes on forever does not count, and neither does what only moves along while somebody scrolls. */
 export const settled = (page: Page): Promise<void> => page.evaluate(async () => {
   // Whatever somebody has just asked for only begins with the next picture.
@@ -154,7 +160,13 @@ export const tab = (page: Page): Promise<void> => page.keyboard.press(process.pl
 
 /** Touches something in a room, the way somebody with a mouse does. */
 export async function touch(page: Page, id: string): Promise<void> {
-  const { x, y } = await page.locator(`.here [data-spot="${id}"]`).evaluate((a) => a.getBoundingClientRect().toJSON() as DOMRect);
+  const { x, y } = await page.locator(`.here [data-spot="${id}"]`).evaluate((a: HTMLElement) => {
+    const { x, y } = a.getBoundingClientRect();
+    // Something may be in front of it. Then people touch the part that they see.
+    const high = parseFloat(a.style.getPropertyValue('--h')) || 0;
+    const free = [0, -0.38, 0.38].map((k) => y + high * k).find((y) => document.elementFromPoint(x, y)?.closest('.spot') === a);
+    return { x, y: free ?? y };
+  });
   await page.mouse.click(x, y);
 }
 

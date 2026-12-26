@@ -8,6 +8,8 @@ import '@fontsource-variable/eb-garamond/wght-italic.css';
 import './sheet.css';
 import financeLight from '../finance/light.webp?url';
 import Finance from '../finance/Finance.astro';
+import Games from '../games/Games.astro';
+import gamesLight from '../games/light.webp?url';
 import Gym from '../gym/Gym.astro';
 import gymLight from '../gym/light.webp?url';
 import Base from '../layouts/Base.astro';
@@ -38,12 +40,12 @@ const { at = '', title, description } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const above = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '';
 /** What that is called, until the first script gets here and asks its hall. */
-const back = `${above || 'library'}${['music', 'finance', 'reading'].includes(above) ? ' room' : ''}`;
+const back = `${above || 'library'}${['music', 'finance', 'reading', 'games'].includes(above) ? ' room' : ''}`;
 
 /** What the first room needs before anybody can see it. The page itself asks for that, before the first script has even arrived. */
-const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading'].find((r) => at.split('/')[0] === r) ?? '';
+const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading', 'games'].find((r) => at.split('/')[0] === r) ?? '';
 const fonts = room === 'workshop' ? [garamond] : room === 'music' ? [garamond, italic] : [garamond, italic, besley];
-const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, '': libraryLight }[room]!;
+const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, games: gamesLight, '': libraryLight }[room]!;
 /** Building a room takes a moment. Until then there is a postcard of it, with about the light it has now. */
 const post = at === room ? postcards(room) : null;
 ---
@@ -129,6 +131,7 @@ const post = at === room ? postcards(room) : null;
       <Finance at={at} />
       <Planetarium at={at} />
       <Reading at={at} />
+      <Games at={at} />
     </main>
   </div>
   {
@@ -204,6 +207,15 @@ const post = at === room ? postcards(room) : null;
       <script>
         import { begin } from './main';
         import { open } from '../reading/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'games' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../games/room';
         begin(open);
       </script>
     )

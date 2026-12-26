@@ -36,6 +36,7 @@ const rooms: Rooms = {
   finance: () => import('../finance/room'),
   planetarium: () => import('../planetarium/room'),
   reading: () => import('../reading/room'),
+  games: () => import('../games/room'),
 };
 
 const [at, sheet] = root.dataset.at!.split('/');
@@ -49,6 +50,7 @@ if (room === 'finance' && sheet) void import('../finance/desk').then(({ pickUp }
 if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'planetarium' && sheet) void import('../planetarium/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'reading' && sheet) void import('../reading/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'games' && sheet) void import('../games/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 
 const gl = renderer();
 // Only the library and the reading room have old books in them.

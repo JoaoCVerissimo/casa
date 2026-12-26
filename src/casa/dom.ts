@@ -108,6 +108,8 @@ export function copier(text: () => string, label = 'Copy'): HTMLButtonElement {
 
 /** Whether somebody would rather not have things move. Browsers do not take care of that when a page scrolls by itself. */
 export const calmly = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** When there is no room for a sheet next to the thing it belongs to, so that it goes underneath. `sheet.css` says the same. */
+export const STACKED = '(max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait)';
 /** Back up to where a page begins. */
 export const rise = (page: Element | null | undefined): void => page?.scrollTo({ top: 0, behavior: calmly() ? 'auto' : 'smooth' });
 

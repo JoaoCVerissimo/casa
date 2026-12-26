@@ -89,6 +89,8 @@ export class Hall {
       const away = Math.max(24, h / 2 + 7) + 6 + high + 8;
       el.classList.toggle('over', el.dataset.over === undefined ? y + away > height : y > away);
       el.style.transform = `translate(${x}px, ${y}px)`;
+      // Where two of them overlap, the smaller one is on top. Nobody would find it under the other one, like the television in front of a door.
+      el.style.zIndex = String(Math.max(1, Math.round(9999 - Math.sqrt(w * h))));
       el.style.setProperty('--w', `${w}px`);
       el.style.setProperty('--h', `${h}px`);
       el.style.setProperty('--aside', `${shift.toFixed(1)}px`);

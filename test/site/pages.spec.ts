@@ -29,7 +29,7 @@ test('an address nobody lives at leads back to the library', async ({ page }) =>
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'music/records']) {
+  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'music/records', 'games/books']) {
     test(`/${id} can still be read`, async ({ page }) => {
       await page.goto(`/${id && `${id}/`}`);
       const words = (await page.locator('.place.here').innerText()).trim();
