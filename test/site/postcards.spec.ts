@@ -38,8 +38,9 @@ for (const { name, width, height } of windows) {
       test(`gets a picture of the ${room || 'library'} that looks like it`, async ({ browser, page, visit }) => {
         // The picture is packed tightly, so that it is there at once. Small things are softer on it, hence the squint.
         const grey = async (page: Page) => sharp(await photo(page)).greyscale().blur(3).raw().toBuffer();
-        // Pictures leave out the sun, which shines on something else every few minutes. At night there is none.
-        const at = '2026-12-23T02:00';
+        // Pictures leave out the sun, which shines on something else every few minutes. At night there is none. And they
+        // leave out Christmas, which only begins on the 8th.
+        const at = '2026-12-03T02:00';
         // In this window the house does not even begin, so there is nothing but the picture.
         const early = await browser.newPage({ reducedMotion: 'reduce' });
         await early.route(/_astro\/Casa\.astro[^/]*\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));

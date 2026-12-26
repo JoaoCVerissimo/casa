@@ -8,7 +8,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 
 | Page | What it is |
 | --- | --- |
-| `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. |
+| `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. On a few days of the year, like Christmas or Saint Martin’s day, somebody has decorated it. |
 | `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
 | `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
 | `/tv/` | A tube television with a teletext channel, remote included. |

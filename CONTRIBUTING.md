@@ -165,6 +165,18 @@ The table in the planetarium knows where everything we have sent to other worlds
 
 Everything that can be done with a mouse can also be done with a keyboard and with a finger, and whoever has their screen read to them hears about each move. The names of games often belong to somebody, so please use the plain one.
 
+## A special day
+
+On a few days a year there is something in the library that is not there on the others: a tree, carnations, chestnuts.
+
+1. **When**: a line in `DAYS` in `src/library/days/calendar.ts`, with the first day and the last, the places it needs, and a sentence for whoever does not see it. Days that move with Easter count from there.
+2. **What**: a file with the same name in `src/library/days/`, and a line in `SETS` in `days.ts`. The others show how it goes: `party.table('left')` is a free place on the table, `party.floor(…)` one that the cat walks around, and `heap` and `many` give everything the light of the place where it is.
+3. **Look at it**: every address takes a day, so [localhost:4321/?at=2027-05-20T19:00](http://localhost:4321/?at=2027-05-20T19:00) is the 20th of May. Please look at it on a phone as well.
+
+Nobody has to wait for the day to find out whether it still works. `pnpm test` builds every one of them on every run, in a wide window and on a phone. It checks that nothing hides a door, that the cat still gets everywhere, and that no two days want the same place before the year 2100. If you move something in the library, that is where you hear about it.
+
+It should stay something for a few days. If the library looked different half of the year, nobody would notice any more.
+
 ## A room
 
 Rooms are more work, so please ask first. A room is a folder in `src/` like the others, and [docs/how-it-works.md](docs/how-it-works.md) goes through what is in it.

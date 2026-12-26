@@ -35,6 +35,12 @@ Computers can't work out in a sixtieth of a second how light bounces around in a
 - Things that move can't be in there. They take their light from a `probe`: a spot in the plan where it was measured from all sides. Whoever walks around, like the cat, mixes a few of them (`Probe.set` in `src/casa/probe.ts`).
 - `src/casa/light.ts` says how bright the sky and the lamps are at any time of day.
 
+## Special days
+
+On a few days a year the library is decorated. `src/library/days/calendar.ts` is the only place that knows which ones, and it works out Easter by itself. On those days `days.ts` sends for what belongs to them, on all the others for nothing.
+
+What has been put there for a few days is not in the light that `pnpm bake` works out. So it takes its own from the probes that the cat uses on the floor, and from the ones along the railings and on the table. It throws a soft shadow that is only painted on. The picture that is there before the room is (see [Arriving](#arriving)) shows the library without any of it.
+
 ## Materials
 
 `made({ skin, ... })` in a room's `stuff.ts` makes a material, and `src/casa/skins.ts` has the skins: walnut, oak, brass, leather. `Bright` is for what glows by itself or has its light painted on already. `stage.solid(it)` puts something into the room and has it throw a shadow, and `stage.large(it)` has it show up in whatever is polished.
