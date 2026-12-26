@@ -33,7 +33,8 @@ test('a book comes off the shelf, its pages turn, and it goes back again', { tag
 
   await it.getByRole('button', { name: 'Put it back' }).click();
   await expect(it).toBeHidden();
-  expect(address(page)).toBe('/games/books/');
+  // The browser says that a book has been closed a moment after it is gone.
+  await expect.poll(() => address(page)).toBe('/games/books/');
   await expect(page.locator('.casa')).toHaveAttribute('data-here', 'games/books');
 });
 
