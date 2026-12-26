@@ -371,6 +371,7 @@ export const pages: readonly Page<ChessFilm>[] = [
       'Touch a piece, and dots show you where it can go. Touch one of them, or drag the piece there. What is not allowed does not happen.',
       'You choose how well the house plays. The gentler it is, the more often it picks a move that is only nearly the best one. Begin gently, and take moves back as often as you like. That is how one learns.',
       'With the keyboard, the arrows go from square to square, and Enter picks a piece up and puts it down. The game stays where it is when you leave, even until tomorrow.',
+      'If you would rather play with somebody you know, make a link and send it to them.',
     ],
     about: 'A pawn is touched, dots appear, and it goes to one of them.',
     film: [

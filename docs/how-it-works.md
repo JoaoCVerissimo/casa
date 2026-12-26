@@ -184,13 +184,21 @@ In the games room, three look at the same game: the table, the sheet next to it,
 
 ### With somebody else
 
-Two people play at a table that lies on a server, see `src/games/together/`. `api/table.ts` is the only thing in this house that doesn't run in somebody's browser.
+Two people play at a table that lies on a server, see `src/games/together/`. The files in `api/` are the only things in this house that don't run in somebody's browser.
 
 - **Slips of paper.** On a table there are slips, each with a name: who sits where, the first move, the second one. Once a slip is there, nobody can change it (`store.ts`). So it doesn't matter who is faster when two do something at the same moment, or when a browser sends the same move twice because it has not heard an answer.
 - **The server knows the rules.** It is the same file that the browser has, so nobody can put anything on a table that the game wouldn't allow. That is also why the imports in there end in `.ts`: Vercel and Node read them the way they are.
 - **Whoever has the link** can take the free chair or watch, and nobody can guess one. A browser makes up a key for its own chair and keeps it. The server only writes down a fingerprint of that key, and neither a name nor an address.
 - **Asking again and again** is less elegant than a line that stays open, but two moves a minute don't need one, and Vercel would cut it after five minutes anyway. `pace.ts` says how often: every two seconds right after a move, once a minute when somebody thinks for long, and not at all when nobody is there.
-- **There is an end to everything**: 100 new tables a day, 600 moves in a game, and a week until a table that nobody touches gets cleared away.
+- **Pool sends the shot, and not where the balls end up.** Three computers work that out: both players' and the server. They have to agree to the last digit, or the next shot would be a different one. Browsers may round a sine as they like, but adding, multiplying and square roots are the same everywhere. So the balls only use those, and `games/exact.ts` makes the rest out of them. A test reads the files and complains about any other sum.
+- **There is an end to everything**: 100 new tables a day, 600 moves in a game of chess and 200 shots at pool, and a week until a table that nobody touches gets cleared away.
+
+### The lists of the best
+
+- **Nobody is believed.** Whoever wants to be on a list sends what they have done: every shot, every move of a card, or at which step of the machine which flipper went up. The server plays all of that once more, and only takes the number that comes out (`games/scores/service.ts`). None of it is kept, only three letters and the number.
+- **What does not get onto the list costs nothing.** The server looks at that first, and plays the game again only if it would be good enough.
+- **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
+- **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
 
 ## Other browsers
 

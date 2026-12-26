@@ -1,11 +1,13 @@
 import { createHash, randomInt } from 'node:crypto';
+import { answer as knock } from '../../server/door.ts';
+import type { Line } from '../../server/line.ts';
 import { referees } from './referee.ts';
-import type { Store } from './store.ts';
+import { tables, type Store } from './store.ts';
 import { KEY, TABLE, type Ask, type Reply, type Seat, type State } from './wire.ts';
 
 /**
  * The small server that two people need to play with each other: it keeps their table, and only lets the one move whose
- * turn it is. `api/table.ts` is where Vercel starts it, and `scripts/seat.ts` does the same at home.
+ * turn it is. `api/table.ts` is where Vercel starts it, and `scripts/doors.ts` does the same at home.
  *
  * It costs nothing up to a point, and past that point the whole house would be closed until the end of the month. So it
  * does as little as it can, and there is an end to everything: to the tables of a day, and to the moves of a game.
@@ -102,27 +104,5 @@ export async function deal(ask: Ask, store: Store): Promise<Reply> {
   return seen(table, slips, key);
 }
 
-const json = (it: unknown, status = 200) => new Response(JSON.stringify(it), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-
-/** The same for the internet. Without a store there are no tables, and it says so. */
-export async function answer(request: Request, store: Store | null): Promise<Response> {
-  if (request.method !== 'POST') return json({ why: 'closed' }, 405);
-  // Only for pages of this house. Browsers say where somebody asks from, and a page can't make them say something else.
-  if ((request.headers.get('sec-fetch-site') ?? 'same-origin') !== 'same-origin') return json({ why: 'closed' }, 403);
-  let ask: unknown;
-  try {
-    const text = await request.text();
-    ask = text.length <= LONG && JSON.parse(text);
-  } catch {
-    // Then it was nothing.
-  }
-  if (!isAsk(ask)) return json({ why: 'closed' }, 400);
-  if (!store) return json({ why: 'closed' } satisfies Reply);
-  try {
-    return json(await deal(ask, store));
-  } catch (e) {
-    // Only for whoever looks after the house, and without a word about who has asked for what.
-    console.error('The tables:', e instanceof Error ? e.message : e);
-    return json({ why: 'closed' } satisfies Reply);
-  }
-}
+/** The same for the internet. Without a line to the database there are no tables, and it says so. */
+export const answer = (request: Request, line: Line | null): Promise<Response> => knock(request, { name: 'The tables', line, long: LONG }, async (it, line) => (isAsk(it) ? deal(it, tables(line)) : null));

@@ -4,7 +4,8 @@ import { whole } from '../../../test/pool.ts';
 import { replayed } from '../pool/eight.ts';
 import { referees } from './referee.ts';
 import { answer, deal, isAsk, TABLES } from './service.ts';
-import { memory, upstash, WEEK, type Store } from './store.ts';
+import { memory, upstash, type Line } from '../../server/line.ts';
+import { tables, WEEK, type Store } from './store.ts';
 import { TABLE, type Ask, type Reply, type State } from './wire.ts';
 
 const [ANA, RUI, EVA] = ['a', 'b', 'c'].map((c) => c.repeat(32)) as [string, string, string];
@@ -12,10 +13,12 @@ const [ANA, RUI, EVA] = ['a', 'b', 'c'].map((c) => c.repeat(32)) as [string, str
 const FOOL = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
 
 let now = 0;
+let line: Line;
 let store: Store;
 beforeEach(() => {
   now = Date.UTC(2026, 11, 26, 12);
-  store = memory(() => now);
+  line = memory(() => now);
+  store = tables(line, () => now);
 });
 
 const fine = (it: Reply): State => {
@@ -158,18 +161,18 @@ describe('the door to it', () => {
   const good: Ask = { do: 'open', game: 'chess', seat: 1, key: ANA };
 
   it('answers pages of this house, and nobody else', async () => {
-    const it = await answer(post(good, { 'sec-fetch-site': 'same-origin' }), store);
+    const it = await answer(post(good, { 'sec-fetch-site': 'same-origin' }), line);
     expect(it.status).toBe(200);
     expect(it.headers.get('cache-control')).toBe('no-store');
     expect(await it.json()).toMatchObject({ seat: 1 });
-    for (const from of ['cross-site', 'same-site', 'none']) expect((await answer(post(good, { 'sec-fetch-site': from }), store)).status, from).toBe(403);
-    expect((await answer(new Request(at), store)).status).toBe(405);
+    for (const from of ['cross-site', 'same-site', 'none']) expect((await answer(post(good, { 'sec-fetch-site': from }), line)).status, from).toBe(403);
+    expect((await answer(new Request(at), line)).status).toBe(405);
   });
 
   it('takes nothing that makes no sense', async () => {
     const table = 'a'.repeat(16);
     for (const it of ['', '{', '[]', 'null', '7', {}, { ...good, key: 'short' }, { ...good, seat: 2 }, { ...good, game: 'toString' }, { do: 'look', table: '../x', key: ANA }, { do: 'burn', table, key: ANA }, { do: 'play', table, key: ANA, n: 0.5, move: 'e2e4' }, { do: 'play', table, key: ANA, n: 0, move: 'x'.repeat(40) }, { ...good, more: 'x'.repeat(500) }])
-      expect((await answer(post(it), store)).status, JSON.stringify(it)).toBe(400);
+      expect((await answer(post(it), line)).status, JSON.stringify(it)).toBe(400);
     expect(isAsk({ do: 'look', table, key: ANA })).toBe(true);
   });
 
@@ -182,67 +185,26 @@ describe('the door to it', () => {
   it('says that it is closed when there is nowhere to keep a table, or that place does not answer', async () => {
     expect(await (await answer(post(good), null)).json()).toEqual({ why: 'closed' });
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const broken: Store = { ...store, count: () => Promise.reject(new Error('nobody there')) };
-    expect(await (await answer(post(good), broken)).json()).toEqual({ why: 'closed' });
+    expect(await (await answer(post(good), () => Promise.reject(new Error('nobody there')))).json()).toEqual({ why: 'closed' });
     expect(quiet).toHaveBeenCalledOnce();
     expect(JSON.stringify(quiet.mock.calls)).not.toContain(ANA);
     quiet.mockRestore();
   });
 });
 
-/** As much of Redis as is needed here, and it answers the way Upstash does. */
-function redis() {
-  const all = new Map<string, Map<string, string>>();
-  const until = new Map<string, number>();
+it('keeps a whole game in a database at Upstash the same way as at home', async () => {
   const asked: { url: string; token: string | null }[] = [];
-  const does: Record<string, (name: string, ...more: string[]) => unknown> = {
-    HGETALL: (name) => [...(all.get(name) ?? [])].flat(),
-    HSETNX(name, k, v) {
-      const it = all.get(name) ?? all.set(name, new Map()).get(name)!;
-      if (it.has(k!)) return 0;
-      it.set(k!, v!);
-      return 1;
-    },
-    HSET(name, ...more) {
-      const it = all.get(name) ?? all.set(name, new Map()).get(name)!;
-      for (let i = 0; i < more.length; i += 2) it.set(more[i]!, more[i + 1]!);
-      return more.length / 2;
-    },
-    INCR(name) {
-      const it = all.get(name) ?? all.set(name, new Map()).get(name)!;
-      it.set('', String(Number(it.get('') ?? 0) + 1));
-      return Number(it.get(''));
-    },
-    EXPIRE(name, seconds) {
-      until.set(name, Number(seconds));
-      return 1;
-    },
-  };
-  const ask = ((url: string, init: RequestInit) => {
+  // It answers the way Upstash does, and has the memory of this computer.
+  store = tables(upstash('https://store.example/', 'secret', (async (url: string, init: RequestInit) => {
     asked.push({ url, token: new Headers(init.headers).get('authorization') });
-    const commands = JSON.parse(init.body as string) as [string, string, ...string[]][];
-    return Promise.resolve(Response.json(commands.map(([what, ...rest]) => ({ result: does[what]!(...rest) }))));
-  }) as typeof fetch;
-  return { ask, asked, until };
-}
-
-describe('the store at Upstash', () => {
-  it('keeps a whole game the same way as the one at home', async () => {
-    const { ask: line, asked, until } = redis();
-    store = upstash('https://store.example/', 'secret', line);
-    const table = await two();
-    expect(await play(table, FOOL)).toMatchObject({ moves: FOOL, seat: -1, free: 0 });
-    expect(await deal({ do: 'look', table: 'z'.repeat(16), key: ANA }, store)).toEqual({ why: 'gone' });
-    expect(new Set(asked.map(({ url }) => url))).toEqual(new Set(['https://store.example/pipeline']));
-    expect(new Set(asked.map(({ token }) => token))).toEqual(new Set(['Bearer secret']));
-    // Everything in there has an end.
-    expect(until.get(`table:${table}`)).toBe(WEEK);
-    expect([...until.keys()].some((name) => name.startsWith('count:tables:'))).toBe(true);
-  });
-
-  it('says so when something is wrong, instead of pretending that there is nothing', async () => {
-    const says = (body: unknown, status = 200) => upstash('https://store.example', 'secret', (() => Promise.resolve(Response.json(body, { status }))) as typeof fetch);
-    await expect(says({ error: 'Unauthorized' }, 401).read('x')).rejects.toThrow('Unauthorized');
-    await expect(says([{ error: 'ERR max requests limit exceeded' }]).read('x')).rejects.toThrow('max requests');
-  });
+    return Response.json((await line(...(JSON.parse(init.body as string) as Parameters<Line>))).map((result) => ({ result })));
+  }) as typeof fetch), () => now);
+  const table = await two();
+  expect(await play(table, FOOL)).toMatchObject({ moves: FOOL, seat: -1, free: 0 });
+  expect(await deal({ do: 'look', table: 'z'.repeat(16), key: ANA }, store)).toEqual({ why: 'gone' });
+  expect(new Set(asked.map(({ url }) => url))).toEqual(new Set(['https://store.example/pipeline']));
+  expect(new Set(asked.map(({ token }) => token))).toEqual(new Set(['Bearer secret']));
+  // Everything in there has an end.
+  now += WEEK * 1000;
+  expect(await deal({ do: 'look', table, key: ANA }, store)).toEqual({ why: 'gone' });
 });

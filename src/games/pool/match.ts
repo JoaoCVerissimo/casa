@@ -48,9 +48,9 @@ export class Match extends Company {
 
   /** The table the way somebody has left it who plays without anybody else. */
   private alone(): void {
-    const { balls, over } = this.kept;
-    this.shots = this.kept.shots;
-    if (!balls.length || over) return this.rack();
+    const { balls, shots } = this.kept;
+    this.shots = shots;
+    if (!balls.length) return this.rack();
     this.balls = Array.from({ length: 16 }, (_, id) => {
       const was = balls.find((b) => b[0] === id);
       return was ? ball(id, was[1], was[2]) : { ...ball(id, 0, 0), gone: true };
@@ -81,6 +81,12 @@ export class Match extends Company {
   /** Whether somebody holds the cue. */
   get cue(): boolean {
     return this.stage === 'aim' ? this.free : this.stage !== 'roll';
+  }
+
+  /** How somebody has cleared the table, for the list of the best. Whoever has begun before there was one has not kept all of it. */
+  get proof(): { value: number; proof: () => string[] } | null {
+    const { over, shots, strokes } = this.kept;
+    return over && strokes.length ? { value: shots, proof: () => [...strokes] } : null;
   }
 
   /* For two. */
@@ -258,7 +264,7 @@ export class Match extends Company {
       if (!kept.shots && this.many === 15) this.balls = fresh(text).balls;
       // What comes of it is known already. Whoever goes away before everybody has come to rest finds it like that.
       const after = next({ balls: this.balls, shots: kept.shots }, shot);
-      Object.assign(kept, { shots: after.shots, balls: after.balls.filter((b) => !b.gone).map((b) => [b.id, b.x, b.y]), strokes: [...kept.strokes, text], over: !many(after.balls) });
+      Object.assign(kept, { shots: after.shots, balls: after.balls.filter((b) => !b.gone).map((b) => [b.id, b.x, b.y]), strokes: kept.shots && !kept.strokes.length ? [] : [...kept.strokes, text], over: !many(after.balls) });
       this.shots++;
       this.after = after.balls;
     }

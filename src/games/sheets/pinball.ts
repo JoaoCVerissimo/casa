@@ -3,6 +3,7 @@ import { fill, h } from '../../casa/dom';
 import { play } from '../pinball/play';
 import { BALLS } from '../pinball/rules';
 import { listen, open, switched } from '../sounds';
+import { honours } from './best';
 import { keys, news, say, toTable, twice } from './kit';
 
 /** Which keys belong to which flipper. Whoever likes it better can play with both hands on the letters. */
@@ -23,6 +24,11 @@ export function mount({ body }: Desk): Hand {
   };
   const again = twice('Play', 'Really? This one will be gone', () => game.on && game.score.points > 0, begin);
   again.classList.remove('quiet');
+
+  const list = honours({
+    title: 'The most points',
+    done: () => (game.score.over ? { value: game.score.points, proof: () => [...game.log] } : null),
+  });
 
   const show = () => {
     const { score, best, on } = game;
@@ -57,17 +63,21 @@ export function mount({ body }: Desk): Hand {
   /** Nobody can play what they do not see. */
   const away = () => document.hidden && game.rest();
 
-  body.append(status, figures, h('div', { class: 'row' }, again, sound.el),
+  body.append(status, figures, h('div', { class: 'row' }, again, sound.el), list.el,
     h('p', { class: 'source by-touch' }, 'Hold the machine to pull the plunger, and let go. After that, its left half is the left flipper, and its right half the right one.'),
     h('p', { class: 'source' }, 'Three lanes at the top make everything count more, up to five times. The star lights the hills, and then they count ten times as much. Six targets spell LISBOA, and whoever hits them all plays the same ball again.'),
     keys([['← →', 'the flippers. Z and M do the same'], ['Space', 'hold it to pull the plunger, and let go'], ['↑', 'pushes the machine. Too much of that, and it tilts']]));
-  game.hear(show);
+  game.hear(() => {
+    show();
+    list.show();
+  });
   show();
   return {
     here(on) {
       if (on) {
         sound.here();
         listen();
+        list.look('pinball');
         document.addEventListener('keydown', down);
         document.addEventListener('keyup', up);
         document.addEventListener('visibilitychange', away);

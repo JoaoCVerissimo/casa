@@ -124,9 +124,16 @@ export class Machine {
     for (const text of log) {
       const [, wait, what, much] = /^([0-9a-z]{1,6})([ABCDPK])(-?[0-9a-z]{1,5})?$/.exec(text) ?? [];
       if (!wait || !what) return null;
-      for (let n = parseInt(wait, 36); n > 0 && it.on; n--) it.step();
-      // Nothing can happen any more once it is over, and nobody plays for that long.
-      if (!it.on || it.steps > MOST) return null;
+      const until = it.steps + parseInt(wait, 36);
+      // Nobody plays for that long.
+      if (until > MOST) return null;
+      while (it.steps < until) {
+        const before = it.steps;
+        it.step();
+        // It is over, or the ball lies still and time does not go on. In a real game nothing is written down after that.
+        if (!it.on || it.steps === before) return null;
+      }
+      if (!it.on) return null;
       const hard = parseInt(much ?? '', 36);
       if (what === 'P') {
         if (!it.plunge(hard)) return null;

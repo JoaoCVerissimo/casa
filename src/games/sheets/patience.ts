@@ -4,6 +4,7 @@ import { patience } from '../patience/game';
 import { SPOTS } from '../patience/layout';
 import { called, SUITS, taken, type Spot } from '../patience/rules';
 import { listen, open, switched } from '../sounds';
+import { honours } from './best';
 import { keys, news, say, toTable, twice } from './kit';
 
 export function mount({ body }: Desk): Hand {
@@ -31,6 +32,16 @@ export function mount({ body }: Desk): Hand {
     game.fresh();
     toTable(body);
   });
+  const cards = choice('Which cards', [['any', 'My own'], ['today', 'The cards of the day']], game.day ? 'today' : 'any', (v) => {
+    game.choose(v === 'today');
+    toTable(body);
+  }, true);
+  const best = honours({
+    title: 'The best with today’s cards',
+    done: () => (game.day && game.won ? { value: game.moves, proof: () => game.proof } : null),
+  });
+  /** The day the list is about. */
+  let day = '';
   const draw = choice('From the stock, in the next game', [['1', 'One card at a time'], ['3', 'Three']], String(game.next) as '1' | '3', (v) => (game.next = Number(v) as 1 | 3), true);
 
   /* The table once more, for the keyboard and for screen readers. Where somebody is on it can be seen on the table. */
@@ -90,18 +101,22 @@ export function mount({ body }: Desk): Hand {
   };
 
   const show = () => {
-    say(status, game.news || (game.moves ? 'Your move.' : 'Aces go home first. Touch a card, or drag it.'));
+    say(status, game.news || (game.won ? `You have won, with ${game.moves} moves.` : game.moves ? 'Your move.' : game.day ? 'Everybody has the same cards today. The fewest moves win.' : 'Aces go home first. Touch a card, or drag it.'));
     fill(figures, [['Moves', game.moves], ['At home', game.table.homes.reduce((a, b) => a + b, 0)], ...(game.wins ? [['Games won', game.wins]] : [])].map(([what, n]) => h('div', null, h('dt', null, what), h('dd', null, n))));
     back.disabled = !game.moves || game.won || game.finishing;
     help.disabled = game.won || game.finishing;
     finish.hidden = !game.open || game.finishing;
+    cards.value = game.day ? 'today' : 'any';
+    draw.el.hidden = !!game.day;
+    if (day === game.day) best.show();
+    else best.look((day = game.day) ? `patience ${day}` : null);
     for (const { at, el } of spots) {
       el.setAttribute('aria-label', name(at));
       el.setAttribute('aria-pressed', String(game.picked?.from === at));
     }
   };
 
-  body.append(status, figures, board, h('div', { class: 'row' }, finish, back, help), draw.el, h('div', { class: 'row' }, again, sound.el),
+  body.append(status, figures, board, h('div', { class: 'row' }, finish, back, help, again), cards.el, best.el, draw.el, sound.el,
     h('p', { class: 'source' }, 'A card goes onto the next higher one of the other colour. At home, each suit begins with its ace. Only a king may go into a gap.'),
     keys([['Tab', 'to the cards, and on to the rest'], ['← →', 'from pile to pile'], ['↑ ↓', 'more cards of a pile, or fewer'], ['Enter', 'picks them up, and puts them down. Twice sends them where they help']]));
   game.hear(show);
@@ -111,6 +126,9 @@ export function mount({ body }: Desk): Hand {
       if (!on) return;
       sound.here();
       listen();
+      // A link to the cards of the day, for whoever wants to know whether somebody else needs fewer moves.
+      if (location.hash === '#today') game.choose(true);
+      if (day) best.look(`patience ${day}`);
     },
   };
 }

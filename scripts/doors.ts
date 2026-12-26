@@ -1,28 +1,36 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AstroIntegration } from 'astro';
-import { answer } from '../src/games/together/service.ts';
-import { memory } from '../src/games/together/store.ts';
+import { answer as scores } from '../src/games/scores/service.ts';
+import { answer as table } from '../src/games/together/service.ts';
+import { memory } from '../src/server/line.ts';
 
-/** Where people find a table for two. At Vercel, `api/table.ts` is what answers there. */
-export const DOOR = /^\/api\/table\/?$/;
+/** Everything that needs a server. At Vercel, the files of the same names in `api/` are what answers there. */
+const DOORS = { scores, table };
+/** What they remember here is only kept for as long as this runs. */
+const line = memory();
 
-const store = memory();
-/** The same at home, where the tables are only kept for as long as this runs. */
-export async function seat(ask: IncomingMessage, reply: ServerResponse): Promise<void> {
+/** Whether somebody wants to go through one of the doors. Then they are answered, and nobody else has to. */
+export function opens(ask: IncomingMessage, reply: ServerResponse): boolean {
+  const [, name = ''] = /^\/api\/([a-z]+)\/?(?:\?|$)/.exec(ask.url ?? '') ?? [];
+  if (!Object.hasOwn(DOORS, name)) return false;
+  void through(DOORS[name as keyof typeof DOORS], ask, reply);
+  return true;
+}
+async function through(door: (typeof DOORS)[keyof typeof DOORS], ask: IncomingMessage, reply: ServerResponse): Promise<void> {
   const parts: Buffer[] = [];
   for await (const part of ask) parts.push(part as Buffer);
   const headers = Object.entries(ask.headers).filter((it): it is [string, string] => typeof it[1] === 'string');
   const body = ask.method === 'GET' || ask.method === 'HEAD' ? undefined : Buffer.concat(parts);
-  const it = await answer(new Request(`http://${ask.headers.host}${ask.url}`, { method: ask.method ?? 'GET', headers, ...(body && { body }) }), store);
+  const it = await door(new Request(`http://${ask.headers.host}${ask.url}`, { method: ask.method ?? 'GET', headers, ...(body && { body }) }), line);
   reply.writeHead(it.status, Object.fromEntries(it.headers)).end(await it.text());
 }
 
 /** For `pnpm dev`. */
-export const seated: AstroIntegration = {
-  name: 'seated',
+export const doors: AstroIntegration = {
+  name: 'doors',
   hooks: {
     'astro:server:setup': ({ server }) => {
-      server.middlewares.use((ask, reply, next) => (DOOR.test((ask.url ?? '').split('?')[0]!) ? void seat(ask, reply) : next()));
+      server.middlewares.use((ask, reply, next) => void (opens(ask, reply) || next()));
     },
   },
 };

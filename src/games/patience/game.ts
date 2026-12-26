@@ -3,6 +3,7 @@ import { sound } from '../sounds';
 import { Heard } from '../table';
 import { DEALS } from './deals';
 import { best, called, deal, hint, may, open, play, taken, won, type Move, type Spot, type Table } from './rules';
+import { dayOf, dealOfDay, written } from './today';
 
 /** A move as three short words, so that a whole game fits into what a browser remembers. */
 type Short = [from: Spot, to: Spot, many: number];
@@ -10,6 +11,10 @@ type Short = [from: Spot, to: Spot, many: number];
 /** A game of patience. The table, the sheet and the keyboard all look at this one. */
 export class Patience extends Heard {
   private kept = keep('patience', { seed: 0, draw: 1 as 1 | 3, moves: [] as Short[], won: 0, next: 1 as 1 | 3 }, 'games');
+  /** The same cards for everybody. The other game waits as long as somebody plays that one. */
+  private ofDay = keep('patience-today', { day: '', moves: [] as Short[] }, 'games');
+  /** The day whose cards are on the table, or nothing if these are any others. */
+  day = '';
   /** Every table there has been, so that anything can be taken back. */
   private past: Table[] = [];
   /** What somebody has picked up, but not put down yet: from where, and how many. */
@@ -24,17 +29,40 @@ export class Patience extends Heard {
 
   constructor(private random: () => number = Math.random) {
     super();
-    const { seed, draw, moves } = this.kept;
-    if (!seed) {
-      this.deal();
-      return;
-    }
-    this.past = [deal(seed, draw)];
+    if (this.kept.seed) this.lay();
+    else this.deal();
+  }
+
+  private get slot(): { moves: Short[] } {
+    return this.day ? this.ofDay : this.kept;
+  }
+  /** Puts everything where somebody has left it. */
+  private lay(): void {
+    const { seed, draw } = this.kept;
+    this.past = [this.day ? dealOfDay(this.day) : deal(seed, draw)];
+    const { moves } = this.slot;
     for (const [from, to, many] of moves) {
       const move = { from, to, many };
       if (!may(this.table, move)) break;
       this.past.push(play(this.table, move));
     }
+  }
+
+  /** Whether somebody wants the cards of the day, or their own. */
+  choose(today: boolean): void {
+    const day = today ? dayOf(Date.now()) : '';
+    if (day === this.day) return;
+    this.day = day;
+    if (day && this.ofDay.day !== day) Object.assign(this.ofDay, { day, moves: [] });
+    this.lay();
+    this.calm();
+    this.news = '';
+    sound('card', 0.7);
+    this.tell();
+  }
+  /** Everything somebody has done, the way the list of the best wants to see it. */
+  get proof(): string[] {
+    return this.slot.moves.map(([from, to, many]) => written({ from, to, many }));
   }
 
   get table(): Table {
@@ -71,7 +99,11 @@ export class Patience extends Heard {
     this.past = [deal(kept.seed, kept.draw)];
   }
   fresh(): void {
-    this.deal();
+    if (this.day) {
+      // The cards of the day are still the same.
+      this.ofDay.moves = [];
+      this.lay();
+    } else this.deal();
     this.calm();
     this.news = '';
     for (let i = 0; i < 7; i++) sound('card', 0.5, i * 0.07);
@@ -89,7 +121,7 @@ export class Patience extends Heard {
     const before = this.table;
     const cards = taken(before, move.from, move.many);
     this.past.push(play(before, move));
-    this.kept.moves = [...this.kept.moves, [move.from, move.to, move.many]];
+    this.slot.moves = [...this.slot.moves, [move.from, move.to, move.many]];
     this.picked = this.shown = null;
     const { table } = this;
     const said: string[] = [];
@@ -144,7 +176,7 @@ export class Patience extends Heard {
     // A game that has been won stays won.
     if (this.won) return;
     this.past.pop();
-    this.kept.moves = this.kept.moves.slice(0, -1);
+    this.slot.moves = this.slot.moves.slice(0, -1);
     this.calm();
     this.news = 'Taken back.';
     sound('card', 0.5);

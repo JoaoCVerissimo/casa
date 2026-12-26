@@ -9,7 +9,7 @@ export interface Sheet {
 export const games = [
   { id: 'chess', name: 'Chess', text: 'Against the house, which plays as well as you ask it to, or against somebody you send a link.' },
   { id: 'pool', name: 'Pool', text: 'Clear the table in as few shots as you can, or play against somebody you send a link.' },
-  { id: 'patience', name: 'Patience', text: 'The old one, with seven piles. Every deal in here can be won.' },
+  { id: 'patience', name: 'Patience', text: 'The old one, with seven piles. Every deal in here can be won, and once a day everybody gets the same one.' },
   { id: 'pinball', name: 'Pinball', text: 'Five balls and two flippers, uphill through Lisbon.' },
 ] as const satisfies Sheet[];
 export type GameId = (typeof games)[number]['id'];

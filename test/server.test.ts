@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
@@ -11,6 +11,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
  * whatever goes wrong there would otherwise only show once it is online.
  */
 const root = resolve(import.meta.dirname, '..');
+const doors = readdirSync(join(root, 'api'));
 let out = '';
 
 beforeAll(() => {
@@ -30,16 +31,15 @@ beforeAll(() => {
       if (fileName.startsWith('.')) make(resolve(dirname(file), fileName.replace(/\.js$/, '.ts')));
     }
   };
-  make(join(root, 'api/table.ts'));
+  for (const file of doors) make(join(root, 'api', file));
   writeFileSync(join(out, 'package.json'), '{ "type": "module" }');
 });
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-it('answers when it runs the way it does at Vercel', () => {
+it.each(doors)('%s answers when it runs the way it does at Vercel', (file) => {
   const ask = `
-    const { default: table } = await import('./api/table.js');
-    const body = JSON.stringify({ do: 'open', game: 'chess', seat: 1, key: 'a'.repeat(32) });
-    const it = await table.fetch(new Request('https://casa.test/api/table/', { method: 'POST', body }));
+    const { default: door } = await import('./api/${file.replace(/\.ts$/, '.js')}');
+    const it = await door.fetch(new Request('https://casa.test/api/', { method: 'POST', body: '{}' }));
     console.log(it.status, await it.text());`;
   // Nothing from here goes along, so there is no database either.
   const said = execFileSync(process.execPath, ['--input-type=module', '-e', ask], { cwd: out, env: {}, encoding: 'utf8' });
