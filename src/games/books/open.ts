@@ -1,4 +1,5 @@
 import { calmly, h, key, type Kid, svg } from '../../casa/dom';
+import { comeIn, knock } from '../../casa/knock';
 import { type GameId, games, TITLES } from '../pages';
 import type { Picture } from './draw/ink';
 import { type Player, player } from './draw/player';
@@ -90,8 +91,8 @@ export class Reader {
     this.cover.addEventListener('pointercancel', () => (from = null));
   }
 
-  /** Somebody takes it off the shelf, or follows a link into it. */
-  async open(id: GameId, page: number): Promise<void> {
+  /** Somebody takes it off the shelf, or follows a link into it, or tries it `again`. */
+  async open(id: GameId, page: number, again = false): Promise<void> {
     if (this.el.open && this.id === id && this.at === page) return;
     const asked = ++this.asked;
     // Or the same one, which has not arrived yet.
@@ -114,9 +115,11 @@ export class Reader {
         pages = await LOAD[id]();
       } catch (e) {
         console.error(e);
+        // Safari never asks twice for the same script, and a house that has been rebuilt does not have it any more. So whoever has tried it again comes in again. Which book it was is in the address.
+        if (again && (await knock()) !== 'nobody' && asked === this.asked && this.el.open) return comeIn();
         if (asked !== this.asked) return;
         this.id = null;
-        this.left.replaceChildren(h('p', { class: 'text' }, 'This book did not arrive. Are you online? '), key('Try again', () => void this.open(id, page)));
+        this.left.replaceChildren(h('p', { class: 'text' }, 'This book did not arrive. Are you online? '), key('Try again', () => void this.open(id, page, true)));
         return;
       }
       if (asked !== this.asked) return;
