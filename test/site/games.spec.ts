@@ -1,11 +1,14 @@
 import type { Page } from '@playwright/test';
+import sharp from 'sharp';
+import { HEADS } from '../../src/games/chess/profiles';
+import { BISHOP, QUEEN } from '../../src/games/chess/rules';
 import { DEALS } from '../../src/games/patience/deals';
 import { laid, next, spot, SPOTS } from '../../src/games/patience/layout';
 import { called, deal, open, play, type Move, type Spot, type Table } from '../../src/games/patience/rules';
 import { solve } from '../../src/games/patience/solve';
-import { CARDS, TABLE } from '../../src/games/plan';
+import { CARDS, CHESS, TABLE } from '../../src/games/plan';
 import { hear, listen } from './ear';
-import { drag, expect, land, PATIENT, tab, test, touch } from './kit';
+import { drag, expect, land, PATIENT, photo, settled, tab, test, touch } from './kit';
 import { points, squares } from './tables';
 
 const sheet = (page: Page, id: string) => page.locator(`[data-games=${id}]`);
@@ -14,6 +17,36 @@ const figure = (page: Page, id: string, name: string) => sheet(page, id).locator
 
 /** Leaves a game behind that somebody has begun some other day. */
 const left = (page: Page, game: string, kept: object) => page.addInitScript(([game, kept]) => localStorage.getItem(`games:${game}`) ?? localStorage.setItem(`games:${game}`, kept!), [game, JSON.stringify(kept)] as const);
+
+test.describe('the chess pieces', () => {
+  test.use({ drawn: true, contextOptions: { reducedMotion: 'reduce' } });
+
+  for (const [when, at] of [['by day', '2026-06-21T13:00'], ['at night', '2026-12-03T23:00']] as const)
+    test(`can be told apart ${when}, and from the squares they stand on`, async ({ visit }) => {
+      const page = await visit('games/chess/', { at });
+      // The room only comes up slowly.
+      await expect(page.locator('.postcard img')).toHaveCount(0);
+      await settled(page);
+      const seen = await points(page, 'chess');
+      const { data, info } = await sharp(await photo(page)).greyscale().raw().toBuffer({ resolveWithObject: true });
+      const scale = info.width / page.viewportSize()!.width;
+      /** How bright it is around a point above a square, from 0 to 255. */
+      const bright = (square: string, up: number, across = 0, near = 0): number => {
+        const { x, y } = seen(CHESS.x + (square.charCodeAt(0) - 100.5) * CHESS.square + across, CHESS.top + up, CHESS.z - (Number(square[1]) - 4.5) * CHESS.square + near);
+        const all = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => data[((Math.round(y * scale) + i) * info.width + Math.round(x * scale) + j) * info.channels]!));
+        return all.reduce((sum, it) => sum + it, 0) / all.length;
+      };
+      const foot = (square: string) => bright(square, 0.007, 0, 0.0135);
+      // From above, a bishop, a queen and a king are three round things. So what is on top of them is made of the other wood.
+      const tips = { bishop: ['c', HEADS[BISHOP]![1]], queen: ['d', HEADS[QUEEN]![1]], king: ['e', 0.0845] } as const;
+      for (const [name, [file, up]] of Object.entries(tips)) {
+        expect(bright(`${file}1`, up), `the tip of a white ${name} is dark`).toBeLessThan(foot(`${file}1`) * 0.6);
+        expect(bright(`${file}8`, up), `the tip of a black ${name} is pale`).toBeGreaterThan(foot(`${file}8`) * 1.8);
+      }
+      // Nobody gets lost on a square of their own colour.
+      expect(foot('a7'), 'a black pawn on a dark square').toBeLessThan(bright('a5', 0) * 0.75);
+    });
+});
 
 test.describe('chess against the house', () => {
   const moves = (page: Page) => sheet(page, 'chess').getByRole('list', { name: 'All moves so far' }).locator('span');

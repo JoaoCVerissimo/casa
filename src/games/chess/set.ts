@@ -14,7 +14,8 @@ import { pieces } from './pieces';
 import { from, KING, KNIGHT, PAWN, to } from './rules';
 
 const { x: X, z: Z, top: TOP, square: Q } = CHESS;
-const WOODS = { 1: '#d9b478', [-1]: '#4a2618' } as const;
+/** Box and ebony. The board is made of others, so nobody gets lost on it. */
+const WOODS = { 1: '#d8ae6e', [-1]: '#341d15' } as const;
 /** How long a move takes, in seconds. */
 const LONG = 0.46;
 
@@ -40,8 +41,8 @@ export function chess(casa: Casa, renderer: THREE.WebGLRenderer): Place {
   const game = match();
   const front = new Front(renderer);
   const shapes = pieces(casa.small ? 18 : 30);
-  const wood = made({ skin: { colour: '#ffffff', grain: 'straight', depth: 0.34, gloss: 0.52 }, lit: probe('chess') });
-  const meshes = new Map(Object.entries(shapes).map(([sort, shape]) => [Number(sort), front.many(shape, wood, 20)]));
+  const wood = made({ skin: { colour: '#ffffff', grain: 'straight', depth: 0.34, gloss: 0.52 }, tinted: true, lit: probe('chess') });
+  const meshes = new Map(Object.entries(shapes).map(([sort, { body, tip }]) => [Number(sort), { body: front.many(body, wood, 20), tip: tip && front.many(tip, wood, 20) }]));
   const shades = front.shades(32, 0.62, 1);
 
   /* What is marked on the board: whole squares, and where somebody could go. */
@@ -108,27 +109,32 @@ export function chess(casa: Casa, renderer: THREE.WebGLRenderer): Place {
   /** The one somebody has in their hand, and where it is. */
   let held: { man: Man; at: THREE.Vector3 } | null = null;
   const nobody = new THREE.Quaternion();
-  const turns = { 1: turnedBy(2.5), [-1]: turnedBy(-0.65) } as const;
+  const turns = { 1: turnedBy(3.3), [-1]: turnedBy(-0.5) } as const;
 
   function draw(): void {
     const count = new Map<number, number>();
     men.forEach((man, i) => {
       const n = count.get(man.sort) ?? 0;
       count.set(man.sort, n + 1);
-      const mesh = meshes.get(man.sort)!;
+      const { body, tip } = meshes.get(man.sort)!;
       const { x, y, z } = man.now;
-      put(mesh, n, x, y, z, man.sort === KNIGHT ? turns[(man.side * game.side) as 1 | -1] : nobody);
-      mesh.setColorAt(n, COLOURS[man.side]);
+      put(body, n, x, y, z, man.sort === KNIGHT ? turns[(man.side * game.side) as 1 | -1] : nobody);
+      body.setColorAt(n, COLOURS[man.side]);
+      if (tip) {
+        put(tip, n, x, y, z);
+        tip.setColorAt(n, COLOURS[-man.side as 1 | -1]);
+      }
       // The higher something is, the paler and larger its shadow gets.
       const up = y - TOP;
       const wide = (man.sort === PAWN ? 0.038 : 0.046) * (1 + up * 9) * (up > 0.12 ? 0 : 1);
       put(shades, i, x + 0.0025, TOP + 0.0009, z + 0.003, nobody, wide);
     });
-    for (const [sort, mesh] of meshes) {
-      mesh.count = count.get(sort) ?? 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
+    for (const [sort, { body, tip }] of meshes)
+      for (const mesh of tip ? [body, tip] : [body]) {
+        mesh.count = count.get(sort) ?? 0;
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
     shades.instanceMatrix.needsUpdate = true;
   }
 
@@ -186,7 +192,7 @@ export function chess(casa: Casa, renderer: THREE.WebGLRenderer): Place {
     look(tall) {
       const [w, d] = [tall ? Q * 4 + 0.03 : Q * 4 + 0.135, Q * 4 + 0.035];
       return {
-        points: [[-w, 0, -d], [w, 0, -d], [w, 0, d], [-w, 0, d], [-w * 0.7, 0.085, -d + 0.02], [w * 0.7, 0.085, -d + 0.02]].map(([x, y, z]) => new THREE.Vector3(X + x!, TOP + y!, Z + z!)),
+        points: [[-w, 0, -d], [w, 0, -d], [w, 0, d], [-w, 0, d], [-w * 0.7, 0.09, -d + 0.02], [w * 0.7, 0.09, -d + 0.02]].map(([x, y, z]) => new THREE.Vector3(X + x!, TOP + y!, Z + z!)),
         turn: 0, nod: tall ? 1.0 : 0.86, lens: 0.3,
       };
     },
