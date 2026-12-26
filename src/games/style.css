@@ -1,0 +1,158 @@
+/* On a phone, the table gets more of the window than the sheet. `table.ts` knows the same number. */
+[data-games] {
+  --free: 62dvh;
+}
+[data-games='pinball'] {
+  --free: 76dvh;
+}
+/* Lies over the table, for whoever plays with a finger or a mouse. */
+[data-games] .touch {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html:not(.live) [data-games] .touch {
+  display: none;
+}
+[data-games] .sheet {
+  position: relative;
+}
+/* Underneath, only what somebody needs in order to play fits into the window. So what it is about comes last there. */
+@media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
+  .live [data-games] .sheet {
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px;
+  }
+  .live [data-games] .what {
+    order: 1;
+    margin-top: 26px;
+  }
+}
+/* How it stands: small headings, and large numbers. */
+[data-games] .figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 34px;
+  margin: 0;
+
+  dt {
+    color: var(--soft);
+    font-size: 17px;
+  }
+  dd {
+    margin: 0;
+    font-size: 34px;
+    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 1.05;
+  }
+}
+[data-games] .news {
+  min-height: 1.3em;
+  font-size: 22px;
+}
+[data-games] .name {
+  color: var(--soft);
+  font-size: 17px;
+}
+[data-games] .written .field {
+  width: 200px;
+}
+[data-games] .moves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0 26px;
+  max-height: 170px;
+  margin: 0;
+  padding: 0 0 0 2.1em;
+  overflow-y: auto;
+  font-variant-numeric: lining-nums tabular-nums;
+
+  li::marker {
+    color: var(--soft);
+  }
+  span {
+    display: inline-block;
+    min-width: 3.3em;
+  }
+}
+[data-games] .keys {
+  dl {
+    display: grid;
+    gap: 7px;
+    margin: 10px 0 0;
+  }
+  dl > div {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+  dt {
+    flex: none;
+    min-width: 116px;
+  }
+  dd {
+    margin: 0;
+  }
+  kbd {
+    display: inline-block;
+    min-width: 28px;
+    margin-right: 4px;
+    padding: 0 7px 2px;
+    box-shadow: inset 0 0 0 1px #90713f;
+    font: inherit;
+    font-size: 17px;
+    text-align: center;
+  }
+}
+
+/* Pool. */
+[data-games] .shot {
+  flex-wrap: nowrap;
+
+  .power {
+    flex: 1;
+    min-width: 0;
+  }
+  .key {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+/* The white ball, from where the cue comes from. */
+[data-games] .tip {
+  position: relative;
+  display: grid;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fffdf4, #efe2c0 58%, #c9b283);
+  box-shadow: 0 0 0 1px #90713f;
+  cursor: crosshair;
+  place-items: center;
+  touch-action: none;
+
+  > span {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #3f6f8c;
+    box-shadow: 0 0 0 2px #fffdf4;
+  }
+}
+[data-games] .tip:has(:focus-visible) {
+  outline: 3px solid #a3461c;
+  outline-offset: 3px;
+}
+/* What only somebody with a finger has to know. */
+@media (hover: hover) {
+  [data-games] .by-touch {
+    display: none;
+  }
+}
