@@ -29,15 +29,17 @@ function alone({ ended, written, last, game, side, thinking, checked }: Match): 
 function together({ ended, written, game, stopped, checked, with: table }: Match): string {
   const { state } = table!;
   if (!state) return 'One moment.';
-  const { seat, free } = state;
+  const { seat, free, next } = state;
   const said = written.at(-1) ?? '';
   const last = -game.turn;
-  if (ended) return ended === 'mate' ? `${said} Checkmate. ${!seat ? `${Colour(last)} wins.` : last === seat ? 'You win.' : 'They win this one.'}` : DRAWS[ended];
-  if (stopped) return !seat ? `${Colour(stopped)} has given up.` : stopped === seat ? 'You have given up, so this one is theirs.' : 'They have given up. You win.';
+  // Whoever wants to play once more goes ahead. The other one stays with this game, and only hears of it.
+  const more = seat && next ? ' The next game is waiting.' : '';
+  if (ended) return (ended === 'mate' ? `${said} Checkmate. ${!seat ? `${Colour(last)} wins.` : last === seat ? 'You win.' : 'They win this one.'}` : DRAWS[ended]) + more;
+  if (stopped) return (!seat ? `${Colour(stopped)} has given up.` : stopped === seat ? 'You have given up, so this one is theirs.' : 'They have given up. You win.') + more;
   if (!seat && free) return `Somebody would like to play chess with you. You would be ${colour(free)}.`;
   if (!seat) return said ? `${Colour(last)} plays ${said}${checked === null ? '.' : ', and that is check.'}` : 'Nobody has moved yet.';
-  if (game.turn === seat) return said ? `They play ${said}${checked === null ? '.' : ', and you are in check.'} Your move.` : free ? 'Nobody else is here yet. You can begin all the same.' : 'They are here. You begin.';
-  return free ? 'Nobody else is here yet.' : said ? 'It is their turn.' : 'They are here, and they begin.';
+  if (game.turn === seat) return said ? `They play ${said}${checked === null ? '.' : ', and you are in check.'} Your move.` : free ? 'Nobody else is here yet. You can begin all the same.' : 'There are two of you. You begin.';
+  return free ? 'Nobody else is here yet.' : said ? 'It is their turn.' : 'There are two of you. They begin.';
 }
 
 export function mount({ body }: Desk): Hand {

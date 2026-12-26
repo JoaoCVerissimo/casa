@@ -92,7 +92,7 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 
 Two people who play chess through a link need somewhere to put their moves. That is `api/table.ts`, a function that Vercel finds and starts by itself, and a Redis database that forgets everything after a week.
 
-- The database comes from Upstash, by way of Vercel: in the project, under Storage, connect “Upstash for Redis” to Production and Preview. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and the next deployment finds them there. They belong nowhere else, and never in this repository.
+- The database comes from Upstash, by way of Vercel: in the project, under Storage, connect “Upstash for Redis” to Production and Preview. The free plan is enough. Switch off “Auto Upgrade”, which is on at first, so that it stays free. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and the next deployment finds them there. They belong nowhere else, and never in this repository.
 - Without them everything else works, and the sheet next to the board says that nobody can play through a link at the moment.
 - `pnpm dev`, `pnpm preview` and the tests keep the tables in memory, so nobody needs a database to work on this.
 - The free plans allow half a million questions a month at Upstash, and a million at Vercel. If it is ever too much, the database is the first one to stop. Then the pages stop asking, and the rest of the house stays open.

@@ -37,8 +37,8 @@ test.describe('chess with somebody else', () => {
     // Nobody sits down by accident, only because they have opened a link.
     await expect(link(ana)).toBeVisible();
     await button(rui, 'Sit down').click();
-    await expect(news(rui)).toHaveText('They are here, and they begin.');
-    await expect(news(ana)).toHaveText('They are here. You begin.', soon);
+    await expect(news(rui)).toHaveText('There are two of you. They begin.');
+    await expect(news(ana)).toHaveText('There are two of you. You begin.', soon);
     await expect(link(ana)).toBeHidden();
 
     const white = await squares(ana);
@@ -89,11 +89,11 @@ test.describe('chess with somebody else', () => {
     await expect(news(rui)).toHaveText('Qh4# Checkmate. You win.');
     await expect(news(ana)).toHaveText('Qh4# Checkmate. They win this one.');
     await button(ana, 'Once more').click();
-    await expect(news(ana)).toHaveText('They are here, and they begin.');
-    // Nobody is taken away from a board they may still be looking at.
-    await expect(news(rui)).toHaveText('Qh4# Checkmate. You win.');
+    await expect(news(ana)).toHaveText('There are two of you. They begin.');
+    // Nobody is taken away from a board they may still be looking at, but they hear of it.
+    await expect(news(rui)).toHaveText('Qh4# Checkmate. You win. The next game is waiting.', soon);
     await button(rui, 'Once more').click();
-    await expect(news(rui)).toHaveText('They are here. You begin.');
+    await expect(news(rui)).toHaveText('There are two of you. You begin.');
     expect(rui.url().split('#')[1]).toBe(ana.url().split('#')[1]);
     await write(rui, 'e4');
     await expect(news(ana)).toHaveText('They play e4. Your move.', soon);
@@ -105,7 +105,7 @@ test.describe('chess with somebody else', () => {
     await expect(news(rui)).toHaveText('Somebody would like to play chess with you. You would be white.');
     await button(rui, 'Sit down').click();
     await button(rui, 'Give up').click();
-    await expect(news(rui)).toHaveText('They are here. You begin.');
+    await expect(news(rui)).toHaveText('There are two of you. You begin.');
     await button(rui, 'Really? Then they win').click();
     await expect(news(rui)).toHaveText('You have given up, so this one is theirs.');
     await expect(news(ana)).toHaveText('They have given up. You win.', soon);
@@ -120,7 +120,7 @@ test.describe('chess with somebody else', () => {
     await expect(link(ana)).toBeFocused();
     const rui = await friend('games/chess/', { hash: new URL(await link(ana).inputValue()).hash.slice(1) });
     await button(rui, 'Sit down').press('Enter');
-    await expect(news(rui)).toHaveText('They are here, and they begin.');
+    await expect(news(rui)).toHaveText('There are two of you. They begin.');
     await expect(button(rui, 'Give up')).toBeFocused();
     await write(ana, 'e4');
     await expect(news(rui)).toHaveText('They play e4. Your move.', soon);
@@ -189,7 +189,7 @@ test.describe('chess with somebody else', () => {
     const ana = await visit('games/chess/', { fine: SILENCE });
     const rui = await friend('games/chess/', { hash: await lay(ana) });
     await button(rui, 'Sit down').click();
-    await expect(news(ana)).toHaveText('They are here. You begin.', soon);
+    await expect(news(ana)).toHaveText('There are two of you. You begin.', soon);
     await context.route('**/api/table/', (route) => route.abort());
     await write(ana, 'e4');
     await expect(sheet(ana).getByRole('alert').first()).toHaveText('Nobody answers at the moment. I keep trying.', soon);
