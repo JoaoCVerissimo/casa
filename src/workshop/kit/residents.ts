@@ -1,6 +1,6 @@
 import { fill, h } from '../../casa/dom';
 import { held } from '../../mine/held';
-import { tried, whyOf, type Trouble } from '../../mine/trunk';
+import { known, tried, type Trouble } from '../../mine/trunk';
 import { told } from '../../lib/plainly';
 import { bar } from './bar';
 import { askPassword } from './password';
@@ -13,6 +13,7 @@ export const TROUBLE: Record<Trouble, string> = {
   silent: 'Nobody answers. Are you online?',
   none: 'This house has no lock yet. The trunk can make one.',
   old: 'Somebody else was faster. Try it once more.',
+  stuck: 'This is the password, but this browser doesn’t keep anything, so the trunk can’t stay open. Perhaps it is a private window.',
   emptied: 'The trunk has been emptied. This device has kept everything it had, and forgotten the key.',
 };
 
@@ -28,7 +29,8 @@ export function doorman(open: (password: string) => Promise<void>): { el: HTMLEl
       await open(password);
       ask.input.value = '';
     } catch (e) {
-      fill(wrong, TROUBLE[whyOf(e)] ?? told(e));
+      const why = known(e);
+      fill(wrong, why ? TROUBLE[why] : told(e));
       ask.input.select();
     }
     progress.stop();

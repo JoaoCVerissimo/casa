@@ -19,7 +19,7 @@ const [REST, LATEST] = [4000, 20_000];
 const PARTING = 60_000;
 
 /** What can go wrong: what the server says, and what only this side can know. */
-export type Trouble = Why | 'silent' | 'none' | 'emptied';
+export type Trouble = Why | 'silent' | 'none' | 'emptied' | 'stuck';
 class No extends Error {
   constructor(readonly why: Trouble) {
     super(why);
@@ -58,7 +58,9 @@ export async function tried(password: string): Promise<Keys> {
   await ask({ do: 'look', proof: keys.shown, have: Number.MAX_SAFE_INTEGER });
   return keys;
 }
-export const whyOf = (e: unknown): Trouble => (e instanceof No ? e.why : 'silent');
+/** What it is, if it is something that can happen, and null if something is broken here. */
+export const known = (e: unknown): Trouble | null => (e instanceof No ? e.why : null);
+export const whyOf = (e: unknown): Trouble => known(e) ?? 'silent';
 
 /* What is on this device ------------------------------------------------------------------------ */
 
@@ -126,7 +128,11 @@ class Trunk {
   /** Somebody has the right password. From now on, this device belongs to them. */
   async unlock(password: string): Promise<void> {
     const keys = await tried(password);
-    await hold({ ...keys, at: 0, base: {} });
+    try {
+      await hold({ ...keys, at: 0, base: {} });
+    } catch {
+      throw new No('stuck');
+    }
     this.open = true;
     this.why = '';
     await this.go(true);

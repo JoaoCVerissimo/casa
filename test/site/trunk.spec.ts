@@ -91,6 +91,18 @@ test.describe('the trunk', () => {
     await expect(says(page)).toHaveText(OPEN, soon);
   });
 
+  test('says so when a browser cannot keep the key', async ({ visit, page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Not in here.', 'InvalidStateError');
+      };
+    });
+    await visit('workshop/trunk/');
+    await unlock(page, 'trunk');
+    await expect(it(page).getByRole('alert')).toHaveText('This is the password, but this browser doesn’t keep anything, so the trunk can’t stay open. Perhaps it is a private window.', soon);
+    await expect(says(page)).toHaveText(SHUT);
+  });
+
   test('has enough of whoever only guesses', async ({ visit, page }) => {
     await visit('workshop/trunk/');
     for (let i = 0; i < 12; i++) {
