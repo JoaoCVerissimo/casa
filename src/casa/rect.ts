@@ -38,6 +38,13 @@ export function join(a: Rect | null | undefined, b: Rect | null | undefined): Re
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 }
 
+/** What is in both of them. Null when that is nothing. */
+export function meet(a: Rect, b: Rect): Rect | null {
+  const [x, y] = [Math.max(a.x, b.x), Math.max(a.y, b.y)];
+  const [w, h] = [Math.min(a.x + a.w, b.x + b.w) - x, Math.min(a.y + a.h, b.y + b.h) - y];
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+
 const size = (r: Rect) => r.w * r.h;
 
 /**
