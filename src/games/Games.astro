@@ -2,7 +2,9 @@
 import '@fontsource-variable/besley';
 import Hall from '../casa/Hall.astro';
 import { person } from '../data/profile';
-import { sheets } from './pages';
+import { books } from './books';
+import { printed } from './books/film';
+import { games, sheets, TITLES } from './pages';
 import './style.css';
 
 interface Props {
@@ -25,10 +27,30 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       <div class="touch" aria-hidden="true" />
       <div class="sheet">
         <h2 tabindex="-1">{s.name}</h2>
-        <p class="what">{s.text}</p>
+        <p class="what">
+          {s.text} {s.id !== 'books' && <a href={`${base}games/books/#${s.id}`}>How to play</a>}
+        </p>
         <div class="body">
           <noscript>
-            <p>Somebody has to move the pieces, so this page needs JavaScript.</p>
+            {s.id !== 'books' && <p>Somebody has to move the pieces, so this page needs JavaScript.</p>}
+            {/* All of it, for whoever comes without. But only on the page it belongs to. */}
+            {s.id === 'books' && at === 'games/books' && (
+              <div class="stack">
+                <p>With JavaScript, each page has a picture that moves. The words are all here.</p>
+                {games.map(({ id }) => (
+                  <>
+                    <h3 id={id}>{TITLES[id].title}</h3>
+                    <p>{TITLES[id].about}</p>
+                    {books[id].map((page) => (
+                      <>
+                        <h4>{page.title}</h4>
+                        {page.text.map((it) => (typeof it === 'string' ? <p>{printed(it).map((p) => (p.leans ? <em>{p.text}</em> : p.text))}</p> : <ul>{it.map((li) => <li>{printed(li).map((p) => (p.leans ? <em>{p.text}</em> : p.text))}</li>)}</ul>))}
+                      </>
+                    ))}
+                  </>
+                ))}
+              </div>
+            )}
           </noscript>
         </div>
       </div>

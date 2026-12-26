@@ -581,6 +581,20 @@ for (const dx of [-3.45, 3.45])
     GLOBES.push({ at: [X + dx, y, z], r, power: 1 });
   }
 
+/* Books on how to play ------------------------------------------------------------------------------- */
+
+/** One for each game, in the compartment that nobody had put anything into. What is on their backs is up to `patterns.ts`. */
+export const BOOKS = { x: SHELF.west + ((SHELF.east - SHELF.west) / 3) * 2.5, y: SHELF.low, z: north + 0.29, thick: 0.084, high: 0.37, colours: { chess: '#5b2d1c', pool: '#1f4a36', patience: '#6d2420', pinball: '#234059' } } as const;
+{
+  const { x, y, z, thick, high, colours } = BOOKS;
+  Object.entries(colours).forEach(([id, colour], i) => {
+    const left = x + (i - 2) * (thick + 0.002);
+    box([left, y, north + 0.05], [left + thick, y + high, z], { sides: 'xXYZ', fine: 9, skin: { colour, grain: 'leather', depth: 0.3, gloss: 0.35 }, along: 1, tag: `book ${id}` });
+  });
+  // Two blocks of wood, so that they stay up.
+  for (const s of [-1, 1]) box([x + s * (thick * 2 + 0.036) - 0.03, y, north + 0.08], [x + s * (thick * 2 + 0.036) + 0.03, y + 0.15, z - 0.03], { sides: 'xXYZ', fine: 9, skin: PANEL, along: 1 });
+}
+
 /* Light ---------------------------------------------------------------------------------------------- */
 
 const evening = WINDOWS.map((z): Source => ({ kind: 'pane', points: [5, 6], at: [west - WINDOW.deep + 0.02, MIDDLE, z], across: [0, 0, -WINDOW.half * 2], up: [0, WINDOW.top - WINDOW.sill, 0] }));

@@ -8,13 +8,13 @@ import type { Side } from '../casa/plan';
 import type { Stand } from '../casa/pose';
 import { Shaft } from '../casa/shaft';
 import { ball, rod, turned } from '../casa/shapes';
-import { carved, decal, litBy, shell, slab } from '../casa/shell';
+import { carved, decal, litBy, shell, slab, together } from '../casa/shell';
 import type { Skin } from '../casa/skins';
 import { Stage } from '../casa/stage';
 import { around, View } from '../casa/view';
 import type { Sun } from '../lib/sun';
-import { linen, lit, marker, poster, rug, tiles, wallpaper } from './patterns';
-import { CLOCK, FLOOR_LAMP, GLOBES, knobs, LAMP, OAK, OPENINGS, plan, ROOM, RUG, TABLE, WINDOW, WINDOWS, X } from './plan';
+import { linen, lit, marker, poster, rug, spines, tiles, wallpaper } from './patterns';
+import { BOOKS, CLOCK, FLOOR_LAMP, GLOBES, knobs, LAMP, OAK, OPENINGS, plan, ROOM, RUG, TABLE, WINDOW, WINDOWS, X } from './plan';
 import { air, made, probe } from './stuff';
 
 const boxOf = (tag: string) => plan.boxes.findIndex((b) => b.tag === tag);
@@ -90,6 +90,14 @@ export class Games {
       it.receiveShadow = true;
       this.scene.add(it);
     }
+    // The backs of the four books share a sheet, and each of them gets a quarter of it.
+    const backs = Object.keys(BOOKS.colours).map((id, i, all) => {
+      const g = decal(plan, boxOf(`book ${id}`), 'Z', [0, 0, 1, 1], 0.0006);
+      const uv = g.attributes.uv!;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / all.length);
+      return g;
+    });
+    this.scene.add(new THREE.Mesh(together(backs, [['position', 3], ['normal', 3], ['uv', 2], ['sheet', 2], ['cave', 1]]), made({ map: spines() })));
   }
 
   private lamps(): void {

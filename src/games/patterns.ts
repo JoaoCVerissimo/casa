@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { lettering } from '../casa/shell';
 import { dice } from '../lib/dice';
+import { SIGNS } from './books/signs';
+import { games } from './pages';
+import { BOOKS } from './plan';
 import { TILED, tour } from './tour';
 
 /** Everything in the games room that is printed, woven or painted. */
@@ -452,6 +455,48 @@ export function marker(): THREE.CanvasTexture {
         g.fillText(String(i), x, y);
       }
     }
+  });
+}
+
+/** The backs of the four books, next to each other: leather over five cords, and everything else stamped into it in gold. */
+export function spines(): THREE.CanvasTexture {
+  const [W, H] = [240, Math.round((240 * BOOKS.high) / BOOKS.thick)];
+  const cords = [0.05, 0.25, 0.8, 0.95].map((t) => t * H);
+  return lettering(W * games.length, H, (g) => {
+    games.forEach(({ id, name }, i) => {
+      g.save();
+      g.translate(i * W, 0);
+      g.fillStyle = BOOKS.colours[id];
+      g.fillRect(0, 0, W, H);
+      // It is round, so it gets darker to the sides.
+      const round = g.createLinearGradient(0, 0, W, 0);
+      for (const [at, colour] of [[0, 'rgb(0 0 0 / .55)'], [0.22, 'rgb(0 0 0 / .1)'], [0.4, 'rgb(255 230 190 / .13)'], [0.6, 'rgb(0 0 0 / 0)'], [1, 'rgb(0 0 0 / .6)']] as const) round.addColorStop(at, colour);
+      g.fillStyle = round;
+      g.fillRect(0, 0, W, H);
+      for (const y of cords) {
+        const cord = g.createLinearGradient(0, y - 11, 0, y + 15);
+        for (const [at, colour] of [[0, 'rgb(255 232 190 / 0)'], [0.25, 'rgb(255 232 190 / .34)'], [0.55, 'rgb(0 0 0 / .1)'], [0.8, 'rgb(0 0 0 / .5)'], [1, 'rgb(0 0 0 / 0)']] as const) cord.addColorStop(at, colour);
+        g.fillStyle = cord;
+        g.fillRect(0, y - 11, W, 26);
+      }
+      g.fillStyle = '#dcb364';
+      for (const y of cords) for (const dy of [-20, 21]) g.fillRect(14, y + dy, W - 28, 3);
+      g.save();
+      g.translate(W / 2 - 62, (cords[0]! + cords[1]!) / 2 - 62);
+      g.scale(124 / 48, 124 / 48);
+      g.fill(new Path2D(SIGNS[id]));
+      g.restore();
+      g.textAlign = 'center';
+      g.save();
+      g.translate(W / 2 - 34, (cords[1]! + cords[2]!) / 2);
+      g.rotate(Math.PI / 2);
+      g.font = '600 104px "EB Garamond Variable", serif';
+      g.fillText(name, 0, 0, cords[2]! - cords[1]! - 70);
+      g.restore();
+      g.font = '500 64px "EB Garamond Variable", serif';
+      g.fillText(['I', 'II', 'III', 'IV'][i]!, W / 2, (cords[2]! + cords[3]!) / 2 + 21);
+      g.restore();
+    });
   });
 }
 
