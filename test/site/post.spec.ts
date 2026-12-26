@@ -112,7 +112,8 @@ test.describe('files', () => {
   const give = (page: Page, ...files: { name: string; mimeType: string; buffer: Buffer }[]) => it(page).locator('.drop input').setInputFiles(files);
   const row = (page: Page, name: string) => it(page).getByRole('listitem').filter({ hasText: name });
 
-  test('go straight from one device to the other, and back', async ({ visit, friend, page }) => {
+  test('go straight from one device to the other, and back', async ({ visit, friend, page, browserName }) => {
+    test.skip(browserName === 'webkit', 'The Safari of the tests never finds another device, not even with nothing but the browser itself.');
     await from(page);
     await alone(page);
     await visit('workshop/post/');
