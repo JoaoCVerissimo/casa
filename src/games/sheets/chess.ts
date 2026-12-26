@@ -1,10 +1,11 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { choice, field, fill, h, key } from '../../casa/dom';
+import { twice } from '../../casa/twice';
 import { match, type Match } from '../chess/match';
 import { BISHOP, from, KING, KNIGHT, nameOf, PAWN, QUEEN, ROOK, to, type Side } from '../chess/rules';
 import { LEVELS } from '../chess/think';
 import { listen, open, switched } from '../sounds';
-import { keys, news, say, toTable, twice } from './kit';
+import { keys, news, say, toTable } from './kit';
 import { company } from './together';
 
 const NAMES: Record<number, string> = { [PAWN]: 'pawn', [KNIGHT]: 'knight', [BISHOP]: 'bishop', [ROOK]: 'rook', [QUEEN]: 'queen', [KING]: 'king' };

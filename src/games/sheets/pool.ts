@@ -1,11 +1,12 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { field, fill, h, key, STACKED } from '../../casa/dom';
+import { twice } from '../../casa/twice';
 import { chances, tried, type Chance } from '../pool/chances';
 import { left, plays, wanted } from '../pool/eight';
 import { match, type Match } from '../pool/match';
 import { listen, open, switched } from '../sounds';
 import { honours } from './best';
-import { keys, news, say, toTable, twice } from './kit';
+import { keys, news, say, toTable } from './kit';
 import { told } from './pool.words';
 import { company } from './together';
 

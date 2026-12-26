@@ -1,4 +1,4 @@
-import { keep } from '../../casa/keep';
+import { keep, whenever } from '../../casa/keep';
 import type { Named } from './names';
 
 /** What is on the board before anybody has chosen anything. */
@@ -25,7 +25,16 @@ const sound = (it: unknown): it is Named => typeof it === 'object' && !!it && ty
 export class List {
   private my = keep('list', { all: FIRST as readonly Named[] }, 'finance');
   private ears = new Set<() => void>();
-  private now: readonly Named[] = Array.isArray(this.my.all) ? this.my.all.filter(sound).slice(0, MOST) : FIRST;
+  private now = this.read();
+  private read(): readonly Named[] {
+    return Array.isArray(this.my.all) ? this.my.all.filter(sound).slice(0, MOST) : FIRST;
+  }
+  constructor() {
+    whenever('finance:list', () => {
+      this.now = this.read();
+      this.tell();
+    });
+  }
 
   get all(): readonly Named[] {
     return this.now;
@@ -61,6 +70,9 @@ export class List {
 
   private set(all: readonly Named[]): void {
     this.my.all = this.now = all;
+    this.tell();
+  }
+  private tell(): void {
     for (const ear of [...this.ears]) ear();
   }
 }

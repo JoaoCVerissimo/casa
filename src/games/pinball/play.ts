@@ -1,4 +1,4 @@
-import { keep } from '../../casa/keep';
+import { keep, whenever } from '../../casa/keep';
 import { sound } from '../sounds';
 import { Heard } from '../table';
 import { HARD, Machine, PUSH, SOFT } from './machine';
@@ -25,6 +25,11 @@ export class Play extends Heard {
   private left = 0;
   /** When the last game was over, in milliseconds. */
   private ended = -Infinity;
+
+  constructor() {
+    super();
+    whenever('games:pinball', () => this.tell());
+  }
 
   get score(): Score {
     return this.machine.score;

@@ -1,8 +1,9 @@
 import { calmly, copier, field, h, key } from '../../casa/dom';
+import { twice } from '../../casa/twice';
 import { open } from '../sounds';
 import type { Company } from '../together/company';
 import type { Seat } from '../together/wire';
-import { toTable, twice } from './kit';
+import { toTable } from './kit';
 
 /** The link that brings somebody to the table, and the ways to get it to them. */
 function invitation(what: string, link: () => string): { el: HTMLElement; text: HTMLInputElement; show(on: boolean): void } {

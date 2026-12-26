@@ -8,7 +8,9 @@ import { lock, type LockNews } from './lock';
 import { metadata, type MetadataNews } from './metadata';
 import { pages, type PagesNews } from './pages';
 import { pdf, type PdfNews } from './pdf';
+import { post, type PostNews } from './post';
 import { random, type RandomNews } from './random';
+import { trunk, type TrunkNews } from './trunk';
 import { xray, type XrayNews } from './xray';
 
 /** What every tool can tell the thing it belongs to. */
@@ -23,7 +25,9 @@ export interface News {
   lock: LockNews;
   cut: CutNews;
   pages: PagesNews;
+  post: PostNews;
+  trunk: TrunkNews;
 }
 
 /** How to build the things themselves. */
-export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock, cut, pages };
+export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock, cut, pages, post, trunk };

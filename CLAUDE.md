@@ -65,6 +65,6 @@ pnpm exec astro build && pnpm exec playwright test --project=works --no-deps tes
 - **This repository is public, for good.** No keys, no private addresses, nothing about anybody that isn't already public. `src/data/profile.ts` only has what can be checked somewhere else.
 - **Nothing is made up:** no numbers, reviews, clients or books that nobody has read.
 - **Music and books** only with a reason in `rights` and a link in `source`. CONTRIBUTING.md says which reasons count.
-- **Files never leave the computer** of whoever opens them, in any tool. Nothing here is advice about money.
+- **Files never leave the computer** of whoever opens them, in any tool but the tube post, which is there to send them. Whatever goes to `api/mine.ts` or `api/post.ts` is locked before that, in the browser. Nothing here is advice about money.
 
 These are made by scripts and too long to be read. Change the script, not the file: `src/planetarium/live/paths.json`, `src/planetarium/sky/*.json`, `src/finance/market/names.txt`, `src/reading/books/*/heard.json`, and every `light.json`.

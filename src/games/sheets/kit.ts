@@ -1,28 +1,5 @@
 import { h, key, rise, STACKED } from '../../casa/dom';
 
-/** A button for something that cannot be taken back. As long as there is something to lose, it says so first, and only does it when it is touched again. */
-export function twice(text: string, sure: string, loses: () => boolean, act: () => void): HTMLButtonElement {
-  let back = 0;
-  let asked = false;
-  const calm = () => {
-    clearTimeout(back);
-    asked = false;
-    it.textContent = text;
-  };
-  const it = key(text, () => {
-    if (!asked && loses()) {
-      asked = true;
-      it.textContent = sure;
-      back = window.setTimeout(calm, 5000);
-      return;
-    }
-    calm();
-    act();
-  }, true);
-  it.addEventListener('blur', calm);
-  return it;
-}
-
 /** On a phone, whoever has scrolled down to a button does not see the table any more. If it changes something over there, this brings them back. */
 export const toTable = (it: HTMLElement): void => {
   if (matchMedia(STACKED).matches) rise(it.closest('section'));

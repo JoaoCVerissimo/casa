@@ -13,7 +13,7 @@ export interface Neighbour {
   /** What they know. */
   what: string;
   /** Where they get asked. */
-  room: 'finance' | 'music' | 'planetarium' | 'reading';
+  room: 'workshop' | 'finance' | 'music' | 'planetarium' | 'reading';
   /** Only when somebody does this, and not as soon as they come in. It goes on after "when you …". */
   only?: string;
   /** Their addresses: for answers, for pictures, for sounds, for scripts, and for a window of theirs in one of our pages. */
@@ -22,9 +22,19 @@ export interface Neighbour {
   sounds?: string[];
   scripts?: string[];
   windows?: string[];
+  /** Who tells a device what its address looks like from outside, so that another one can find it. */
+  finds?: string[];
 }
 
 export const neighbours: Neighbour[] = [
+  {
+    name: 'Cloudflare',
+    link: 'https://developers.cloudflare.com/realtime/turn/',
+    what: 'Tells two devices how to find each other, and nothing about what they want to send',
+    room: 'workshop',
+    only: 'send files straight to another device',
+    finds: ['stun:stun.cloudflare.com:3478'],
+  },
   {
     name: 'Binance',
     link: 'https://www.binance.com',

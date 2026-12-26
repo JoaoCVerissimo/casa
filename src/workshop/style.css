@@ -761,6 +761,38 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
+  /* What goes through the tube, in both directions. */
+  .parcels {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 4px 14px;
+      align-items: center;
+      min-height: 60px;
+      padding: 8px 0 9px;
+      border-top: 1px solid #dbc79d;
+      overflow-wrap: anywhere;
+    }
+    progress {
+      grid-column: 1 / -1;
+    }
+  }
+  .parcels:empty {
+    display: none;
+  }
+  .code {
+    letter-spacing: 0.06em;
+  }
+  .letter {
+    max-height: 46vh;
+    overflow-y: auto;
+    font-size: 23px;
+    line-height: 1.4;
+  }
   /* The same, with a small picture next to them. */
   .things li {
     align-items: center;

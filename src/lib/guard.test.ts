@@ -32,7 +32,9 @@ describe('the neighbours', () => {
       expect(new Set(all).size, kind).toBe(all.length);
       for (const at of all) expect(at).toMatch(/^(https|wss):\/\/(\*\.)?[a-z0-9.-]+$/);
     }
-    for (const it of neighbours) expect(it.answers ?? it.sounds ?? it.scripts, it.name).toBeDefined();
+    // Whoever only helps two devices to find each other is not asked by a page, so there is no rule for them.
+    for (const at of neighbours.flatMap((it) => it.finds ?? [])) expect(at).toMatch(/^stun:[a-z0-9.-]+:\d+$/);
+    for (const it of neighbours) expect(it.answers ?? it.sounds ?? it.scripts ?? it.finds, it.name).toBeDefined();
   });
 
   /** In the source, whoever gets asked is written out in full. So nobody can be forgotten. */

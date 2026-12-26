@@ -70,6 +70,10 @@ export function memory(now: () => number = Date.now): Line {
       return Number(!!it);
     },
     HGETALL: (name) => [...(at(name)?.slips ?? [])].flat(),
+    HKEYS: (name) => [...(at(name)?.slips?.keys() ?? [])],
+    HGET: (name, slip) => at(name)?.slips?.get(slip!) ?? null,
+    HMGET: (name, ...some) => some.map((slip) => at(name)?.slips?.get(slip) ?? null),
+    HDEL: (name, ...some) => some.filter((slip) => at(name)?.slips?.delete(slip)).length,
     HSET(name, ...more) {
       for (let i = 0; i < more.length; i += 2) slips(name).set(more[i]!, more[i + 1]!);
       return more.length / 2;

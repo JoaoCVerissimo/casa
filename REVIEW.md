@@ -6,7 +6,7 @@ CONTRIBUTING.md and CLAUDE.md have the rules. This is what matters most, and wha
 
 Only these, each with the file and line, and with what a visitor would see or lose:
 
-- Somebody's file, or anything about it, leaves their computer. Also its name, in an address or an error message.
+- Somebody's file, or anything about it, leaves their computer, and not because they have put it into the tube post. Or something gets to `api/mine.ts` or `api/post.ts` that is not locked. Also its name, in an address or an error message.
 - A script or a stranger's text gets into the page as HTML, or `src/lib/guard.ts` or `src/data/neighbours.ts` lets somebody through who isn't needed.
 - A key, a private address, or something about a person that isn't public yet. In code, tests, pictures and what is written inside pictures.
 - Music, a book, a picture or data without a good `rights` and a `source` that really says so. An old composition doesn't make a recording free. Neither does being on YouTube.

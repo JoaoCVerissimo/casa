@@ -129,7 +129,7 @@ What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `
 
 A tool about money works the same way, but it belongs in `src/finance/`: its name is in `pages.ts`, the sheet in `sheets/`, the thing in `things/`, and prices come from `market/`.
 
-**Three promises every tool keeps.** Files never leave the computer. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
+**Three promises every tool keeps.** Files never leave the computer, unless sending them is what the tool is for, like the tube post. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
 
 **If it needs somebody new,** it begins with a line in `src/data/neighbours.ts`. Browsers let nobody through who is not on that list, and the house rules show it to everybody. Then it needs an answer that is made up, for `test/site/`, and a test in `test/live/neighbours.spec.ts` that asks for the real one. What that test is called is what the e-mail says on the day they stop answering.
 
