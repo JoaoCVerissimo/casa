@@ -173,7 +173,7 @@ What gets lost on the way depends on the file, and there is no list of it. So `t
 
 ## Games
 
-In the games room, three look at the same game: the table, the sheet next to it, and the keyboard. None of them knows about the others. Each game is one object (`match.ts`, `game.ts` or `play.ts`), and whoever wants to know when something has changed asks it with `hear`. That is also where a second player will sit down one day.
+In the games room, three look at the same game: the table, the sheet next to it, and the keyboard. None of them knows about the others. Each game is one object (`match.ts`, `game.ts` or `play.ts`), and whoever wants to know when something has changed asks it with `hear`.
 
 - **Chess** thinks in a worker, so that nothing stutters meanwhile (`chess/think.ts`). It looks a number of moves ahead, and how many depends on what somebody has asked for. The gentler it plays, the more often it takes a move that is only nearly the best one.
 - **Pool and pinball** calculate a thousand steps a second or more, no matter how many pictures the screen shows. So the same shot ends in the same way on a slow screen and on a fast one. On the billiard table the balls really slide, roll and spin, and the tests compare that with what physics says about them: whoever is hit in the middle rolls with five sevenths of its speed in the end.
@@ -181,6 +181,16 @@ In the games room, three look at the same game: the table, the sheet next to it,
 - **Where to stand** is not written down anywhere. `fit.ts` goes as close as it can while the whole board stays in the free part of the window, and that is a different spot on every phone.
 - While somebody plays, what they see of the rest of the room is a picture of it. Only what is on the table gets drawn.
 - **The books on how to play** (`books/`) are not films that somebody has recorded. A page says how the board stands and what somebody does, `books/films/` has the game play that, and `books/draw/` draws it. So a book can't show a move that the game would not allow, and when the rules change, the pictures change as well, or a test says which page is not true any more. Browsers don't all round the last digit the same way. That is why the tests also play every shot a hair to the side, and nothing may come out differently.
+
+### With somebody else
+
+Two people play at a table that lies on a server, see `src/games/together/`. `api/table.ts` is the only thing in this house that doesn't run in somebody's browser.
+
+- **Slips of paper.** On a table there are slips, each with a name: who sits where, the first move, the second one. Once a slip is there, nobody can change it (`store.ts`). So it doesn't matter who is faster when two do something at the same moment, or when a browser sends the same move twice because it has not heard an answer.
+- **The server knows the rules.** It is the same file that the browser has, so nobody can put anything on a table that the game wouldn't allow. That is also why the imports in there end in `.ts`: Vercel and Node read them the way they are.
+- **Whoever has the link** can take the free chair or watch, and nobody can guess one. A browser makes up a key for its own chair and keeps it. The server only writes down a fingerprint of that key, and neither a name nor an address.
+- **Asking again and again** is less elegant than a line that stays open, but two moves a minute don't need one, and Vercel would cut it after five minutes anyway. `pace.ts` says how often: every two seconds right after a move, once a minute when somebody thinks for long, and not at all when nobody is there.
+- **There is an end to everything**: 100 new tables a day, 600 moves in a game, and a week until a table that nobody touches gets cleared away.
 
 ## Other browsers
 

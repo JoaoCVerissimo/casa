@@ -13,6 +13,7 @@ Only these, each with the file and line, and with what a visitor would see or lo
 - A tool that loses something without saying so before, or says something about a file that isn't true.
 - A sum about time, money or the sky that is wrong, or that nothing outside of this repository has been compared with.
 - A price that doesn't say whether it is live, late or old.
+- Something that gets onto a table for two (`src/games/together/`) without the referee having looked at it, a question without an end, or a name, an address or a key that gets written down there.
 - A room that keeps drawing while nothing moves, or a listener, a sound or a worker that stays behind when somebody leaves.
 - `.github/`: more permissions, another trigger, an action from somebody new, or another name for the job "The most important things".
 - A new package, or a new version of `three` together with anything else.

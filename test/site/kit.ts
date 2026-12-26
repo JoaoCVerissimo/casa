@@ -1,4 +1,4 @@
-import { expect, test as plain, type Page } from '@playwright/test';
+import { expect, test as plain, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { letIn } from '../door';
 
@@ -21,9 +21,13 @@ export interface Ways {
   fine?: RegExp;
 }
 
+type Visit = (path?: string, ways?: Ways) => Promise<Page>;
+
 interface Kit {
   /** Goes to a page of the house, and waits until there is something to do there. */
-  visit(path?: string, ways?: Ways): Promise<Page>;
+  visit: Visit;
+  /** The same for somebody else, on a computer of their own. */
+  friend: Visit;
   /** Everything that went wrong on the way. A test only passes when nothing did. */
   wrong: string[];
   /**
@@ -101,38 +105,48 @@ export const test = plain.extend<Kit>({
     await use(wrong);
     expect(wrong, 'what went wrong on the way').toEqual([]);
   },
-  visit: async ({ page, context, baseURL, wrong }, use) => {
-    const home = new URL(baseURL!).origin;
-    let answers: Answers = {};
-    let fine: RegExp | undefined;
-    page.on('pageerror', (e) => wrong.push(`error: ${e.message}`));
-    page.on('console', (m) => {
-      if (['error', 'warning'].includes(m.type()) && !REMARKS.test(m.text()) && !fine?.test(m.text())) wrong.push(`${m.type()}: ${m.text()}`);
-    });
-    page.on('response', (r) => r.status() >= 400 && wrong.push(`${r.status()}: ${r.url()}`));
-    await context.route((url) => url.origin !== home, async (route) => {
-      const url = new URL(route.request().url());
-      const answer = answers[url.host]?.(url);
-      if (answer === undefined) wrong.push(`asked a stranger: ${url.href}`);
-      if (answer === undefined || answer === null) return route.abort();
-      const headers = { 'access-control-allow-origin': '*' };
-      if (answer instanceof Text) return route.fulfill({ contentType: answer.type, body: answer.body, headers });
-      return route.fulfill({ json: answer, headers });
-    });
-    // Whoever answers for others like this has Chrome keep nothing any more, so it would send for the picture in its tab at
-    // every step. A round through the real house did that several times a second, and Vercel took it for an attack.
-    await context.route(`${home}/favicon.svg`, (route) => route.fulfill({ path: 'public/favicon.svg', contentType: 'image/svg+xml' }));
-    // Nobody picks up. A test that needs a live line lays one itself.
-    await context.routeWebSocket(() => true, (line) => void line.close());
-    await use(async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {
-      answers = some;
-      fine = may;
-      letIn(await page.goto(`/${path}?at=${at}${hash && `#${hash}`}`));
-      await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 * PATIENT });
-      return page;
-    });
+  visit: async ({ page, context, baseURL, wrong }, use) => use(await guide(page, context, baseURL!, wrong)),
+  friend: async ({ browser, browserName, baseURL, viewport, drawn, wrong }, use) => {
+    const context = await browser.newContext({ baseURL: baseURL!, viewport, locale: 'en-GB', timezoneId: 'Europe/Lisbon' });
+    if (browserName !== 'chromium') await context.addInitScript(hush);
+    if (!drawn) await context.addInitScript(blind);
+    await use(await guide(await context.newPage(), context, baseURL!, wrong));
+    await context.close();
   },
 });
+
+/** Takes somebody through the house, and writes down whatever goes wrong. */
+async function guide(page: Page, context: BrowserContext, baseURL: string, wrong: string[]): Promise<Visit> {
+  const home = new URL(baseURL).origin;
+  let answers: Answers = {};
+  let fine: RegExp | undefined;
+  page.on('pageerror', (e) => wrong.push(`error: ${e.message}`));
+  page.on('console', (m) => {
+    if (['error', 'warning'].includes(m.type()) && !REMARKS.test(m.text()) && !fine?.test(m.text())) wrong.push(`${m.type()}: ${m.text()}`);
+  });
+  page.on('response', (r) => r.status() >= 400 && wrong.push(`${r.status()}: ${r.url()}`));
+  await context.route((url) => url.origin !== home, async (route) => {
+    const url = new URL(route.request().url());
+    const answer = answers[url.host]?.(url);
+    if (answer === undefined) wrong.push(`asked a stranger: ${url.href}`);
+    if (answer === undefined || answer === null) return route.abort();
+    const headers = { 'access-control-allow-origin': '*' };
+    if (answer instanceof Text) return route.fulfill({ contentType: answer.type, body: answer.body, headers });
+    return route.fulfill({ json: answer, headers });
+  });
+  // Whoever answers for others like this has Chrome keep nothing any more, so it would send for the picture in its tab at
+  // every step. A round through the real house did that several times a second, and Vercel took it for an attack.
+  await context.route(`${home}/favicon.svg`, (route) => route.fulfill({ path: 'public/favicon.svg', contentType: 'image/svg+xml' }));
+  // Nobody picks up. A test that needs a live line lays one itself.
+  await context.routeWebSocket(() => true, (line) => void line.close());
+  return async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {
+    answers = some;
+    fine = may;
+    letIn(await page.goto(`/${path}?at=${at}${hash && `#${hash}`}`));
+    await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 * PATIENT });
+    return page;
+  };
+}
 
 /** Waits until somebody has arrived somewhere. */
 export async function land(page: Page, id: string): Promise<void> {

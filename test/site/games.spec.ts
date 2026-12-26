@@ -1,14 +1,12 @@
 import type { Page } from '@playwright/test';
-import { Quaternion, Vector3 } from 'three';
-import type { Pose } from '../../src/casa/pose';
-import { seenAt } from '../../src/games/fit';
 import { DEALS } from '../../src/games/patience/deals';
 import { laid, next, spot, SPOTS } from '../../src/games/patience/layout';
 import { called, deal, open, play, type Move, type Spot, type Table } from '../../src/games/patience/rules';
 import { solve } from '../../src/games/patience/solve';
-import { CARDS, CHESS, TABLE } from '../../src/games/plan';
+import { CARDS, TABLE } from '../../src/games/plan';
 import { hear, listen } from './ear';
 import { drag, expect, land, PATIENT, tab, test, touch } from './kit';
+import { points, squares } from './tables';
 
 const sheet = (page: Page, id: string) => page.locator(`[data-games=${id}]`);
 const news = (page: Page, id: string) => sheet(page, id).getByRole('status');
@@ -17,25 +15,7 @@ const figure = (page: Page, id: string, name: string) => sheet(page, id).locator
 /** Leaves a game behind that somebody has begun some other day. */
 const left = (page: Page, game: string, kept: object) => page.addInitScript(([game, kept]) => localStorage.getItem(`games:${game}`) ?? localStorage.setItem(`games:${game}`, kept!), [game, JSON.stringify(kept)] as const);
 
-/** Where something on a table is in the window, for whoever stands in front of it. */
-async function points(page: Page, id: string): Promise<(x: number, y: number, z: number) => { x: number; y: number }> {
-  const { at, turn, lens, shift, width, height } = await page.evaluate((id) => {
-    const { at, turn, lens, shift } = (window.casa['things'].get(id) as unknown as { pose(w: number, h: number): Pose }).pose(innerWidth, innerHeight);
-    return { at: at.toArray(), turn: turn.toArray(), lens, shift, width: innerWidth, height: innerHeight };
-  }, `games/${id}`);
-  const pose: Pose = { at: new Vector3(...at), turn: new Quaternion(...turn), lens, shift, exposure: 1 };
-  return (x, y, z) => {
-    const [a, b] = seenAt(pose, new Vector3(x, y, z), width, height);
-    return { x: a, y: b };
-  };
-}
-
 test.describe('chess against the house', () => {
-  /** Where the middle of a square is, by its name. Whoever plays black sees all of it from the other side. */
-  const squares = async (page: Page, side = 1) => {
-    const at = await points(page, 'chess');
-    return (name: string) => at(CHESS.x + (name.charCodeAt(0) - 100.5) * CHESS.square * side, CHESS.top, CHESS.z - (Number(name[1]) - 4.5) * CHESS.square * side);
-  };
   const moves = (page: Page) => sheet(page, 'chess').getByRole('list', { name: 'All moves so far' }).locator('span');
   const write = async (page: Page, move: string) => {
     const field = sheet(page, 'chess').getByLabel('Your move, in letters');

@@ -275,6 +275,8 @@ test('a slow book that is closed and opened again meanwhile still opens where it
   const it = book(page, 'pool');
   await it.getByRole('button', { name: 'Put it back' }).click();
   await expect(it).toBeHidden();
+  // The address follows a moment later, and would take the new one with it.
+  await expect.poll(() => address(page)).toBe('/games/books/');
   await page.evaluate(() => void (location.hash = 'pool/4'));
   await expect(it).toBeVisible();
   // There is nothing to read yet, so nothing says that there is.

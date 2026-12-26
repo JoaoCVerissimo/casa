@@ -1,6 +1,6 @@
 # casa
 
-A house of rooms drawn with three.js, at https://biggerontheinside.dev. Astro and TypeScript, plain CSS, no framework, and no server of its own: `pnpm build` makes nothing but files.
+A house of rooms drawn with three.js, at https://biggerontheinside.dev. Astro and TypeScript, plain CSS, no framework. `pnpm build` makes nothing but files, and there is one small function next to them, `api/table.ts`, for people who play with each other.
 
 - [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are. Read the part about what you are going to change, before you change it.
 - [CONTRIBUTING.md](CONTRIBUTING.md) says step by step how to add a record, a book, a tool, a mission, an exercise or a room. Follow it to the letter.

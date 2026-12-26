@@ -1,4 +1,4 @@
-import { BISHOP, becomes, from, Game, KNIGHT, nameOf, QUEEN, ROOK, square, to, type Move } from './rules';
+import { BISHOP, becomes, from, Game, KNIGHT, nameOf, QUEEN, ROOK, square, to, type Move } from './rules.ts';
 
 /** Moves the way computers write them down, from one square to another: `e2e4`, or `a7a8q`. */
 const INTO = { q: QUEEN, r: ROOK, b: BISHOP, n: KNIGHT } as const;

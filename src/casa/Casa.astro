@@ -62,9 +62,11 @@ const post = at === room ? postcards(room) : null;
     // try usually brings it. If not, or if this browser is too old for them, there is still something to read.
     const plain = () => classList.remove('live');
     let again = false;
-    addEventListener('error', ({ target }) => {
+    addEventListener('error', ({ target, filename }) => {
       const lost = target.tagName === 'SCRIPT' || target.rel === 'stylesheet';
       if (window.casa || again || !(lost || target === window)) return;
+      // Others put things into this page as well, like an extension of the browser. Nothing in here waits for those.
+      if (!(filename || target.src || target.href || '').startsWith(location.origin)) return;
       try {
         if (lost && !sessionStorage.lost) {
           sessionStorage.lost = again = true;

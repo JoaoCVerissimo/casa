@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import { guarded, packed, straight } from './scripts/finish.ts';
+import { seated } from './scripts/seat.ts';
 
 /**
  * Where the site is. Vercel says so while it builds it, and says the new one as soon as there is a domain of its own.
@@ -12,7 +13,7 @@ export default defineConfig({
   ...(site && { site }),
   devToolbar: { enabled: false },
   trailingSlash: 'ignore',
-  integrations: [packed, straight, guarded],
+  integrations: [packed, straight, guarded, seated],
   vite: {
     // `pnpm dev` works these out before anybody asks for them.
     server: { warmup: { clientFiles: ['./src/casa/main.ts', './src/*/room.ts'] } },

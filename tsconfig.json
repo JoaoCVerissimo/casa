@@ -1,5 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "src", "test", "scripts", "*.config.*"],
+  // Vercel makes `api/` into JavaScript with these settings. Without this one, it would look for files that are not there any more.
+  "compilerOptions": { "rewriteRelativeImportExtensions": true },
+  "include": [".astro/types.d.ts", "api", "src", "test", "scripts", "*.config.*"],
   "exclude": ["dist"]
 }
