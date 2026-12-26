@@ -160,7 +160,8 @@ The table in the planetarium knows where everything we have sent to other worlds
 2. **The game somebody plays**, in the same folder: a class that extends `Heard` from `src/games/table.ts`. It keeps what has happened so far, so that it is still there the next day, and it tells everybody when something has changed.
 3. **What it looks like**, in `set.ts`, and where it stands, in `src/games/plan.ts`. `table()` makes a place out of both.
 4. **What there is to read and to press**, in `src/games/sheets/`. Its name goes into `src/games/pages.ts`.
-5. **The light and a test**: `pnpm bake games`, `pnpm postcards games`, and `test/site/games.spec.ts`.
+5. **A book on how to play it**, in `src/games/books/`, for whoever has never done it. On the left there are words, and on the right a picture that moves. Nobody draws what happens in there: a page only says how things stand and what somebody does, and the game itself works out the rest. If it is not allowed, or does not end the way the page says, a test complains.
+6. **The light and a test**: `pnpm bake games`, `pnpm postcards games`, and `test/site/games.spec.ts`.
 
 Everything that can be done with a mouse can also be done with a keyboard and with a finger, and whoever has their screen read to them hears about each move. The names of games often belong to somebody, so please use the plain one.
 

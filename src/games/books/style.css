@@ -100,7 +100,7 @@
       inset 0 0 0 5px var(--c, #48291a),
       inset 0 0 0 6px #b98f4d,
       0 40px 70px -20px rgb(0 0 0 / 0.8);
-    perspective: 2600px;
+    perspective: 4600px;
     perspective-origin: 50% 40%;
     /* A finger goes up and down to read, and to the side to turn the page. */
     touch-action: pan-y pinch-zoom;
@@ -337,6 +337,36 @@
     }
     .back {
       transform: rotateY(180deg);
+    }
+  }
+}
+
+/* A phone that lies on its side. The picture and its keys have to fit in at the same time. */
+@media (max-height: 479px) and (min-width: 621px) {
+  [data-games] .reading {
+    --gap: 9px;
+
+    .cover {
+      width: calc(100vw - 20px);
+      height: calc(100dvh - 64px);
+    }
+    .leaf {
+      padding: 14px 4% 10px;
+    }
+    .picture {
+      gap: 4px;
+    }
+    .print {
+      min-height: 120px;
+    }
+    .says {
+      min-height: 1.4em;
+    }
+    .row {
+      margin-top: 4px;
+    }
+    .under {
+      padding-top: 9px;
     }
   }
 }

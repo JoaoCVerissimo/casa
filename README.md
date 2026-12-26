@@ -19,7 +19,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles, and stacks of coins that show what comes of saving a little every month. |
 | `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
 | `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. |
-| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. |
+| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
 
 ## Running it
 

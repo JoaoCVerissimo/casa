@@ -54,6 +54,17 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
       await fair(page);
     });
 
+    test('a book on how to play, and some of its pages', async ({ visit, page }) => {
+      await visit('games/books/', { hash: 'chess' });
+      await expect(page.locator('.reading nav a').first()).toBeVisible();
+      await fair(page);
+      for (const hash of ['chess/3', 'pool/5', 'patience/8', 'pinball/9']) {
+        await page.evaluate((to) => void (location.hash = to), hash);
+        await expect(page.locator('.reading .where')).toHaveText(new RegExp(`^${hash.split('/')[1]} of`));
+        await fair(page);
+      }
+    });
+
     test('a film on the record player, and a line for the next one', async ({ visit, page }) => {
       const { answers } = youtube({ 'a-Song_0001': { title: 'Somebody - A Song', by: 'Somebody', seconds: 200 } });
       await visit('music/player/', { answers });

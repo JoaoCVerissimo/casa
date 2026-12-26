@@ -172,6 +172,7 @@ In the games room, three look at the same game: the table, the sheet next to it,
 - **Patience** can't always be won, and nobody can tell from looking at it. So `scripts/deals.ts` has played thousands of deals to the end, and `patience/deals.ts` only has those that can be won, a year of them for each way to play. If the way of shuffling changes, the script has to run again. A test would notice.
 - **Where to stand** is not written down anywhere. `fit.ts` goes as close as it can while the whole board stays in the free part of the window, and that is a different spot on every phone.
 - While somebody plays, what they see of the rest of the room is a picture of it. Only what is on the table gets drawn.
+- **The books on how to play** (`books/`) are not films that somebody has recorded. A page says how the board stands and what somebody does, `books/films/` has the game play that, and `books/draw/` draws it. So a book can't show a move that the game would not allow, and when the rules change, the pictures change as well, or a test says which page is not true any more. Browsers don't all round the last digit the same way. That is why the tests also play every shot a hair to the side, and nothing may come out differently.
 
 ## Other browsers
 
