@@ -27,6 +27,8 @@ A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/ca
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
 
+While somebody reaches for a door, the library and the room behind it get drawn one after the other. A room is larger than its walls: there is a sky around it, and the sun shines through its windows and out on the other side. So from the library a room only gets drawn in the opening of its door (`opening` in `src/casa/casa.ts`), and nothing of it can end up between the bookshelves.
+
 ## Light
 
 Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. What it does work out by itself is the sun, with real shadows, because that moves.
