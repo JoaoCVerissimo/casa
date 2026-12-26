@@ -154,7 +154,13 @@ export const tab = (page: Page): Promise<void> => page.keyboard.press(process.pl
 
 /** Touches something in a room, the way somebody with a mouse does. */
 export async function touch(page: Page, id: string): Promise<void> {
-  const { x, y } = await page.locator(`.here [data-spot="${id}"]`).evaluate((a) => a.getBoundingClientRect().toJSON() as DOMRect);
+  const { x, y } = await page.locator(`.here [data-spot="${id}"]`).evaluate((a: HTMLElement) => {
+    const { x, y } = a.getBoundingClientRect();
+    // Something may be in front of it. Then people touch the part that they see.
+    const high = parseFloat(a.style.getPropertyValue('--h')) || 0;
+    const free = [0, -0.38, 0.38].map((k) => y + high * k).find((y) => document.elementFromPoint(x, y)?.closest('.spot') === a);
+    return { x, y: free ?? y };
+  });
   await page.mouse.click(x, y);
 }
 

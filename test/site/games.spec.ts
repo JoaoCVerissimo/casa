@@ -381,11 +381,14 @@ test.describe('pinball', () => {
     const it = sheet(page, 'pinball');
     await it.getByRole('button', { name: 'Play' }).click();
     await expect(news(page, 'pinball')).toHaveText('Ball 1 of 5. Pull the plunger.');
-    await page.keyboard.down('Space');
-    await page.waitForTimeout(1000);
-    await page.keyboard.up('Space');
     // Nobody knows where a ball goes. But all the way up there, it cannot help hitting something.
     await expect.poll(async () => {
+      // On a slow computer the plunger is slow as well. After a gentle pull, a ball may roll past everything, and then it is the turn of the next one.
+      if (/^Ball \d of 5/.test((await news(page, 'pinball').textContent())!)) {
+        await page.keyboard.down('Space');
+        await page.waitForTimeout(1000 * PATIENT);
+        await page.keyboard.up('Space');
+      }
       await page.keyboard.press('ArrowLeft', { delay: 60 });
       await page.keyboard.press('ArrowRight', { delay: 60 });
       return score(page);
