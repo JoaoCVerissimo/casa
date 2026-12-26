@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Casa } from '../../casa/casa';
 import { aim, overlook } from '../../casa/pose';
 import { Probe } from '../../casa/probe';
+import { outline } from '../../casa/rect';
 import type { Stage } from '../../casa/stage';
 import { stand } from '../library';
-import { ARMCHAIR, GROUND, HALL, PERCHES, plan } from '../plan';
+import { ARMCHAIR, GROUND, HALL, PERCHES, plan, SPOT, TABLE } from '../plan';
 import { probe } from '../stuff';
 import { cat } from './cat';
 import type { Cat } from './cat-body';
@@ -37,11 +38,15 @@ function house(width: number, height: number, sun: Vector3 | null = null) {
       const { x, y, z } = p.clone().project(camera);
       return z > 1 ? null : [((x + 1) / 2) * width, ((1 - y) / 2) * height];
     },
+    outline: (box: Box3) => outline(box, camera, width, height, 0),
     pointing: () => null as Vector3 | null,
   };
   const stage = { sunny: (p: Vector3) => !!sun && Math.hypot(p.x - sun.x, p.z - sun.z) < 1.4, cast: () => false };
   return { casa, stage };
 }
+
+/** The pop-up book, more or less. It is the only thing on a table, so it is the only one the floor can be seen above. */
+const BOOK = new Box3(new Vector3(SPOT.x - 0.3, TABLE.top, SPOT.z - 0.24), new Vector3(SPOT.x + 0.3, TABLE.top + 0.06, SPOT.z + 0.24));
 
 interface Frame {
   at: number;
@@ -59,7 +64,7 @@ function live(seed: number, seconds: number, { casa, stage }: ReturnType<typeof 
   const owlBody = { face: new Vector3(), bounds: (b: Box3) => b.setFromPoints([bird.middle]), wear(next: Owl) { bird = { ...next, middle: next.middle.clone() }; this.face.copy(next.middle); this.face.y += 0.12; } };
   const [ground, high] = [new Probe(probe('ground 21')), new Probe(probe('perch sign'))];
   const things = [
-    cat(casa as unknown as Casa, stage as unknown as Stage, ground, catBody as unknown as Cat, friends),
+    cat(casa as unknown as Casa, stage as unknown as Stage, ground, catBody as unknown as Cat, friends, [BOOK]),
     owl(casa as unknown as Casa, stage as unknown as Stage, high, owlBody as unknown as OwlBody, friends),
   ];
   const due = [0, 0];
@@ -190,6 +195,28 @@ describe('twenty minutes in the library', () => {
     });
     expect(inside / all).toBeGreaterThan(0.9);
   });
+
+  it.each([['phone', 390, 844], ['small phone', 320, 568], ['phone on its side', 844, 390]] as const)('the cat never settles where somebody would touch it instead of the book, on a %s', (_, width, height) => {
+    const here = house(width, height);
+    const book = here.casa.outline(BOOK)!;
+    const [x, y] = [book.x + book.w / 2, book.y + book.h / 2];
+    const box = new Box3();
+    const over: string[] = [];
+    let last = new Vector3();
+    let since = 0;
+    // Most visits are short, and with less movement the cat stays where it is.
+    for (let seed = 0; seed < 300; seed++) {
+      live(seed, seed ? 0.1 : MINUTES * 60, here, ({ at, cat: { body, middle } }) => {
+        here.casa.quiet = Math.min(here.casa.quiet, 30);
+        if (!last.equals(middle)) [last, since] = [middle, at];
+        // It may walk by.
+        if (at && at - since < 1) return;
+        const it = here.casa.outline(box.setFromPoints([body.hip, body.chest, body.head, ...body.paws]))!;
+        if (Math.abs(it.x + it.w / 2 - x) < Math.max(48, it.w) / 2 && Math.abs(it.y + it.h / 2 - y) < Math.max(48, it.h) / 2) over.push(`visit ${seed}, after ${at.toFixed(1)} s`);
+      });
+    }
+    expect(over).toEqual([]);
+  }, 20_000);
 
   it('goes on while somebody is somewhere else, and while nobody is there at all', () => {
     const here = house(1440, 900);

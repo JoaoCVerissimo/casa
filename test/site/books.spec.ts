@@ -251,7 +251,8 @@ test.describe('on a phone', () => {
 });
 
 test('says so when a book does not arrive, and tries again', async ({ visit }) => {
-  const page = await visit('games/books/', { fine: /ERR_FAILED|Failed to fetch|dynamically imported/ });
+  // Every browser has its own words for that.
+  const page = await visit('games/books/', { fine: /ERR_FAILED|Failed to fetch|dynamically imported|Importing a module|Loading failed for the|JSHandle@object/ });
   let lost = true;
   await page.route(/\/_astro\/.*\.js$/, (route) => (lost ? route.abort() : route.continue()));
   await page.getByRole('link', { name: TITLES.pool.title }).click();

@@ -135,7 +135,7 @@ class Trunk {
     }
     this.open = true;
     this.why = '';
-    await this.go(true);
+    await this.go();
   }
   /** This device forgets the key. Everything stays where it is, here and in the trunk. */
   async shut(why: Trouble | '' = ''): Promise<void> {
@@ -153,8 +153,8 @@ class Trunk {
     await this.shut('emptied');
   }
 
-  /** Makes everything the same, here and there. `fresh` if somebody has just unlocked it. */
-  go(fresh = false): Promise<void> {
+  /** Makes everything the same, here and there. */
+  go(): Promise<void> {
     if (this.going) {
       this.again = true;
       return this.going;
@@ -165,7 +165,7 @@ class Trunk {
     this.tell();
     // Two windows on one device take turns.
     const turn = <T>(act: () => Promise<T>): Promise<T> => (navigator.locks ? (navigator.locks.request('casa-mine', act) as Promise<T>) : act());
-    this.going = turn(() => this.even(fresh)).then(
+    this.going = turn(() => this.even()).then(
       () => {
         if (this.open) [this.why, this.when] = ['', Date.now()];
       },
@@ -187,7 +187,7 @@ class Trunk {
     return this.going;
   }
 
-  private async even(fresh: boolean): Promise<void> {
+  private async even(): Promise<void> {
     let me = await held();
     // Another window has locked this device in the meantime.
     if (!me) throw new No('emptied');
@@ -212,13 +212,13 @@ class Trunk {
       const { at, text } = trunkAt(await ask({ do: 'look', proof: me.shown, have: me.at }));
       looked = true;
       if (at !== me.at) {
-        if (text === '' && !fresh) throw new No('emptied');
+        // For a device that has never seen what was in there, an empty trunk is only an empty trunk.
+        if (text === '' && me.at) throw new No('emptied');
         // After a new password there is something in there that nobody can open any more. All of it is still on the devices.
         const theirs = text ? await unlock(me.key, text, about(at)).catch(() => ({})) : {};
         await hold((me = this.take(me, at, theirs as Held['base'])));
       }
       blind = false;
-      fresh = false;
     }
     throw new No('silent');
   }
