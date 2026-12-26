@@ -1,14 +1,15 @@
 import { Box3, Vector3 } from 'three';
 import type { Casa } from '../../casa/casa';
-import { Probe, type Around } from '../../casa/probe';
+import type { Probe } from '../../casa/probe';
 import type { Thing } from '../../casa/room';
 import type { Stage } from '../../casa/stage';
-import { ARMCHAIR, GLOBE, GROUND, NOTICE, plan, RUG, TABLE } from '../plan';
-import { air, probe } from '../stuff';
+import { floorAt } from '../floor';
+import { ARMCHAIR, GLOBE, NOTICE, plan, RUG, TABLE } from '../plan';
+import { air } from '../stuff';
 import { Cat, towards } from './cat-body';
 import { ahead, between, HOLDS, placed, taken, type Body, type Hold } from './cat-moves';
 import type { Friends, Story as Told } from './friends';
-import { Ground, Way, type Spot } from './ground';
+import { Ground, Way, type Round, type Spot } from './ground';
 import { sees } from './sight';
 import { around, clamp, ease } from './sums';
 import { Walk } from './walk';
@@ -22,23 +23,10 @@ const PACE = 0.62;
 
 type Story<T = void> = Told<Body, T>;
 
-/** The lights along the floor, and how it is in between. */
-class Floor {
-  private spots: Around[] = Array.from({ length: GROUND.columns * GROUND.rows }, (_, i) => probe(`ground ${i}` as 'ground 0'));
-
-  light(into: Probe, x: number, z: number): void {
-    const [a, b] = [clamp((x - GROUND.x) / GROUND.across, 0, GROUND.columns - 1.001), clamp((z - GROUND.z) / GROUND.down, 0, GROUND.rows - 1.001)];
-    const [i, j] = [Math.floor(a), Math.floor(b)];
-    const [s, t] = [a - i, b - j];
-    const at = (di: number, dj: number) => this.spots[(j + dj) * GROUND.columns + i + di]!;
-    into.set([at(0, 0), (1 - s) * (1 - t)], [at(1, 0), s * (1 - t)], [at(0, 1), (1 - s) * t], [at(1, 1), s * t]);
-  }
-}
-
-export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Friends): Thing {
-  const floor = new Floor();
+/** `rounds` is what stands in its way today, and does not on other days. */
+export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Friends, rounds: readonly Round[] = []): Thing {
   const ground = new Ground(plan.boxes, { west: -7.5, east: 7.5, north: -8.5, south: 4.6 }, {
-    rounds: [{ at: [GLOBE.x, GLOBE.z], r: 0.3 }, { at: [NOTICE.x, NOTICE.z], r: 0.17 }, { at: [-2.17, -8.3], r: 0.24 }],
+    rounds: [{ at: [GLOBE.x, GLOBE.z], r: 0.3 }, { at: [NOTICE.x, NOTICE.z], r: 0.17 }, { at: [-2.17, -8.3], r: 0.24 }, ...rounds],
     dear: [{ at: [TABLE.x, TABLE.z], wide: TABLE.long, deep: TABLE.wide }],
   });
   /** The rug is only a finger thick, but a paw would sink into it. */
@@ -407,7 +395,7 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
 
   function wear(body: Body): void {
     it.wear(body, flick);
-    floor.light(lit, at.x, at.z);
+    lit.set(...floorAt(at.x, at.z));
     it.dark = casa.light.night;
     it.bounds(handle);
     // The floor is a bit darker around it, as far as this ball goes.

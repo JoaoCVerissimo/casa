@@ -5,6 +5,7 @@ import { cat } from './animals/cat';
 import type { Friends } from './animals/friends';
 import { owl } from './animals/owl';
 import { book } from './book/book';
+import { celebrate } from './days/days';
 import { Library, stand } from './library';
 import sheetUrl from './light.webp?url';
 import { rules } from './rules/rules';
@@ -18,6 +19,7 @@ export async function open(casa: Casa): Promise<Room> {
   await Promise.all(['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"'].map((f) => document.fonts.load(f, 'João')));
   const library = new Library(casa.renderer, sheet, taken, casa.small);
   const { stage, clock, sign } = library;
+  const party = await celebrate(stage, casa.now(), casa.width < casa.height, casa.small, document.querySelector<HTMLElement>('[data-room=""]')!);
   // There is more to come, but the graphics card can already begin.
   await stage.begin();
   const friends: Friends = { owl: null, flying: false, cat: null };
@@ -30,9 +32,12 @@ export async function open(casa: Casa): Promise<Room> {
     clock,
     things: [
       shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), rules(casa, stage), ...library.doors, sign.thing(() => casa.hurrying),
-      cat(casa, stage, library.low, library.cat, friends), owl(casa, stage, library.high, library.owl, friends),
+      cat(casa, stage, library.low, library.cat, friends, party?.rounds), owl(casa, stage, library.high, library.owl, friends),
     ],
-    alive: [{ it: clock.hands }, { it: library.cat.group, shade: library.cat.shade }, { it: library.owl.group }],
-    light: (light, sun) => library.light(light, sun),
+    alive: [{ it: clock.hands }, { it: library.cat.group, shade: library.cat.shade }, { it: library.owl.group }, ...(party ? [{ it: party.group }] : [])],
+    light: (light, sun) => {
+      library.light(light, sun);
+      party?.light(light);
+    },
   };
 }

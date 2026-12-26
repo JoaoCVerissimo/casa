@@ -334,8 +334,8 @@ for (const r of [0.22, OCULUS.ring]) piece(ring(r, OCULUS.bar, 48, 6).rotateX(Ma
 
 /* The stairs ---------------------------------------------------------------------------------- */
 
-const STEPS = 15;
-const TREAD = 0.3;
+export const STEPS = 15;
+export const TREAD = 0.3;
 const rise = LEVEL / STEPS;
 const [west, east] = [inner.west, LANDING.east];
 /** A rail on either side: the middle of each. The one to the west keeps clear of the gallery it goes up to. */

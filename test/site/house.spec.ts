@@ -229,7 +229,7 @@ test.describe('the light', () => {
         const [r, g, b] = channels.map((c) => c.mean) as [number, number, number];
         return { bright: (r + g + b) / 3, blue: b / r };
       };
-      const [noon, night] = [await look('2026-06-21T13:00'), await look('2026-12-23T02:00')];
+      const [noon, night] = [await look('2026-06-21T13:00'), await look('2026-12-03T02:00')];
       if (always) expect(Math.abs(noon.bright / night.bright - 1)).toBeLessThan(0.1);
       else expect(noon.blue).toBeGreaterThan(night.blue * 1.04);
       // Eyes get used to both of them. Nothing is ever black, and nothing blinds anybody.
