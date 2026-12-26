@@ -65,6 +65,20 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
       }
     });
 
+    test('a table for two, before and after somebody sits down', async ({ visit, friend, page }) => {
+      await visit('games/chess/');
+      const sheet = page.locator('[data-games=chess]');
+      await sheet.getByRole('button', { name: 'Play with somebody' }).click();
+      await expect(sheet.getByLabel('Send this link')).toBeVisible();
+      await fair(page);
+      const other = await friend('games/chess/', { hash: new URL(page.url()).hash.slice(1) });
+      await expect(other.getByRole('button', { name: 'Sit down' })).toBeVisible();
+      await fair(other);
+      await other.getByRole('button', { name: 'Sit down' }).click();
+      await expect(other.getByRole('button', { name: 'Give up' })).toBeVisible();
+      await fair(other);
+    });
+
     test('a film on the record player, and a line for the next one', async ({ visit, page }) => {
       const { answers } = youtube({ 'a-Song_0001': { title: 'Somebody - A Song', by: 'Somebody', seconds: 200 } });
       await visit('music/player/', { answers });

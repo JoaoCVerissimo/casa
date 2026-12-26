@@ -19,7 +19,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles, and stacks of coins that show what comes of saving a little every month. |
 | `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
 | `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. |
-| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
+| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to, or against somebody else, who only needs a link. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
 
 ## Running it
 
@@ -79,7 +79,7 @@ pnpm bind <file> <name> # makes a book for the reading room out of an e-book, a 
 
 ## Putting it online
 
-The result of `pnpm build` is nothing but files, so any host for static files will do. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
+The result of `pnpm build` is nothing but files, so any host for static files will do. Only playing with somebody else needs a bit more, see below. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
 
 - Vercel builds `main` by itself, and every other branch at an address of its own. What gets into `main` is online about a minute later.
 - Nothing gets into `main` except by a pull request with a green check. That is a rule at GitHub, under Settings, Rules, and there are no exceptions, not even for whoever owns the house. If `main` has changed since the check, the pull request needs a click on “Update branch”, and is checked again.
@@ -87,6 +87,15 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 - The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
 - The rounds go to the address in the “Website” field of the repository.
 - The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
+
+### Playing together
+
+Two people who play chess through a link need somewhere to put their moves. That is `api/table.ts`, a function that Vercel finds and starts by itself, and a Redis database that forgets everything after a week.
+
+- The database comes from Upstash, by way of Vercel: in the project, under Storage, connect “Upstash for Redis” to Production and Preview. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and the next deployment finds them there. They belong nowhere else, and never in this repository.
+- Without them everything else works, and the sheet next to the board says that nobody can play through a link at the moment.
+- `pnpm dev`, `pnpm preview` and the tests keep the tables in memory, so nobody needs a database to work on this.
+- The free plans allow half a million questions a month at Upstash, and a million at Vercel. If it is ever too much, the database is the first one to stop. Then the pages stop asking, and the rest of the house stays open.
 
 ## Where things are
 
@@ -98,6 +107,7 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
 | `src/library/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/` | The rooms. |
 | `src/pages/` | The addresses. |
+| `api/` | The one function that runs on a server. What it does is in `src/games/together/`. |
 | `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
 | `test/` | The tests that look at more than one file: `site/` with made-up neighbours, `live/` with the real ones. The others are next to what they test. |
 

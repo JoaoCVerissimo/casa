@@ -193,8 +193,9 @@ export function chess(casa: Casa, renderer: THREE.WebGLRenderer): Place {
     here(on) {
       here = on;
       fresh = true;
-      if (on) void game.answer();
-      else game.pick(null);
+      if (on) return game.arrive();
+      game.pick(null);
+      game.depart();
     },
     update(_, dt) {
       let moves = false;

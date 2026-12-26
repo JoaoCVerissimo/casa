@@ -1,13 +1,44 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { choice, field, fill, h, key } from '../../casa/dom';
-import { match } from '../chess/match';
+import { match, type Match } from '../chess/match';
 import { BISHOP, from, KING, KNIGHT, nameOf, PAWN, QUEEN, ROOK, to, type Side } from '../chess/rules';
 import { LEVELS } from '../chess/think';
 import { listen, open, switched } from '../sounds';
 import { keys, news, say, toTable, twice } from './kit';
+import { caller, invitation } from './together';
 
 const NAMES: Record<number, string> = { [PAWN]: 'pawn', [KNIGHT]: 'knight', [BISHOP]: 'bishop', [ROOK]: 'rook', [QUEEN]: 'queen', [KING]: 'king' };
 const colour = (side: number) => (side > 0 ? 'white' : 'black');
+const Colour = (side: number) => (side > 0 ? 'White' : 'Black');
+const DRAWS = {
+  stalemate: 'Nobody can move any more, and nobody is in check. It is a draw.',
+  repetition: 'The same position for the third time. It is a draw.',
+  fifty: 'Fifty moves without a pawn and without taking anything. It is a draw.',
+  material: 'Nobody has enough left to win. It is a draw.',
+} as const;
+
+/** How things are in a game against the house. */
+function alone({ ended, written, last, game, side, thinking, checked }: Match): string {
+  const said = written.at(-1) ?? '';
+  if (ended) return ended === 'mate' ? `${said} Checkmate. ${game.turn === side ? 'The house wins this one.' : 'You win.'}` : DRAWS[ended];
+  if (thinking) return 'The house is thinking.';
+  return last !== null && game.turn === side ? `The house plays ${said}${checked === null ? '.' : ', and you are in check.'} Your move.` : 'You begin.';
+}
+
+/** The same for two, seen from either side or by somebody who only watches. */
+function together({ ended, written, game, stopped, checked, with: table }: Match): string {
+  const { state } = table!;
+  if (!state) return 'One moment.';
+  const { seat, free } = state;
+  const said = written.at(-1) ?? '';
+  const last = -game.turn;
+  if (ended) return ended === 'mate' ? `${said} Checkmate. ${!seat ? `${Colour(last)} wins.` : last === seat ? 'You win.' : 'They win this one.'}` : DRAWS[ended];
+  if (stopped) return !seat ? `${Colour(stopped)} has given up.` : stopped === seat ? 'You have given up, so this one is theirs.' : 'They have given up. You win.';
+  if (!seat && free) return `Somebody would like to play chess with you. You would be ${colour(free)}.`;
+  if (!seat) return said ? `${Colour(last)} plays ${said}${checked === null ? '.' : ', and that is check.'}` : 'Nobody has moved yet.';
+  if (game.turn === seat) return said ? `They play ${said}${checked === null ? '.' : ', and you are in check.'} Your move.` : free ? 'Nobody else is here yet. You can begin all the same.' : 'They are here. You begin.';
+  return free ? 'Nobody else is here yet.' : said ? 'It is their turn.' : 'They are here, and they begin.';
+}
 
 export function mount({ body }: Desk): Hand {
   const game = match();
@@ -26,6 +57,29 @@ export function mount({ body }: Desk): Hand {
     toTable(body);
   }, true);
 
+  /* With somebody else instead of the house. */
+  const link = invitation('A game of chess', () => game.with!.link);
+  const call = caller(body);
+  const sit = key('Sit down', () => {
+    open();
+    void game.with!.sit();
+    toTable(body);
+  });
+  const stop = twice('Give up', 'Really? Then they win', () => true, () => void game.with!.stop());
+  const more = key('Once more', () => {
+    void game.again();
+    toTable(body);
+  });
+  const invite = key('Play with somebody', () => void game.invite((side === 'white' ? 1 : -1) as Side), true);
+  const goOn = key('Go on with somebody', () => {
+    game.goOn();
+    toTable(body);
+  }, true);
+  const home = key('Play against the house', () => {
+    game.join(null);
+    toTable(body);
+  }, true);
+
   const into = choice('A pawn on the last row becomes a', [[String(QUEEN), 'Queen'], [String(ROOK), 'Rook'], [String(BISHOP), 'Bishop'], [String(KNIGHT), 'Knight']], String(game.into), (v) => (game.into = Number(v)), true);
 
   /* For whoever would rather write than point. */
@@ -36,7 +90,7 @@ export function mount({ body }: Desk): Hand {
       e.preventDefault();
       open();
       const m = game.mine ? game.game.read(text.value.trim()) : null;
-      const why = m !== null ? '' : game.ended ? 'This game is over.' : game.mine ? `“${text.value.trim()}” is not a move right now.` : 'It is not your turn yet.';
+      const why = m !== null ? '' : game.ended || game.stopped ? 'This game is over.' : game.mine ? `“${text.value.trim()}” is not a move right now.` : 'It is not your turn yet.';
       wrong.hidden = !why;
       wrong.textContent = why;
       text.classList.toggle('wrong', !!why);
@@ -88,19 +142,29 @@ export function mount({ body }: Desk): Hand {
       seen = game.side;
       layOut();
     }
-    const { ended, written, last, game: now } = game;
+    const held = document.activeElement;
+    const { ended, written, game: now, with: table, stopped, problem: wrong } = game;
     const said = written.at(-1) ?? '';
-    const theirs = last !== null && now.turn === game.side;
-    say(status, game.problem ? '' : ended === 'mate' ? (now.turn === game.side ? `${said} Checkmate. The house wins this one.` : `${said} Checkmate. You win.`)
-      : ended === 'stalemate' ? 'Nobody can move any more, and nobody is in check. It is a draw.'
-      : ended === 'repetition' ? 'The same position for the third time. It is a draw.'
-      : ended === 'fifty' ? 'Fifty moves without a pawn and without taking anything. It is a draw.'
-      : ended === 'material' ? 'Nobody has enough left to win. It is a draw.'
-      : game.thinking ? 'The house is thinking.'
-      : theirs ? `The house plays ${said}${game.checked === null ? '.' : ', and you are in check.'} Your move.`
-      : 'You begin.');
-    problem.hidden = !game.problem;
-    problem.textContent = game.problem;
+    const { seat = 0, free = 0 } = table?.state ?? {};
+    const over = !!ended || !!stopped;
+    say(status, wrong && !table?.state ? '' : table ? together(game) : alone(game));
+    problem.hidden = !wrong;
+    problem.textContent = wrong;
+    call(!!table && game.mine);
+    for (const it of [back, again, level.el]) it.hidden = !!table;
+    sides.el.hidden = !!table;
+    // Whoever only watches has nothing to write.
+    write.hidden = !!table && !seat;
+    link.show(!!seat && !!free && !over);
+    sit.hidden = !(table?.state && !seat && free && !over);
+    stop.hidden = !(seat && !free && !over);
+    more.hidden = !((seat && over) || table?.state?.next);
+    more.textContent = seat ? 'Once more' : 'Watch the next one';
+    invite.hidden = !!table;
+    goOn.hidden = !game.left;
+    home.hidden = !table;
+    // Whoever has just pressed a key that is gone now goes on with the next thing there is.
+    if (held?.closest('[hidden]') && body.contains(held)) (link.el.hidden ? buttons.querySelector<HTMLElement>('button:not([hidden], :disabled)') : link.text)?.focus({ preventScroll: true });
     back.disabled = !game.canGoBack;
     const may = game.picked === null ? [] : game.goes(game.picked).map(to);
     for (const { at, el } of squares) {
@@ -118,17 +182,18 @@ export function mount({ body }: Desk): Hand {
     }
   };
   const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
+  const buttons = h('div', { class: 'row' }, sit, more, back, again, stop, invite, goOn, home, sound.el);
 
-  body.append(status, problem, into.el, board, h('div', { class: 'row' }, back, again, sound.el), level.el, sides.el, write, list,
+  body.append(status, problem, link.el, into.el, board, buttons, level.el, sides.el, write, list,
     keys([['Tab', 'to the board, and on to the rest'], ['← ↑ ↓ →', 'from square to square'], ['Enter', 'picks a piece up, and puts it down']]));
   game.hear(show);
   show();
   return {
     here(on) {
-      if (!on) return;
+      if (!on) return game.depart();
       sound.here();
       listen();
-      void game.answer();
+      game.arrive();
     },
   };
 }
