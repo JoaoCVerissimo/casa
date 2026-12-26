@@ -1,9 +1,13 @@
 import type { Page } from '@playwright/test';
+import { replayed } from '../../src/games/pool/eight';
+import { told } from '../../src/games/sheets/pool.words';
+import type { Seat, State } from '../../src/games/together/wire';
+import { whole } from '../pool';
 import { drag, expect, land, PATIENT, SILENCE, test } from './kit';
 import { squares } from './tables';
 
 /** Two people at one table, each with a browser of their own. The one from `visit` lays it, and the other one is a `friend`. */
-const sheet = (page: Page) => page.locator('[data-games=chess]');
+const sheet = (page: Page) => page.locator('[data-games].here');
 const news = (page: Page) => sheet(page).getByRole('status');
 const button = (page: Page, name: string) => sheet(page).getByRole('button', { name, exact: true });
 const moves = (page: Page) => sheet(page).getByRole('list', { name: 'All moves so far' }).locator('span');
@@ -211,5 +215,101 @@ test.describe('chess with somebody else', () => {
     asked = 0;
     await page.waitForTimeout(4500);
     expect(asked).toBe(0);
+  });
+});
+
+test.describe('pool with somebody else', () => {
+  const play = (page: Page) => sheet(page).getByRole('button', { name: 'Play', exact: true });
+  const left = (page: Page) => sheet(page).locator('.figures dt').allTextContents();
+  /** Lays a table, and says what it is called. */
+  const lay = async (page: Page): Promise<string> => {
+    await button(page, 'Play with somebody').click();
+    await expect(link(page)).toHaveValue(/\/games\/pool\/#with-[a-z2-9]{16}$/);
+    return new URL(await link(page).inputValue()).hash.slice('#with-'.length);
+  };
+  /** What the server knows about it. Whoever asks like this is nobody who plays. */
+  const ask = (page: Page, table: string, more: object = {}): Promise<State> => page.evaluate(async (it) => (await fetch('/api/table/', { method: 'POST', body: JSON.stringify(it) })).json() as Promise<State>, { do: 'look', table, key: 'e'.repeat(32), ...more });
+  /** What both of them should be reading after all of these shots. The rules get worked out here once more. */
+  const both = async (table: string, one: Page, other: Page) => {
+    const state = await ask(one, table);
+    const words = (seat: Seat) => told({ ...state, seat }, replayed(state.moves));
+    // Until they have seen it, and everybody has come to rest.
+    await expect(news(one)).toHaveText(words(1), { timeout: 40_000 * PATIENT });
+    await expect(news(other)).toHaveText(words(-1), { timeout: 40_000 * PATIENT });
+    return replayed(state.moves);
+  };
+
+  test('is seen by both of them, and ends the same way for both', { tag: '@core' }, async ({ visit, friend }) => {
+    const ana = await visit('games/pool/');
+    const table = await lay(ana);
+    await expect(news(ana)).toHaveText('Nobody else is here yet. You can break all the same.');
+    const rui = await friend('games/pool/', { hash: `with-${table}` });
+    await expect(news(rui)).toHaveText('Somebody would like to play pool with you. They break.');
+    await expect(play(rui)).toBeHidden();
+    await button(rui, 'Sit down').click();
+    await expect(news(rui)).toHaveText('There are two of you. They break.');
+    await expect(play(rui)).toBeDisabled();
+
+    await sheet(ana).getByLabel('How hard').fill('90');
+    await play(ana).press('Enter');
+    await expect(news(rui)).toHaveText('Here comes their shot.', soon);
+    const { turn, told: last } = await both(table, ana, rui);
+    expect(last!.by).toBe(1);
+    // Only one of them has the cue now.
+    const [next, waits] = turn === 1 ? [ana, rui] : [rui, ana];
+    await expect(play(waits)).toBeDisabled();
+    await play(next).press('Enter');
+    await expect.poll(async () => (await ask(ana, table)).moves.length, soon).toBe(2);
+    await both(table, ana, rui);
+  });
+
+  test('can be won, and whoever has been away finds the balls where they are', async ({ visit, friend }) => {
+    const ana = await visit('games/pool/');
+    const table = await lay(ana);
+    const shots = whole(0.013);
+    const seats = { [1]: 'a'.repeat(32), [-1]: 'b'.repeat(32) };
+    // Two others play it up to the last shot, and then these two sit down on their chairs.
+    const theirs = await ask(ana, table, { do: 'open', game: 'pool', seat: 1, key: seats[1] });
+    await ask(ana, theirs.table, { do: 'sit', key: seats[-1] });
+    for (const [n, move] of shots.slice(0, -1).entries()) expect((await ask(ana, theirs.table, { do: 'play', key: seats[replayed(shots.slice(0, n)).turn], n, move })).moves).toHaveLength(n + 1);
+    const before = replayed(shots.slice(0, -1));
+    const chair = async (page: Page, seat: Seat) => {
+      await page.evaluate(([table, key]) => localStorage.setItem('games:together', JSON.stringify({ keys: { [table!]: key }, tables: { pool: table } })), [theirs.table, seats[seat]] as const);
+      await page.goto('about:blank');
+    };
+    await chair(ana, 1);
+    await visit('games/pool/');
+    await button(ana, 'Go on with somebody').click();
+    const rui = await friend('games/pool/', { hash: `with-${theirs.table}` });
+    await expect(news(rui)).toContainText('is next');
+    await chair(rui, -1);
+    await friend('games/pool/', { hash: `with-${theirs.table}` });
+    await both(theirs.table, ana, rui);
+    expect(await left(ana)).toEqual(before.kind === 1 ? ['Yours, plain', 'Theirs, striped'] : ['Yours, striped', 'Theirs, plain']);
+    expect(await left(rui)).toEqual(before.kind === 1 ? ['Yours, striped', 'Theirs, plain'] : ['Yours, plain', 'Theirs, striped']);
+
+    await ask(ana, theirs.table, { do: 'play', key: seats[before.turn], n: shots.length - 1, move: shots.at(-1) });
+    const { winner } = await both(theirs.table, ana, rui);
+    await expect(news(winner === 1 ? ana : rui)).toContainText('You win.');
+    await button(rui, 'Once more').click();
+    // Whoever has waited the last time breaks now.
+    await expect(news(rui)).toHaveText('There are two of you. You break.');
+    await expect(news(ana)).toContainText('The next game is waiting.', soon);
+  });
+
+  test('leaves the table somebody plays at alone the way it was', async ({ visit, page }) => {
+    await page.addInitScript(() => localStorage.getItem('games:pool') ?? localStorage.setItem('games:pool', JSON.stringify({ balls: [[0, 0.3, 0.1], [3, 0.86, 0.38]], shots: 20, best: 24 })));
+    await visit('games/pool/');
+    const figures = sheet(page).locator('.figures dd');
+    await expect(figures).toHaveText(['20', '1', '24']);
+    await lay(page);
+    await expect(figures).toHaveText(['15']);
+    await button(page, 'Play alone').click();
+    await expect(figures).toHaveText(['20', '1', '24']);
+    expect(new URL(page.url()).hash).toBe('');
+    // A table where somebody plays chess is not one for pool.
+    const chess = await ask(page, '', { do: 'open', game: 'chess', seat: 1 });
+    await visit('games/pool/', { hash: `with-${chess.table}` });
+    await expect(sheet(page).getByRole('alert').first()).toHaveText('This table is not there any more. They get cleared away when nobody has touched them for a week.');
   });
 });

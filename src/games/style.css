@@ -65,6 +65,7 @@ html:not(.live) [data-games] .touch {
 /* The link for somebody else, and what to do with it. */
 [data-games] .invitation:not([hidden]) {
   display: grid;
+  scroll-margin-top: 90px;
   gap: 14px;
   margin-bottom: 10px;
 }

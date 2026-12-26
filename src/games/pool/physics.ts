@@ -4,7 +4,12 @@
  *
  * A ball that has just been hit slides, and the cloth rubs on it until it rolls. That is all there is behind a ball that
  * comes back, or runs after the one it has hit: it still turns the way it did, and the cloth does the rest.
+ *
+ * Two people who play with each other only send how they have hit the white one. Everything after that is worked out three
+ * times: by both of them, and by the server. So all of it has to come out the same to the last digit, see `exact.ts`. And
+ * whoever changes anything in here changes how the games end that are going on right now, see the last test in `eight.test.ts`.
  */
+import { far, fifth, towards } from '../exact.ts';
 
 export const BALL = 0.0286;
 /** From one cushion to the other. */
@@ -50,7 +55,10 @@ export const POCKETS: readonly { at: Point; r: number }[] = [-1, 1].flatMap((sy)
 
 /** The edges of the cushions, and the jaws of the pockets, as straight lines. */
 export const EDGES: readonly (readonly [Point, Point])[] = [-1, 1].flatMap((sy) => [-1, 1].flatMap((sx): [Point, Point][] => {
-  const jaw = ([x, y]: Point, angle: number): [Point, Point] => [[sx * x, sy * y], [sx * (x + Math.cos(angle * DEG) * DEEP), sy * (y + Math.sin(angle * DEG) * DEEP)]];
+  const jaw = ([x, y]: Point, angle: number): [Point, Point] => {
+    const [dx, dy] = towards(angle * DEG);
+    return [[sx * x, sy * y], [sx * (x + dx * DEEP), sy * (y + dy * DEEP)]];
+  };
   return [
     [[sx * SIDE, sy * Y], [sx * (X - CORNER), sy * Y]],
     jaw([X - CORNER, Y], 38),
@@ -70,12 +78,13 @@ export type Event =
 /** One thousandth of a second. True as long as anything moves. */
 export function step(balls: readonly Ball[], tell?: (e: Event) => void): boolean {
   let moves = false;
+  const still = (b: Ball) => !(b.vx || b.vy);
   for (const b of balls) {
     if (b.gone || !(b.vx || b.vy || b.wx || b.wy || b.wz)) continue;
     moves = true;
     // How fast the lowest point of it slides over the cloth.
     const [ux, uy] = [b.vx - BALL * b.wy, b.vy + BALL * b.wx];
-    const slip = Math.hypot(ux, uy);
+    const slip = far(ux, uy);
     const slows = SLIDES * G * STEP;
     if (slip > slows * 3.5) {
       const [fx, fy] = [(-ux / slip) * slows, (-uy / slip) * slows];
@@ -87,7 +96,7 @@ export function step(balls: readonly Ball[], tell?: (e: Event) => void): boolean
       // Now it rolls, and from here on there is hardly anything that holds it back.
       b.vx -= ux * (2 / 7);
       b.vy -= uy * (2 / 7);
-      const speed = Math.hypot(b.vx, b.vy);
+      const speed = far(b.vx, b.vy);
       const less = Math.max(0, speed - ROLLS * G * STEP) / (speed || 1);
       b.vx *= less;
       b.vy *= less;
@@ -107,16 +116,17 @@ export function step(balls: readonly Ball[], tell?: (e: Event) => void): boolean
     if (a.gone) continue;
     for (let j = i + 1; j < balls.length; j++) {
       const b = balls[j]!;
-      if (!b.gone) meet(a, b, tell);
+      // Two that lie still have nothing to say to each other.
+      if (!b.gone && !(still(a) && still(b))) meet(a, b, tell);
     }
   }
   for (const b of balls) {
     if (b.gone) continue;
     // Far from any cushion there is nothing to look for.
     if (Math.abs(b.x) < X - BALL && Math.abs(b.y) < Y - BALL) continue;
-    const pocket = POCKETS.findIndex(({ at, r }) => Math.hypot(b.x - at[0], b.y - at[1]) < r);
+    const pocket = POCKETS.findIndex(({ at, r }) => far(b.x - at[0], b.y - at[1]) < r);
     if (pocket >= 0) {
-      tell?.({ sort: 'pot', a: b.id, pocket, hard: Math.hypot(b.vx, b.vy) });
+      tell?.({ sort: 'pot', a: b.id, pocket, hard: far(b.vx, b.vy) });
       Object.assign(b, { gone: true, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0 });
       continue;
     }
@@ -130,10 +140,10 @@ function meet(a: Ball, b: Ball, tell?: (e: Event) => void): void {
   const [dx, dy] = [b.x - a.x, b.y - a.y];
   const apart = dx * dx + dy * dy;
   if (apart >= 4 * BALL * BALL) return;
-  const far = Math.sqrt(apart) || 1e-9;
-  const [nx, ny] = [dx / far, dy / far];
+  const gap = Math.sqrt(apart) || 1e-9;
+  const [nx, ny] = [dx / gap, dy / gap];
   // They may not be in each other.
-  const push = BALL - far / 2;
+  const push = BALL - gap / 2;
   a.x -= nx * push;
   a.y -= ny * push;
   b.x += nx * push;
@@ -150,7 +160,8 @@ function meet(a: Ball, b: Ball, tell?: (e: Event) => void): void {
   b.vy += ny * hit - nx * rub;
   a.wz += (2.5 * rub) / BALL;
   b.wz += (2.5 * rub) / BALL;
-  if (speed > 0.02) tell?.({ sort: 'ball', a: a.id, b: b.id, hard: speed });
+  // Nobody hears it if they hardly touch, but the rules want to know whom the white one has met first.
+  if (speed > 0.02 || !a.id || !b.id) tell?.({ sort: 'ball', a: a.id, b: b.id, hard: speed });
 }
 
 /** A ball and a cushion. */
@@ -158,11 +169,11 @@ function bounce(b: Ball, [px, py]: Point, [qx, qy]: Point, tell?: (e: Event) => 
   const [ex, ey] = [qx - px, qy - py];
   const t = Math.max(0, Math.min(1, ((b.x - px) * ex + (b.y - py) * ey) / (ex * ex + ey * ey)));
   const [dx, dy] = [b.x - px - ex * t, b.y - py - ey * t];
-  const far = Math.hypot(dx, dy);
-  if (far >= BALL || !far) return;
-  const [nx, ny] = [dx / far, dy / far];
-  b.x += nx * (BALL - far);
-  b.y += ny * (BALL - far);
+  const gap = far(dx, dy);
+  if (gap >= BALL || !gap) return;
+  const [nx, ny] = [dx / gap, dy / gap];
+  b.x += nx * (BALL - gap);
+  b.y += ny * (BALL - gap);
   const speed = -(b.vx * nx + b.vy * ny);
   if (speed <= 0) return;
   const hit = speed * (1 + SOFT);
@@ -192,12 +203,13 @@ export interface Shot {
 export const FASTEST = 6.6;
 
 export function strike(b: Ball, { way, power, side, high }: Shot): void {
-  // Whoever plays softly wants to do that exactly.
-  const speed = 0.12 + FASTEST * power ** 1.6;
-  const [dx, dy] = [Math.cos(way), Math.sin(way)];
+  // Whoever plays softly wants to do that exactly, so this is the power to its 1.6th.
+  const root = fifth(power);
+  const speed = 0.12 + FASTEST * power * root * root * root;
+  const [dx, dy] = towards(way);
   // Any further out, and the tip slips off.
-  const far = Math.max(1, Math.hypot(side, high));
-  const [a, h] = [(side / far) * 0.5, (high / far) * 0.5];
+  const out = Math.max(1, far(side, high));
+  const [a, h] = [(side / out) * 0.5, (high / out) * 0.5];
   b.vx = dx * speed;
   b.vy = dy * speed;
   const turns = (2.5 * speed) / BALL;
@@ -217,8 +229,8 @@ export function aimed(balls: readonly Ball[], way: number): { x: number; y: numb
     const along = ex * dx + ey * dy;
     const off = Math.abs(ex * dy - ey * dx);
     if (along <= 0 || off >= 2 * BALL) continue;
-    const far = along - Math.sqrt(4 * BALL * BALL - off * off);
-    if (far < near) [near, on] = [Math.max(0, far), b];
+    const until = along - Math.sqrt(4 * BALL * BALL - off * off);
+    if (until < near) [near, on] = [Math.max(0, until), b];
   }
   if (!on) {
     // Up to the cushion.
@@ -245,16 +257,17 @@ export function rack(random: () => number = Math.random): Ball[] {
   return all.sort((a, b) => a.id - b.id);
 }
 
-/** Puts the white ball back on its spot, or as close to it as there is room. */
-export function returned(balls: readonly Ball[]): void {
-  const white = balls.find((b) => b.id === 0)!;
-  const free = (x: number, y: number) => balls.every((b) => b === white || b.gone || Math.hypot(b.x - x, b.y - y) > 2 * BALL + 0.001);
+/** Puts a ball back on its spot, or as close to it as there is room. That is the white one, unless somebody says otherwise. */
+export function returned(balls: readonly Ball[], id = 0, [sx, sy]: Point = HEAD): void {
+  const it = balls.find((b) => b.id === id)!;
+  const free = (x: number, y: number) => balls.every((b) => b === it || b.gone || far(b.x - x, b.y - y) > 2 * BALL + 0.001);
   for (let i = 0; i < 900; i++) {
     // Around it in a spiral.
-    const [far, a] = [0.006 * Math.sqrt(i), i * 2.4];
-    const [x, y] = [HEAD[0] + far * Math.cos(a), HEAD[1] + far * Math.sin(a)];
+    const [dx, dy] = towards(i * 2.4);
+    const out = 0.006 * Math.sqrt(i);
+    const [x, y] = [sx + out * dx, sy + out * dy];
     if (!free(x, y)) continue;
-    Object.assign(white, ball(0, x, y));
+    Object.assign(it, ball(id, x, y));
     return;
   }
 }

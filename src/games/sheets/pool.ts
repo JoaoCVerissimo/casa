@@ -1,9 +1,12 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { field, fill, h, key, STACKED } from '../../casa/dom';
 import { chances, tried, type Chance } from '../pool/chances';
-import { match } from '../pool/match';
+import { left, plays, wanted } from '../pool/eight';
+import { match, type Match } from '../pool/match';
 import { listen, open, switched } from '../sounds';
 import { keys, news, say, toTable, twice } from './kit';
+import { told } from './pool.words';
+import { company } from './together';
 
 /** The pockets, the way somebody at the table sees them: from the long side, or from the short one on a phone. */
 const POCKETS = {
@@ -11,6 +14,24 @@ const POCKETS = {
   tall: ['far left', 'near left', 'middle left', 'far right', 'near right', 'middle right'],
 } as const;
 const DEG = Math.PI / 180;
+
+/** How things are, once everybody has come to rest. */
+function words({ news, stage, shots, with: table, frame }: Match): string {
+  if (stage === 'watch') return 'Here comes their shot.';
+  if (stage === 'roll' || stage === 'meet') return '';
+  if (table) return table.state && frame ? told(table.state, frame) : 'One moment.';
+  return news || (shots ? 'Your shot.' : 'Aim, and break them up.');
+}
+/** The numbers below: how many shots somebody has needed, or how many everybody still has to put down. */
+function numbers({ shots, many, best, balls, frame, with: table }: Match): (readonly [string, string | number])[] {
+  if (!table) return [['Shots', shots], ['Left', many], ...(best ? [['Fewest', best] as const] : [])];
+  if (!frame?.kind) return [['Left', many]];
+  const { seat } = table;
+  const count = (kind: 1 | -1) => left(balls, kind) || 'the 8';
+  return ([1, -1] as const).map((it) => [seat ? (plays(frame, seat) === it ? 'Yours' : 'Theirs') : 'Left', it] as const)
+    .sort(([a], [b]) => Number(b === 'Yours') - Number(a === 'Yours'))
+    .map(([whose, it]) => [`${whose}, ${it === 1 ? 'plain' : 'striped'}`, count(it)]);
+}
 
 export function mount({ body }: Desk): Hand {
   const game = match();
@@ -79,10 +100,14 @@ export function mount({ body }: Desk): Hand {
   let easy: Chance[] = [];
   let asked = '';
   const look = () => {
-    const now = game.free ? `${game.shots} ${game.many}` : '';
+    const now = game.free ? `${game.with?.table ?? ''} ${game.with?.moves.length ?? game.shots} ${game.many}` : game.with && !game.mine ? 'waits' : '';
     if (!now || now === asked) return;
     asked = now;
-    easy = chances(game.balls).slice(0, 8);
+    help.disabled = now === 'waits';
+    // Whoever has to wait would only read about somebody else's shots.
+    if (help.disabled) return fill(help, h('option', { value: '' }, 'Once it is your shot'));
+    const may = game.frame && wanted(game.frame, game.frame.turn);
+    easy = chances(game.balls).filter((c) => !may || may.includes(c.ball)).slice(0, 8);
     const names = matchMedia(STACKED).matches ? POCKETS.tall : POCKETS.wide;
     fill(help, h('option', { value: '' }, easy.length ? 'Choose a ball' : 'Nothing goes straight in from here'), easy.map((c, i) => h('option', { value: String(i) }, `The ${c.ball}, ${names[c.pocket]}`)));
     help.disabled = !easy.length;
@@ -101,17 +126,26 @@ export function mount({ body }: Desk): Hand {
     game.fresh();
     toTable(body);
   });
+  /** With somebody else. Whoever invites them breaks, and the other one does so the next time. */
+  const two = company(game, body, { what: 'A game of pool', mine: 'Your shot.', alone: 'Play alone', seat: () => 1 });
+
   const row = h('div', { class: 'row shot' },
     h('div', { class: 'power' }, field('How hard', power)),
     play);
 
+  const how = h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'name' }, 'Where the tip meets it'), ball), h('div', { class: 'field' }, h('span', { class: 'name' }, 'A hair to the'), h('div', { class: 'row chips' }, hair('left', 0.12), hair('right', -0.12))), field('Aim for me', help));
+
   const show = () => {
-    say(status, game.news || (game.stage === 'roll' || game.stage === 'meet' ? '' : game.shots ? 'Your shot.' : 'Aim, and break them up.'));
-    fill(figures, [['Shots', game.shots], ['Left', game.many], ...(game.best ? [['Fewest', game.best]] : [])].map(([name, n]) => h('div', null, h('dt', null, name), h('dd', null, n))));
+    const { with: table } = game;
+    say(status, game.problem && !table?.state ? '' : words(game));
+    fill(figures, numbers(game).map(([name, n]) => h('div', null, h('dt', null, name), h('dd', null, n))));
     if (game.stage === 'draw') power.value = String(Math.round(game.drawn * 100));
     else if (document.activeElement !== power) power.value = String(Math.round(game.power * 100));
-    play.disabled = game.over || game.stage === 'roll';
-    row.hidden = game.over;
+    play.disabled = !game.free && game.stage !== 'draw';
+    // Whoever only watches has nothing to aim with.
+    row.hidden = how.hidden = game.over || (!!table && !table.seat);
+    again.hidden = !!table;
+    two.show();
     tip.style.translate = `${game.side * 26}px ${-game.high * 26}px`;
     if (document.activeElement !== across) across.value = String(Math.round(game.side * 100));
     if (document.activeElement !== up) up.value = String(Math.round(game.high * 100));
@@ -138,9 +172,9 @@ export function mount({ body }: Desk): Hand {
     if (e.key === ' ' && game.stage === 'draw' && document.activeElement !== play) release(e);
   };
 
-  body.append(status, row, figures,
-    h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'name' }, 'Where the tip meets it'), ball), h('div', { class: 'field' }, h('span', { class: 'name' }, 'A hair to the'), h('div', { class: 'row chips' }, hair('left', 0.12), hair('right', -0.12))), field('Aim for me', help)),
-    h('div', { class: 'row' }, again, sound.el),
+  const [sit, more, ...others] = two.keys;
+  body.append(status, two.problem, two.link, row, figures, how,
+    h('div', { class: 'row' }, sit, more, again, others, sound.el),
     h('p', { class: 'source by-mouse' }, 'Point where the white one should go. Hold to draw the cue back, and let go to play.'),
     h('p', { class: 'source by-touch' }, 'Drag on the table to aim. Hold Play to draw the cue back, and let go.'),
     keys([['← →', 'aim, and with Shift only a hair'], ['Space', 'hold it to draw the cue back, and let go'], ['Esc', 'not this one']]));
@@ -151,9 +185,11 @@ export function mount({ body }: Desk): Hand {
       if (on) {
         sound.here();
         listen();
+        game.arrive();
         document.addEventListener('keydown', press, true);
         document.addEventListener('keyup', lift, true);
       } else {
+        game.depart();
         document.removeEventListener('keydown', press, true);
         document.removeEventListener('keyup', lift, true);
       }

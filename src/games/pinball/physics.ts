@@ -1,7 +1,11 @@
 /**
  * A steel ball on a sloping board. In metres and seconds: x goes to the right and y up the board, away from whoever
  * plays. What is on the board is in `board.ts`.
+ *
+ * Whoever wants to be on the list of the best has their game played again by the server, so all of this has to come out
+ * the same to the last digit everywhere, see `exact.ts`.
  */
+import { far, towards } from '../exact.ts';
 
 export type Point = readonly [x: number, y: number];
 /** Half as wide as the ball. */
@@ -93,9 +97,16 @@ export class Board {
   private slow = 0;
 
   private parts: readonly Part[];
+  /** From where to where the ball can touch each of them: x, x, y and y. Most of the time it is nowhere near. */
+  private reach: Float64Array;
 
   constructor(parts: readonly Part[], flippers: readonly Omit<Flipper, 'angle' | 'speed' | 'held'>[]) {
     this.parts = parts;
+    this.reach = Float64Array.from(parts.flatMap((it) => {
+      const [a, b] = it.sort === 'wall' ? [it.from, it.to] : [it.at, it.at];
+      const r = it.r + R;
+      return [Math.min(a[0], b[0]) - r, Math.max(a[0], b[0]) + r, Math.min(a[1], b[1]) - r, Math.max(a[1], b[1]) + r];
+    }));
     this.flippers = flippers.map((f) => ({ ...f, angle: f.rest, speed: 0, held: false }));
   }
 
@@ -106,7 +117,15 @@ export class Board {
     this.slow = 0;
   }
 
-  /** Two thousandths of a second. */
+  /** The way it is when nobody has touched it yet. */
+  calm(): void {
+    this.ball = this.inside = null;
+    this.on.clear();
+    this.slow = 0;
+    for (const f of this.flippers) Object.assign(f, { angle: f.rest, speed: 0, held: false });
+  }
+
+  /** One two-thousandth of a second. */
   step(tell: (e: Event) => void): void {
     for (const f of this.flippers) this.swing(f, tell);
     const { ball: b } = this;
@@ -121,13 +140,18 @@ export class Board {
     }
     b.vy -= PULL * STEP;
     const keeps = 1 - 0.09 * STEP;
-    const speed = Math.hypot(b.vx, b.vy);
+    const speed = far(b.vx, b.vy);
     const k = speed > FASTEST ? FASTEST / speed : keeps;
     b.vx *= k;
     b.vy *= k;
     b.x += b.vx * STEP;
     b.y += b.vy * STEP;
-    for (const it of this.parts) this.touch(b, it, tell);
+    const { parts, reach, on } = this;
+    for (let i = 0; i < parts.length; i++) {
+      const k = i * 4;
+      if (b.x > reach[k]! && b.x < reach[k + 1]! && b.y > reach[k + 2]! && b.y < reach[k + 3]!) this.touch(b, parts[i]!, tell);
+      else if (on.size) on.delete(parts[i]!);
+    }
     for (const f of this.flippers) this.carry(b, f, tell);
     if (b.y < -0.04) {
       this.ball = null;
@@ -138,7 +162,7 @@ export class Board {
 
   /** It should never lie somewhere for good. If it does, somebody gives the machine a little push. */
   private watch(b: Ball): void {
-    this.slow = Math.hypot(b.vx, b.vy) < 0.03 && !this.flippers.some((f) => f.held) && this.free(b) ? this.slow + STEP : 0;
+    this.slow = far(b.vx, b.vy) < 0.03 && !this.flippers.some((f) => f.held) && this.free(b) ? this.slow + STEP : 0;
     if (this.slow < 3) return;
     this.slow = 0;
     this.push(b.x > 0.23 ? -0.3 : 0.3, 0.35);
@@ -167,15 +191,17 @@ export class Board {
   }
 
   private carry(b: Ball, f: Flipper, tell: (e: Event) => void): void {
-    const [cx, cy] = [Math.cos(f.angle), Math.sin(f.angle)];
     const [dx, dy] = [b.x - f.at[0], b.y - f.at[1]];
+    // Most of the time it is nowhere near.
+    if (Math.abs(dx) + Math.abs(dy) > 2 * (f.long + R + f.thick[0])) return;
+    const [cx, cy] = towards(f.angle);
     const along = Math.max(0, Math.min(f.long, dx * cx + dy * cy));
     const thick = f.thick[0] + ((f.thick[1] - f.thick[0]) * along) / f.long;
     const [ox, oy] = [dx - cx * along, dy - cy * along];
-    const far = Math.hypot(ox, oy);
-    if (far >= R + thick || !far) return;
+    const gap = far(ox, oy);
+    if (gap >= R + thick || !gap) return;
     // Where it touches, the flipper moves as well.
-    this.meet(b, ox / far, oy / far, R + thick - far, 0.42, -f.speed * cy * along, f.speed * cx * along, 0, undefined, tell);
+    this.meet(b, ox / gap, oy / gap, R + thick - gap, 0.42, -f.speed * cy * along, f.speed * cx * along, 0, undefined, tell);
   }
 
   private touch(b: Ball, it: Part, tell: (e: Event) => void): void {
@@ -184,25 +210,25 @@ export class Board {
       const [dx, dy] = [b.x - it.from[0], b.y - it.from[1]];
       const t = Math.max(0, Math.min(1, (dx * ex + dy * ey) / (ex * ex + ey * ey)));
       const [ox, oy] = [dx - ex * t, dy - ey * t];
-      const far = Math.hypot(ox, oy);
-      if (far >= R + it.r || !far) return void (it.gate && this.on.delete(it));
+      const gap = far(ox, oy);
+      if (gap >= R + it.r || !gap) return void (it.gate && this.on.delete(it));
       if (it.gate && (ex * dy - ey * dx < 0 || this.on.has(it))) {
         // It came from the other side, and has not got through yet.
         this.on.add(it);
         return;
       }
-      this.meet(b, ox / far, oy / far, R + it.r - far, it.give, 0, 0, it.kick ?? 0, it.id, tell);
+      this.meet(b, ox / gap, oy / gap, R + it.r - gap, it.give, 0, 0, it.kick ?? 0, it.id, tell);
       return;
     }
     const [dx, dy] = [b.x - it.at[0], b.y - it.at[1]];
-    const far = Math.hypot(dx, dy);
+    const gap = far(dx, dy);
     if (it.sort === 'post') {
-      if (far < R + it.r && far) this.meet(b, dx / far, dy / far, R + it.r - far, it.give, 0, 0, it.kick ?? 0, it.id, tell);
+      if (gap < R + it.r && gap) this.meet(b, dx / gap, dy / gap, R + it.r - gap, it.give, 0, 0, it.kick ?? 0, it.id, tell);
       return;
     }
-    if (far >= it.r) return void this.on.delete(it);
+    if (gap >= it.r) return void this.on.delete(it);
     if (this.on.has(it)) return;
-    const speed = Math.hypot(b.vx, b.vy);
+    const speed = far(b.vx, b.vy);
     if (it.sort === 'spot') {
       this.on.add(it);
       tell({ sort: 'over', id: it.id!, hard: speed });

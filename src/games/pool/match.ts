@@ -1,17 +1,24 @@
 import { keep } from '../../casa/keep';
 import { sound } from '../sounds';
-import { Heard } from '../table';
-import { ball, rack, returned, step, STEP, strike, type Ball } from './physics';
+import { Company } from '../together/company';
+import { downs, many, next } from './alone';
+import { fresh, hit, read, replayed, stroke, written, type Frame, type Stroke } from './eight';
+import { ball, step, STEP, type Ball } from './physics';
 
 /** How long it takes to draw the cue all the way back, in seconds, and how long until it meets the ball again. */
 const [DRAWS, MEETS] = [1.5, 0.07];
+/** Whoever is not at the table sees for so long where the other one aims, and how hard they are going to play. */
+const WATCHES = 1.2;
 
-/** A game on the billiard table: all fifteen have to go, in as few shots as possible. */
-export class Match extends Heard {
-  private kept = keep('pool', { balls: [] as [id: number, x: number, y: number][], shots: 0, best: 0, over: false }, 'games');
+/** A game on the billiard table. Alone, all fifteen have to go in as few shots as possible. For two, the rules are in `eight.ts`. */
+export class Match extends Company {
+  /** `strokes` is every shot since the balls were put down, so that anybody can see how it was done. */
+  private kept = keep('pool', { balls: [] as [id: number, x: number, y: number][], shots: 0, best: 0, over: false, strokes: [] as string[] }, 'games');
   balls: Ball[] = [];
+  /** How many there have been, as far as anybody has seen them. */
+  shots = 0;
   /** What happens on the table right now. */
-  stage: 'aim' | 'draw' | 'meet' | 'roll' = 'aim';
+  stage: 'aim' | 'draw' | 'watch' | 'meet' | 'roll' = 'aim';
   /** Where the cue points, in radians, and where its tip meets the ball: to the right, and up. */
   way = 0;
   side = 0;
@@ -23,59 +30,135 @@ export class Match extends Heard {
   news = '';
   /** Who is on their way down, into which pocket, and for how long. */
   falls: { ball: Ball; pocket: number; for: number }[] = [];
-  private left = 0;
+  /** For two: how things were when everybody came to rest the last time. */
+  frame: Frame | null = null;
+  /** The shots on that table that can be seen on this one, or are about to be. */
+  private seen: readonly string[] = [];
+  private shot: Stroke | null = null;
+  /** Seconds until something happens, or since then. */
+  private wait = 0;
   private potted: number[] = [];
+  /** Where everybody is going to be once they have come to rest. */
+  private after: Ball[] = [];
 
-  constructor(private random: () => number = Math.random) {
-    super();
+  constructor() {
+    super('pool');
+    this.alone();
+  }
+
+  /** The table the way somebody has left it who plays without anybody else. */
+  private alone(): void {
     const { balls, over } = this.kept;
-    if (!balls.length || over) this.rack();
-    else {
-      this.balls = Array.from({ length: 16 }, (_, id) => {
-        const was = balls.find((b) => b[0] === id);
-        return was ? ball(id, was[1], was[2]) : { ...ball(id, 0, 0), gone: true };
-      });
-      if (this.white.gone) returned(this.balls);
-    }
+    this.shots = this.kept.shots;
+    if (!balls.length || over) return this.rack();
+    this.balls = Array.from({ length: 16 }, (_, id) => {
+      const was = balls.find((b) => b[0] === id);
+      return was ? ball(id, was[1], was[2]) : { ...ball(id, 0, 0), gone: true };
+    });
   }
 
   get white(): Ball {
     return this.balls.find((b) => b.id === 0)!;
   }
-  get shots(): number {
-    return this.kept.shots;
-  }
   /** The fewest anybody needed on this computer, or 0. */
   get best(): number {
     return this.kept.best;
   }
+  /** Whether that can be seen on the table. */
   get over(): boolean {
-    return this.kept.over;
+    return this.with ? !!this.frame?.winner || !!this.stopped : this.kept.over && this.stage === 'aim';
+  }
+  override get finished(): boolean {
+    return this.over;
   }
   get many(): number {
-    return this.balls.filter((b) => b.id && !b.gone).length;
+    return many(this.balls);
   }
   /** Whether it is time to aim. */
   get free(): boolean {
-    return this.stage === 'aim' && !this.over;
+    return this.stage === 'aim' && !this.over && (!this.with || (this.mine && this.seen.length === this.with.moves.length));
+  }
+  /** Whether somebody holds the cue. */
+  get cue(): boolean {
+    return this.stage === 'aim' ? this.free : this.stage !== 'roll';
+  }
+
+  /* For two. */
+  private get now(): Frame {
+    return replayed(this.with!.moves);
+  }
+  get done(): boolean {
+    return this.with ? !!this.now.winner || !!this.stopped : this.kept.over;
+  }
+  get mine(): boolean {
+    return !this.done && (!this.with || (!!this.with.seat && this.now.turn === this.with.seat));
+  }
+  protected override change(): void {
+    this.calm();
+    this.frame = null;
+    this.seen = [];
+  }
+  private calm(): void {
+    this.stage = 'aim';
+    this.falls = [];
+    this.drawn = this.side = this.high = 0;
+  }
+
+  /**
+   * Shows what has happened on the table for two. One shot more is played for everybody to see. Whoever has been away for
+   * longer than that finds the balls where they are now.
+   */
+  protected look(): void {
+    if (!this.with) {
+      this.news = '';
+      return this.alone();
+    }
+    const { moves } = this.with;
+    const { seen } = this;
+    const more = moves.length - seen.length;
+    const same = !!this.frame && more >= 0 && seen.every((m, i) => m === moves[i]);
+    if (same && !more) return;
+    if (same && more === 1 && this.here && !document.hidden) {
+      // The one before that is still going on.
+      if (this.stage !== 'aim' && this.stage !== 'draw') return;
+      return this.show(moves);
+    }
+    this.calm();
+    this.seen = moves;
+    this.lay(this.now);
+  }
+  private lay(frame: Frame): void {
+    this.frame = frame;
+    this.balls = frame.balls.map((b) => ({ ...b }));
+  }
+  private show(moves: readonly string[]): void {
+    const last = moves.at(-1)!;
+    this.lay(moves.length > 1 ? replayed(moves.slice(0, -1)) : fresh(last));
+    this.seen = moves;
+    this.shot = read(last)!;
+    [this.way, this.side, this.high] = [this.shot.way / 1e5, this.shot.side / 100, this.shot.high / 100];
+    // Whoever has just played it does not have to be shown how.
+    const own = this.frame!.turn === this.with!.seat;
+    this.stage = own ? 'meet' : 'watch';
+    this.wait = own ? MEETS : WATCHES;
+    this.drawn = own ? this.shot.power / 1000 : 0;
   }
 
   private rack(): void {
-    // `rack` puts them down in the order they lie in. Here everybody has a place of their own.
-    this.balls = rack(this.random).sort((a, b) => a.id - b.id);
+    this.balls = fresh().balls;
     this.way = 0;
   }
   fresh(): void {
     this.rack();
-    Object.assign(this.kept, { shots: 0, over: false, balls: [] });
-    this.stage = 'aim';
-    this.falls = [];
+    Object.assign(this.kept, { shots: 0, over: false, balls: [], strokes: [] });
+    this.shots = 0;
+    this.calm();
     this.news = '';
     this.tell();
   }
 
   aim(way: number): void {
-    if (this.stage !== 'aim' && this.stage !== 'draw') return;
+    if (!this.free && this.stage !== 'draw') return;
     this.way = way;
     this.tell();
   }
@@ -102,10 +185,19 @@ export class Match extends Heard {
   }
   /** They let go of it. */
   shoot(power = this.drawn): void {
-    if (this.over || (this.stage !== 'draw' && this.stage !== 'aim')) return;
-    this.drawn = this.power = Math.min(1, Math.max(0.02, power));
+    if (this.stage !== 'draw' && !this.free) return;
+    this.power = Math.min(1, Math.max(0.02, power));
+    const shot = stroke(this.way, this.power, this.side, this.high);
+    if (this.with) {
+      this.stage = 'aim';
+      this.drawn = 0;
+      // From here on it is a shot like any other, and `look` shows it.
+      return this.with.play(written(shot));
+    }
+    this.shot = shot;
+    this.drawn = this.power;
     this.stage = 'meet';
-    this.left = MEETS;
+    this.wait = MEETS;
     this.tell();
   }
 
@@ -118,27 +210,27 @@ export class Match extends Heard {
         this.tell();
       }
       moves = true;
+    } else if (this.stage === 'watch') {
+      moves = true;
+      this.wait -= dt;
+      this.drawn = (this.shot!.power / 1000) * Math.min(1, 1.25 * (1 - this.wait / WATCHES));
+      if (this.wait <= 0) {
+        this.stage = 'meet';
+        this.wait = MEETS;
+      }
     } else if (this.stage === 'meet') {
       moves = true;
-      if ((this.left -= dt) <= 0) {
-        strike(this.white, { way: this.way, power: this.drawn, side: this.side, high: this.high });
-        sound('cue', 0.3 + this.drawn * 0.7);
-        this.kept.shots++;
-        this.potted = [];
-        this.news = '';
-        this.left = 0;
-        this.stage = 'roll';
-        this.tell();
-      }
+      if ((this.wait -= dt) <= 0) this.meet();
     } else if (this.stage === 'roll') {
       moves = true;
-      this.left += dt;
+      this.wait += dt;
       let rolls = true;
-      while (this.left >= STEP && rolls) {
-        this.left -= STEP;
+      while (this.wait >= STEP && rolls) {
+        this.wait -= STEP;
         rolls = step(this.balls, (e) => {
-          if (e.sort === 'ball') sound('ivory', Math.min(1, e.hard * 0.42));
-          else if (e.sort === 'cushion') sound('cushion', Math.min(1, e.hard * 0.22));
+          if (e.sort === 'ball') {
+            if (e.hard > 0.02) sound('ivory', Math.min(1, e.hard * 0.42));
+          } else if (e.sort === 'cushion') sound('cushion', Math.min(1, e.hard * 0.22));
           else {
             sound('pocket', 0.45 + Math.min(0.5, e.hard * 0.15));
             this.falls.push({ ball: this.balls.find((b) => b.id === e.a)!, pocket: e.pocket, for: 0 });
@@ -156,24 +248,48 @@ export class Match extends Heard {
     return moves;
   }
 
+  /** The tip meets the white one. */
+  private meet(): void {
+    const { kept } = this;
+    const shot = this.shot!;
+    if (!this.with) {
+      const text = written(shot);
+      // It is the first shot that decides by how much the balls are off their places.
+      if (!kept.shots && this.many === 15) this.balls = fresh(text).balls;
+      // What comes of it is known already. Whoever goes away before everybody has come to rest finds it like that.
+      const after = next({ balls: this.balls, shots: kept.shots }, shot);
+      Object.assign(kept, { shots: after.shots, balls: after.balls.filter((b) => !b.gone).map((b) => [b.id, b.x, b.y]), strokes: [...kept.strokes, text], over: !many(after.balls) });
+      this.shots++;
+      this.after = after.balls;
+    }
+    hit(this.balls, shot);
+    sound('cue', 0.3 + (shot.power / 1000) * 0.7);
+    this.potted = [];
+    this.news = '';
+    this.wait = 0;
+    this.stage = 'roll';
+    this.tell();
+  }
+
   /** Everybody has stopped. */
   private still(): void {
-    const { kept } = this;
-    const balls = this.potted.filter(Boolean).sort((a, b) => a - b);
-    const said: string[] = [];
-    if (balls.length) said.push(`${balls.length > 1 ? `${balls.slice(0, -1).join(', ')} and ${balls.at(-1)} are` : `The ${balls[0]} is`} down.`);
-    if (this.white.gone) {
-      kept.shots++;
-      returned(this.balls);
-      said.push('The white one went down too. That costs you a shot.');
-    }
     this.stage = 'aim';
     this.drawn = 0;
     // The next shot begins in the middle again, or somebody forgets about it.
     this.side = this.high = 0;
-    kept.balls = this.balls.filter((b) => !b.gone).map((b) => [b.id, b.x, b.y]);
+    if (this.with) {
+      this.lay(replayed(this.seen));
+      // The other one may have played again meanwhile.
+      this.look();
+      return this.tell();
+    }
+    const { kept } = this;
+    [this.balls, this.shots] = [this.after, kept.shots];
+    const balls = this.potted.filter(Boolean);
+    const said: string[] = [];
+    if (balls.length) said.push(downs(balls));
+    if (this.potted.includes(0)) said.push('The white one went down too. That costs you a shot.');
     if (!this.many) {
-      kept.over = true;
       const first = !kept.best || kept.shots < kept.best;
       said.push(`The table is empty after ${kept.shots} shots.${first && kept.best ? ` That is ${kept.best - kept.shots} fewer than ever before.` : ''}`);
       if (first) kept.best = kept.shots;

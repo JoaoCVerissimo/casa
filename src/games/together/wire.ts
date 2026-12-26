@@ -3,9 +3,9 @@
  * Nothing in here says who they are, because nobody ever asks them.
  */
 
-/** Who moves first is 1, and the other one is -1. In chess, that is white and black. */
+/** Who moves first is 1, and the other one is -1. In chess, that is white and black, and in pool it is who breaks. */
 export type Seat = 1 | -1;
-export type GameName = 'chess';
+export type GameName = 'chess' | 'pool';
 
 /** What a table is called. Whoever knows it can sit down at it or watch, so nobody should be able to guess one. */
 export const TABLE = /^[a-z2-9]{16}$/;

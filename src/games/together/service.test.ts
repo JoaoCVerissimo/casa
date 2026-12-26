@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import table from '../../../api/table.ts';
-import { answer, deal, isAsk, MOVES, TABLES } from './service.ts';
+import { whole } from '../../../test/pool.ts';
+import { replayed } from '../pool/eight.ts';
+import { referees } from './referee.ts';
+import { answer, deal, isAsk, TABLES } from './service.ts';
 import { memory, upstash, WEEK, type Store } from './store.ts';
 import { TABLE, type Ask, type Reply, type State } from './wire.ts';
 
@@ -114,9 +117,10 @@ describe('a table for two', () => {
     const table = await two();
     const there = { ...(await store.read(table)) };
     // Knights that go back and forth would have ended long before that. This is only about how much there is to keep.
-    for (let i = 0; i < MOVES; i++) there[`move ${i}`] = 'a2a3';
+    const { most } = referees.chess;
+    for (let i = 0; i < most; i++) there[`move ${i}`] = 'a2a3';
     await store.lay(table, there);
-    expect((await ask({ do: 'play', table, key: ANA, n: MOVES, move: 'e2e4' })).moves).toHaveLength(MOVES);
+    expect((await ask({ do: 'play', table, key: ANA, n: most, move: 'e2e4' })).moves).toHaveLength(most);
   });
 
   it('is only one of so many in a day', async () => {
@@ -124,6 +128,21 @@ describe('a table for two', () => {
     expect(await deal({ do: 'open', game: 'chess', seat: 1, key: ANA }, store)).toEqual({ why: 'full' });
     now += 24 * 3600_000;
     await expect(open()).resolves.toMatch(TABLE);
+  });
+
+  it('is one for pool as well, where whoever puts one down goes on', { timeout: 20_000 }, async () => {
+    const { table } = await ask({ do: 'open', game: 'pool', seat: 1, key: ANA });
+    await ask({ do: 'sit', table, key: RUI });
+    const shots = whole(0.013);
+    expect(shots.some((_, i) => i > 0 && replayed(shots.slice(0, i)).turn === replayed(shots.slice(0, i - 1)).turn)).toBe(true);
+    for (const [n, move] of shots.entries()) {
+      const [key, other] = replayed(shots.slice(0, n)).turn === 1 ? [ANA, RUI] : [RUI, ANA];
+      expect((await ask({ do: 'play', table, key: other, n, move })).moves, `shot ${n}, by whoever has to wait`).toHaveLength(n);
+      expect((await ask({ do: 'play', table, key, n, move: 'e2e4' })).moves).toHaveLength(n);
+      expect((await ask({ do: 'play', table, key, n, move })).moves).toHaveLength(n + 1);
+    }
+    for (const key of [ANA, RUI]) expect((await ask({ do: 'play', table, key, n: shots.length, move: '0 500 0 0' })).moves).toEqual(shots);
+    expect((await ask({ do: 'again', table, key: RUI })).next).toMatch(TABLE);
   });
 
   it('does not write down any key', async () => {

@@ -9,8 +9,8 @@ import { TABLE, type Ask, type GameName, type Reply, type Seat, type State, type
  */
 
 const DOOR = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/table/`;
-/** The keys to the last few chairs somebody sat on, and the table they were at last. */
-const kept = keep('together', { keys: {} as Record<string, string>, last: '' }, 'games');
+/** The keys to the last few chairs somebody sat on, and the table they were at last, for each game. */
+const kept = keep('together', { keys: {} as Record<string, string>, tables: {} as Partial<Record<GameName, string>> }, 'games');
 const MANY = 20;
 /** By these, somebody shows that they are still there. */
 const STIRS = ['pointermove', 'pointerdown', 'keydown'] as const;
@@ -18,10 +18,10 @@ const STIRS = ['pointermove', 'pointerdown', 'keydown'] as const;
 const fresh = () => [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, '0')).join('');
 /** Without a key somebody can still watch. They get one of their own once they sit down. */
 const keyOf = (table: string) => kept.keys[table] ?? fresh();
-const remember = (table: string, key: string) => {
+const remember = (game: GameName, table: string, key: string) => {
   const { [table]: _, ...others } = kept.keys;
   kept.keys = Object.fromEntries([...Object.entries(others), [table, key]].slice(-MANY));
-  kept.last = table;
+  kept.tables = { ...kept.tables, [game]: table };
 };
 
 async function ask(it: Ask): Promise<Reply> {
@@ -58,7 +58,7 @@ export class Shared extends Heard {
   /** Questions that are not the latest one any more get no say. */
   private turn = 0;
 
-  private constructor(readonly table: string, key?: string) {
+  private constructor(readonly game: GameName, readonly table: string, key?: string) {
     super();
     this.key = key ?? keyOf(table);
   }
@@ -68,18 +68,18 @@ export class Shared extends Heard {
     const key = fresh();
     const it = await ask({ do: 'open', game, seat, key });
     if ('why' in it) return it.why;
-    remember(it.table, key);
-    const shared = new Shared(it.table, key);
+    remember(game, it.table, key);
+    const shared = new Shared(game, it.table, key);
     shared.state = it;
     return shared;
   }
   /** One that is there already. */
-  static at(table: string): Shared {
-    return new Shared(table);
+  static at(game: GameName, table: string): Shared {
+    return new Shared(game, table);
   }
   /** The one somebody was at last, if it is worth going back to. */
-  static get last(): string {
-    return kept.last;
+  static last(game: GameName): string {
+    return kept.tables[game] ?? '';
   }
 
   get link(): string {
@@ -121,7 +121,7 @@ export class Shared extends Heard {
   look = (): Promise<void> => (!this.sent ? this.say({ do: 'look', table: this.table, key: this.key }) : this.push());
   async sit(): Promise<void> {
     await this.say({ do: 'sit', table: this.table, key: this.key });
-    if (this.seat) remember(this.table, this.key);
+    if (this.seat) remember(this.game, this.table, this.key);
   }
   stop = (): Promise<void> => this.say({ do: 'stop', table: this.table, key: this.key });
   /** The next table, for whoever wants to play once more. Somebody who sat at this one has a chair there already. */
@@ -129,8 +129,8 @@ export class Shared extends Heard {
     if (!this.state?.next) await this.say({ do: 'again', table: this.table, key: this.key });
     const { next = '', seat = 0 } = this.state ?? {};
     if (!next) return null;
-    if (seat) remember(next, this.key);
-    return new Shared(next, this.key);
+    if (seat) remember(this.game, next, this.key);
+    return new Shared(this.game, next, this.key);
   }
 
   /** It lies on this side of the table right away, and on the other one as soon as it has arrived. */
@@ -145,7 +145,7 @@ export class Shared extends Heard {
 
   /** Nobody has to come back to this one. */
   forget(): void {
-    if (kept.last === this.table) kept.last = '';
+    if (kept.tables[this.game] === this.table) kept.tables = { ...kept.tables, [this.game]: '' };
   }
 
   private async say(it: Ask): Promise<void> {
@@ -164,6 +164,8 @@ export class Shared extends Heard {
     this.tries = got ? 0 : this.tries + 1;
     this.lost = this.tries > 1;
     if (got && 'why' in got) this.why = got.why;
+    // Somebody has put together a link of their own, out of the address of one game and the table of another.
+    else if (got && got.game !== this.game) this.why = 'gone';
     else if (got) {
       // That there are no more tables today is still true a moment later.
       if (this.why !== 'full' || it.do !== 'look') this.why = '';

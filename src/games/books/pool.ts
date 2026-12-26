@@ -13,8 +13,9 @@ export const pages: readonly Page<PoolFilm>[] = [
     title: 'What it is about',
     text: [
       'Fifteen balls, six pockets, and a white one. You only ever hit the white one, and it has to do the rest.',
-      'In here all fifteen have to go down, in any order, and in as few shots as possible. Nobody plays against you. It is you against the last time.',
+      'If you play alone, all fifteen have to go down, in any order, and in as few shots as possible. It is you against the last time.',
       'If the white one goes down as well, that costs you a shot, and it comes back to its spot on the left.',
+      'Against somebody else it goes a little differently. There is a page about that further back.',
     ],
     about: 'Fifteen balls in a triangle. The white one breaks them up.',
     film: [
@@ -177,12 +178,33 @@ export const pages: readonly Page<PoolFilm>[] = [
     ],
   },
   {
+    title: 'For two',
+    text: [
+      'One of you plays the plain balls, from 1 to 7, and the other one the striped ones, from 9 to 15. Whoever has none left goes for the black eight, and wins with it.',
+      'The break decides nothing yet. After that, whoever puts down the first ball has chosen: that kind is theirs. And as long as you put down one of your own, you go on.',
+      'There are only a few things you can do wrong:',
+      [
+        'The white one goes down.',
+        'It touches one of theirs first, or the eight while you still have others, or nothing at all.',
+      ],
+      'Whatever it was, the other one gets two shots for it: they may miss once, and still go on.',
+      'Be careful with the eight. If it goes down too early, or together with the white one, you have lost. Only on the break it was an accident, and comes back.',
+    ],
+    about: 'Three shots. A plain ball goes down. A striped one is hit by mistake. At the end, the black eight goes down.',
+    film: [
+      { balls: [[0, -0.3, 0.1], [3, 0.35, -0.25], [8, 0.7, 0.1], [12, 0.75, 0.32]], aim: { ball: 3, pocket: 1 }, power: 0.4, lasts: 3.2, ends: { pots: [3] }, say: 'You have the plain ones. One down, and you go on.' },
+      { balls: [[0, -0.5, 0], [3, 0.55, -0.3], [12, 0.1, 0.05]], aim: { ball: 12, off: 0.2 }, power: 0.3, lasts: 2.6, ends: { pots: [] }, say: 'That was a striped one. Now they have two shots.' },
+      { balls: [[0, -0.35, -0.2], [8, 0.45, 0.1], [12, -0.6, 0.3]], aim: { ball: 8, pocket: 4 }, power: 0.4, lasts: 3, ends: { pots: [8] }, say: 'Nothing of yours is left but the eight. You win.' },
+    ],
+  },
+  {
     title: 'At this table',
     text: [
       'With a mouse, point at where the white one should go. Hold the button to draw the cue back, and let go to play. The longer you hold it, the harder it gets.',
       'With a finger, drag on the table to aim, then hold *Play* and let go. With the keyboard, the arrows aim, and with Shift only by a hair. The space bar is the cue.',
       'If you do not know what to play, let the house choose: under *Aim for me* there are all the balls that can go straight into a pocket, the easiest one first.',
       'The table remembers where everything lies, so you can go and come back tomorrow.',
+      'For a game against somebody, press *Play with somebody* and send them the link. Either of you can be anywhere, and take as long as you like.',
     ],
     about: 'The cue is aimed at a ball, drawn back, and the ball goes down.',
     film: [

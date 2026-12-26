@@ -207,12 +207,12 @@ test.describe('pool', () => {
     const it = sheet(page, 'pool');
     await expect(figure(page, 'pool', 'Fewest')).toHaveText('24');
     await it.getByLabel('Aim for me').selectOption({ label: 'The 3, far right' });
-    await it.getByRole('button', { name: 'Play' }).focus();
+    await it.getByRole('button', { name: 'Play', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(news(page, 'pool')).toContainText('The 3 is down.', { timeout: 20_000 * PATIENT });
     await expect(news(page, 'pool')).toContainText('The table is empty after 21 shots. That is 3 fewer than ever before.');
     await expect(figure(page, 'pool', 'Fewest')).toHaveText('21');
-    await expect(it.getByRole('button', { name: 'Play' })).toBeHidden();
+    await expect(it.getByRole('button', { name: 'Play', exact: true })).toBeHidden();
     await it.getByRole('button', { name: 'New game' }).click();
     await expect(figure(page, 'pool', 'Left')).toHaveText('15');
     await expect(figure(page, 'pool', 'Shots')).toHaveText('0');
@@ -274,9 +274,9 @@ test.describe('pool', () => {
       await expect(figure(page, 'pool', 'Shots')).toHaveText('0');
       // Nobody has to look for the button. It is right below the table, also on a small phone.
       await page.setViewportSize({ width: 390, height: 664 });
-      const button = (await sheet(page, 'pool').getByRole('button', { name: 'Play' }).boundingBox())!;
+      const button = (await sheet(page, 'pool').getByRole('button', { name: 'Play', exact: true }).boundingBox())!;
       expect(button.y + button.height).toBeLessThan(664);
-      await sheet(page, 'pool').getByRole('button', { name: 'Play' }).tap();
+      await sheet(page, 'pool').getByRole('button', { name: 'Play', exact: true }).tap();
       await expect(figure(page, 'pool', 'Shots')).toHaveText('1');
     });
   });
@@ -392,7 +392,7 @@ test.describe('pinball', () => {
   test('one ball, with nothing but a keyboard', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('games/pinball/');
     const it = sheet(page, 'pinball');
-    await it.getByRole('button', { name: 'Play' }).click();
+    await it.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(news(page, 'pinball')).toHaveText('Ball 1 of 5. Pull the plunger.');
     // Nobody knows where a ball goes. But all the way up there, it cannot help hitting something.
     await expect.poll(async () => {
@@ -411,7 +411,7 @@ test.describe('pinball', () => {
 
   test('waits for whoever goes away in the middle of it', async ({ visit }) => {
     const page = await visit('games/pinball/');
-    await sheet(page, 'pinball').getByRole('button', { name: 'Play' }).click();
+    await sheet(page, 'pinball').getByRole('button', { name: 'Play', exact: true }).click();
     await page.keyboard.down('Space');
     await page.waitForTimeout(900);
     await page.keyboard.up('Space');
@@ -440,7 +440,7 @@ test.describe('pinball', () => {
       const page = await visit('games/pinball/');
       const it = sheet(page, 'pinball');
       // Further down there is a button as well, and the way back up to the machine.
-      await it.getByRole('button', { name: 'Play' }).tap();
+      await it.getByRole('button', { name: 'Play', exact: true }).tap();
       await expect(news(page, 'pinball')).toHaveText('Ball 1 of 5. Pull the plunger.');
       await expect.poll(() => it.evaluate((page) => page.scrollTop)).toBe(0);
       const chrome = await page.context().newCDPSession(page);
@@ -487,11 +487,11 @@ test('a shot can be heard, and not when somebody wants it quiet', { tag: '@heard
   await visit('games/pool/');
   const it = sheet(page, 'pool');
   const loud = async () => {
-    const heard = await hear(page, 2, () => it.getByRole('button', { name: 'Play' }).click());
+    const heard = await hear(page, 2, () => it.getByRole('button', { name: 'Play', exact: true }).click());
     return heard.data.reduce((top, v) => Math.max(top, Math.abs(v)), 0);
   };
   expect(await loud()).toBeGreaterThan(0.05);
-  await expect(it.getByRole('button', { name: 'Play' })).toBeEnabled({ timeout: 20_000 * PATIENT });
+  await expect(it.getByRole('button', { name: 'Play', exact: true })).toBeEnabled({ timeout: 20_000 * PATIENT });
   await it.getByLabel('Sound').uncheck();
   expect(await loud()).toBeLessThan(0.001);
 });

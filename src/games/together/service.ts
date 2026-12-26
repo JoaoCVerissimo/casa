@@ -13,8 +13,6 @@ import { KEY, TABLE, type Ask, type Reply, type Seat, type State } from './wire.
 
 /** How many tables get laid in a day, for everybody together. The tests that go through the real house need a few dozen. */
 export const TABLES = 100;
-/** Nobody has ever needed more. The longest game anybody plays in a tournament has about half of them. */
-export const MOVES = 600;
 /** What somebody asks for fits on a postcard. */
 const LONG = 400;
 
@@ -89,11 +87,11 @@ export async function deal(ask: Ask, store: Store): Promise<Reply> {
     if (!seat && free) await put(chair(free), print(key));
   } else if (ask.do === 'play') {
     // Whoever did not hear the answer asks again. Then the move is there already, and nothing happens.
-    if (seat && !stopped && ask.n === moves.length && ask.n < MOVES && referee.turn(moves) === seat && referee.may(moves, ask.move)) await put(step(ask.n), ask.move);
+    if (seat && !stopped && ask.n === moves.length && ask.n < referee.most && referee.turn(moves) === seat && referee.may(moves, ask.move)) await put(step(ask.n), ask.move);
   } else if (ask.do === 'stop') {
     if (seat && !stopped && !referee.over(moves)) await put('stop', String(seat));
   } else if (ask.do === 'again') {
-    if (seat && !next && (stopped || moves.length >= MOVES || referee.over(moves))) {
+    if (seat && !next && (stopped || moves.length >= referee.most || referee.over(moves))) {
       const other: Slips = { game };
       for (const s of SEATS) if (slips[chair(s)]) other[chair(-s as Seat)] = slips[chair(s)]!;
       const to = await lay(other);
