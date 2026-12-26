@@ -8,9 +8,10 @@ const settle = (it: Match) => {
 };
 
 test('Somebody who takes the easiest ball every time clears the table, every shot counts, and the white one always comes back.', { timeout: 40_000 }, () => {
-  const it = new Match(random(5));
+  const it = new Match();
   const dice = random(9);
   expect(it.many).toBe(15);
+  it.aim(0.0113);
   it.shoot(1);
   settle(it);
   expect(it.shots).toBeGreaterThanOrEqual(1);

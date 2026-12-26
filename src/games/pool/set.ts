@@ -90,7 +90,7 @@ export function pool(casa: Casa, renderer: THREE.WebGLRenderer, lamp: THREE.Obje
     shades.count = n;
     balls.instanceMatrix.needsUpdate = shades.instanceMatrix.needsUpdate = true;
 
-    const plays = here && !game.over && game.stage !== 'roll';
+    const plays = here && game.cue;
     cue.visible = lines.visible = ring.visible = plays;
     if (!plays) return;
     const { white, way, side, high, drawn, stage } = game;

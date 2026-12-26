@@ -79,7 +79,7 @@ pnpm bind <file> <name> # makes a book for the reading room out of an e-book, a 
 
 ## Putting it online
 
-The result of `pnpm build` is nothing but files, so any host for static files will do. Only playing with somebody else needs a bit more, see below. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
+The result of `pnpm build` is nothing but files, so any host for static files will do. Only playing with somebody else and the lists of the best need a bit more, see below. `vercel.json` has what Vercel needs to know, and `scripts/serve.ts` reads the same file, so `pnpm preview` behaves like the real thing.
 
 - Vercel builds `main` by itself, and every other branch at an address of its own. What gets into `main` is online about a minute later.
 - Nothing gets into `main` except by a pull request with a green check. That is a rule at GitHub, under Settings, Rules, and there are no exceptions, not even for whoever owns the house. If `main` has changed since the check, the pull request needs a click on “Update branch”, and is checked again.
@@ -88,13 +88,19 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 - The rounds go to the address in the “Website” field of the repository.
 - The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
 
-### Playing together
+### What needs a server
 
-Two people who play chess through a link need somewhere to put their moves. That is `api/table.ts`, a function that Vercel finds and starts by itself, and a Redis database that forgets everything after a week.
+Two people who play chess or pool through a link need somewhere to put their moves, and so do the ten best at pinball, pool and the patience of the day. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
+
+| Function | What it keeps | How long |
+| --- | --- | --- |
+| `table.ts` | The moves of two people, and nothing about who they are | a week after the last move |
+| `scores.ts` | Three letters and a number, ten times for each list. It plays every game once more before it believes anybody. | pinball and pool for good, the cards of the day for three days |
+
 
 - The database comes from Upstash, by way of Vercel: in the project, under Storage, connect “Upstash for Redis” to Production and Preview. The free plan is enough. Switch off “Auto Upgrade”, which is on at first, so that it stays free. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and the next deployment finds them there. They belong nowhere else, and never in this repository.
-- Without them everything else works, and the sheet next to the board says that nobody can play through a link at the moment.
-- `pnpm dev`, `pnpm preview` and the tests keep the tables in memory, so nobody needs a database to work on this.
+- Without them everything else works. The sheet next to the board says that nobody can play through a link at the moment, and the lists are not there.
+- `pnpm dev`, `pnpm preview` and the tests keep all of it in memory, so nobody needs a database to work on this.
 - The free plans allow half a million questions a month at Upstash, and a million at Vercel. If it is ever too much, the database is the first one to stop. Then the pages stop asking, and the rest of the house stays open.
 
 ## Where things are
@@ -107,7 +113,8 @@ Two people who play chess through a link need somewhere to put their moves. That
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
 | `src/library/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/` | The rooms. |
 | `src/pages/` | The addresses. |
-| `api/` | The one function that runs on a server. What it does is in `src/games/together/`. |
+| `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/` and `src/games/scores/`. |
+| `src/server/` | What all of them need: the door that only lets in what makes sense, and the line to the database. |
 | `scripts/` | What happens before anybody visits: light, postcards, records, numbers. |
 | `test/` | The tests that look at more than one file: `site/` with made-up neighbours, `live/` with the real ones. The others are next to what they test. |
 

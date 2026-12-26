@@ -1,3 +1,4 @@
+import { towards } from '../exact.ts';
 import { Board, type Flipper, type Part, type Point, type Wall } from './physics.ts';
 
 /**
@@ -21,8 +22,8 @@ const rubber = (from: Point, to: Point, more: Partial<Wall> = {}): Wall => rail(
 const both = (it: Wall): Wall[] => [it, { ...it, from: mirror(it.from), to: mirror(it.to) }];
 
 const arch = Array.from({ length: 33 }, (_, i): Point => {
-  const a = (Math.PI * i) / 32;
-  return [ARCH.x + ARCH.r * Math.cos(a), ARCH.y + ARCH.r * Math.sin(a)];
+  const [x, y] = towards((Math.PI * i) / 32);
+  return [ARCH.x + ARCH.r * x, ARCH.y + ARCH.r * y];
 });
 
 /** The rails around everything. */

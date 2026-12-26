@@ -1,3 +1,4 @@
+import { fading } from '../exact.ts';
 import { WORD } from './board.ts';
 
 /**
@@ -97,11 +98,11 @@ export class Pendulum {
   private at = 0;
   /** `now` in seconds. True if that was too much. */
   push(now: number): boolean {
-    this.swing = this.swing * Math.exp(-(now - this.at) / 1.6) + 1;
+    this.swing = this.swing * fading((now - this.at) / 1.6) + 1;
     this.at = now;
     return this.swing > 2.35;
   }
   calm(): void {
-    this.swing = 0;
+    this.swing = this.at = 0;
   }
 }

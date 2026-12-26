@@ -1,11 +1,13 @@
 import { createHash, randomInt } from 'node:crypto';
+import { answer as knock } from '../../server/door.ts';
+import type { Line } from '../../server/line.ts';
 import { referees } from './referee.ts';
-import type { Store } from './store.ts';
+import { tables, type Store } from './store.ts';
 import { KEY, TABLE, type Ask, type Reply, type Seat, type State } from './wire.ts';
 
 /**
  * The small server that two people need to play with each other: it keeps their table, and only lets the one move whose
- * turn it is. `api/table.ts` is where Vercel starts it, and `scripts/seat.ts` does the same at home.
+ * turn it is. `api/table.ts` is where Vercel starts it, and `scripts/doors.ts` does the same at home.
  *
  * It costs nothing up to a point, and past that point the whole house would be closed until the end of the month. So it
  * does as little as it can, and there is an end to everything: to the tables of a day, and to the moves of a game.
@@ -13,8 +15,6 @@ import { KEY, TABLE, type Ask, type Reply, type Seat, type State } from './wire.
 
 /** How many tables get laid in a day, for everybody together. The tests that go through the real house need a few dozen. */
 export const TABLES = 100;
-/** Nobody has ever needed more. The longest game anybody plays in a tournament has about half of them. */
-export const MOVES = 600;
 /** What somebody asks for fits on a postcard. */
 const LONG = 400;
 
@@ -89,11 +89,11 @@ export async function deal(ask: Ask, store: Store): Promise<Reply> {
     if (!seat && free) await put(chair(free), print(key));
   } else if (ask.do === 'play') {
     // Whoever did not hear the answer asks again. Then the move is there already, and nothing happens.
-    if (seat && !stopped && ask.n === moves.length && ask.n < MOVES && referee.turn(moves) === seat && referee.may(moves, ask.move)) await put(step(ask.n), ask.move);
+    if (seat && !stopped && ask.n === moves.length && ask.n < referee.most && referee.turn(moves) === seat && referee.may(moves, ask.move)) await put(step(ask.n), ask.move);
   } else if (ask.do === 'stop') {
     if (seat && !stopped && !referee.over(moves)) await put('stop', String(seat));
   } else if (ask.do === 'again') {
-    if (seat && !next && (stopped || moves.length >= MOVES || referee.over(moves))) {
+    if (seat && !next && (stopped || moves.length >= referee.most || referee.over(moves))) {
       const other: Slips = { game };
       for (const s of SEATS) if (slips[chair(s)]) other[chair(-s as Seat)] = slips[chair(s)]!;
       const to = await lay(other);
@@ -104,27 +104,5 @@ export async function deal(ask: Ask, store: Store): Promise<Reply> {
   return seen(table, slips, key);
 }
 
-const json = (it: unknown, status = 200) => new Response(JSON.stringify(it), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-
-/** The same for the internet. Without a store there are no tables, and it says so. */
-export async function answer(request: Request, store: Store | null): Promise<Response> {
-  if (request.method !== 'POST') return json({ why: 'closed' }, 405);
-  // Only for pages of this house. Browsers say where somebody asks from, and a page can't make them say something else.
-  if ((request.headers.get('sec-fetch-site') ?? 'same-origin') !== 'same-origin') return json({ why: 'closed' }, 403);
-  let ask: unknown;
-  try {
-    const text = await request.text();
-    ask = text.length <= LONG && JSON.parse(text);
-  } catch {
-    // Then it was nothing.
-  }
-  if (!isAsk(ask)) return json({ why: 'closed' }, 400);
-  if (!store) return json({ why: 'closed' } satisfies Reply);
-  try {
-    return json(await deal(ask, store));
-  } catch (e) {
-    // Only for whoever looks after the house, and without a word about who has asked for what.
-    console.error('The tables:', e instanceof Error ? e.message : e);
-    return json({ why: 'closed' } satisfies Reply);
-  }
-}
+/** The same for the internet. Without a line to the database there are no tables, and it says so. */
+export const answer = (request: Request, line: Line | null): Promise<Response> => knock(request, { name: 'The tables', line, long: LONG }, async (it, line) => (isAsk(it) ? deal(it, tables(line)) : null));

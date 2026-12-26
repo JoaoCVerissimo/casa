@@ -5,7 +5,7 @@ import { BISHOP, from, KING, KNIGHT, nameOf, PAWN, QUEEN, ROOK, to, type Side } 
 import { LEVELS } from '../chess/think';
 import { listen, open, switched } from '../sounds';
 import { keys, news, say, toTable, twice } from './kit';
-import { caller, invitation } from './together';
+import { company } from './together';
 
 const NAMES: Record<number, string> = { [PAWN]: 'pawn', [KNIGHT]: 'knight', [BISHOP]: 'bishop', [ROOK]: 'rook', [QUEEN]: 'queen', [KING]: 'king' };
 const colour = (side: number) => (side > 0 ? 'white' : 'black');
@@ -59,28 +59,8 @@ export function mount({ body }: Desk): Hand {
     toTable(body);
   }, true);
 
-  /* With somebody else instead of the house. */
-  const link = invitation('A game of chess', () => game.with!.link);
-  const call = caller(body);
-  const sit = key('Sit down', () => {
-    open();
-    void game.with!.sit();
-    toTable(body);
-  });
-  const stop = twice('Give up', 'Really? Then they win', () => true, () => void game.with!.stop());
-  const more = key('Once more', () => {
-    void game.again();
-    toTable(body);
-  });
-  const invite = key('Play with somebody', () => void game.invite((side === 'white' ? 1 : -1) as Side), true);
-  const goOn = key('Go on with somebody', () => {
-    game.goOn();
-    toTable(body);
-  }, true);
-  const home = key('Play against the house', () => {
-    game.join(null);
-    toTable(body);
-  }, true);
+  /** With somebody else instead of the house. */
+  const two = company(game, body, { what: 'A game of chess', mine: 'Your move.', alone: 'Play against the house', seat: () => (side === 'white' ? 1 : -1) });
 
   const into = choice('A pawn on the last row becomes a', [[String(QUEEN), 'Queen'], [String(ROOK), 'Rook'], [String(BISHOP), 'Bishop'], [String(KNIGHT), 'Knight']], String(game.into), (v) => (game.into = Number(v)), true);
 
@@ -144,30 +124,15 @@ export function mount({ body }: Desk): Hand {
       seen = game.side;
       layOut();
     }
-    const held = document.activeElement;
-    const { ended, written, game: now, with: table, stopped, problem: wrong } = game;
+    const { written, game: now, with: table, problem: wrong } = game;
     const said = written.at(-1) ?? '';
-    const { seat = 0, free = 0 } = table?.state ?? {};
-    const over = !!ended || !!stopped;
     say(status, wrong && !table?.state ? '' : table ? together(game) : alone(game));
-    problem.hidden = !wrong;
-    problem.textContent = wrong;
-    call(!!table && game.mine);
     for (const it of [back, again, level.el]) it.hidden = !!table;
     sides.el.hidden = !!table;
     // Whoever only watches has nothing to write.
-    write.hidden = !!table && !seat;
-    link.show(!!seat && !!free && !over);
-    sit.hidden = !(table?.state && !seat && free && !over);
-    stop.hidden = !(seat && !free && !over);
-    more.hidden = !((seat && over) || table?.state?.next);
-    more.textContent = seat ? 'Once more' : 'Watch the next one';
-    invite.hidden = !!table;
-    goOn.hidden = !game.left;
-    home.hidden = !table;
-    // Whoever has just pressed a key that is gone now goes on with the next thing there is.
-    if (held?.closest('[hidden]') && body.contains(held)) (link.el.hidden ? buttons.querySelector<HTMLElement>('button:not([hidden], :disabled)') : link.text)?.focus({ preventScroll: true });
+    write.hidden = !!table && !table.seat;
     back.disabled = !game.canGoBack;
+    two.show();
     const may = game.picked === null ? [] : game.goes(game.picked).map(to);
     for (const { at, el } of squares) {
       const piece = now.board[at]!;
@@ -183,10 +148,9 @@ export function mount({ body }: Desk): Hand {
       list.hidden = !written.length;
     }
   };
-  const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
-  const buttons = h('div', { class: 'row' }, sit, more, back, again, stop, invite, goOn, home, sound.el);
+  const [sit, more, ...others] = two.keys;
 
-  body.append(status, problem, link.el, into.el, board, buttons, level.el, sides.el, write, list,
+  body.append(status, two.problem, two.link, into.el, board, h('div', { class: 'row' }, sit, more, back, again, others, sound.el), level.el, sides.el, write, list,
     keys([['Tab', 'to the board, and on to the rest'], ['← ↑ ↓ →', 'from square to square'], ['Enter', 'picks a piece up, and puts it down']]));
   game.hear(show);
   show();

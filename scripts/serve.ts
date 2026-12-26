@@ -1,7 +1,7 @@
 /**
  * Hands out the finished site the way the real server does: with the headers from `vercel.json`, packed, and in pieces
  * for whoever only wants a piece. So whatever would go wrong because of one of those goes wrong here first. The tests
- * use it, and so does `pnpm preview`. The tables for two are kept in here as well, until it stops.
+ * use it, and so does `pnpm preview`. What needs a server is in here as well, and remembers everything until it stops.
  *
  * node --experimental-strip-types scripts/serve.ts [port] [folder]
  */
@@ -10,7 +10,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { DOOR, seat } from './seat.ts';
+import { opens } from './doors.ts';
 
 const [port = '4321', folder = fileURLToPath(new URL('../dist', import.meta.url))] = process.argv.slice(2);
 const KINDS: Record<string, string> = {
@@ -40,9 +40,9 @@ function read(file: string, letters: boolean): Buffer {
 }
 
 createServer((ask, answer) => {
+  if (opens(ask, answer)) return;
   const { pathname, search } = new URL(ask.url ?? '/', 'http://localhost');
   const path = normalize(decodeURIComponent(pathname));
-  if (DOOR.test(path)) return void seat(ask, answer);
   const headers: Record<string, string | number> = { 'cache-control': 'public, max-age=0, must-revalidate', 'access-control-allow-origin': '*', 'accept-ranges': 'bytes' };
   for (const rule of rules) if (rule.fits.test(path)) Object.assign(headers, rule.headers);
 
