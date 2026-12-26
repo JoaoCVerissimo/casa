@@ -10,7 +10,7 @@ const Q = 10;
 const [LEFT, TOP] = [5, 1.5];
 const WHOLE = [Q * 8 + LEFT + 1.5, Q * 8 + TOP + 5] as const;
 /** How large each of them is drawn. On paper the small ones would get lost next to the king. */
-const LARGE: Record<number, number> = { [PAWN]: 128, [KNIGHT]: 118, [BISHOP]: 112, [ROOK]: 124, [QUEEN]: 106, [KING]: 100 };
+const LARGE: Record<number, number> = { [PAWN]: 123, [KNIGHT]: 112, [BISHOP]: 103, [ROOK]: 118, [QUEEN]: 101, [KING]: 95 };
 const FAT = 1.22;
 
 const mirrored = (it: Profile): Profile => [...it, ...it.filter(([r]) => r > 0).map(([r, y]): [number, number] => [-r, y]).reverse()];
@@ -24,13 +24,13 @@ export function piece(it: number): SVGGElement {
   if (which === KNIGHT) all.push(line(HORSE));
   if (which === KING) all.push(line(CROSS));
   // The teeth of the rook, with two gaps between them.
-  if (which === ROOK) all.push(line([[-0.0116, 0.0398], [-0.0116, 0.0455], [-0.0066, 0.0455], [-0.0066, 0.0422], [-0.0028, 0.0422], [-0.0028, 0.0455], [0.0028, 0.0455], [0.0028, 0.0422], [0.0066, 0.0422], [0.0066, 0.0455], [0.0116, 0.0455], [0.0116, 0.0398]]));
+  if (which === ROOK) all.push(line([[-0.0146, 0.04], [-0.0146, 0.0477], [-0.0082, 0.0477], [-0.0082, 0.0432], [-0.0036, 0.0432], [-0.0036, 0.0477], [0.0036, 0.0477], [0.0036, 0.0432], [0.0082, 0.0432], [0.0082, 0.0477], [0.0146, 0.0477], [0.0146, 0.04]]));
   const head = HEADS[which];
   const [fill, thin] = it > 0 ? [PAPER, INK] : [INK, PAPER];
   const waist = (y: number, r: number) => `M${p([-r, y])}L${p([r, y])}`;
   const details = which === KNIGHT
-    ? `${waist(0.0086, 0.0136)}M${p([0.0044, 0.0386])}L${p([0.0062, 0.0372])}M${p([-0.0078, 0.0216])}L${p([-0.0072, 0.03])}L${p([-0.004, 0.0368])}`
-    : waist(0.0082, 0.0118) + waist(0.0128, 0.0084) + (which === ROOK ? waist(0.0362, 0.0106) : which === BISHOP ? `${waist(0.0376, 0.009)}M${p([0.0018, 0.0496])}L${p([0.0062, 0.0452])}` : which === PAWN ? '' : waist(which === KING ? 0.0528 : 0.0482, 0.0108));
+    ? `${waist(0.0086, 0.0136)}M${p([0.0048, 0.0424])}L${p([0.0068, 0.0408])}M${p([-0.0088, 0.0222])}L${p([-0.0082, 0.0312])}L${p([-0.0046, 0.0388])}`
+    : waist(0.0082, 0.0118) + waist(0.0128, 0.0084) + (which === ROOK ? waist(0.0344, 0.0118) : which === BISHOP ? `${waist(0.0373, 0.0104)}M${p([-0.0016, 0.0548])}L${p([0.0084, 0.0462])}` : which === PAWN ? '' : waist(which === KING ? 0.054 : 0.0489, 0.0118));
   return svg('g', { 'stroke-linejoin': 'round', 'stroke-linecap': 'round' },
     // A hair of paper around it, so that nobody gets lost on a dark square.
     svg('path', { d: all.join(''), fill: PAPER, stroke: PAPER, 'stroke-width': 1.3 }),
