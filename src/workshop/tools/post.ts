@@ -1,4 +1,4 @@
-import { choice, copier, field, fill, h, key, type Kid } from '../../casa/dom';
+import { choice, copier, field, fill, h, key, rise, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { bytes } from '../../lib/numbers';
 import { codeIn, newCode } from '../../post/code';
@@ -52,6 +52,8 @@ export function mount({ body, tell }: Desk<PostNews>): Hand {
     fill(busy, ...kids);
     const first = busy.querySelector<HTMLElement>('[tabindex="-1"]');
     first?.focus({ preventScroll: true });
+    // On a phone, somebody may have scrolled down to where the button was.
+    rise(body.closest('section'));
   };
 
   /* With a code -------------------------------------------------------------------------------- */

@@ -59,21 +59,21 @@ export function trunk(): Gadget<TrunkNews> {
   still.add(cushion(0.12, 0.13, 0.01, 0.003).translate(0, RIM - 0.082, D + 0.016), 'brass').add(turned([[0.026, 0], [0.026, 0.006], [0.02, 0.009], [0, 0.0092]], 28).rotateX(Math.PI / 2).translate(0, RIM - 0.095, D + 0.02), GOLD);
   still.add(new THREE.CylinderGeometry(0.0052, 0.0052, 0.004, 14).rotateX(Math.PI / 2).translate(0, RIM - 0.09, D + 0.0292), 'dark').box([-0.0026, RIM - 0.106, D + 0.028], [0.0026, RIM - 0.09, D + 0.0312], 'dark');
 
-  // What somebody takes along: books, weights, a game, a few savings.
+  // What somebody takes along: books, weights, a game, a few savings. It is full, or nobody would see any of it over the edge.
   const floor = LOW + T;
-  for (const [x, y, z, w, h, d, turn, of] of [[-0.29, 0.16, -0.03, 0.2, 0.05, 0.27, 0.06, 'green'], [-0.28, 0.206, -0.02, 0.18, 0.04, 0.25, -0.08, 'oxblood'], [-0.3, 0.243, -0.03, 0.16, 0.034, 0.22, 0.16, 'blue']] as const) {
-    still.add(new THREE.BoxGeometry(w, h, d).rotateY(turn).translate(x, y, z), of);
+  still.box([-0.43, floor, -0.23], [-0.15, 0.25, 0.2], 'crate');
+  for (const [x, y, z, w, h, d, turn, of] of [[-0.29, 0.275, -0.02, 0.22, 0.05, 0.3, 0.06, 'green'], [-0.28, 0.32, -0.01, 0.2, 0.04, 0.27, -0.08, 'blue'], [-0.3, 0.357, -0.02, 0.17, 0.034, 0.24, 0.2, 'paper']] as const) {
+    still.add(new THREE.BoxGeometry(w, h, d).rotateY(turn).translate(x, y, z), of === 'paper' ? STRAP : of);
     still.add(new THREE.BoxGeometry(w - 0.004, h - 0.01, d + 0.002).rotateY(turn).translate(x + 0.004, y, z), 'paper');
   }
-  still.box([-0.41, floor, -0.2], [-0.17, 0.135, 0.17], 'crate');
-  for (const [z, x] of [[-0.12, 0.27], [-0.02, 0.29]] as const) {
-    still.add(rod([x - 0.09, 0.2, z], [x + 0.09, 0.2, z], 0.012, 14), 'steel');
-    for (const s of [-1, 1]) for (const [far, r] of [[0.058, 0.042], [0.084, 0.034]] as const) still.add(new THREE.CylinderGeometry(r, r, 0.024, 28).rotateZ(Math.PI / 2).translate(x + s * far, 0.2, z), 'iron');
+  // A chessboard, folded, a pool ball that has gone astray, and some gold.
+  still.box([-0.13, floor, -0.23], [0.1, 0.3, 0.14], 'walnut').box([-0.125, 0.3, -0.225], [0.095, 0.313, 0.135], 'panel').add(ball(0.029, 26, 18).translate(-0.06, 0.342, 0.03), { colour: '#a8261c', grain: 'mottled', depth: 0, gloss: 0.9 });
+  for (let i = 0; i < 9; i++) still.add(new THREE.CylinderGeometry(0.021, 0.021, 0.0055, 26).translate(0.03 + (i % 2) * 0.046, 0.316 + Math.floor(i / 2) * 0.006, -0.1 + ((i * 5) % 3) * 0.003), GOLD);
+  still.box([0.13, floor, -0.23], [0.43, 0.27, 0.12], 'crate');
+  for (const [z, x] of [[-0.14, 0.27], [-0.02, 0.29]] as const) {
+    still.add(rod([x - 0.09, 0.318, z], [x + 0.09, 0.318, z], 0.013, 14), 'steel');
+    for (const s of [-1, 1]) for (const [far, r] of [[0.058, 0.047], [0.084, 0.038]] as const) still.add(new THREE.CylinderGeometry(r, r, 0.024, 28).rotateZ(Math.PI / 2).translate(x + s * far, 0.318, z), 'iron');
   }
-  still.box([0.13, floor, -0.21], [0.43, 0.157, 0.06], 'crate');
-  // A chessboard, folded, and a pool ball that has gone astray.
-  still.box([-0.13, floor, -0.2], [0.09, 0.2, 0.1], 'walnut').box([-0.125, 0.2, -0.195], [0.085, 0.212, 0.095], 'panel').add(ball(0.029, 26, 18).translate(-0.02, 0.241, -0.03), { colour: '#a8261c', grain: 'mottled', depth: 0, gloss: 0.9 });
-  for (let i = 0; i < 9; i++) still.add(new THREE.CylinderGeometry(0.021, 0.021, 0.0055, 26).translate(0.06 + (i % 3) * 0.048, floor + 0.004 + Math.floor(i / 3) * 0.006, 0.16 + (i % 2) * 0.012), GOLD);
   group.add(still.mesh(skin));
 
   // Where it has been. The labels are still on it.
@@ -125,6 +125,9 @@ export function trunk(): Gadget<TrunkNews> {
   for (const x of [-W + 0.03, -0.14, 0.14, W - 0.03]) top.add(hoop(0.001, 0.0165, 0.026).translate(x, 0, 0), 'iron');
   for (const x of [-0.27, 0.27]) top.add(hoop(0.012, 0.018, 0.042).translate(x, 0, 0), STRAP).add(cushion(0.042, 0.1, 0.007, 0.002).translate(x, -0.012, D * 2 + 0.0225), STRAP);
   for (const x of [-1, 1]) for (const z of [0.018, D * 2 - 0.018]) top.add(cushion(0.066, 0.05, 0.066, 0.009).translate(x * (W - 0.018), 0.022, z), 'brass');
+  // A pocket inside of it, with a few sheets of paper.
+  for (const [x, turn, high] of [[-0.11, 0.1, 0.38], [0.06, -0.07, 0.4], [0.2, 0.05, 0.36]] as const) top.add(new THREE.BoxGeometry(0.19, 0.0015, 0.24).rotateY(turn).translate(x, 0.046 + x * 0.004, high - 0.12), 'paper');
+  top.add(cushion(0.72, 0.012, 0.2, 0.004).translate(0, 0.036, 0.15), STRAP, 0).add(cushion(0.74, 0.016, 0.018, 0.004).translate(0, 0.034, 0.25), 'brass', 0);
   // The hasp, which drops over the lock.
   top.add(cushion(0.05, 0.085, 0.008, 0.003).translate(0, -0.012, D * 2 + 0.0265), 'brass').add(ring(0.013, 0.003, 22, 8).translate(0, -0.066, D * 2 + 0.0265), 'brass');
   lid.add(top.mesh(skin));
@@ -137,7 +140,7 @@ export function trunk(): Gadget<TrunkNews> {
   const goal = () => (swing.goal = open ? 1.82 : awake ? 0.05 : 0);
   return {
     group,
-    look: { at: [0, 0.36, 0], wide: 1.2, high: 0.94, nod: 0.3, turn: 0.16 },
+    look: { at: [0, 0.36, 0], wide: 1.2, high: 0.98, nod: 0.44, turn: 0.16 },
     reach(on) {
       awake = on;
       goal();

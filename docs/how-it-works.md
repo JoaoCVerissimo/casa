@@ -88,7 +88,7 @@ The same thing happens when a new version goes online while somebody is inside: 
 `src/data/neighbours.ts` is everybody the house asks for something, and three things go by that list:
 
 - The house rules, on the brass stand in the library, show it to whoever wants to know.
-- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
+- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The one thing that rule doesn't cover is a line straight to another device, and only the tube post lays one. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
 - Every Monday somebody looks whether they all still answer, see `test/live/`.
 
 `ask` in `src/lib/ask.ts` is how to ask them. It gives up after a while, and it doesn't come back at once to somebody who has said that this is too much. If there are two who know the same thing, the second one is only asked when the first one doesn't answer.
@@ -199,6 +199,29 @@ Two people play at a table that lies on a server, see `src/games/together/`. The
 - **What does not get onto the list costs nothing.** The server looks at that first, and plays the game again only if it would be good enough.
 - **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
 - **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
+
+## What is only for whoever lives here
+
+There are no accounts, only one password. It belongs to the house, and the house doesn't know it.
+
+- **The password stays in the browser.** `mine/secret.ts` stirs it a million times, and makes two things out of what comes out: a key that locks and unlocks, and a proof to show at the door. The server only has a fingerprint of the proof, `HOUSE_LOCK` (`server/lock.ts`). Whoever steals that, or the whole database, can still neither open the door nor read anything.
+- **Twelve wrong passwords an hour** are enough from one address. That is only kept in memory, and it is there to keep the curious from costing anything. What keeps them out is a good password, so the trunk doesn't accept a weak one.
+- **A device keeps the key, and not the password.** The key lies in the browser's own store (`mine/held.ts`), in a form that no script can read out, not even one of ours.
+
+### The trunk
+
+- **One out of two.** Two devices may both have changed something before they hear of each other. So each one remembers what was in the trunk the last time, and `mine/things.ts` has a rule for everything that goes along: workouts of both go into the same diary, a book is where somebody has read last, the better record stays. A game that was not finished on either of them can only be one of the two, and that is the one somebody has touched last. When a device is new, that is the one in the trunk.
+- **Only what is on the list goes along.** A room that keeps something new stays on its device until somebody writes a rule for it.
+- **Nobody writes over anybody.** Every version has a number, and the server only takes the next one. Whoever comes too late gets the newer one first, and tries again.
+- **Rooms don't know about it.** They keep things with `keep()`, as always, and the trunk hears of it. When something comes in, it looks to them as if another window had changed it, and `whenever()` tells them.
+- Nobody who has no key loads more than a line of all this.
+
+### The tube post
+
+- **A code is a name and a key.** Twelve letters and digits, and out of them the browser makes both (`post/code.ts`). The server only hears the name. It can't make the code out of that, so it has no idea what it is keeping.
+- **Reading is deleting.** `GETDEL` does both in one go, so there is no moment in which two could have the same note. That is also why somebody has to press a button first: programs that open every link in a chat, to show a preview, would read it before the person does.
+- **Files don't come by here.** Two browsers can talk to each other directly, over WebRTC, as soon as each knows where the other one is. They leave that for each other under the name of the code, locked, and ask Cloudflare's server what their address looks like from outside. Everything else goes from one to the other. Some networks let nobody through like that, for example in offices. Then the sheet says so. A server that passes the files on would help, and it would cost something for every gigabyte.
+- **The one who comes begins.** A browser's way in from outside closes after half a minute if nobody uses it, and by then hardly anybody has typed a code.
 
 ## Other browsers
 

@@ -70,7 +70,7 @@ test.describe('the trunk', () => {
     const other = await friend('workshop/trunk/');
     await unlock(other, 'trunk');
     await expect(says(other)).toHaveText(OPEN, soon);
-    await page.locator('[data-games].here').getByRole('button', { name: 'Deal new cards' }).click();
+    await page.locator('[data-games].here').getByRole('button', { name: 'New game' }).click();
     await expect.poll(() => keeps(page, 'games:patience')).not.toBeNull();
     const cards = await keeps(page, 'games:patience');
     // It goes on its way after a few seconds without another move.

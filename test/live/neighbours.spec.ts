@@ -16,6 +16,28 @@ function between(v: number, least: number, most: number, what: string): void {
   expect(v, `${what} can hardly be true`).toBeLessThan(most);
 }
 
+test('Cloudflare tells two devices what they look like from outside, so that files can go from one to the other', async ({ open }) => {
+  const page = await open('workshop/post/');
+  // Only what kind of address it is. Nobody needs to read in a report where it was.
+  const kinds = await page.evaluate(async (urls) => {
+    const link = new RTCPeerConnection({ iceServers: [{ urls }] });
+    link.createDataChannel('files');
+    const all = new Set<string>();
+    const done = new Promise<void>((go) => {
+      link.onicecandidate = ({ candidate }) => {
+        if (candidate?.type) all.add(candidate.type);
+        if (!candidate || candidate.type === 'srflx') go();
+      };
+      setTimeout(go, 15_000);
+    });
+    await link.setLocalDescription();
+    await done;
+    link.close();
+    return [...all];
+  }, neighbours.flatMap((n) => n.finds ?? []));
+  expect(kinds, 'it should say what the address is from outside').toContain('srflx');
+});
+
 test.describe('Gold and silver', () => {
   const sheet = (page: Page) => page.locator('[data-finance=gold]');
   /** Prices change, but nobody expects them to have another number of digits. Then somebody has started to count in something else. */
