@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { join, meet, outline } from './rect';
+import { covers, join, meet, outline } from './rect';
 
 const part = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 
@@ -17,6 +17,23 @@ describe('parts of the window', () => {
     expect(join(part(0, 0, 10, 10), part(30, 40, 10, 10))).toEqual(part(0, 0, 40, 50));
     expect(join(null, part(1, 2, 3, 4))).toEqual(part(1, 2, 3, 4));
   });
+});
+
+describe('two things that can be touched', () => {
+  const book = part(100, 200, 60, 20);
+  it('are in the way of each other where one lies over the middle of the other one', () => {
+    expect(covers(part(110, 190, 50, 40), book)).toBe(true);
+    expect(covers(part(180, 190, 50, 40), book)).toBe(false);
+    expect(covers(part(110, 100, 50, 40), book)).toBe(false);
+  });
+  it('are larger for a finger than they look', () => {
+    // It ends 6 pixels above the middle half of the book, and a finger gets hold of it 7 pixels further down.
+    expect(covers(part(105, 149, 50, 50), book)).toBe(true);
+    expect(covers(part(105, 145, 50, 50), book)).toBe(false);
+    // However small something is, it takes 48 pixels to touch it.
+    expect(covers(part(128, 184, 4, 4), book)).toBe(true);
+  });
+  it('may stand in front of each other as long as the middle stays free', () => expect(covers(part(0, 330, 60, 60), part(0, 0, 200, 400))).toBe(false));
 });
 
 describe('something flat, like the opening of a door', () => {

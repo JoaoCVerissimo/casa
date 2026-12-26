@@ -1,6 +1,7 @@
 import { Box3, Vector3 } from 'three';
 import type { Casa } from '../../casa/casa';
 import type { Probe } from '../../casa/probe';
+import { covers } from '../../casa/rect';
 import type { Thing } from '../../casa/room';
 import type { Stage } from '../../casa/stage';
 import { floorAt } from '../floor';
@@ -23,8 +24,8 @@ const PACE = 0.62;
 
 type Story<T = void> = Told<Body, T>;
 
-/** `rounds` is what stands in its way today, and does not on other days. */
-export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Friends, rounds: readonly Round[] = []): Thing {
+/** `others` is what somebody may want to touch, and `rounds` is what stands in its way today, and does not on other days. */
+export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Friends, others: readonly Box3[], rounds: readonly Round[] = []): Thing {
   const ground = new Ground(plan.boxes, { west: -7.5, east: 7.5, north: -8.5, south: 4.6 }, {
     rounds: [{ at: [GLOBE.x, GLOBE.z], r: 0.3 }, { at: [NOTICE.x, NOTICE.z], r: 0.17 }, { at: [-2.17, -8.3], r: 0.24 }, ...rounds],
     dear: [{ at: [TABLE.x, TABLE.z], wide: TABLE.long, deep: TABLE.wide }],
@@ -191,7 +192,8 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
     const walking = new Walk(way, being().paws, height);
     gaze = [0, 0];
     while (!walking.done) {
-      if (wanted) walking.halt();
+      // Somebody who reaches for the book does not want a cat that walks by behind it.
+      if (wanted && !inTheWay(at)) walking.halt();
       // Nobody waits for a cat that cannot be seen.
       const body = walking.step(dt, casa.window(at) ? PACE : PACE * 1.5);
       const [x, z] = walking.at;
@@ -285,7 +287,7 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
       } else yield* look(null, 0.4);
       yield* rest(0.5 + random() ** 2 * 3.4);
       // Out of sight is no fun.
-      if (!casa.here && !visible(at)) return;
+      if (!casa.here && (!visible(at) || inTheWay(at))) return;
     }
   }
 
@@ -319,6 +321,21 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
     return x > 46 && x < casa.width - 46 && y < casa.height - 34 && sees(casa.eye, p.clone().setY(0.22), 0.13);
   }
 
+  const room = new Box3();
+  /**
+   * Whether somebody who wants to touch something else would get hold of the cat there. It looks much closer to the
+   * book from where the visitor stands than it is: the floor behind the table begins right above it.
+   */
+  function inTheWay({ x, z }: Vector3): boolean {
+    room.min.set(x - 0.26, 0, z - 0.26);
+    room.max.set(x + 0.26, 0.36, z + 0.26);
+    const own = casa.outline(room);
+    return !!own && others.some((box) => {
+      const other = casa.outline(box);
+      return !!other && covers(own, other);
+    });
+  }
+
   /** A good place to be, not too far from here. */
   function somewhere(first = false): Spot | null {
     let best: Spot | null = null;
@@ -330,7 +347,7 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
       if (!ground.good(it)) continue;
       const p = new Vector3(it[0], 0, it[1]);
       const far = p.distanceTo(at);
-      if (!visible(p) || (!first && (far < 1.3 || far > 8))) continue;
+      if (!visible(p) || (!first && (far < 1.3 || far > 8)) || inTheWay(p)) continue;
       const worth = random() + (sunny && stage.sunny(p, -0.4) ? 0.7 : 0) + (height(it) ? 0.12 : 0);
       if (worth > most) [best, most] = [it, worth];
     }
