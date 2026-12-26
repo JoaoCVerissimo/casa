@@ -73,10 +73,11 @@ test.describe('the trunk', () => {
     await page.locator('[data-games].here').getByRole('button', { name: 'New game' }).click();
     await expect.poll(() => keeps(page, 'games:patience')).not.toBeNull();
     const cards = await keeps(page, 'games:patience');
-    // It goes on its way after a few seconds without another move.
-    await page.waitForResponse((r) => r.url().includes('/api/mine/') && (r.request().postData() ?? '').includes('"put"'), soon);
-    await press(other, 'Look again');
-    await expect.poll(() => keeps(other, 'games:patience'), soon).toEqual(cards);
+    // It goes on its way after a few seconds without another move, and nobody has to do anything for that over there.
+    await expect.poll(async () => {
+      await press(other, 'Look again');
+      return keeps(other, 'games:patience');
+    }, soon).toEqual(cards);
   });
 
   test('stays shut without the password', async ({ visit, page }) => {
