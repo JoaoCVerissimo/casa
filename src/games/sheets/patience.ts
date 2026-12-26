@@ -1,11 +1,12 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { choice, fill, h, key } from '../../casa/dom';
+import { twice } from '../../casa/twice';
 import { patience } from '../patience/game';
 import { SPOTS } from '../patience/layout';
 import { called, SUITS, taken, type Spot } from '../patience/rules';
 import { listen, open, switched } from '../sounds';
 import { honours } from './best';
-import { keys, news, say, toTable, twice } from './kit';
+import { keys, news, say, toTable } from './kit';
 
 export function mount({ body }: Desk): Hand {
   const game = patience();

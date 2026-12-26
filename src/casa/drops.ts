@@ -47,7 +47,7 @@ export function catching(ask: () => Take | undefined): void {
 }
 
 /** An empty place in the album: choose files, or drop them anywhere on the page. It says where they go as well, which is nowhere. */
-export function drop(what: string, { accept, many = true, anywhere = true, take, more }: { accept?: string; many?: boolean; anywhere?: boolean; take(files: File[]): void; more?: Kid }): HTMLLabelElement {
+export function drop(what: string, { accept, many = true, anywhere = true, take, more, promise = 'Nothing gets uploaded. It all happens in your browser.' }: { accept?: string; many?: boolean; anywhere?: boolean; take(files: File[]): void; more?: Kid; promise?: string }): HTMLLabelElement {
   const input = h('input', { type: 'file', accept: accept ?? '', multiple: many });
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];
@@ -55,5 +55,5 @@ export function drop(what: string, { accept, many = true, anywhere = true, take,
     input.value = '';
     if (files.length) take(files);
   });
-  return h('label', { class: 'drop' }, input, h('span', { class: 'key' }, what), anywhere ? h('span', { class: 'source by-mouse' }, many ? 'or drop them anywhere on this page, or paste one' : 'or drop it anywhere on this page, or paste it') : null, more ? h('span', { class: 'source' }, more) : null, h('span', { class: 'source promise' }, 'Nothing gets uploaded. It all happens in your browser.'));
+  return h('label', { class: 'drop' }, input, h('span', { class: 'key' }, what), anywhere ? h('span', { class: 'source by-mouse' }, many ? 'or drop them anywhere on this page, or paste one' : 'or drop it anywhere on this page, or paste it') : null, more ? h('span', { class: 'source' }, more) : null, h('span', { class: 'source promise' }, promise));
 }

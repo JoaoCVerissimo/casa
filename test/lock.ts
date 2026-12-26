@@ -7,6 +7,9 @@ import { hashed, bytes, keysOf } from '../src/mine/secret.ts';
 export const PASSWORD = 'only for the tests, never for a house';
 const [ROUNDS, SALT] = [1000, 'dGhlLXRlc3RzLW9mLWNhcw'];
 
+/** What `testLock()` makes, for the server the tests run against. */
+export const LOCK = '1.1000.dGhlLXRlc3RzLW9mLWNhcw.2khXGM8lZw7BNm0ueHLBLIgmNthym1Ii8pfwkh_m4BA';
+
 export async function testLock(password = PASSWORD): Promise<string> {
   const { shown } = await keysOf(password, bytes(SALT), ROUNDS);
   return `1.${ROUNDS}.${SALT}.${await hashed(bytes(shown))}`;

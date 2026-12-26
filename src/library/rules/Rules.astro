@@ -11,7 +11,7 @@ interface Props {
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 /** Vercel says so itself while it builds the site. */
 const host = process.env.VERCEL ? 'The pages come from Vercel, and like every web server it sees' : 'Whoever hands out the pages sees, like every web server,';
-const rooms: Record<Neighbour['room'], string> = { finance: 'In the finance room', planetarium: 'In the planetarium', music: 'In the music room', reading: 'In the reading room' };
+const rooms: Record<Neighbour['room'], string> = { workshop: 'In the workshop', finance: 'In the finance room', planetarium: 'In the planetarium', music: 'In the music room', reading: 'In the reading room' };
 const out = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 

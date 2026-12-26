@@ -1,10 +1,11 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { fill, h } from '../../casa/dom';
+import { twice } from '../../casa/twice';
 import { play } from '../pinball/play';
 import { BALLS } from '../pinball/rules';
 import { listen, open, switched } from '../sounds';
 import { honours } from './best';
-import { keys, news, say, toTable, twice } from './kit';
+import { keys, news, say, toTable } from './kit';
 
 /** Which keys belong to which flipper. Whoever likes it better can play with both hands on the letters. */
 const SIDES: Record<string, 0 | 1> = { ArrowLeft: 0, KeyZ: 0, ShiftLeft: 0, ArrowRight: 1, KeyM: 1, ShiftRight: 1 };
