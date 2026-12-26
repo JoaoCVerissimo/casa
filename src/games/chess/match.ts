@@ -1,4 +1,4 @@
-import { keep } from '../../casa/keep';
+import { keep, whenever } from '../../casa/keep';
 import { Crew } from '../../lib/crew';
 import { Company } from '../together/company';
 import { long, named, replayed } from './names';
@@ -30,6 +30,14 @@ class Match extends Company {
   constructor() {
     super('chess');
     this.look();
+    // Somebody has gone on with it in another window, or on another device.
+    whenever('games:chess', () => {
+      if (this.with) return;
+      this.change();
+      this.look();
+      this.tell();
+      if (this.here && !document.hidden) void this.answer();
+    });
   }
 
   private get moves(): readonly string[] {

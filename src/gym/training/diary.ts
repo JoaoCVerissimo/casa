@@ -1,4 +1,5 @@
-/** What has been done so far. It is kept in the browser, and goes nowhere else. */
+/** What has been done so far. It is kept in the browser. Only the trunk may take it along, and only for whoever has the key. */
+import { whenever, wrote } from '../../casa/keep.ts';
 import type { Muscle } from '../coach/body.ts';
 import { exercise, isId, ZONES, type Id, type Zone } from './exercises.ts';
 
@@ -99,10 +100,10 @@ export function write(all: readonly Entry[]): void {
   } catch {
     // See above. Then it lasts until the window is closed.
   }
+  wrote(KEY);
   for (const heard of listeners) heard();
 }
-if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
-  if (e.key !== KEY) return;
+whenever(KEY, () => {
   kept = null;
   for (const heard of listeners) heard();
 });

@@ -27,6 +27,7 @@ describe('the memory of this computer answers the way Redis does', () => {
     expect(await line(['HSETNX', 't', 'a', '1'], ['HSETNX', 't', 'a', '2'], ['HSET', 't', 'b', '3', 'c', '4'])).toEqual([1, 0, 2]);
     expect(pairs(await says(['HGETALL', 't']))).toEqual([['a', '1'], ['b', '3'], ['c', '4']]);
     expect(pairs(await says(['HGETALL', 'nothing']))).toEqual([]);
+    expect(await line(['HGET', 't', 'b'], ['HMGET', 't', 'b', 'z'], ['HKEYS', 't'], ['HDEL', 't', 'b', 'z'], ['HKEYS', 't'], ['HGET', 'nothing', 'b'])).toEqual(['3', ['3', null], ['a', 'b', 'c'], 1, ['a', 'c'], null]);
     await line(['EXPIRE', 't', 5]);
     now += 5000;
     expect(pairs(await says(['HGETALL', 't']))).toEqual([]);

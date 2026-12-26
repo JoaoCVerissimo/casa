@@ -1,4 +1,4 @@
-import { keep } from '../../casa/keep';
+import { keep, whenever } from '../../casa/keep';
 import { sound } from '../sounds';
 import { Company } from '../together/company';
 import { downs, many, next } from './alone';
@@ -44,6 +44,14 @@ export class Match extends Company {
   constructor() {
     super('pool');
     this.alone();
+    // Somebody has gone on with it in another window, or on another device. Nobody takes the balls away while they roll.
+    whenever('games:pool', () => {
+      if (this.with || !['aim', 'draw'].includes(this.stage)) return;
+      this.calm();
+      this.news = '';
+      this.alone();
+      this.tell();
+    });
   }
 
   /** The table the way somebody has left it who plays without anybody else. */

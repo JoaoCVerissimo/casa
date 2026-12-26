@@ -1,4 +1,4 @@
-import { keep } from '../../casa/keep';
+import { keep, whenever } from '../../casa/keep';
 import { sound } from '../sounds';
 import { Heard } from '../table';
 import { DEALS } from './deals';
@@ -31,6 +31,16 @@ export class Patience extends Heard {
     super();
     if (this.kept.seed) this.lay();
     else this.deal();
+    // Somebody has gone on with it in another window, or on another device.
+    const again = () => {
+      if (this.day) this.day = this.ofDay.day;
+      this.lay();
+      this.calm();
+      this.news = '';
+      this.tell();
+    };
+    whenever('games:patience', () => !this.day && again());
+    whenever('games:patience-today', () => this.day && again());
   }
 
   private get slot(): { moves: Short[] } {
