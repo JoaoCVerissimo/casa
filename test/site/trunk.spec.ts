@@ -62,11 +62,20 @@ test.describe('the trunk', () => {
   });
 
   test('goes along by itself, wherever in the house somebody is', async ({ visit, friend, page }) => {
+    // The first answer takes its time, and somebody who is quick does not wait for it.
+    let gone = () => {};
+    const waits = new Promise<void>((go) => (gone = go));
+    await page.route('**/api/mine/', async (route) => {
+      if ((route.request().postDataJSON() as { have?: number }).have === 0) await waits;
+      // Nobody is there any more to hear that one.
+      await route.continue().catch(() => {});
+    });
     await visit('workshop/trunk/');
     await unlock(page, 'trunk');
     await expect(says(page)).toHaveText(OPEN, soon);
     // On the next page nobody has to open it again.
     await visit('games/patience/');
+    gone();
     const other = await friend('workshop/trunk/');
     await unlock(other, 'trunk');
     await expect(says(other)).toHaveText(OPEN, soon);

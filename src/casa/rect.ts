@@ -45,6 +45,15 @@ export function meet(a: Rect, b: Rect): Rect | null {
   return w > 0 && h > 0 ? { x, y, w, h } : null;
 }
 
+/** Whatever is small can be touched next to it as well, because nobody has a finger as thin as a mouse. `style.css` has the same numbers. */
+const finger = (side: number) => Math.max(48, side + 14);
+
+/** Whether somebody who wants to touch the middle of one thing would get hold of another one. The middle is half as wide and half as high as all of it. */
+export function covers(one: Rect, other: Rect): boolean {
+  const far = (a: 'x' | 'y', b: 'w' | 'h') => Math.abs(one[a] + one[b] / 2 - other[a] - other[b] / 2) - finger(one[b]) / 2 - other[b] / 4;
+  return far('x', 'w') < 0 && far('y', 'h') < 0;
+}
+
 const size = (r: Rect) => r.w * r.h;
 
 /**

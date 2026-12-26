@@ -158,6 +158,23 @@ describe('the lock', () => {
     for (const it of [phone, computer]) expect([it.open, it.get('gym:diary')]).toEqual([true, [entry(20), entry(21)]]);
   });
 
+  it('stays open when the first answer gets lost, even if somebody has emptied the trunk before', async () => {
+    const [phone, computer] = [await Device.make(), (await Device.make()).put('games:pinball', { best: 700 })];
+    await phone.unlock();
+    await phone.use((t) => t.empty());
+    // The password fits, and then somebody goes to the next page, or into a tunnel.
+    const door = fetch;
+    let answers = 2;
+    vi.stubGlobal('fetch', (...it: Parameters<typeof fetch>) => (answers-- > 0 ? door(...it) : Promise.reject(new TypeError('Failed to fetch'))));
+    await computer.unlock();
+    expect([computer.open, computer.why]).toEqual([true, 'silent']);
+    vi.stubGlobal('fetch', door);
+    await computer.even();
+    expect([computer.open, computer.why]).toEqual([true, '']);
+    await phone.unlock();
+    expect(phone.get('games:pinball')).toEqual({ best: 700 });
+  });
+
   it('is shut on every device once somebody has emptied the trunk, and nobody has lost anything', async () => {
     const [phone, computer] = [await Device.make(), await Device.make()];
     phone.put('gym:diary', [entry(20)]);

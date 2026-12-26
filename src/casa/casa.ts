@@ -80,6 +80,8 @@ export class Casa {
   private coming = new Map<string, Promise<Room>>();
   private things = new Map<string, Thing>();
   private camera = new THREE.PerspectiveCamera();
+  /** For having a look at the library from where somebody would stand in it. */
+  private lookout = new THREE.PerspectiveCamera();
   private flight: Flight | null = null;
   /** How much of the way to every thing the camera is, from 0 to 1. */
   private shares = new Map<string, number>();
@@ -165,6 +167,12 @@ export class Casa {
     if (this.here || this.flight) return null;
     const { x, y, z } = p.clone().project(this.camera);
     return z > 1 ? null : [((x + 1) / 2) * this.width, ((1 - y) / 2) * this.height];
+  }
+
+  /** Where a box in the library is in the window for somebody who stands in there, wherever they are right now. Null when that is outside of it. */
+  outline(box: THREE.Box3): Rect | null {
+    aim(this.lookout, this.hallway(this.rooms.get('')!), this.width / this.height);
+    return outline(box, this.lookout, this.width, this.height, 0);
   }
 
   /** What the mouse points at, on an invisible wall so far away from the visitor. */

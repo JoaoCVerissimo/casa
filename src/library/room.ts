@@ -25,14 +25,15 @@ export async function open(casa: Casa): Promise<Room> {
   const friends: Friends = { owl: null, flying: false, cat: null };
   // It has only just landed.
   if (!casa.still && !casa.here) sign.flash(3);
+  const things = [shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), rules(casa, stage), ...library.doors, sign.thing(() => casa.hurrying)];
   return {
     id: '',
     stage,
     stand,
     clock,
     things: [
-      shelf(casa, stage.scene), book(casa), tv(casa, stage.scene), rules(casa, stage), ...library.doors, sign.thing(() => casa.hurrying),
-      cat(casa, stage, library.low, library.cat, friends, party?.rounds), owl(casa, stage, library.high, library.owl, friends),
+      ...things,
+      cat(casa, stage, library.low, library.cat, friends, things.map((t) => t.handle), party?.rounds), owl(casa, stage, library.high, library.owl, friends),
     ],
     alive: [{ it: clock.hands }, { it: library.cat.group, shade: library.cat.shade }, { it: library.owl.group }, ...(party ? [{ it: party.group }] : [])],
     light: (light, sun) => {
