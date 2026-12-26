@@ -1,5 +1,5 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import sharp from 'sharp';
+import { strFromU8, strToU8, unzipSync, unzlibSync, zipSync } from 'fflate';
+import sharp, { type Sharp } from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CLEANERS, heifNotes, riff } from './clean';
 import { jpegInfo, join, segments } from './jpeg';
@@ -22,11 +22,16 @@ const said = async (b: Uint8Array) => {
   const { exif, xmp, icc, orientation } = await sharp(b).metadata();
   return { exif: !!exif, xmp: !!xmp, icc: !!icc, orientation };
 };
+/** Everything that can be read in a file. A PNG may have packed its notes. */
+const words = (b: Uint8Array, k: string) => {
+  const packed = k === 'png' ? chunks(b).list.filter((it) => it.name === 'zTXt') : [];
+  return [b, ...packed.map(({ from, to }) => unzlibSync(b.subarray(b.indexOf(0, from) + 2, to)))].map((it) => strFromU8(it, true)).join('\n');
+};
 
 const files: Record<string, Uint8Array> = {};
 beforeAll(async () => {
   const xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/" dc:source="here"/></rdf:RDF></x:xmpmeta>';
-  const talk = (s: sharp.Sharp) => s.withExif(note).withXmp(xmp).withIccProfile('p3');
+  const talk = (s: Sharp) => s.withExif(note).withXmp(xmp).withIccProfile('p3');
   files.jpeg = bytes(await talk(from(3)).jpeg({ quality: 82 }).toBuffer());
   files.turned = bytes(await from(3).withMetadata({ orientation: 6 }).jpeg({ quality: 60, chromaSubsampling: '4:4:4', progressive: true }).toBuffer());
   files.png = bytes(await talk(from(4)).png().toBuffer());
@@ -70,8 +75,8 @@ describe('cleaning', () => {
       expect(after.exif && k !== 'avif', k).toBe(false);
       expect(await raw(clean), k).toEqual(await raw(files[k]!));
       for (const word of ['Casa', 'nobody', 'xmpmeta', 'dc:source']) {
-        expect(strFromU8(files[k]!, true).includes(word), `${k} ${word}`).toBe(true);
-        expect(strFromU8(clean, true).includes(word), `${k} ${word}`).toBe(false);
+        expect(words(files[k]!, k).includes(word), `${k} ${word}`).toBe(true);
+        expect(words(clean, k).includes(word), `${k} ${word}`).toBe(false);
       }
     }
   });
