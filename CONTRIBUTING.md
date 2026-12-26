@@ -154,6 +154,16 @@ The table in the planetarium knows where everything we have sent to other worlds
 
 `pnpm test` checks that no joint bends further than it goes, that nobody ends up in the floor, that the exercise has what it says it needs, and that every kind of workout still fits into every amount of time. Please be careful with `rough` and `impact`: people with loose joints rely on them.
 
+## A game
+
+1. **Its rules**, in a folder of its own in `src/games/`, in a file that knows nothing about the page. The test next to it compares them with something from outside: chess counts all positions after a few moves, and the numbers are known.
+2. **The game somebody plays**, in the same folder: a class that extends `Heard` from `src/games/table.ts`. It keeps what has happened so far, so that it is still there the next day, and it tells everybody when something has changed.
+3. **What it looks like**, in `set.ts`, and where it stands, in `src/games/plan.ts`. `table()` makes a place out of both.
+4. **What there is to read and to press**, in `src/games/sheets/`. Its name goes into `src/games/pages.ts`.
+5. **The light and a test**: `pnpm bake games`, `pnpm postcards games`, and `test/site/games.spec.ts`.
+
+Everything that can be done with a mouse can also be done with a keyboard and with a finger, and whoever has their screen read to them hears about each move. The names of games often belong to somebody, so please use the plain one.
+
 ## A room
 
 Rooms are more work, so please ask first. A room is a folder in `src/` like the others, and [docs/how-it-works.md](docs/how-it-works.md) goes through what is in it.

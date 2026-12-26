@@ -163,6 +163,16 @@ What gets lost on the way depends on the file, and there is no list of it. So `t
 
 **PDF pages** works the same way. PDF.js, which the reading room has as well (`src/lib/mozilla.ts`), copies whatever belongs to a page, and nothing gets drawn again. If all pages come from one file, its password stays. If they come from several, it is gone, and so are their titles and authors. The sheet says so beforehand, and afterwards it opens what came out and counts the pages.
 
+## Games
+
+In the games room, three look at the same game: the table, the sheet next to it, and the keyboard. None of them knows about the others. Each game is one object (`match.ts`, `game.ts` or `play.ts`), and whoever wants to know when something has changed asks it with `hear`. That is also where a second player will sit down one day.
+
+- **Chess** thinks in a worker, so that nothing stutters meanwhile (`chess/think.ts`). It looks a number of moves ahead, and how many depends on what somebody has asked for. The gentler it plays, the more often it takes a move that is only nearly the best one.
+- **Pool and pinball** calculate a thousand steps a second or more, no matter how many pictures the screen shows. So the same shot ends in the same way on a slow screen and on a fast one. On the billiard table the balls really slide, roll and spin, and the tests compare that with what physics says about them: whoever is hit in the middle rolls with five sevenths of its speed in the end.
+- **Patience** can't always be won, and nobody can tell from looking at it. So `scripts/deals.ts` has played thousands of deals to the end, and `patience/deals.ts` only has those that can be won, a year of them for each way to play. If the way of shuffling changes, the script has to run again. A test would notice.
+- **Where to stand** is not written down anywhere. `fit.ts` goes as close as it can while the whole board stays in the free part of the window, and that is a different spot on every phone.
+- While somebody plays, what they see of the rest of the room is a picture of it. Only what is on the table gets drawn.
+
 ## Other browsers
 
 All of this was made in Chrome, and GitHub also tries it in Safari's engine and in Firefox. What to look out for:
