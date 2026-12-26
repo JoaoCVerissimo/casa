@@ -182,6 +182,35 @@ test.describe('the walls', () => {
   }
 });
 
+/** Of the door to the games room, only the upper half shows. The television is in front of the rest. */
+const BEHIND: Record<string, string> = { games: 'tv' };
+for (const [name, width, height] of [['wide window', 1280, 720], ['phone', 390, 844]] as const) {
+  test(`whatever somebody touches on a ${name} is what they get, and not what is behind it`, async ({ page, visit }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let touched = 0;
+    for (const room of rooms) {
+      await visit(room && `${room}/`, { answers: world });
+      const all = await page.evaluate(() => {
+        const at = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('.spot')?.dataset.spot;
+        return [...document.querySelectorAll<HTMLElement>('.here .spot[data-spot]')].flatMap((it) => {
+          const { x, y } = it.getBoundingClientRect();
+          if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return [];
+          return { id: it.dataset.spot!, middle: at(x, y), top: at(x, y - parseFloat(it.style.getPropertyValue('--h')) * 0.38) };
+        });
+      });
+      touched += all.length;
+      for (const { id, middle, top } of all) {
+        // Words at the bottom may lie over something. They lead to the same places.
+        if (middle) expect(middle, id).toBe(BEHIND[id] ?? id);
+        if (BEHIND[id]) expect(top).toBe(id);
+      }
+    }
+    // On a phone, some of them are further to the side.
+    expect(touched).toBeGreaterThan(12);
+  });
+}
+
 test.describe('the light', () => {
   test.use({ drawn: true });
   for (const room of rooms) {
