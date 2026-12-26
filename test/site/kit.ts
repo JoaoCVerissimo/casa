@@ -79,6 +79,8 @@ const REMARKS = new RegExp([
   'Skipping unsupported feature name', 'classified as a bounce tracker',
   // What goes on inside Firefox when a test hands it a file, or takes one.
   'execution of microtasks on this page was reordered', 'chrome://juggler/',
+  // PDF.js writes down every font as regular, bold ones as well. Firefox puts that right, and mentions it.
+  'OS/2: Adjusting head\\.macStyle \\(regular\\) to match fsSelection',
 ].join('|'));
 
 /** What browsers say when somebody does not answer. In a few tests that is the idea. */

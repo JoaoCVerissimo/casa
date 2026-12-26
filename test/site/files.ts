@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from 'mediabunny';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
 /** Files for the tools. Most are made right here out of numbers, so nobody has to be asked whether they may be used. */
 export interface Given {
@@ -16,7 +16,7 @@ export const kept = (name: 'film.mp4' | 'phone.mov' | 'old.avi' | 'old.wmv' | 'p
 export const text = (name: string, words: string): Given => ({ name, mimeType: 'text/plain', buffer: Buffer.from(words) });
 
 /** A picture that looks different everywhere, with soft and with hard parts. */
-export function painted(width: number, height: number, clear = false): sharp.Sharp {
+export function painted(width: number, height: number, clear = false): Sharp {
   const channels = clear ? 4 : 3;
   const all = Buffer.alloc(width * height * channels);
   for (let y = 0, i = 0; y < height; y++)
@@ -30,7 +30,7 @@ export function painted(width: number, height: number, clear = false): sharp.Sha
     }
   return sharp(all, { raw: { width, height, channels } });
 }
-export const picture = async (name: string, made: sharp.Sharp): Promise<Given> => {
+export const picture = async (name: string, made: Sharp): Promise<Given> => {
   const end = name.split('.').pop()!;
   const kind = (end === 'jpg' ? 'jpeg' : end) as 'jpeg' | 'png' | 'webp' | 'gif' | 'tiff';
   const buffer = await made.toFormat(kind, kind === 'jpeg' ? { quality: 90 } : kind === 'webp' ? { lossless: true } : {}).toBuffer();

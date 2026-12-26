@@ -26,7 +26,8 @@ const KINDS = {
 
 const base = process.env.BASE ?? 'http://localhost:4321';
 const there = () => fetch(base).then((r) => r.ok, () => false);
-const own = (await there()) ? null : spawn('npx', ['astro', 'dev'], { cwd: fileURLToPath(new URL('..', import.meta.url)), stdio: 'ignore', detached: true });
+// If an agent asks, Astro has the site run in the background, and it would still be there afterwards. With this, it stays with whoever started it.
+const own = (await there()) ? null : spawn('npx', ['astro', 'dev', '--ignore-lock'], { cwd: fileURLToPath(new URL('..', import.meta.url)), stdio: 'ignore', detached: true });
 for (let i = 0; !(await there()); i++) {
   if (i > 60) throw new Error(`Nobody answers at ${base}`);
   await new Promise((go) => setTimeout(go, 500));

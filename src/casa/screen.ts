@@ -34,7 +34,8 @@ vec3 onScreen(vec3 c, bool light) {
 /** For shaders that three.js puts together, and that are only paint. */
 export const plain = { PLAIN: '' };
 
-const { ShaderChunk } = THREE;
+// Not `const { ShaderChunk } = THREE`: whoever takes three.js apart like that has all of it sent to every visitor.
+const ShaderChunk = THREE.ShaderChunk;
 ShaderChunk.colorspace_pars_fragment += SCREEN;
 ShaderChunk.colorspace_fragment = `
 #ifdef PLAIN

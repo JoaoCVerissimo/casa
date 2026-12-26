@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { dice } from '../../lib/dice';
 import { join } from './jpeg';
@@ -223,7 +223,7 @@ describe('something nobody can read', () => {
   });
 
   it('is not there in a photo, no matter what was done to it', async () => {
-    const done: Record<string, (s: sharp.Sharp) => sharp.Sharp> = {
+    const done: Record<string, (s: Sharp) => Sharp> = {
       nothing: (s) => s, brighter: (s) => s.linear(1.25, 6), darker: (s) => s.linear(0.8, 0), 'more contrast': (s) => s.linear(1.4, -40), sharper: (s) => s.sharpen({ sigma: 1.4 }), soft: (s) => s.blur(1.5), grey: (s) => s.grayscale(), larger: (s) => s.resize(700, 525), smaller: (s) => s.resize(240, 180),
     };
     for (const [name, how] of Object.entries(done))
