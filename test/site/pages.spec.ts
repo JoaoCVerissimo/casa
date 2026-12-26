@@ -29,7 +29,7 @@ test('an address nobody lives at leads back to the library', async ({ page }) =>
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'music/records']) {
+  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'music/records', 'games/books']) {
     test(`/${id} can still be read`, async ({ page }) => {
       await page.goto(`/${id && `${id}/`}`);
       const words = (await page.locator('.place.here').innerText()).trim();
@@ -98,6 +98,22 @@ test.describe('with a bad connection', () => {
     await alive(page);
     // The next one that gets lost gets another try as well.
     expect(await page.evaluate(() => sessionStorage.lost)).toBeUndefined();
+  });
+  test('does not mind when somebody else has put a script in here, and that one gets lost', async ({ page }) => {
+    let visits = 0;
+    page.on('request', (it) => it.isNavigationRequest() && visits++);
+    // An extension of the browser does this, and so does Vercel in its previews. The rules of the page keep it out.
+    await page.route('**/music/', async (route) => {
+      const answer = await route.fetch();
+      const body = (await answer.text()).replace('</head>', '<script src="https://stranger.test/toolbar.js"></script></head>');
+      await route.fulfill({ response: answer, body });
+    });
+    const turnedAway = page.waitForEvent('console', (it) => it.text().includes('https://stranger.test/toolbar.js'));
+    await page.goto('/music/');
+    await turnedAway;
+    await alive(page);
+    await expect(page.locator('html')).toHaveClass(/live/);
+    expect(visits).toBe(1);
   });
   test('turns into something to read when a script never arrives', async ({ page }) => {
     await lose(page, /_astro\/.*\.js$/, Infinity);

@@ -17,6 +17,8 @@ const OWN: Record<string, string[]> = {
   // The labels that say what is on follow people around the house.
   music: ['[data-music', '.playing'],
   reading: ['[data-reading', "[data-room='reading']", '.aloud'],
+  // Those that teach how to play. They only come along when somebody goes to the shelf.
+  books: ['[data-games'],
 };
 
 const sheets = readdirSync(src, { recursive: true }).map(String).filter((f) => f.endsWith('.css'));

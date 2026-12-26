@@ -34,6 +34,8 @@ export interface Thing {
    * until something in there changes. So nothing of the room may be in front of it.
    */
   draw?(renderer: THREE.WebGLRenderer, pose: Pose, aspect: number, share: number): void;
+  /** What it draws can be seen from the other places in the room as well, like pieces on a table. */
+  around?: boolean;
 }
 
 export interface Place extends Thing {

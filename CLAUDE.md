@@ -1,6 +1,6 @@
 # casa
 
-A house of rooms drawn with three.js, at https://biggerontheinside.dev. Astro and TypeScript, plain CSS, no framework, and no server of its own: `pnpm build` makes nothing but files.
+A house of rooms drawn with three.js, at https://biggerontheinside.dev. Astro and TypeScript, plain CSS, no framework. `pnpm build` makes nothing but files, and next to them there are a few small functions, `api/`, for whatever two browsers have to know about each other.
 
 - [docs/how-it-works.md](docs/how-it-works.md) says why things are the way they are. Read the part about what you are going to change, before you change it.
 - [CONTRIBUTING.md](CONTRIBUTING.md) says step by step how to add a record, a book, a tool, a mission, an exercise or a room. Follow it to the letter.
@@ -35,7 +35,7 @@ pnpm exec astro build && pnpm exec playwright test --project=works --no-deps tes
 
 ## What goes wrong most often
 
-- **A gap in a wall.** Behind every door is the next room, already drawn, so it shines through any gap. A box only has the sides that its line in the plan names, and one that sticks out by two centimetres needs an underside as well. `the walls` in `test/site/house.spec.ts` looks for holes.
+- **A gap in a wall.** Behind every door is the next room, already drawn, so it shines through any gap. A box only has the sides that its line in the plan names, and one that sticks out by two centimetres needs an underside as well. `the walls` in `test/site/house.spec.ts` looks for holes, and for anything of that room outside of its door.
 - **The wood changes everywhere.** `shell()` in `src/casa/shell.ts` picks the grain of one side after the other with the same dice. Whatever is new comes last, or every board after it looks different.
 - **Light in the wrong places.** The size of a box, and which sides of it can be seen, decide where its light is on the sheet. Change either, and it has to be baked again.
 - **A slow first visit.** Every new shader costs a tenth of a second. Use `made()` with the skins there are. `test/site/thrift.spec.ts` counts shaders and bytes: if it complains, change your code, not its numbers.
@@ -65,6 +65,6 @@ pnpm exec astro build && pnpm exec playwright test --project=works --no-deps tes
 - **This repository is public, for good.** No keys, no private addresses, nothing about anybody that isn't already public. `src/data/profile.ts` only has what can be checked somewhere else.
 - **Nothing is made up:** no numbers, reviews, clients or books that nobody has read.
 - **Music and books** only with a reason in `rights` and a link in `source`. CONTRIBUTING.md says which reasons count.
-- **Files never leave the computer** of whoever opens them, in any tool. Nothing here is advice about money.
+- **Files never leave the computer** of whoever opens them, in any tool but the tube post, which is there to send them. Whatever goes to `api/mine.ts` or `api/post.ts` is locked before that, in the browser. Nothing here is advice about money.
 
 These are made by scripts and too long to be read. Change the script, not the file: `src/planetarium/live/paths.json`, `src/planetarium/sky/*.json`, `src/finance/market/names.txt`, `src/reading/books/*/heard.json`, and every `light.json`.

@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { LOCK } from './test/lock.ts';
 
 /**
  * The tests that need a browser. They look at the finished site, so it has to be built first; `pnpm test:site` does both.
@@ -21,7 +22,8 @@ const own = SCREENS && { env: { ...process.env, DISPLAY: `:${Number(SCREENS) + N
 const rest = { testIgnore: site ? /speed|finished/ : /speed/, grepInvert: /@heard/ };
 const chrome = {
   channel: 'chrome',
-  launchOptions: { args: ['--hide-scrollbars', '--ignore-gpu-blocklist', ...(mac && !process.env.BY_HAND ? ['--use-angle=metal', '--enable-gpu'] : BY_HAND)] },
+  // Two devices that look for each other are both this one here. Chrome would only tell them that under a made-up name, and not every computer knows how to look that up.
+  launchOptions: { args: ['--hide-scrollbars', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', ...(mac && !process.env.BY_HAND ? ['--use-angle=metal', '--enable-gpu'] : BY_HAND)] },
 };
 
 export default defineConfig({
@@ -64,5 +66,5 @@ export default defineConfig({
     // All pages with the real neighbours, one after the other, because some of them only answer so often.
     { name: 'live', testDir: 'test/live', ...alone, use: chrome },
   ],
-  ...(!site && { webServer: { command: `node --experimental-strip-types --no-warnings scripts/serve.ts ${port}`, url: `http://127.0.0.1:${port}`, reuseExistingServer: true, stdout: 'ignore' } }),
+  ...(!site && { webServer: { command: `node --experimental-strip-types --no-warnings scripts/serve.ts ${port}`, url: `http://127.0.0.1:${port}`, reuseExistingServer: true, stdout: 'ignore', env: { HOUSE_LOCK: LOCK } } }),
 });

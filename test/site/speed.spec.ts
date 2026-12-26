@@ -12,6 +12,7 @@ import { world } from './world';
  * What can be counted instead of timed is in `thrift.spec.ts`.
  */
 const TRIES = 3;
+const CHRISTMAS = '2026-12-24T19:00';
 
 /** Tries until it is good enough. If it never is, the best try says how far off it was. */
 async function best<T extends Record<string, number>>(limits: T, attempt: () => Promise<T>): Promise<T> {
@@ -89,6 +90,11 @@ test.describe('a first visit', () => {
       test(`to the ${room || 'library'} on ${name}`, async ({ browser, baseURL }) => {
         check(`milliseconds`, await best(limits, () => arrives(browser, baseURL!, room, who)), limits);
       });
+  // On no other day is there so much in the library.
+  test('to the library on a slow phone, on Christmas Eve', async ({ browser, baseURL }) => {
+    const limits = { seen: 1000, alive: 5500 };
+    check('milliseconds', await best(limits, () => arrives(browser, baseURL!, `?at=${CHRISTMAS}`, phone)), limits);
+  });
 });
 
 /* Moving ----------------------------------------------------------------------------------------- */
@@ -130,6 +136,17 @@ test.describe('moves smoothly', () => {
     await visit('');
     await wait(page, 2);
     check('ms a picture', await best(SMOOTH, () => pictures(page, () => wait(page, 3))), SMOOTH);
+  });
+
+  test('the library on Christmas Eve, with somebody standing in it, and the way to the shelf and back', async ({ visit, page }) => {
+    await visit('', { at: CHRISTMAS });
+    await wait(page, 4);
+    check('ms a picture', await best(SMOOTH, () => pictures(page, () => wait(page, 3))), SMOOTH);
+    await go(page, 'shelf');
+    check('on the way, ms a picture', await best(SMOOTH, () => pictures(page, async () => {
+      await go(page, '');
+      await go(page, 'shelf');
+    })), SMOOTH);
   });
 
   for (const id of ['shelf', 'book', 'tv', 'rules', ...rooms.slice(1)])

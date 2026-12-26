@@ -1,0 +1,458 @@
+/* The books on how to play: a list of them on the sheet, and the one that lies open in front of everything else. */
+[data-games='books'] {
+  --free: 42dvh;
+
+  [data-book='chess'] {
+    --c: #5b2d1c;
+  }
+  [data-book='pool'] {
+    --c: #1f4a36;
+  }
+  [data-book='patience'] {
+    --c: #6d2420;
+  }
+  [data-book='pinball'] {
+    --c: #234059;
+  }
+  .emblem {
+    width: 30px;
+    fill: #e2bd72;
+  }
+}
+[data-games] .four {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    padding: 8px 10px 8px 0;
+    text-decoration: none;
+  }
+  a:hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+  /* A small one of each, from the front. */
+  i {
+    display: grid;
+    flex: none;
+    width: 58px;
+    height: 78px;
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 14%), var(--c);
+    box-shadow:
+      inset 0 0 0 5px var(--c),
+      inset 0 0 0 6px #b98f4d,
+      3px 3px 0 -1px #efe0bd,
+      4px 5px 9px rgb(40 20 5 / 0.45);
+    place-items: center;
+    transition: translate 0.2s;
+  }
+  a:hover i {
+    translate: 0 -3px;
+  }
+  b {
+    display: block;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+}
+
+[data-games] .reading {
+  --gap: 14px;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: clamp(17px, 0.6vw + 1.6dvh, 25px);
+  line-height: 1.36;
+
+  &[open] {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+  }
+  &::backdrop {
+    background: rgb(30 16 8 / 0.66);
+    backdrop-filter: blur(7px);
+  }
+
+  .cover {
+    position: relative;
+    width: min(1320px, 100vw - 56px);
+    height: min(820px, 100dvh - 100px);
+    padding: var(--gap);
+    background: linear-gradient(90deg, transparent calc(50% - 26px), rgb(0 0 0 / 0.4) 50%, transparent calc(50% + 26px)), var(--c, #48291a);
+    box-shadow:
+      inset 0 0 0 5px var(--c, #48291a),
+      inset 0 0 0 6px #b98f4d,
+      0 40px 70px -20px rgb(0 0 0 / 0.8);
+    perspective: 4600px;
+    perspective-origin: 50% 40%;
+    /* A finger goes up and down to read, and to the side to turn the page. */
+    touch-action: pan-y pinch-zoom;
+  }
+  .paper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 100%;
+  }
+  .leaf {
+    min-width: 0;
+    height: 100%;
+    padding: 5.6% 6% 4%;
+    overflow: hidden auto;
+    background: #fbf2dd;
+    scrollbar-width: thin;
+    scrollbar-color: #c4a778 transparent;
+  }
+  /* Down the middle, where they are sewn together, it gets darker. */
+  .left {
+    background: linear-gradient(270deg, rgb(90 55 15 / 0.38), rgb(90 55 15 / 0.08) 5%, transparent 13%), #fbf2dd;
+  }
+  .right {
+    background: linear-gradient(90deg, rgb(90 55 15 / 0.38), rgb(90 55 15 / 0.08) 5%, transparent 13%), #fbf2dd;
+  }
+
+  h2 {
+    font-size: 1.95em;
+    text-wrap: balance;
+  }
+  .text {
+    hyphens: manual;
+    text-wrap: pretty;
+
+    > * {
+      margin: 0.72em 0 0;
+    }
+    ul {
+      padding-left: 1.1em;
+    }
+    li + li {
+      margin-top: 0.32em;
+    }
+    li::marker {
+      color: #a3331f;
+    }
+  }
+  .first {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+
+    .emblem {
+      width: 92px;
+      margin-bottom: 26px;
+      fill: var(--c);
+    }
+    h2 {
+      font-size: 2.5em;
+    }
+    .text {
+      max-width: 22em;
+      margin-top: 1em;
+    }
+  }
+  /* As many lines as there are pages. In a low window they move closer together. */
+  nav {
+    height: 100%;
+  }
+  nav ol {
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+    height: 100%;
+    max-height: calc(var(--n) * 1.72em);
+    margin: 0;
+    padding: 0;
+    line-height: 1.12;
+    list-style: none;
+  }
+  nav a {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    padding-inline: 4px;
+    text-decoration: none;
+  }
+  nav a::before {
+    flex: 1;
+    order: 1;
+    border-bottom: 1.5px dotted #a98d62;
+    content: '';
+  }
+  nav b {
+    order: 2;
+    font-weight: 400;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  nav a:hover span {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  /* The picture gets whatever the words under it leave. */
+  .right:has(.picture) {
+    display: flex;
+  }
+  .picture {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+  }
+  .print {
+    position: relative;
+    flex: 1;
+    min-height: 210px;
+
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'EB Garamond Variable', Garamond, serif;
+      font-variant-numeric: lining-nums;
+    }
+  }
+  figcaption {
+    flex: none;
+  }
+  .says {
+    /* Three lines, so that nothing jumps when there is more to say. */
+    min-height: 4.1em;
+    margin: 0;
+    font-style: italic;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .row {
+    flex-wrap: nowrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .key {
+    font-size: 19px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .key svg {
+    width: 14px;
+    height: 14px;
+    fill: currentcolor;
+    vertical-align: -1px;
+  }
+  .row .key:not(.quiet) {
+    min-width: 116px;
+    padding: 8px 14px 10px;
+
+    svg {
+      margin-right: 7px;
+    }
+  }
+  .level {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    background: linear-gradient(#90713f, #90713f) 0 50% / 100% 1px no-repeat;
+    box-shadow: none;
+  }
+
+  .under {
+    display: flex;
+    gap: 10px 26px;
+    align-items: center;
+    justify-content: center;
+    padding-top: 18px;
+  }
+  .turns {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .where {
+    min-width: 5.4em;
+    margin: 0;
+    color: var(--cream);
+    font-size: 19px;
+    text-align: center;
+  }
+  .under .key.quiet {
+    background: rgb(40 22 12 / 0.55);
+    box-shadow: inset 0 0 0 1px #b98f4d;
+    color: var(--cream);
+  }
+  .under .key.quiet:hover {
+    background: #4a2c1a;
+  }
+  .under :focus-visible {
+    outline-color: var(--gold);
+  }
+
+  /* A page on its way over, and the one it leaves behind. */
+  .flap,
+  .old {
+    position: absolute;
+    top: var(--gap);
+    bottom: var(--gap);
+    width: calc(50% - var(--gap));
+  }
+  .flap.on,
+  .old.off {
+    left: 50%;
+  }
+  .flap.off,
+  .old.on {
+    right: 50%;
+  }
+  .flap {
+    transform-style: preserve-3d;
+    transform-origin: 0 50%;
+
+    &.off {
+      transform-origin: 100% 50%;
+    }
+    .leaf {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      backface-visibility: hidden;
+    }
+    .back {
+      transform: rotateY(180deg);
+    }
+  }
+}
+
+/* A phone that lies on its side. The picture and its keys have to fit in at the same time. */
+@media (max-height: 479px) and (min-width: 621px) {
+  [data-games] .reading {
+    --gap: 9px;
+
+    .cover {
+      width: calc(100vw - 20px);
+      height: calc(100dvh - 64px);
+    }
+    .leaf {
+      padding: 14px 4% 10px;
+    }
+    .picture {
+      gap: 4px;
+    }
+    .print {
+      min-height: 120px;
+    }
+    .says {
+      min-height: 1.4em;
+    }
+    .row {
+      margin-top: 4px;
+    }
+    .under {
+      padding-top: 9px;
+    }
+  }
+}
+
+/* On a phone there is one long page instead of two: what it is called, the picture, and then the words. */
+@media (max-width: 860px) and (min-height: 480px), (max-width: 620px) {
+  [data-games] .reading {
+    --gap: 9px;
+    font-size: 19px;
+
+    &[open] {
+      align-content: stretch;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .cover {
+      width: 100vw;
+      height: 100%;
+    }
+    .paper {
+      display: flex;
+      flex-direction: column;
+      padding: 22px 20px 30px;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      background: #fbf2dd;
+    }
+    .paper .leaf {
+      display: contents;
+    }
+    h2 {
+      flex: none;
+      font-size: 31px;
+    }
+    .first .emblem {
+      flex: none;
+      margin: 10px auto 14px;
+    }
+    .text {
+      order: 2;
+    }
+    nav {
+      flex: none;
+      order: 3;
+      height: auto;
+      margin-top: 22px;
+    }
+    nav ol {
+      display: block;
+      height: auto;
+      max-height: none;
+    }
+    nav a {
+      padding-block: 7px;
+    }
+    .picture {
+      flex: none;
+      order: 1;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    /* As high as it wants to be, but the words under it have to fit in as well. */
+    .print {
+      min-height: 0;
+
+      svg {
+        position: static;
+        display: block;
+        height: auto;
+        max-height: 50dvh;
+      }
+    }
+    .says {
+      min-height: 2.75em;
+    }
+    .under {
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding: 10px 10px max(12px, env(safe-area-inset-bottom));
+    }
+    .turns {
+      flex: 0 0 100%;
+      order: -1;
+      justify-content: center;
+    }
+    .turns .key {
+      padding-inline: 30px;
+    }
+  }
+}

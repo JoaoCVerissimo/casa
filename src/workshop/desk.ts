@@ -28,6 +28,8 @@ const desks = new Desks<News, Hand>(
     lock: () => import('./tools/lock'),
     cut: () => import('./tools/cut'),
     pages: () => import('./tools/pages'),
+    post: () => import('./tools/post'),
+    trunk: () => import('./tools/trunk'),
   },
   (id) => document.querySelector<HTMLElement>(`[data-tool="${id}"]`)!,
   'This tool did not arrive. Are you online? ',

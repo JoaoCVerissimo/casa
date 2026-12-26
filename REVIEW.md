@@ -6,13 +6,14 @@ CONTRIBUTING.md and CLAUDE.md have the rules. This is what matters most, and wha
 
 Only these, each with the file and line, and with what a visitor would see or lose:
 
-- Somebody's file, or anything about it, leaves their computer. Also its name, in an address or an error message.
+- Somebody's file, or anything about it, leaves their computer, and not because they have put it into the tube post. Or something gets to `api/mine.ts` or `api/post.ts` that is not locked. Also its name, in an address or an error message.
 - A script or a stranger's text gets into the page as HTML, or `src/lib/guard.ts` or `src/data/neighbours.ts` lets somebody through who isn't needed.
 - A key, a private address, or something about a person that isn't public yet. In code, tests, pictures and what is written inside pictures.
 - Music, a book, a picture or data without a good `rights` and a `source` that really says so. An old composition doesn't make a recording free. Neither does being on YouTube.
 - A tool that loses something without saying so before, or says something about a file that isn't true.
 - A sum about time, money or the sky that is wrong, or that nothing outside of this repository has been compared with.
 - A price that doesn't say whether it is live, late or old.
+- Something that gets onto a table for two (`src/games/together/`) without the referee having looked at it, a question without an end, or a name, an address or a key that gets written down there.
 - A room that keeps drawing while nothing moves, or a listener, a sound or a worker that stays behind when somebody leaves.
 - `.github/`: more permissions, another trigger, an action from somebody new, or another name for the job "The most important things".
 - A new package, or a new version of `three` together with anything else.

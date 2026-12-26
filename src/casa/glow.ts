@@ -3,13 +3,20 @@ import { Bright } from './bright';
 import type { Vec } from './plan';
 import { lettering } from './shell';
 
-const HALO = () => lettering(128, 128, (g) => {
-  const glow = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, a] of [[0, 1], [0.12, 0.55], [0.3, 0.2], [0.6, 0.05], [1, 0]] as const) glow.addColorStop(at, `rgb(255 255 255 / ${a})`);
-  g.fillStyle = glow;
-  g.fillRect(0, 0, 128, 128);
+/** Something round that gets thinner towards its edge. */
+const round = (size: number, stops: [at: number, much: number][]) => lettering(size, size, (g) => {
+  const half = size / 2;
+  const it = g.createRadialGradient(half, half, 0, half, half, half);
+  for (const [at, a] of stops) it.addColorStop(at, `rgb(255 255 255 / ${a})`);
+  g.fillStyle = it;
+  g.fillRect(0, 0, size, size);
 });
 let halo: THREE.Texture | undefined;
+let shade: THREE.Texture | undefined;
+/** What there is around a lamp in the dark. */
+export const haloed = (): THREE.Texture => (halo ??= round(128, [[0, 1], [0.12, 0.55], [0.3, 0.2], [0.6, 0.05], [1, 0]]));
+/** What lies under something small, when the light comes from above. */
+export const shaded = (): THREE.Texture => (shade ??= round(64, [[0, 1], [0.35, 0.86], [0.6, 0.42], [0.82, 0.1], [1, 0]]));
 /** What it is drawn on. It turns towards whoever looks at it. */
 const SQUARE = new THREE.PlaneGeometry();
 
@@ -18,8 +25,7 @@ export class Glow {
   private material: Bright;
 
   constructor(private scene: THREE.Object3D) {
-    halo ??= HALO();
-    this.material = new Bright({ map: halo, faces: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    this.material = new Bright({ map: haloed(), faces: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
   }
 
   get colour(): THREE.Color {

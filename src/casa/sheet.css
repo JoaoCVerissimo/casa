@@ -112,14 +112,14 @@
       opacity: 0;
       animation: under linear both;
       animation-timeline: scroll(nearest);
-      animation-range: calc(42dvh - var(--strip) - 10px) calc(42dvh - var(--strip) + 6px);
+      animation-range: calc(var(--free, 42dvh) - var(--strip) - 10px) calc(var(--free, 42dvh) - var(--strip) + 6px);
       content: '';
     }
   }
   .live .sheet,
   .sheet {
     width: auto;
-    margin: calc(42dvh - var(--strip, 0px)) 0 0;
+    margin: calc(var(--free, 42dvh) - var(--strip, 0px)) 0 0;
     min-height: 58dvh;
     padding: 28px 24px 44px;
   }
@@ -169,6 +169,10 @@ html:not(.live) .sheet {
   }
   .problem {
     color: #96281b;
+  }
+  /* As long as nothing is wrong, it takes no room. But it is still there, or nobody would read out what it says later. */
+  .stack > * + .problem:empty {
+    margin-top: -18px;
   }
 
   /* Buttons are leather, with the same gold rule the labels have. */
@@ -302,6 +306,12 @@ html:not(.live) .sheet {
     color: inherit;
     font: inherit;
     font-variant-numeric: lining-nums tabular-nums;
+  }
+  textarea {
+    height: auto;
+    padding: 8px 11px 10px;
+    line-height: 1.35;
+    resize: vertical;
   }
   select {
     padding-right: 34px;

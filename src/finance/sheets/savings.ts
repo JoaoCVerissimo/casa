@@ -1,7 +1,7 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { Chart } from '../../casa/chart';
 import { choice, field, fill, h, tick } from '../../casa/dom';
-import { keep } from '../../casa/keep';
+import { keep, whenever } from '../../casa/keep';
 import { money, plain, read, short, type Currency } from '../../lib/numbers';
 import { dated } from '../../lib/written';
 import { course, overtaken, steps, type Course, type Plan } from '../growth';
@@ -105,9 +105,18 @@ export function mount({ body, tell }: Desk<SavingsNews>): Hand {
     tell({ stacks: steps(now, STACKS) });
   }
 
+  const currency = choice<Currency>('Currency', [['EUR', 'Euro'], ['USD', 'Dollar'], ['GBP', 'Pound']], my.currency, (c) => ((my.currency = c), work()));
+  // Somebody has changed it in another window, or on another device.
+  whenever('workshop:savings', () => {
+    for (const id of Object.keys(ASKS) as Ask[]) inputs[id].value = my[id];
+    raise.box.checked = my.raise;
+    currency.value = my.currency;
+    work();
+  });
+
   fill(
     body,
-    choice<Currency>('Currency', [['EUR', 'Euro'], ['USD', 'Dollar'], ['GBP', 'Pound']], my.currency, (c) => ((my.currency = c), work())).el,
+    currency.el,
     h('div', { class: 'asks' }, asks),
     raise.el,
     h('p', { class: 'source' }, 'The last two are guesses, and they are yours. An inflation of 2% is what the European Central Bank aims for. How much something is going to grow, nobody knows.'),

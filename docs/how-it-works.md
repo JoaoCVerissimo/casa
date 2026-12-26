@@ -27,6 +27,8 @@ A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/ca
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
 
+While somebody reaches for a door, the library and the room behind it get drawn one after the other. A room is larger than its walls: there is a sky around it, and the sun shines through its windows and out on the other side. So from the library a room only gets drawn in the opening of its door (`opening` in `src/casa/casa.ts`), and nothing of it can end up between the bookshelves.
+
 ## Light
 
 Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. What it does work out by itself is the sun, with real shadows, because that moves.
@@ -34,6 +36,12 @@ Computers can't work out in a sixtieth of a second how light bounces around in a
 - `Plan.box`, `Plan.piece` and the others put something into the plan, and with it into that light. After moving any of it, `pnpm bake <room>`.
 - Things that move can't be in there. They take their light from a `probe`: a spot in the plan where it was measured from all sides. Whoever walks around, like the cat, mixes a few of them (`Probe.set` in `src/casa/probe.ts`).
 - `src/casa/light.ts` says how bright the sky and the lamps are at any time of day.
+
+## Special days
+
+On a few days a year the library is decorated. `src/library/days/calendar.ts` is the only place that knows which ones, and it works out Easter by itself. On those days `days.ts` sends for what belongs to them, on all the others for nothing.
+
+What has been put there for a few days is not in the light that `pnpm bake` works out. So it takes its own from the probes that the cat uses on the floor, and from the ones along the railings and on the table. It throws a soft shadow that is only painted on. The picture that is there before the room is (see [Arriving](#arriving)) shows the library without any of it.
 
 ## Materials
 
@@ -80,7 +88,7 @@ The same thing happens when a new version goes online while somebody is inside: 
 `src/data/neighbours.ts` is everybody the house asks for something, and three things go by that list:
 
 - The house rules, on the brass stand in the library, show it to whoever wants to know.
-- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
+- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The one thing that rule doesn't cover is a line straight to another device, and only the tube post lays one. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
 - Every Monday somebody looks whether they all still answer, see `test/live/`.
 
 `ask` in `src/lib/ask.ts` is how to ask them. It gives up after a while, and it doesn't come back at once to somebody who has said that this is too much. If there are two who know the same thing, the second one is only asked when the first one doesn't answer.
@@ -162,6 +170,58 @@ Saving a film again makes it a little worse every time. So **Cut a film** takes 
 What gets lost on the way depends on the file, and there is no list of it. So `terms` cuts off a tenth of a second, compares what it says about itself with the original, and the sheet says what is missing before anybody presses the button.
 
 **PDF pages** works the same way. PDF.js, which the reading room has as well (`src/lib/mozilla.ts`), copies whatever belongs to a page, and nothing gets drawn again. If all pages come from one file, its password stays. If they come from several, it is gone, and so are their titles and authors. The sheet says so beforehand, and afterwards it opens what came out and counts the pages.
+
+## Games
+
+In the games room, three look at the same game: the table, the sheet next to it, and the keyboard. None of them knows about the others. Each game is one object (`match.ts`, `game.ts` or `play.ts`), and whoever wants to know when something has changed asks it with `hear`.
+
+- **Chess** thinks in a worker, so that nothing stutters meanwhile (`chess/think.ts`). It looks a number of moves ahead, and how many depends on what somebody has asked for. The gentler it plays, the more often it takes a move that is only nearly the best one.
+- **Pool and pinball** calculate a thousand steps a second or more, no matter how many pictures the screen shows. So the same shot ends in the same way on a slow screen and on a fast one. On the billiard table the balls really slide, roll and spin, and the tests compare that with what physics says about them: whoever is hit in the middle rolls with five sevenths of its speed in the end.
+- **Patience** can't always be won, and nobody can tell from looking at it. So `scripts/deals.ts` has played thousands of deals to the end, and `patience/deals.ts` only has those that can be won, a year of them for each way to play. If the way of shuffling changes, the script has to run again. A test would notice.
+- **Where to stand** is not written down anywhere. `fit.ts` goes as close as it can while the whole board stays in the free part of the window, and that is a different spot on every phone.
+- While somebody plays, what they see of the rest of the room is a picture of it. Only what is on the table gets drawn.
+- **The books on how to play** (`books/`) are not films that somebody has recorded. A page says how the board stands and what somebody does, `books/films/` has the game play that, and `books/draw/` draws it. So a book can't show a move that the game would not allow, and when the rules change, the pictures change as well, or a test says which page is not true any more. Browsers don't all round the last digit the same way. That is why the tests also play every shot a hair to the side, and nothing may come out differently.
+
+### With somebody else
+
+Two people play at a table that lies on a server, see `src/games/together/`. The files in `api/` are the only things in this house that don't run in somebody's browser.
+
+- **Slips of paper.** On a table there are slips, each with a name: who sits where, the first move, the second one. Once a slip is there, nobody can change it (`store.ts`). So it doesn't matter who is faster when two do something at the same moment, or when a browser sends the same move twice because it has not heard an answer.
+- **The server knows the rules.** It is the same file that the browser has, so nobody can put anything on a table that the game wouldn't allow. That is also why the imports in there end in `.ts`: Vercel and Node read them the way they are.
+- **Whoever has the link** can take the free chair or watch, and nobody can guess one. A browser makes up a key for its own chair and keeps it. The server only writes down a fingerprint of that key, and neither a name nor an address.
+- **Asking again and again** is less elegant than a line that stays open, but two moves a minute don't need one, and Vercel would cut it after five minutes anyway. `pace.ts` says how often: every two seconds right after a move, once a minute when somebody thinks for long, and not at all when nobody is there.
+- **Pool sends the shot, and not where the balls end up.** Three computers work that out: both players' and the server. They have to agree to the last digit, or the next shot would be a different one. Browsers may round a sine as they like, but adding, multiplying and square roots are the same everywhere. So the balls only use those, and `games/exact.ts` makes the rest out of them. A test reads the files and complains about any other sum.
+- **There is an end to everything**: 100 new tables a day, 600 moves in a game of chess and 200 shots at pool, and a week until a table that nobody touches gets cleared away.
+
+### The lists of the best
+
+- **Nobody is believed.** Whoever wants to be on a list sends what they have done: every shot, every move of a card, or at which step of the machine which flipper went up. The server plays all of that once more, and only takes the number that comes out (`games/scores/service.ts`). None of it is kept, only three letters and the number.
+- **What does not get onto the list costs nothing.** The server looks at that first, and plays the game again only if it would be good enough.
+- **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
+- **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
+
+## What is only for whoever lives here
+
+There are no accounts, only one password. It belongs to the house, and the house doesn't know it.
+
+- **The password stays in the browser.** `mine/secret.ts` stirs it a million times, and makes two things out of what comes out: a key that locks and unlocks, and a proof to show at the door. The server only has a fingerprint of the proof, `HOUSE_LOCK` (`server/lock.ts`). Whoever steals that, or the whole database, can still neither open the door nor read anything.
+- **Twelve wrong passwords an hour** are enough from one address. That is only kept in memory, and it is there to keep the curious from costing anything. What keeps them out is a good password, so the trunk doesn't accept a weak one.
+- **A device keeps the key, and not the password.** The key lies in the browser's own store (`mine/held.ts`), in a form that no script can read out, not even one of ours.
+
+### The trunk
+
+- **One out of two.** Two devices may both have changed something before they hear of each other. So each one remembers what was in the trunk the last time, and `mine/things.ts` has a rule for everything that goes along: workouts of both go into the same diary, a book is where somebody has read last, the better record stays. A game that was not finished on either of them can only be one of the two, and that is the one somebody has touched last. When a device is new, that is the one in the trunk.
+- **Only what is on the list goes along.** A room that keeps something new stays on its device until somebody writes a rule for it.
+- **Nobody writes over anybody.** Every version has a number, and the server only takes the next one. Whoever comes too late gets the newer one first, and tries again.
+- **Rooms don't know about it.** They keep things with `keep()`, as always, and the trunk hears of it. When something comes in, it looks to them as if another window had changed it, and `whenever()` tells them.
+- Nobody who has no key loads more than a line of all this.
+
+### The tube post
+
+- **A code is a name and a key.** Twelve letters and digits, and out of them the browser makes both (`post/code.ts`). The server only hears the name. It can't make the code out of that, so it has no idea what it is keeping.
+- **Reading is deleting.** `GETDEL` does both in one go, so there is no moment in which two could have the same note. That is also why somebody has to press a button first: programs that open every link in a chat, to show a preview, would read it before the person does.
+- **Files don't come by here.** Two browsers can talk to each other directly, over WebRTC, as soon as each knows where the other one is. They leave that for each other under the name of the code, locked, and ask Cloudflare's server what their address looks like from outside. Everything else goes from one to the other. Some networks let nobody through like that, for example in offices. Then the sheet says so. A server that passes the files on would help, and it would cost something for every gigabyte.
+- **The one who comes begins.** A browser's way in from outside closes after half a minute if nobody uses it, and by then hardly anybody has typed a code.
 
 ## Other browsers
 

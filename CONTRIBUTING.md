@@ -129,7 +129,7 @@ What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `
 
 A tool about money works the same way, but it belongs in `src/finance/`: its name is in `pages.ts`, the sheet in `sheets/`, the thing in `things/`, and prices come from `market/`.
 
-**Three promises every tool keeps.** Files never leave the computer. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
+**Three promises every tool keeps.** Files never leave the computer, unless sending them is what the tool is for, like the tube post. When something gets lost or could go wrong, it says so before, not after. And if it asks somebody on the internet, it is a source that works without a key, and there is a link to it on the sheet.
 
 **If it needs somebody new,** it begins with a line in `src/data/neighbours.ts`. Browsers let nobody through who is not on that list, and the house rules show it to everybody. Then it needs an answer that is made up, for `test/site/`, and a test in `test/live/neighbours.spec.ts` that asks for the real one. What that test is called is what the e-mail says on the day they stop answering.
 
@@ -153,6 +153,31 @@ The table in the planetarium knows where everything we have sent to other worlds
 3. When the coach picks it: its id in `BEST`, further down in the same file. The best ones come first, because whoever has little time only gets those.
 
 `pnpm test` checks that no joint bends further than it goes, that nobody ends up in the floor, that the exercise has what it says it needs, and that every kind of workout still fits into every amount of time. Please be careful with `rough` and `impact`: people with loose joints rely on them.
+
+## A game
+
+1. **Its rules**, in a folder of its own in `src/games/`, in a file that knows nothing about the page. The test next to it compares them with something from outside: chess counts all positions after a few moves, and the numbers are known.
+2. **The game somebody plays**, in the same folder: a class that extends `Heard` from `src/games/table.ts`. It keeps what has happened so far, so that it is still there the next day, and it tells everybody when something has changed.
+3. **What it looks like**, in `set.ts`, and where it stands, in `src/games/plan.ts`. `table()` makes a place out of both.
+4. **What there is to read and to press**, in `src/games/sheets/`. Its name goes into `src/games/pages.ts`.
+5. **A book on how to play it**, in `src/games/books/`, for whoever has never done it. On the left there are words, and on the right a picture that moves. Nobody draws what happens in there: a page only says how things stand and what somebody does, and the game itself works out the rest. If it is not allowed, or does not end the way the page says, a test complains.
+6. **The light and a test**: `pnpm bake games`, `pnpm postcards games`, and `test/site/games.spec.ts`.
+7. **Somebody else to play with**, if it is a game for two. The server has to know whose turn it is and what is allowed: that is a few lines in `src/games/together/referee.ts`, made of the rules from step 1. The game then needs a list of moves written as short words, and takes it from a `Shared` instead of from this browser, the way `src/games/chess/match.ts` does. Nobody can take back what is on that list.
+8. **A list of the best**, if somebody can be good at it alone. `src/games/scores/service.ts` has to be able to play the whole game again from what the browser sends, so keep that while somebody plays, and `honours()` in `src/games/sheets/best.ts` does the rest.
+
+Everything that can be done with a mouse can also be done with a keyboard and with a finger, and whoever has their screen read to them hears about each move. The names of games often belong to somebody, so please use the plain one.
+
+## A special day
+
+On a few days a year there is something in the library that is not there on the others: a tree, carnations, chestnuts.
+
+1. **When**: a line in `DAYS` in `src/library/days/calendar.ts`, with the first day and the last, the places it needs, and a sentence for whoever does not see it. Days that move with Easter count from there.
+2. **What**: a file with the same name in `src/library/days/`, and a line in `SETS` in `days.ts`. The others show how it goes: `party.table('left')` is a free place on the table, `party.floor(…)` one that the cat walks around, and `heap` and `many` give everything the light of the place where it is.
+3. **Look at it**: every address takes a day, so [localhost:4321/?at=2027-05-20T19:00](http://localhost:4321/?at=2027-05-20T19:00) is the 20th of May. Please look at it on a phone as well.
+
+Nobody has to wait for the day to find out whether it still works. `pnpm test` builds every one of them on every run, in a wide window and on a phone. It checks that nothing hides a door, that the cat still gets everywhere, and that no two days want the same place before the year 2100. If you move something in the library, that is where you hear about it.
+
+It should stay something for a few days. If the library looked different half of the year, nobody would notice any more.
 
 ## A room
 

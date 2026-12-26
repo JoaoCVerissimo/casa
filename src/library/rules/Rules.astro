@@ -11,7 +11,7 @@ interface Props {
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 /** Vercel says so itself while it builds the site. */
 const host = process.env.VERCEL ? 'The pages come from Vercel, and like every web server it sees' : 'Whoever hands out the pages sees, like every web server,';
-const rooms: Record<Neighbour['room'], string> = { finance: 'In the finance room', planetarium: 'In the planetarium', music: 'In the music room', reading: 'In the reading room' };
+const rooms: Record<Neighbour['room'], string> = { workshop: 'In the workshop', finance: 'In the finance room', planetarium: 'In the planetarium', music: 'In the music room', reading: 'In the reading room' };
 const out = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
@@ -29,9 +29,23 @@ const out = { target: '_blank', rel: 'noopener noreferrer' };
       <li>
         <h3>{RULES[1]}</h3>
         <p>
-          The workshop does its work on your own computer, so your files never leave it. What you pick, your workouts and
-          the books you bring along are kept in this browser, and nowhere else. Whoever deletes what it has stored for this
+          The workshop does its work on your own computer, so your files stay on it. What you pick, your workouts, your
+          games and the books you bring along are kept in this browser, and nowhere else. Whoever deletes what it has stored for this
           site deletes all of that as well.
+        </p>
+        <p>
+          There are a few exceptions, and all of them only begin when you want them to. In a game with somebody else, through a
+          link, the other one has to get your moves from somewhere, so they lie in a small database of mine, at
+          <a href="https://upstash.com" {...out}>Upstash</a>, until a week after the last one. Nobody asks for a name,
+          and whoever has the link can watch. And if you put yourself on a list of the best, everybody can see it. All
+          that is kept there is three letters and a number.
+        </p>
+        <p>
+          The tube post in the workshop is there to send something. A note lies in the same database until somebody has
+          read it, or until its time is up. It is locked with a code that I never get to see, so I can’t read it either.
+          Files go straight from one device to the other and never lie anywhere, but the two devices get to know each
+          other’s address. The trunk next to it is only for me. It takes my own things from one of my devices to the
+          next, locked as well, and there is nothing of yours in it.
         </p>
       </li>
       <li>
