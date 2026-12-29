@@ -191,6 +191,37 @@ a:hover {
 .corner [hidden] {
   display: none;
 }
+.lookup {
+  border: 0;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1.15;
+  cursor: pointer;
+
+  &:hover span {
+    text-decoration: underline;
+  }
+  /* The key that does the same. Whoever has no mouse has no such key either. */
+  kbd {
+    display: none;
+    margin-left: 9px;
+    padding: 0 6px 1px;
+    border: 1px solid #b89a6a;
+    border-radius: 3px;
+    font: inherit;
+    font-size: 15px;
+  }
+  @media (hover: hover) {
+    kbd {
+      display: inline-block;
+    }
+  }
+}
+/* It moves over when there is a way back next to it, and nobody has to watch that. */
+[data-walking] .lookup,
+html:not(.live) .lookup {
+  visibility: hidden;
+}
 
 /* The hall ------------------------------------------------------------------------------------ */
 

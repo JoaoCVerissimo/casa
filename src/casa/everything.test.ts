@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { pages } from '../../test/site/addresses';
+import { chapters, projects, writing } from '../data/profile';
+import { EXERCISES } from '../gym/training/exercises';
+import { games } from '../games/pages';
+import { ALBUMS } from '../music/records';
+import { BOOKS } from '../reading/books';
+import { ALSO, EVERYTHING, look } from './everything';
+
+const first = (text: string) => look(text, 8)[0]?.to;
+
+describe('what there is to find in the house', () => {
+  it('is every page there is, and nothing that is not there', () => {
+    const inside = EVERYTHING.filter((it) => !it.to.startsWith('https:'));
+    const places = inside.filter((it) => !it.to.includes('#')).map((it) => it.to);
+    expect([...places].sort()).toEqual(pages.map((p) => (p ? `${p}/` : '')).sort());
+    // What is on a page: only names that this page knows.
+    const known: Record<string, string[]> = {
+      'reading/book/': BOOKS.map((b) => b.id), 'music/player/': ALBUMS.map((a) => a.id), 'games/books/': games.map((g) => g.id), 'study/book/': chapters.map((c) => c.id),
+      'study/shelf/': [...projects, ...writing].map((p) => p.id), 'gym/exercises/': Object.keys(EXERCISES),
+    };
+    const parts = inside.filter((it) => it.to.includes('#')).map((it) => it.to);
+    expect(parts.sort()).toEqual(Object.entries(known).flatMap(([page, ids]) => ids.map((id) => `${page}#${id}`)).sort());
+  });
+
+  it('never looks the same twice', () => {
+    const all = EVERYTHING.map((it) => `${it.name}, ${it.where}`);
+    expect(all.filter((it, i) => all.indexOf(it) !== i)).toEqual([]);
+  });
+
+  it('has another word for every page, and no word for a page that is gone', () => {
+    expect(Object.keys(ALSO).sort()).toEqual(pages.map((p) => (p ? `${p}/` : '')).sort());
+    // They are looked up in plain letters.
+    for (const [to, words] of Object.entries(ALSO)) expect(words, to).toMatch(/^[a-z0-9]+( [a-z0-9]+)*$/);
+  });
+
+  it('finds everything by its own name, and by the beginning of it', () => {
+    for (const it of EVERYTHING) {
+      expect(look(it.name, 8).map((f) => f.name), it.name).toContain(it.name);
+      expect(look(it.name, 1)[0]!.plain, it.name).toBe(it.plain);
+    }
+  });
+
+  it.each([
+    ['crop', 'workshop/crop/'], ['Chess', 'games/chess/'], ['solitaire', 'games/patience/'], ['billiards', 'games/pool/'], ['resume', 'study/cv/'], ['cv', 'study/cv/'], ['Curriculum', 'study/cv/'],
+    ['exif', 'workshop/metadata/'], ['mp3', 'workshop/convert/'], ['heic', 'workshop/convert/'], ['encrypt', 'workshop/lock/'], ['merge', 'workshop/pages/'], ['dice', 'workshop/random/'], ['btc', 'finance/bitcoin/'],
+    ['silver', 'finance/gold/'], ['etf', 'finance/stocks/'], ['compound interest', 'finance/savings/'], ['iss', 'planetarium/orbit/'], ['stars', 'planetarium/sky/'], ['voyager', 'planetarium/missions/'], ['teletext', 'study/tv/'],
+    ['gym', 'gym/'], ['music', 'music/'], ['home', ''], ['privacy', 'rules/'], ['squat', 'gym/exercises/#squat'], ['push up', 'gym/exercises/#push-up'], ['deadlift', 'gym/exercises/#romanian-deadlift'],
+    ['marcus aurelius', 'reading/book/#meditations'], ['sherlock', 'reading/book/#sherlock-holmes'], ['doctor who', 'music/player/#doctor-who'], ['chainlab', 'study/shelf/#chainlab'],
+    // In a hurry.
+    ['chese', 'games/chess/'], ['conv', 'workshop/convert/'], ['pinbal', 'games/pinball/'], ['televison', 'study/tv/'],
+  ])('knows what somebody means by “%s”', (text, to) => expect(first(text)).toBe(to));
+
+  it('finds the two friends who live somewhere else', () => {
+    expect(first('github')).toMatch(/^https:\/\/github\.com\//);
+    expect(first('linkedin')).toMatch(/^https:\/\/www\.linkedin\.com\//);
+  });
+
+  it('says nothing when there is nothing', () => {
+    expect(look('zebra', 8)).toEqual([]);
+    expect(look('   ', 8)).toEqual([]);
+    expect(look('?!', 8)).toEqual([]);
+  });
+});

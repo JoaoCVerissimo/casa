@@ -121,7 +121,8 @@ A tool is something on a bench in the workshop, and a sheet of paper next to it 
 2. **What it does.** `src/workshop/tools/<id>.ts` exports `mount({ body, tell })` and fills the sheet. It only gets loaded when somebody picks the tool up. Tell `src/workshop/desk.ts` where it is.
 3. **What it looks like.** `src/workshop/things/<id>.ts` builds the thing. Its place is in `SPOTS` in `src/workshop/plan.ts`, and `src/workshop/things/index.ts` has to know it.
 4. **The light on it.** `pnpm bake workshop`, then `pnpm postcards workshop`.
-5. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises. The most important one gets the tag `@core`. Then somebody tries it with every change, and every Monday in the house that is online. All the others get their turn once a month.
+5. **Other words for it.** People look for “trim” when they mean “crop”. A line in `ALSO` in `src/casa/everything.ts` helps them.
+6. **A test.** `test/site/workshop.spec.ts` has one for what every tool promises. The most important one gets the tag `@core`. Then somebody tries it with every change, and every Monday in the house that is online. All the others get their turn once a month.
 
 `random.ts` is the smallest one, in both folders, and a good one to copy.
 
@@ -150,9 +151,9 @@ The table in the planetarium knows where everything we have sent to other worlds
 
 1. How it moves: a move in `src/gym/coach/moves/`, made of poses. The bones know how long they are, so hands and feet end up where they belong.
 2. What it is called and what it is good for: a line in `EXERCISES` in `src/gym/training/exercises.ts`, under the same id.
-3. When the coach picks it: its id in `BEST`, further down in the same file. The best ones come first, because whoever has little time only gets those.
+3. When the coach picks it: its id in `BEST`, further down in the same file. The best ones come first, because whoever has little time only gets those. `easy` is the order for those who go easy on their joints, and `spare` is what only steps in when something else does not fit.
 
-`pnpm test` checks that no joint bends further than it goes, that nobody ends up in the floor, that the exercise has what it says it needs, and that every kind of workout still fits into every amount of time. Please be careful with `rough` and `impact`: people with loose joints rely on them.
+`pnpm test` checks that no joint bends further than it goes, that nobody ends up in the floor, that the exercise has what it says it needs, and that every workout there can be still fits into its time, trains what it says, and never the same muscle twice in a row. `works` is what gets tired first, and `helps` what else does something, so please look that up. Please be careful with `rough` and `impact`: people with loose joints rely on them.
 
 ## A game
 

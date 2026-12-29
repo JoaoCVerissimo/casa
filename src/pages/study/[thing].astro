@@ -1,0 +1,10 @@
+---
+import Casa from '../../casa/Casa.astro';
+import { person } from '../../data/profile';
+import { things } from '../../study/pages';
+
+export const getStaticPaths = () => things.map((thing) => ({ params: { thing: thing.id }, props: { thing } }));
+const { thing } = Astro.props;
+---
+
+<Casa at={`study/${thing.id}`} title={`${thing.name}, ${person.name}`} description={thing.text} />

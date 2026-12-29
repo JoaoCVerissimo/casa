@@ -71,7 +71,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         </p>
         <p class="works">
           {newest.map((p) => <a href={p.url} title={p.line}>{p.name}</a>)}
-          {rest > 0 && <a href={`${base}shelf/`}>and {rest} more, on the shelf</a>}
+          {rest > 0 && <a href={`${base}study/shelf/`}>and {rest} more, on the shelf</a>}
         </p>
       </div>
     </article>

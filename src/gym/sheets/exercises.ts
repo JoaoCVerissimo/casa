@@ -1,10 +1,10 @@
 /** Every exercise there is, by muscle. The coach shows whichever is opened. */
-import { choice, fill, h } from '../../casa/dom';
+import { calmly, choice, fill, h } from '../../casa/dom';
 import type { Desk, Hand } from '../../casa/desk';
 import { keep } from '../../casa/keep';
 import type { Muscle } from '../coach/body';
 import type { News } from '../desk';
-import { BEST, exercise, EXERCISES, MUSCLE_NAMES, type Group, type Id } from '../training/exercises';
+import { every, exercise, EXERCISES, isId, MUSCLE_NAMES, type Group, type Id } from '../training/exercises';
 import { suits } from '../training/session';
 import { People, red, REST } from './people';
 import { how, Row, watch } from './row';
@@ -19,7 +19,7 @@ const PARTS: readonly (readonly [title: string, groups: readonly Group[]])[] = [
   ['The middle', ['core', 'side']],
   ['Out of breath', ['pulse']],
 ];
-const partOf = (id: Id): string | undefined => PARTS.find(([, groups]) => groups.some((g) => BEST[g].loaded.includes(id) || BEST[g].free.includes(id)))?.[0];
+const partOf = (id: Id): string | undefined => PARTS.find(([, groups]) => groups.some((g) => every(g).includes(id)))?.[0];
 /** What is not part of any circle, but opens or closes the day. Those that calm down come last in the list. */
 const CALM = ALL.slice(ALL.indexOf('child'));
 
@@ -28,6 +28,8 @@ export function mount({ body, tell }: Desk<News>): Hand {
   let muscle: Muscle | 'all' = 'all';
   let here = false;
   let open: Row | null = null;
+  /** The one from the address. It is in the list even if it needs something that nobody has. */
+  let wanted: Id | null = null;
   const rows = new Map<Id, Row>();
 
   const people = new People((m) => {
@@ -59,6 +61,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
     if (open && open !== row) open.open = false;
     row.open = on;
     open = on ? row : null;
+    if (location.hash && !(on && row.id === wanted)) history.replaceState(history.state, '', location.pathname + location.search);
     ask();
   }
   const rowOf = (id: Id): Row => {
@@ -80,7 +83,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
   };
 
   function show(asked = false): void {
-    const fit = ALL.filter((id) => suits(id, kept));
+    const fit = ALL.filter((id) => suits(id, kept) || id === wanted);
     const section = (title: string, ids: readonly Id[]) => !!ids.length && [h('h3', null, title), h('ol', { class: 'moves' }, ids.map((id) => rowOf(id).el))];
     if (muscle === 'all') {
       const left = fit.filter((id) => !partOf(id));
@@ -110,11 +113,26 @@ export function mount({ body, tell }: Desk<News>): Hand {
   body.append(h('div', { class: 'row chart-row' }, people.el, h('div', { class: 'stack' }, h('div', { class: 'row' }, yesNo('Dumbbells', 'dumbbells'), yesNo('Impact', 'impact')), count)), names.el, list);
   show();
 
+  /** Somebody came for one of them. */
+  function read(): void {
+    const id = location.hash.slice(1);
+    if (!here || !isId(id)) return;
+    wanted = id;
+    names.value = muscle = 'all';
+    show();
+    const row = rowOf(id);
+    if (!row.open) toggle(row);
+    row.el.scrollIntoView({ block: 'center', behavior: calmly() ? 'auto' : 'smooth' });
+    row.button.focus({ preventScroll: true });
+  }
+  addEventListener('hashchange', read);
+
   return {
     here(on) {
       here = on;
       if (on) ask();
       else tell({ show: null });
+      if (on) read();
     },
   };
 }

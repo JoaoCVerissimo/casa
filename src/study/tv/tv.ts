@@ -26,10 +26,10 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
   scene.add(set.group);
 
   /** In front of it, close enough to touch. Then the page draws the picture, and the room does not have to. */
-  const near = () => casa.here === 'tv' && !casa.flying;
+  const near = () => casa.here === 'study/tv' && !casa.flying;
   const goal: Rgb = [0, 0, 0];
   let hovered = false;
-  const decoder = teletext(root, casa.still, () => casa.where() === 'tv', (glow, power) => {
+  const decoder = teletext(root, casa.still, () => casa.where() === 'study/tv', (glow, power) => {
     glow.forEach((v, i) => (goal[i] = v * power * SHINE));
     if (!near()) set.refresh();
     set.lamp(decoder?.on ?? false, hovered || power > 0);
@@ -108,7 +108,7 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
   casa.spare(() => decoder.heat());
   casa.spare(letters);
   return {
-    id: 'tv',
+    id: 'study/tv',
     root,
     handle: set.body,
     pose: (width, height) => ({

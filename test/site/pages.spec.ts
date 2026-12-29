@@ -27,13 +27,28 @@ test('an address nobody lives at leads back to the library', async ({ page }) =>
   await land(page, '');
 });
 
+test.describe('an address from before the house had a study', { tag: '@core' }, () => {
+  for (const [old, now, hash] of [['shelf', 'study/shelf', 'shop'], ['book', 'study/book', 'paper'], ['tv', 'study/tv', '400'], ['cv', 'study/cv', '']] as const) {
+    test(`/${old} still leads there`, async ({ page, request }) => {
+      const answer = await request.get(`/${old}/?at=2026-03-21T15:00`, { maxRedirects: 0 });
+      // For good, so that whoever keeps a link writes down the new one.
+      expect(answer.status()).toBe(308);
+      expect(answer.headers().location).toBe(`/${now}/?at=2026-03-21T15:00`);
+      // Without the slash at the end, and with a page of it, the way people have written it down.
+      await page.goto(`/${old}${hash && `#${hash}`}`);
+      await land(page, now);
+      expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(`/${now}/${hash && `#${hash}`}`);
+    });
+  }
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'music/records', 'games/books']) {
+  for (const id of [...rooms, 'study/cv', 'study/shelf', 'study/book', 'study/tv', 'rules', 'music/records', 'games/books']) {
     test(`/${id} can still be read`, async ({ page }) => {
       await page.goto(`/${id && `${id}/`}`);
       const words = (await page.locator('.place.here').innerText()).trim();
-      expect(words.length).toBeGreaterThan(id.includes('/') || ['shelf', 'book', 'tv', 'rules'].includes(id) ? 80 : 15);
+      expect(words.length).toBeGreaterThan(id.includes('/') || id === 'rules' ? 80 : 15);
       // Somebody can get to the other rooms from here, or back.
       expect(await page.locator('a[href^="/"]:visible').count()).toBeGreaterThan(0);
       // And whatever leads to another part of the page does.
@@ -44,7 +59,7 @@ test.describe('without JavaScript', () => {
 });
 
 test.describe('without a graphics card', () => {
-  for (const id of [...rooms, 'shelf', 'book', 'tv', 'rules', 'workshop/random', 'music/records']) {
+  for (const id of [...rooms, 'study/cv', 'study/shelf', 'study/book', 'study/tv', 'rules', 'workshop/random', 'music/records']) {
     test(`/${id} turns into something to read`, async ({ page }) => {
       const wrong: string[] = [];
       page.on('pageerror', (e) => wrong.push(e.message));

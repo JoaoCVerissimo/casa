@@ -34,6 +34,9 @@ function page(number: number, title: string, keys: Key[], ...draw: ((s: Sheet) =
   return made;
 }
 
+/** The page with everything on it, for whoever wants to print it. */
+const CV = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}study/cv/`;
+
 const key = (label: string, go: Target | null): Key => ({ label, go });
 const year = (month: string) => month.slice(0, 4);
 const signed = (n: number) => `${n < 0 ? '-' : '+'}${Math.abs(n)}`;
@@ -445,13 +448,16 @@ page(510, 'All five', [key('Again', 501), key('Career', 300), key('Projects', 40
 page(600, 'Contact', [key('LinkedIn', links.linkedin), key('GitHub', links.github), key('Career', 300), key('Index', 100)], (s) => {
   masthead(s, 'CONTACT', BLACK, GREEN);
   s.flow(6, 'Teletext only ever went one way. For an answer, try one of these.', WHITE);
-  s.put(10, 1, 'LinkedIn', RED, { tall: true, go: links.linkedin });
-  s.put(10, 14, 'messages, and the CV', WHITE, { tall: true, go: links.linkedin });
-  s.put(13, 1, 'GitHub', GREEN, { tall: true, go: links.github });
-  s.put(13, 14, 'the code', WHITE, { tall: true, go: links.github });
-  s.flow(17, `I am in the ${person.place.replace(', Portugal', '')}, and work remotely.`, CYAN);
+  s.put(9, 1, 'LinkedIn', RED, { tall: true, go: links.linkedin });
+  s.put(9, 14, 'for messages', WHITE, { tall: true, go: links.linkedin });
+  s.put(12, 1, 'GitHub', GREEN, { tall: true, go: links.github });
+  s.put(12, 14, 'for the code', WHITE, { tall: true, go: links.github });
+  s.put(15, 1, 'The CV', YELLOW, { tall: true, go: CV });
+  s.put(15, 14, 'on the desk over there', WHITE, { tall: true, go: CV });
+  s.flow(19, `I am in the ${person.place.replace(', Portugal', '')}, and work remotely.`, CYAN);
   s.say('p', 'LinkedIn', links.linkedin);
   s.say('p', 'GitHub', links.github);
+  s.say('p', 'The CV, on the desk over there', CV);
 });
 
 page(700, 'Coming up', [key('Index', 100), key('Projects', 400), key('Quiz', 500), key('Contact', 600)], (s) => {

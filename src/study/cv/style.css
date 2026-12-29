@@ -1,0 +1,208 @@
+/* The CV. On the screen it is a sheet of paper like all the others in the house, and on real paper it is two pages. */
+[data-study='cv'] .sheet {
+  width: min(680px, 50vw);
+
+  .role {
+    margin: 6px 0 0;
+    font-size: 23px;
+    font-style: italic;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .reach {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin: 12px 0 0;
+    padding: 0;
+    color: var(--soft);
+    font-size: 18px;
+    list-style: none;
+  }
+  .home-page {
+    display: none;
+  }
+  .short {
+    margin: 18px 0 0;
+    font-size: 23px;
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+  .out {
+    margin: 18px 0 0;
+  }
+  h3 {
+    margin-top: 34px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+  }
+  h4,
+  h5 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  h5 {
+    font-size: 21px;
+    font-style: italic;
+    font-weight: 500;
+  }
+  .at {
+    margin-top: 16px;
+  }
+  article {
+    margin-top: 14px;
+
+    > p,
+    > ul {
+      margin: 5px 0 0;
+      text-wrap: pretty;
+    }
+  }
+  ul {
+    padding-left: 1.1em;
+  }
+  li::marker {
+    color: var(--line);
+  }
+  .when {
+    margin: 1px 0 0;
+    color: var(--soft);
+    font-size: 18px;
+  }
+  .list {
+    margin: 14px 0 0;
+
+    li + li {
+      margin-top: 6px;
+    }
+  }
+  b {
+    font-weight: 600;
+  }
+  .more,
+  .tools {
+    margin: 12px 0 0;
+    text-wrap: pretty;
+  }
+  blockquote {
+    margin: 34px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 24px;
+    font-style: italic;
+    line-height: 1.25;
+
+    p {
+      margin: 0;
+    }
+    footer {
+      margin-top: 5px;
+      color: var(--soft);
+      font-size: 18px;
+      font-style: normal;
+    }
+  }
+}
+/* Whoever has no JavaScript has a browser that can print. */
+html:not(.live) [data-study='cv'] .out {
+  display: none;
+}
+
+@media (max-width: 920px) {
+  .live [data-study='cv'] .sheet {
+    width: min(680px, 47vw);
+  }
+}
+@media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
+  .live [data-study='cv'] .sheet {
+    width: auto;
+  }
+}
+
+@media print {
+  [data-study='cv'] .sheet {
+    font-size: 10.4pt;
+    line-height: 1.26;
+
+    h2 {
+      font-size: 25pt;
+    }
+    .role {
+      margin-top: 2pt;
+      font-size: 13pt;
+    }
+    .reach {
+      gap: 0 14pt;
+      margin-top: 5pt;
+      font-size: 10pt;
+    }
+    .home-page {
+      display: block;
+    }
+    .short {
+      margin-top: 8pt;
+      font-size: 12pt;
+    }
+    .out {
+      display: none;
+    }
+    h3 {
+      margin-top: 13pt;
+      padding-bottom: 2pt;
+      font-size: 14pt;
+      break-after: avoid;
+    }
+    h4,
+    h5 {
+      font-size: 11.5pt;
+      break-after: avoid;
+    }
+    h5 {
+      font-size: 11pt;
+    }
+    .when {
+      margin: 0;
+      font-size: 9.6pt;
+      break-after: avoid;
+    }
+    .at {
+      margin-top: 6pt;
+    }
+    article {
+      margin-top: 6pt;
+      break-inside: avoid;
+
+      > p,
+      > ul {
+        margin-top: 2pt;
+      }
+    }
+    .list {
+      margin-top: 5pt;
+
+      li + li {
+        margin-top: 2pt;
+      }
+      li {
+        break-inside: avoid;
+      }
+    }
+    .more,
+    .tools {
+      margin-top: 4pt;
+    }
+    blockquote {
+      margin-top: 12pt;
+      padding-top: 8pt;
+      font-size: 12.5pt;
+      break-inside: avoid;
+
+      footer {
+        margin-top: 2pt;
+        font-size: 9.6pt;
+      }
+    }
+  }
+}

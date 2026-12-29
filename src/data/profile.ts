@@ -21,7 +21,7 @@ export const links = {
 } as const;
 
 export interface Chapter {
-  /** Also its address: `/book/#shop`, `/shelf/#shop`. */
+  /** Also its address: `/study/book/#shop`, `/study/shelf/#shop`. */
   id: string;
   /** First and last month, as YYYY-MM. `to` is null while it is still going on. */
   from: string;

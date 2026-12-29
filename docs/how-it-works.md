@@ -6,7 +6,7 @@ The files say what they do at the top. This is what one has to know before openi
 
 Every address is a page of its own, made by Astro, and every page contains the whole house: the HTML of all rooms, and one `<canvas>`. Walking around changes the address, but it never loads another page. So whatever has an address can be linked to, printed, and read without JavaScript.
 
-An address is an id: `''` is the library, `tv` is something in it, `workshop/crop` is a tool in the workshop. `casa.go('workshop/crop')` in the console walks there.
+An address is an id: `''` is the library, `rules` is something in it, `workshop` is the room behind one of its doors, and `workshop/crop` is a tool in there. `casa.go('workshop/crop')` in the console walks there.
 
 `src/casa/casa.ts` runs all of it: who is where, what time it is, and when there is something to draw. The first room comes with the page. The others are only loaded when somebody is about to walk in.
 
@@ -102,6 +102,26 @@ Tools, workouts and records have a sheet next to them, and what is on it gets lo
 Escape leads back to the room, and the house listens for it on `window`. Whatever wants that key first, like a card that lies on top of something, has to listen on `document`. Two listeners on `window` are asked in the order they were added, and that depends on what got loaded first.
 
 `keep(name, first, room)` remembers what somebody has picked, in their own browser. `carry(to, files, text)` in `src/workshop/desk.ts` is a link to another tool that takes the files along.
+
+## Finding something
+
+`src/casa/everything.ts` is a list of everything that has an address: rooms, tools, games, books, records, projects, exercises. It is made of the lists that the rooms have anyway, so whatever is added to one of them can be found without anybody thinking of it. `ALSO` in there has the words that people use for something with another name, like “resume” for the CV or “solitaire” for patience. A test complains if a page is missing, or has no other words.
+
+The list only comes along once somebody looks for something. How close two words have to be is up to `src/lib/search.ts`, which the finance room and the planetarium use as well.
+
+What is found gets opened like any other link. If it is only a part of a page, that is what comes after the `#`, and the page has to listen to `hashchange` as well, because somebody may be there already.
+
+## Workouts
+
+`plan()` in `src/gym/training/session.ts` makes a workout out of a few wishes. It never leaves anything to chance that somebody would notice:
+
+- **What to train** gets most of it. `ORDER` says which muscles get their turn, and how often, for every kind of day.
+- **The first three exercises stay the same** from one time to the next, because nobody gets better at something they do once. The others take turns.
+- **Nobody trains the same muscle twice in a row.** It would still be tired, and the second exercise would bring less. If the order cannot be changed so that it fits, a different exercise steps in, and for that there is `spare`.
+- **There is one exercise with jumps at most**, and none for whoever does not want any.
+- **Whatever somebody swaps** gets replaced by something for the same muscles, and all of the above still counts.
+
+There are not many possible wishes, so `test/training.test.ts` simply goes through all of them, sixty workouts in a row and every single swap. If a new exercise breaks one of these rules, that is where it shows.
 
 ## Sound
 

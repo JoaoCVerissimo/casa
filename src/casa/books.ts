@@ -81,15 +81,12 @@ export interface Board {
   share(from: number, to: number, high: number): readonly [number, number, number, number];
   /** What stands there already. */
   taken?: readonly { from: number; to: number }[];
-  /** Whether somebody will see what stands here from close by. */
-  near?(along: number): boolean;
 }
 
-/** Fills shelves with old books, none of which has a title yet. The ones that nobody will see from close by come in a lot of their own. */
-export function fill(boards: readonly Board[], seed: number): { near: Lot; far: Lot } {
+/** Fills shelves with old books, none of which has a title yet. */
+export function fill(boards: readonly Board[], seed: number): Lot {
   const random = dice(seed);
-  const most = Math.ceil(boards.reduce((sum, { gaps }) => sum + gaps.reduce((a, [from, to]) => a + to - from, 0), 0) / THINNEST);
-  const [near, far] = [lotOf(boards.some((b) => b.near) ? Math.ceil(most / 8) : 0), lotOf(most)];
+  const lot = lotOf(Math.ceil(boards.reduce((sum, { gaps }) => sum + gaps.reduce((a, [from, to]) => a + to - from, 0), 0) / THINNEST));
 
   for (const board of boards) {
     const busy = board.taken ?? [];
@@ -125,7 +122,6 @@ export function fill(boards: readonly Board[], seed: number): { near: Lot; far: 
           const sin = Math.sin(lean);
           const at = board.at(u + wide / 2 + (gap ? cos * 0.002 : 0), out);
           const worn = tone * (0.93 + random() * 0.14);
-          const lot = board.near?.(u) ? near : far;
           const i = lot.many++;
           const w = wide - 0.0012;
           // Leaning first, and then turned to face the room.
@@ -156,7 +152,7 @@ export function fill(boards: readonly Board[], seed: number): { near: Lot; far: 
       }
     }
   }
-  return { near: packed(near), far: packed(far) };
+  return packed(lot);
 }
 
 /** Puts a lot of books into something that draws many of them. It is made of `bookShape`, and `made({ bound: true })`. */

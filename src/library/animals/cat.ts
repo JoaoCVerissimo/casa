@@ -192,7 +192,7 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
     const walking = new Walk(way, being().paws, height);
     gaze = [0, 0];
     while (!walking.done) {
-      // Somebody who reaches for the book does not want a cat that walks by behind it.
+      // Somebody who reaches for a door does not want a cat that walks by in front of it.
       if (wanted && !inTheWay(at)) walking.halt();
       // Nobody waits for a cat that cannot be seen.
       const body = walking.step(dt, casa.window(at) ? PACE : PACE * 1.5);
@@ -323,8 +323,8 @@ export function cat(casa: Casa, stage: Stage, lit: Probe, it: Cat, friends: Frie
 
   const room = new Box3();
   /**
-   * Whether somebody who wants to touch something else would get hold of the cat there. It looks much closer to the
-   * book from where the visitor stands than it is: the floor behind the table begins right above it.
+   * Whether somebody who wants to touch something else would get hold of the cat there. It looks much closer to a door
+   * from where the visitor stands than it is: a good part of the floor lies between the two of them.
    */
   function inTheWay({ x, z }: Vector3): boolean {
     room.min.set(x - 0.26, 0, z - 0.26);

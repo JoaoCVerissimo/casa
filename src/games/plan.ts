@@ -41,7 +41,7 @@ const CREAM: Skin = { colour: '#dcc794', grain: 'mottled', depth: 0.05, gloss: 0
 export const X = DOORS.games.x;
 export const ROOM = { west: X - 5.2, east: X + 5.2, north: -20.7, south: WALL.back, top: 4.2 } as const;
 const { west, east, north, south, top } = ROOM;
-const { along, cornice, curtain, doors, knobs, panelled, wayBack } = joinery(plan, ROOM, { wood: WOOD, dark: DARK, panel: PANEL });
+const { along, casement, cornice, doors, knobs, panelled, wayBack } = joinery(plan, ROOM, { wood: WOOD, dark: DARK, panel: PANEL });
 export { knobs };
 /** How high the panelling goes. */
 const RAIL = 1.3;
@@ -96,45 +96,10 @@ const ACROSS = [-18.4, -16.1, -13.8, -11.5] as const;
 /* The windows in the west --------------------------------------------------------------------- */
 
 {
-  const { half, sill, top: high, deep } = WINDOW;
-  const out = west - deep;
+  const { half } = WINDOW;
   const edges = [north, ...WINDOWS.flatMap((c) => [c - half - 0.13, c + half + 0.13]), south];
   for (let i = 0; i < edges.length; i += 2) panelled(edges[i]!, edges[i + 1]!, along('west'), RAIL);
-  for (const c of WINDOWS) {
-    for (const k of [-1, 1]) {
-      box([west - 0.001, sill, c + k * half], [out, high, c + k * (half + 0.03)], { sides: k < 0 ? 'Z' : 'z', fine: 5, skin: WOOD });
-      box([west, sill, c + k * half], [west + 0.05, high + 0.02, c + k * (half + 0.13)], { sides: 'XzZ', fine: 5, skin: DARK });
-    }
-    box([out, high, c - half], [west - 0.001, high + 0.03, c + half], { sides: 'y', fine: 5, skin: WOOD });
-    box([west, high, c - half - 0.13], [west + 0.055, high + 0.16, c + half + 0.13], { sides: 'XyYzZ', fine: 5, skin: DARK });
-    box([west, high + 0.16, c - half - 0.19], [west + 0.11, high + 0.21, c + half + 0.19], { sides: 'XyYzZ', fine: 5, skin: PANEL });
-    // Panelling below, and a sill.
-    panelled(c - half - 0.13, c + half + 0.13, along('west'), sill - 0.14);
-    box([out, sill - 0.045, c - half - 0.18], [west + 0.16, sill, c + half + 0.18], { sides: 'XyYzZ', fine: 7, skin: PANEL });
-    box([west, sill - 0.1, c - half - 0.15], [west + 0.11, sill - 0.045, c + half + 0.15], { sides: 'XyzZ', fine: 6, skin: DARK });
-    // Two wings, a transom, and small panes above it.
-    const x = out + 0.07;
-    const bar = (z0: number, y0: number, z1: number, y1: number, thick: number) => box([x - thick / 2, y0, z0], [x + thick / 2, y1, z1], { sides: 'XyYzZ', fine: 4, skin: WOOD, tag: 'glazing' });
-    const cross = high - 0.56;
-    for (const k of [-1, 1]) bar(c + k * half - (k > 0 ? 0.05 : 0), sill, c + k * half + (k > 0 ? 0 : 0.05), high, 0.05);
-    bar(c - half, sill, c + half, sill + 0.08, 0.05);
-    bar(c - half, high - 0.05, c + half, high, 0.05);
-    bar(c - half, cross - 0.035, c + half, cross + 0.035, 0.06);
-    bar(c - 0.035, sill, c + 0.035, high, 0.055);
-    for (const k of [-1, 1]) for (const t of [1, 2, 3]) bar(c + (k * half * t) / 4 - 0.009, cross, c + (k * half * t) / 4 + 0.009, high, 0.022);
-    bar(c - half, cross + 0.26, c + half, cross + 0.278, 0.022);
-    for (const k of [-0.5, 0.5]) bar(c + k * half - 0.011, sill, c + k * half + 0.011, cross, 0.026);
-    for (const t of [1, 2]) bar(c - half, sill + (t * (cross - sill)) / 3 - 0.011, c + half, sill + (t * (cross - sill)) / 3 + 0.011, 0.026);
-    // Curtains, on a brass rod with a knob at each end.
-    const rail = high + 0.34;
-    piece(rod([0, 0, -half - 0.6], [0, 0, half + 0.6], 0.015, 8, 0.015, 6), [west + 0.17, rail, c], { skin: 'brass', along: 2 });
-    for (const k of [-1, 1] as const) {
-      piece(ball(0.034, 12, 9), [west + 0.17, rail, c + k * (half + 0.62)], { skin: 'brass' });
-      piece(rod([0, 0, 0], [0.17, 0, 0], 0.01, 6), [west, rail, c + k * (half + 0.32)], { skin: 'brass', along: 0 });
-      curtain([west + 0.115, rail - 0.02, c + k * (half + 0.55)], 0.56, rail - 0.05, -k as 1 | -1, VELVET);
-      box([west + 0.145, 0.05, c + k * (half + 0.13)], [west + 0.19, rail - 0.05, c + k * (half + 0.49)], { sides: '', ghost: true, skin: VELVET });
-    }
-  }
+  for (const c of WINDOWS) casement(c, WINDOW, VELVET);
 }
 panelled(north, south, along('east'), RAIL);
 wayBack(X, RAIL);

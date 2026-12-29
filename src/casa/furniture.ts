@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Plan, Vec } from './plan.ts';
-import { ball, cushion, turned, tufted } from './shapes.ts';
+import { ball, bent, cushion, turned, tufted } from './shapes.ts';
 import type { Skin, SkinName } from './skins.ts';
 import { dice } from '../lib/dice.ts';
 
@@ -57,6 +57,14 @@ export function chesterfield(plan: Plan, where: { x: number; z: number; turn: nu
   }
   plan.part(x, z, turn, [0, 0.33, 0.03], [wide - 0.4, 0.3, 0.68], { sides: '', ghost: true });
   plan.part(x, z, turn, [0, 0.55, -0.34], [wide - 0.2, 0.5, 0.12], { sides: '', ghost: true });
+}
+
+/** The foot of a reading lamp, out of brass. Its glass can shine, so that is not part of the plan: see `lamp.ts`. */
+export function deskLamp(plan: Plan, at: Vec): void {
+  const [x, y, z] = at;
+  plan.piece(turned([[0.1, 0], [0.102, 0.012], [0.088, 0.024], [0.03, 0.034], [0.018, 0.05], [0.013, 0.1], [0.02, 0.13], [0.012, 0.16], [0.011, 0.27]], 24), at, { skin: 'brass' });
+  plan.piece(bent([[0, 0.26, 0], [0, 0.35, -0.02], [0, 0.42, 0.01], [0, 0.445, 0.03]], 0.008, 14, 8), at, { skin: 'brass' });
+  for (const side of [-1, 1]) plan.piece(ball(0.011, 10, 8), [x + side * 0.155, y + 0.38, z + 0.03], { skin: 'brass' });
 }
 
 /** A palm in a pot. Every hotel and every bank had them, a hundred years ago. */

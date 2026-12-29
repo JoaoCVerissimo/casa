@@ -1,4 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
+import { things as study } from '../../src/study/pages';
 import { rooms } from './addresses';
 import { tone } from './files';
 import { expect, land, test, touch } from './kit';
@@ -138,18 +139,18 @@ test.describe('moves smoothly', () => {
     check('ms a picture', await best(SMOOTH, () => pictures(page, () => wait(page, 3))), SMOOTH);
   });
 
-  test('the library on Christmas Eve, with somebody standing in it, and the way to the shelf and back', async ({ visit, page }) => {
+  test('the library on Christmas Eve, with somebody standing in it, and the way to the rules and back', async ({ visit, page }) => {
     await visit('', { at: CHRISTMAS });
     await wait(page, 4);
     check('ms a picture', await best(SMOOTH, () => pictures(page, () => wait(page, 3))), SMOOTH);
-    await go(page, 'shelf');
+    await go(page, 'rules');
     check('on the way, ms a picture', await best(SMOOTH, () => pictures(page, async () => {
       await go(page, '');
-      await go(page, 'shelf');
+      await go(page, 'rules');
     })), SMOOTH);
   });
 
-  for (const id of ['shelf', 'book', 'tv', 'rules', ...rooms.slice(1)])
+  for (const id of ['rules', ...rooms.slice(1)])
     test(`the way to the ${id} and back`, async ({ visit, page }) => {
       const first = await best(FIRST, async () => {
         await visit('', { answers: world });
@@ -163,6 +164,16 @@ test.describe('moves smoothly', () => {
         await go(page, id);
       }));
       check('after that, ms a picture', again, SMOOTH);
+    });
+
+  for (const { id, name } of study)
+    test(`from the study to ${name.replace('The', 'the')} and back`, async ({ visit, page }) => {
+      await visit('study');
+      await wait(page, 3);
+      check('ms a picture', await best(SMOOTH, () => pictures(page, async () => {
+        await go(page, `study/${id}`);
+        await go(page, 'study');
+      })), SMOOTH);
     });
 
   test.describe('on a screen as large as they get', () => {
@@ -191,7 +202,7 @@ test.describe('moves smoothly', () => {
   });
 
   test('the pages of the book', async ({ visit, page }) => {
-    await visit('book');
+    await visit('study/book');
     await wait(page, 3);
     const turns = async () => {
       for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {

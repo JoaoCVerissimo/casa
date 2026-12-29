@@ -208,7 +208,7 @@ export const pages: readonly Page<PinballFilm>[] = [
     text: [
       'The left and right arrows are the flippers, or Z and M if you like that better. Hold the space bar to pull the plunger, and let go. The up arrow pushes the machine.',
       'On a phone, hold the machine to pull the plunger. After that its left half is the left flipper, and its right half the right one. There is no pushing with a finger.',
-      'If you go away in the middle of a ball, it waits for you, right where it is. The best score stays in your browser and nowhere else.',
+      'If you go away in the middle of a ball, it waits for you, right where it is. Your best score stays in your browser. It only goes on the list if you put it there.',
     ],
     about: 'The left flipper goes up, then the right one.',
     film: {

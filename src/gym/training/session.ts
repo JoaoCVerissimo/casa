@@ -4,8 +4,11 @@
  *
  * How it chooses: one exercise for each part first, the best one there is, and only then a second one.
  * So little time means fewer exercises, never worse ones. They are done in circles, so that one part
- * rests while the next one works, which takes about half the time and builds as much.
+ * rests while the next one works, which takes about half the time and builds as much. That only goes for
+ * as long as the next one is about something else: whoever does two for the same muscle in a row gets less
+ * out of the second one. So before anybody begins, it puts every circle into an order where that never happens.
  */
+import type { Muscle } from '../coach/body.ts';
 import { BEST, exercise, type Group, type Id, type Zone } from './exercises.ts';
 
 export interface Wish {
@@ -79,27 +82,28 @@ const SHAPES: Record<number, { picks: number; rounds: number; warm: number; cool
 /** What each day is made of, the most important first. */
 const ORDER: Record<Zone, { soft: readonly Group[]; hard: readonly Group[] }> = {
   push: {
-    soft: ['chest', 'shoulders', 'triceps', 'chest', 'shoulders', 'triceps', 'core', 'chest'],
-    hard: ['chest', 'shoulders', 'triceps', 'pulse', 'chest', 'shoulders', 'triceps', 'core'],
+    soft: ['chest', 'shoulders', 'triceps', 'chest', 'core', 'shoulders', 'triceps', 'core'],
+    hard: ['chest', 'shoulders', 'triceps', 'chest', 'pulse', 'shoulders', 'triceps', 'core'],
   },
   pull: {
-    soft: ['back', 'rear', 'biceps', 'back', 'lower', 'biceps', 'grip', 'back'],
-    hard: ['back', 'rear', 'biceps', 'pulse', 'back', 'lower', 'biceps', 'grip'],
+    soft: ['back', 'rear', 'biceps', 'back', 'lower', 'biceps', 'grip', 'core'],
+    hard: ['back', 'rear', 'biceps', 'back', 'pulse', 'lower', 'biceps', 'grip'],
   },
   legs: {
-    soft: ['squat', 'hinge', 'core', 'lunge', 'side', 'glutes', 'calves', 'core'],
-    hard: ['squat', 'hinge', 'core', 'pulse', 'lunge', 'side', 'glutes', 'calves'],
+    // Nothing else in here does much for the calves. The glutes work in almost all of it.
+    soft: ['squat', 'hinge', 'core', 'lunge', 'calves', 'side', 'glutes', 'core'],
+    hard: ['squat', 'hinge', 'core', 'lunge', 'pulse', 'calves', 'side', 'glutes'],
   },
 };
 /** Where to look when a part has nothing left to choose from. */
 const ELSE: Record<Group, Group> = {
-  chest: 'shoulders', shoulders: 'chest', triceps: 'chest', back: 'rear', rear: 'back', biceps: 'back', lower: 'core', grip: 'rear',
+  chest: 'shoulders', shoulders: 'chest', triceps: 'chest', back: 'rear', rear: 'back', biceps: 'rear', lower: 'core', grip: 'rear',
   squat: 'lunge', hinge: 'glutes', lunge: 'squat', glutes: 'hinge', calves: 'glutes', core: 'side', side: 'core', pulse: 'core',
 };
 
 const WARM: Record<Zone, readonly Id[]> = {
   push: ['jumping-jacks', 'step-jacks', 'arm-circles', 'inchworm', 'cat-cow', 'squat-and-reach', 'march', 'good-morning'],
-  pull: ['jumping-jacks', 'march', 'arm-circles', 'good-morning', 'cat-cow', 'step-jacks', 'squat-and-reach', 'inchworm'],
+  pull: ['jumping-jacks', 'march', 'y-raise', 'arm-circles', 'good-morning', 'cat-cow', 'step-jacks', 'squat-and-reach', 'inchworm'],
   legs: ['jumping-jacks', 'march', 'squat-and-reach', 'good-morning', 'lunge-and-turn', 'cat-cow', 'step-jacks', 'arm-circles'],
 };
 const COOL: Record<Zone, readonly Id[]> = {
@@ -114,33 +118,72 @@ export const suits = (id: Id, { dumbbells, impact }: { dumbbells: boolean; impac
   return (dumbbells || !it.needs?.includes('dumbbells')) && (impact || !(it.impact || it.rough));
 };
 
-/** Everything that would do for a part of the body, best first. */
-export function choices(group: Group, wish: Wish): Id[] {
+/** The muscle an exercise is about. */
+export const main = (id: Id): Muscle => exercise(id).works[0]!;
+
+/** What the coach would choose from for a part of the body, best first, and what else would do. */
+const lists = (group: Group, wish: Wish): [best: Id[], spare: Id[]] => {
   const it = BEST[group];
   const order = (!wish.impact && it.easy) || it;
-  return (wish.dumbbells ? order.loaded : order.free).filter((id) => suits(id, wish));
-}
+  // Whoever has just done squats should not get their breath back with something that is for the thighs again.
+  const good = (id: Id) => suits(id, wish) && !(group === 'pulse' && wish.zone === 'legs' && main(id) === 'quads');
+  return [(wish.dumbbells ? order.loaded : order.free).filter(good), (it.spare ?? []).filter(good)];
+};
+/** Everything that would do for it. */
+export const choices = (group: Group, wish: Wish): Id[] => [...new Set(lists(group, wish).flat())];
 
 function pick(wish: Wish, many: number, { done = 0, swaps = {} }: Habits): Pick[] {
   const picks: Pick[] = [];
-  const seen = new Map<Group, number>();
   const has = (id: Id) => picks.some((p) => p.id === id || p.first === id);
-  for (const wanted of ORDER[wish.zone][wish.impact ? 'hard' : 'soft'].slice(0, many)) {
+  const order = ORDER[wish.zone][wish.impact ? 'hard' : 'soft'].slice(0, many);
+  // One thing that jumps is enough for a day. Tired legs land badly.
+  const calm = (group: Group, id: Id) => group === 'pulse' || !order.includes('pulse') || !exercise(id).impact;
+  /** What is left for a part, the good ones first, and the others only when there are none of those any more. */
+  const left = (group: Group) => lists(group, wish).map((all) => all.filter((id) => !has(id) && calm(group, id))).find((all) => all.length);
+  order.forEach((wanted, place) => {
     let group = wanted;
-    let left = choices(group, wish).filter((id) => !has(id));
-    for (let tries = 0; !left.length && tries < 3; tries++) {
-      group = ELSE[group];
-      left = choices(group, wish).filter((id) => !has(id));
-    }
-    if (!left.length) continue;
-    const before = seen.get(group) ?? 0;
-    seen.set(group, before + 1);
-    // The first one for each part is always the best there is. The others take turns, so that no two weeks are the same.
-    const first = left[before || group === 'pulse' ? done % left.length : 0]!;
+    for (let tries = 0; !left(group) && tries < 3; tries++) group = ELSE[group];
+    const all = left(group);
+    if (!all) return;
+    // The first three are always the best there are, so that there is something to get better at. All the others take turns.
+    const first = all[place < 3 && group !== 'core' ? 0 : done % all.length]!;
     const other = swaps[first];
     picks.push({ id: other && suits(other, wish) && !has(other) ? other : first, group, first });
-  }
+  });
   return picks;
+}
+
+/** How bad it is to do one right after the other: very, if both are about the same muscle. */
+const SAME = 100;
+const clash = (a: Id, b: Id): number =>
+  (main(a) === main(b) ? SAME : 0) + (exercise(a).impact && exercise(b).impact ? 10 : 0) + (exercise(a).works.some((m) => exercise(b).works.includes(m)) ? 1 : 0);
+const orders = <T>(all: readonly T[]): T[][] => (all.length < 2 ? [[...all]] : all.flatMap((it, i) => orders(all.filter((_, k) => k !== i)).map((rest) => [it, ...rest])));
+
+/** Puts a circle into the best order, and says how bad that still is. After the last one it begins again, so those two are neighbours as well. */
+function round(picks: Pick[], before?: Pick): { picks: Pick[]; bad: number } {
+  const bad = (all: Pick[]) => all.reduce((sum, { id }, i) => sum + clash(all.at(i - 1)!.id, id), before ? clash(before.id, all[0]!.id) : 0);
+  // The day begins with the most important one, as long as nobody is tired.
+  const all = before ? orders(picks) : orders(picks.slice(1)).map((rest) => [picks[0]!, ...rest]);
+  return all.map((it) => ({ picks: it, bad: bad(it) })).reduce((a, b) => (b.bad < a.bad ? b : a));
+}
+
+/** One circle, or two if there is a lot to do: the most important half first. If there is no good order for that, two of them change places. */
+function circles(picks: Pick[]): Pick[][] {
+  if (picks.length < 6) return [round(picks).picks];
+  const half = Math.ceil(picks.length / 2);
+  const split = (all: Pick[]) => {
+    const one = round(all.slice(0, half));
+    const two = round(all.slice(half), one.picks.at(-1));
+    return { circles: [one.picks, two.picks], bad: one.bad + two.bad };
+  };
+  let best = split(picks);
+  for (let i = half - 1; i && best.bad >= SAME; i--) {
+    for (let k = half; k < picks.length; k++) {
+      const it = split(picks.map((p, at) => (at === i ? picks[k]! : at === k ? picks[i]! : p)));
+      if (it.bad < best.bad) best = it;
+    }
+  }
+  return best.circles;
 }
 
 const share = (ids: readonly Id[], seconds: number, each: number, wish: Wish, last?: Id) => {
@@ -156,10 +199,9 @@ export function plan(wish: Wish, habits: Habits = {}): Plan {
   const minutes = Math.min(MINUTES.most, Math.max(MINUTES.least, Math.round(wish.minutes / MINUTES.step) * MINUTES.step));
   const shape = SHAPES[minutes]!;
   const picks = pick(wish, shape.picks, habits);
-  const half = picks.length > 5 ? Math.ceil(picks.length / 2) : picks.length;
-  const blocks = [picks.slice(0, half), picks.slice(half)].filter((b) => b.length).map((b) => ({ picks: b, rounds: shape.rounds }));
+  const blocks = circles(picks).map((b) => ({ picks: b, rounds: shape.rounds }));
   // Jumping jacks and marching do the same thing, so only one of them opens the day.
-  const warmUps = WARM[wish.zone].filter((_, i, all) => !(wish.impact && i === 1 && all[0] === 'jumping-jacks'));
+  const warmUps = WARM[wish.zone].filter((id, i, all) => !(wish.impact && i === 1 && all[0] === 'jumping-jacks') && !picks.some((p) => p.id === id));
   const warm = share(warmUps, shape.warm, shape.warm > 200 ? 45 : 30, wish);
   const cool = share(COOL[wish.zone], shape.cool, shape.cool > 200 ? 45 : 30, wish, 'breathing');
 

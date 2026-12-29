@@ -13,6 +13,7 @@ const OWN: Record<string, string[]> = {
   shelf: ['.shelf', '.reader'],
   book: ['.book'],
   tv: ['.tv'],
+  cv: ["[data-study='cv']"],
   workshop: ['[data-tool'],
   // The labels that say what is on follow people around the house.
   music: ['[data-music', '.playing'],

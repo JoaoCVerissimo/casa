@@ -68,7 +68,7 @@ for (const { name, width, height } of windows) {
   });
 }
 
-for (const [room, thing] of [['', 'shelf'], ['', 'gym'], ['workshop', 'workshop/lock']] as const) {
+for (const [room, thing] of [['study', 'study/shelf'], ['', 'gym'], ['workshop', 'workshop/lock']] as const) {
   test(`a click on the picture, right where the ${thing} is, counts as soon as the ${room || 'library'} is there`, async ({ page, visit }) => {
     await visit(room && `${room}/`);
     const { x, y } = await page.locator(`.here [data-spot="${thing}"]`).evaluate((a) => a.getBoundingClientRect().toJSON() as DOMRect);

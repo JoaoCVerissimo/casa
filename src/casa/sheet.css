@@ -617,3 +617,62 @@ html:not(.live) .sheet {
     display: none;
   }
 }
+
+/* On real paper there is only what is on the sheet: no room around it, no way back, and no wood behind it. */
+/* Where to look for anything in the house. What fits hangs below it. */
+.live .sheet.seek {
+  width: min(600px, calc(100vw - 24px));
+  max-width: none;
+  min-height: 0;
+  /* High up, because a phone needs the rest for its keyboard. */
+  margin: max(12px, 11dvh) auto auto;
+  padding: 26px 30px 24px;
+  border: 0;
+  overflow: visible;
+
+  .row {
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+  &::backdrop {
+    background: rgb(20 10 4 / 0.55);
+  }
+}
+@media (max-width: 760px) {
+  .live .sheet.seek {
+    margin-top: 12px;
+    padding: 20px 20px 18px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 15mm 17mm;
+  }
+  html:has(.place.tool.here) {
+    background: none;
+
+    body {
+      position: static;
+      overflow: visible;
+    }
+    .casa > :not(main),
+    .place:not(.here) {
+      display: none;
+    }
+    .place.tool.here {
+      position: static;
+      overflow: visible;
+    }
+    .sheet {
+      width: auto;
+      max-width: none;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      color: #000;
+    }
+  }
+}

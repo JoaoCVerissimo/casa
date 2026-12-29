@@ -1,6 +1,6 @@
 /** The plan of the library. See `src/casa/plan.ts` for how plans work. Run `pnpm bake library` after changing it. */
 import * as THREE from 'three';
-import { armchair } from '../casa/furniture.ts';
+import { armchair, deskLamp } from '../casa/furniture.ts';
 import { DOOR, DOORS, STOREY, WALL } from '../casa/house.ts';
 import { Plan, type Opening, type Side, type Source, type Vec } from '../casa/plan.ts';
 import { ball, bent, copies, ring, rod, sawn, turned } from '../casa/shapes.ts';
@@ -26,7 +26,6 @@ export const GALLERY = { deep: 1.25, thick: 0.2, edge: 0.95 } as const;
 export const SHELF = { foot: 0.1, pitch: 0.4, board: 0.03, count: 6, deep: 0.34, upright: 0.036 } as const;
 /** The posts between bookcases: half as wide as this, and this far out. */
 export const POST = { half: 0.08, out: 0.055 } as const;
-
 
 /* Walls and their shelves --------------------------------------------------------------------- */
 
@@ -71,9 +70,6 @@ export const rows: Row[] = [];
 /** Books stand this far behind the front of the boards. */
 export const SET_BACK = 0.045;
 
-/** The middle of the north wall, downstairs, is missing one board. The tall books stand there. */
-export const NICHE = { level: 0, shelf: 3, from: 6.4, to: 9.6 } as const;
-
 /** What is left of a stretch of wall once some parts of it are taken. */
 const left = (from: number, to: number, taken: Span[]): Span[] => {
   const spans: Span[] = [];
@@ -96,33 +92,26 @@ for (const wall of walls) {
     const last = level === LEVELS - 1;
     const top = last ? HALL.top : base + LEVEL - GALLERY.thick;
     const head = base + SHELF.foot + SHELF.count * SHELF.pitch;
-    const special = wall.id === 'north' && level === NICHE.level;
     const around = DOOR.wide / 2 + DOOR.frame;
     const doors = wall.id === 'north' ? Object.values(DOORS).filter(({ y }) => Math.round(y / LEVEL) === level).map(({ x }): Span => [x - HALL.west - around, x - HALL.west + around]) : [];
 
     // Posts at every bay, and a thin upright in the middle of each.
     const posts: Span[] = Array.from({ length: wall.bays + 1 }, (_, i) => [Math.max(0, i * bay - POST.half), Math.min(length, i * bay + POST.half)]);
     const thin: Span[] = Array.from({ length: wall.bays }, (_, i): Span => [(i + 0.5) * bay - SHELF.upright / 2, (i + 0.5) * bay + SHELF.upright / 2])
-      .filter(([a, b]) => !doors.some(([c, d]) => b > c && a < d) && !(special && a > NICHE.from && b < NICHE.to));
+      .filter(([a, b]) => !doors.some(([c, d]) => b > c && a < d));
     const stops: Span[] = [...posts, ...thin, ...doors].map(([a, b]) => [a - 0.004, b + 0.004]);
 
     for (const [from, to] of left(0, length, doors)) {
       put([from, base, -SHELF.deep], [to, base + SHELF.foot - SHELF.board, 0.02], { sides: `${out}Y`, fine: 2 });
       for (let shelf = 0; shelf <= SHELF.count; shelf++) {
         const foot = base + SHELF.foot + shelf * SHELF.pitch;
-        const broken = special && from < NICHE.from && to > NICHE.to && (shelf === NICHE.shelf || shelf === NICHE.shelf + 1);
-        const parts: Span[] = broken ? [[from, NICHE.from], [NICHE.from, NICHE.to], [NICHE.to, to]] : [[from, to]];
-        for (const [a, b] of parts) {
-          const tall = broken && a === NICHE.from;
-          if (tall && shelf > NICHE.shelf) continue;
-          put([a, foot - SHELF.board, -SHELF.deep], [b, foot, 0], { sides: out, dim: 'yY' });
-          if (shelf === SHELF.count) continue;
-          const clear = SHELF.pitch * (tall ? 2 : 1) - SHELF.board;
-          rows.push({
-            wall, level, shelf, from: a, to: b, foot, clear, gaps: left(a, b, stops),
-            box: put([a, foot, -SHELF.deep], [b, foot + clear - 0.04, -SET_BACK], { sides: out, fine: 4, ghost: true, white: 0.4, skin: 'dark', tag: 'books' }),
-          });
-        }
+        put([from, foot - SHELF.board, -SHELF.deep], [to, foot, 0], { sides: out, dim: 'yY' });
+        if (shelf === SHELF.count) continue;
+        const clear = SHELF.pitch - SHELF.board;
+        rows.push({
+          wall, level, shelf, from, to, foot, clear, gaps: left(from, to, stops),
+          box: put([from, foot, -SHELF.deep], [to, foot + clear - 0.04, -SET_BACK], { sides: out, fine: 4, ghost: true, white: 0.4, skin: 'dark', tag: 'books' }),
+        });
       }
     }
     for (const [a, b] of thin) put([a, base, -SHELF.deep], [b, head, 0.004], { sides: out, dim: ends });
@@ -424,23 +413,6 @@ chair(1.1, -1.05, -0.08);
 chair(-2.3, 0.05, Math.PI / 2 + 0.06);
 chair(1.15, 1.3, Math.PI + 0.42);
 
-/** The low cabinet in the corner, and the television on it. */
-export const SET = { x: 5.75, z: -6.55, turn: -0.5, stand: 0.52, wide: 1.06, high: 0.86, deep: 0.6 } as const;
-{
-  const put = (d: Vec, size: Vec, more: Partial<Some> = {}) => part(SET.x, SET.z, SET.turn, d, size, { sides: 'xXyYzZ', fine: 8, ...more });
-  put([0, SET.stand - 0.018, 0.1], [2.14, 0.036, 0.84], { fine: 12, skin: 'panel' });
-  put([0, SET.stand / 2 + 0.03, 0.1], [2.06, SET.stand - 0.13, 0.76], { sides: 'xXyzZ' });
-  put([0, 0.075, 0.1], [2.1, 0.05, 0.8], { sides: 'xXyYzZ' });
-  for (const k of [-1.5, -0.5, 0.5, 1.5]) {
-    put([k * 0.505, 0.29, 0.483], [0.44, 0.3, 0.012], { sides: 'xXyYZ' });
-    put([k * 0.505, 0.29, 0.492], [0.33, 0.19, 0.012], { sides: 'xXyYZ', skin: 'panel' });
-    const [dx, dz] = [k * 0.505 + (k % 2 > 0 || k === -1.5 ? 0.185 : -0.185), 0.5];
-    piece(ball(0.014, 10, 8), [SET.x + dx * Math.cos(SET.turn) + dz * Math.sin(SET.turn), 0.3, SET.z - dx * Math.sin(SET.turn) + dz * Math.cos(SET.turn)], { skin: 'brass' });
-  }
-  for (const dx of [-0.96, 0.96]) for (const dz of [-0.22, 0.42]) put([dx, 0.025, dz], [0.07, 0.05, 0.07], { sides: 'xXzZ', fine: 3 });
-  put([0, SET.stand + SET.high / 2 + 0.03, 0], [SET.wide, SET.high, SET.deep], { sides: 'xXYzZ', ghost: true, white: 0.2 });
-}
-
 /** The armchair, for whoever stays longer. `seat` is how high the cushion is, and how far the middle of it is towards the front. */
 export const ARMCHAIR = { x: 3.72, z: -5.35, turn: 0.62, seat: 0.473, deep: 0.05 } as const;
 armchair(plan, ARMCHAIR, 'oxblood');
@@ -468,7 +440,7 @@ export const NOTICE = { x: -5.6, y: 1.02, z: -7.35, turn: 0.26 } as const;
   box([x - 0.007, 0.1, z - 0.007], [x + 0.007, y, z + 0.007], { sides: '', ghost: true });
 }
 
-/** The ladder leans against the shelves next to the niche. */
+/** The ladder leans against the shelves between two doors. */
 {
   const [x, half] = [-2.17, 0.2];
   const [low, high]: [Vec, Vec] = [[0, 0, -8.18], [0, 2.52, -8.9]];
@@ -482,21 +454,10 @@ export const NOTICE = { x: -5.6, y: 1.02, z: -7.35, turn: 0.26 } as const;
 
 /* Lamps --------------------------------------------------------------------------------------- */
 
-/** The reading lamps on the table. The first one is next to the pop-up book. */
+/** The reading lamps on the table. */
 export const LAMP = { x: TABLE.x + 1.2, z: TABLE.z + 0.2, y: TABLE.top + 0.37 } as const;
 export const LAMPS = [LAMP, { ...LAMP, x: TABLE.x - 1.12, z: TABLE.z - 0.1 }] as const;
-for (const { x, z, y } of LAMPS) {
-  const top = TABLE.top;
-  piece(turned([[0.1, 0], [0.102, 0.012], [0.088, 0.024], [0.03, 0.034], [0.018, 0.05], [0.013, 0.1], [0.02, 0.13], [0.012, 0.16], [0.011, 0.27]], 24), [x, top, z], { skin: 'brass' });
-  piece(bent([[0, 0.26, 0], [0, 0.35, -0.02], [0, 0.42, 0.01], [0, y - top + 0.075, 0.03]], 0.008, 14, 8), [x, top, z], { skin: 'brass' });
-  for (const side of [-1, 1]) piece(ball(0.011, 10, 8), [x + side * 0.155, y + 0.01, z + 0.03], { skin: 'brass' });
-}
-
-/** A brass light over the niche, the way paintings have one: the middle of its tube, and how far that reaches to each side. */
-export const OVER = { x: HALL.west + (NICHE.from + NICHE.to) / 2, y: SHELF.foot + (NICHE.shelf + 2) * SHELF.pitch + 0.03, z: HALL.north + 0.27, half: 0.72 } as const;
-
-/** Where the pop-up book lies, close enough to the lamp to read. */
-export const SPOT = { x: TABLE.x + 0.12, z: TABLE.z - 0.04 } as const;
+for (const { x, z } of LAMPS) deskLamp(plan, [x, TABLE.top, z]);
 
 /** Two chandeliers, and the globes on them. */
 export const CHANDELIERS = [-3.55, 3.55].map((x) => ({ x, y: 5.95, z: -1.8 }));
@@ -531,15 +492,6 @@ const strips = Array.from({ length: LEVELS }, (_, level) => {
 const globes = CHANDELIERS.flatMap(({ x, y, z }) =>
   [0, 1, 2, 3].map((i): Source => ({ kind: 'globe', power: 0.7, at: [x + REACH * Math.cos((i + 0.5) * (Math.PI / 2)), y + 0.12, z + REACH * Math.sin((i + 0.5) * (Math.PI / 2))] })));
 
-/** The screen of the television, a little in front of the set. */
-const [cos, sin] = [Math.cos(SET.turn), Math.sin(SET.turn)];
-const deep = SET.deep / 2 + 0.04;
-const screen: Source = {
-  kind: 'pane', points: [4, 4],
-  at: [SET.x + sin * deep, SET.stand + 0.03 + SET.high * 0.56, SET.z + cos * deep],
-  across: [cos * SET.wide * 0.86, 0, -sin * SET.wide * 0.86], up: [0, SET.high * 0.74, 0],
-};
-
 /** Where an owl can sit: right under its feet, and which way it faces from there. 0 is towards the visitor. */
 const railing = LEVEL + GALLERY.edge;
 export const PERCHES: { id: string; at: Vec; turn: number }[] = [
@@ -572,18 +524,11 @@ const clear = ([x, y, z]: Vec): Vec => {
 plan.finish({
   walls: HALL,
   holes: { roof: ([x, , z]) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2 },
-  lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], [
-    ...LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] })),
-    // Shining from a little further out than its tube is, it gets down to the books, and not only to the board next to it.
-    { kind: 'strip', power: 3, from: [OVER.x - OVER.half, OVER.y + 0.08, OVER.z + 0.23], along: 0, length: OVER.half * 2, face: [0, -0.6, -0.8] },
-  ], [screen]],
-  channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [3, 'all'], [1, 'bounced']],
+  lights: [[{ kind: 'disc', at: [OCULUS.x, HALL.top + 0.05, OCULUS.z], r: OCULUS.r }], [...strips, ...globes], LAMPS.map(({ x, y, z }): Source => ({ kind: 'shade', at: [x, y, z + 0.03] }))],
+  channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [1, 'bounced'], [2, 'direct'], [2, 'bounced']],
   probes: () => ({
     ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]): [string, Vec] => [id, [x, y + 1.1, HALL.north + 0.35]])),
-    set: [SET.x - 0.35, SET.stand + 0.5, SET.z + 0.75],
     lamp: [LAMP.x, LAMP.y - 0.1, LAMP.z + 0.35],
-    over: [OVER.x, OVER.y - 0.12, OVER.z + 0.2],
-    book: [SPOT.x, TABLE.top + 0.34, SPOT.z + 0.3],
     clock: [0, CLOCK.y, inner.north + 0.35],
     globe: [GLOBE.x, GLOBE.y + 0.1, GLOBE.z + 0.4],
     rules: [NOTICE.x + 0.08, NOTICE.y + 0.24, NOTICE.z + 0.3],

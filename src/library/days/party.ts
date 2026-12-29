@@ -37,8 +37,8 @@ const FLAT = new THREE.PlaneGeometry().rotateX(-Math.PI / 2);
 const m = new THREE.Matrix4();
 const NONE = new THREE.Quaternion();
 
-/** The free places on the table: next to the lamp on the left, between it and the book, and to the right of everything. */
-export const SPOTS = { left: [TABLE.x - 1.52, TABLE.top, TABLE.z + 0.06], middle: [TABLE.x - 0.66, TABLE.top, TABLE.z + 0.08], right: [TABLE.x + 1.54, TABLE.top, TABLE.z + 0.02] } as const satisfies Record<string, Vec>;
+/** The free places on the table: to the left of both lamps, between them, and to the right. */
+export const SPOTS = { left: [TABLE.x - 1.52, TABLE.top, TABLE.z + 0.06], middle: [TABLE.x - 0.14, TABLE.top, TABLE.z + 0.08], right: [TABLE.x + 1.54, TABLE.top, TABLE.z + 0.02] } as const satisfies Record<string, Vec>;
 
 /**
  * What a special day does to the library. It uses the same materials and the same light as everything else in there, so

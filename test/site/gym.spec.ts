@@ -312,6 +312,22 @@ test.describe('all exercises', () => {
     await expect(it.locator('.move.open')).toHaveCount(1);
   });
 
+  test('have an address each, even for somebody without dumbbells', async ({ visit }) => {
+    const page = await visit('gym/exercises/');
+    const it = sheet(page, 'exercises');
+    await it.locator('fieldset:has-text("Dumbbells")').last().getByRole('radio', { name: 'Without' }).check();
+    await expect(it.locator('.move', { hasText: 'Goblet squat' })).toHaveCount(0);
+    await page.evaluate(() => void (location.hash = 'goblet-squat'));
+    const row = it.locator('.move.open');
+    await expect(row.locator('.who > span')).toHaveText('Goblet squat');
+    await expect(row).toBeInViewport();
+    await expect(row.locator('h4 button')).toBeFocused();
+    // Whoever goes on to another one has not come for that one any more.
+    await it.locator('.move h4 button').first().click();
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(it.locator('.move.open')).toHaveCount(1);
+  });
+
   test('are shown by a coach that can be turned around and slowed down', async ({ visit }) => {
     const page = await visit('gym/exercises/');
     const it = sheet(page, 'exercises');

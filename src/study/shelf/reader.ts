@@ -169,7 +169,8 @@ export class Reader {
     this.out = null;
     this.busy = this.enough = false;
     this.more = 0;
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    // Whoever goes back in the browser is somewhere else already, and what is in the address there is not from here.
+    if (location.hash && /\/shelf\/?$/.test(location.pathname)) history.replaceState(null, '', location.pathname + location.search);
   }
 
   private async turn(by: number): Promise<void> {
