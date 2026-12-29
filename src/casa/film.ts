@@ -45,6 +45,8 @@ export interface Hear {
   known(about: About): void;
   /** Something is in the way, or nothing is any more. If it is broken, it is not going to play. */
   says(words: string, broken?: boolean): void;
+  /** It has come to its end. */
+  ended?(): void;
 }
 
 /** As much of the player as anybody needs in here. What has a question mark is there, but not in the description. */
@@ -352,6 +354,7 @@ export class Film {
     if (state === OVER) {
       this.over = true;
       this.goal = null;
+      this.hear.ended?.();
     }
     if (state === (this.wish ? STANDS : GOES)) this.doubt();
   }

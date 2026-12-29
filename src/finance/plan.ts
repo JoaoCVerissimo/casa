@@ -34,6 +34,9 @@ const HIDE: Skin = { colour: '#5e3423', grain: 'leather', depth: 0.42, gloss: 0.
 const GUN: Skin = { colour: '#a99d8d', grain: 'mottled', depth: 0.14, gloss: 0.6, metal: true };
 /** The board that the letters and numbers hang on. */
 export const ENAMEL: Skin = { colour: '#1c1713', grain: 'mottled', depth: 0.08, gloss: 0.24 };
+const BULLION: Skin = { colour: '#e0aa3e', grain: 'mottled', depth: 0.06, gloss: 0.84, metal: true };
+/** What the vault is lined with, like a box for a ring. */
+const LINING: Skin = { colour: '#4a1e1c', grain: 'leather', depth: 0.3, gloss: 0 };
 const EBONITE: Skin = { colour: '#1b1614', grain: 'mottled', depth: 0.06, gloss: 0.66 };
 const LEAF: Skin = { colour: '#49583b', grain: 'mottled', depth: 0.3, gloss: 0.16 };
 
@@ -235,7 +238,7 @@ box([X - 0.12, 4.098, north], [X + 0.12, 4.098 + 0.05, north + 0.012], { sides: 
 const SAFE = 3.875;
 for (const s of [-1, 1]) {
   const [a, b] = s < 0 ? [west, X - COLUMN - 0.1] : [X + COLUMN + 0.1, east];
-  box([a, 0, north], [b, 2.86, north + 0.1], { sides: 'xXYZ', fine: 6, skin: STONE });
+  box([a, 0, north], [b, 2.86, north + 0.1], { sides: 'xXYZ', fine: 6, skin: STONE, tag: s < 0 ? 'around the vault' : undefined });
   box([a, 0, north], [b, 0.16, north + 0.14], { sides: 'xXYZ', fine: 5, skin: STONE });
   box([a, 2.86, north], [b, 2.92, north + 0.15], { sides: 'xXyYZ', fine: 5, skin: STONE });
   box([a, 2.82, north + 0.1], [b, 2.835, north + 0.112], { sides: 'yYZ', fine: 5, skin: GILT });
@@ -244,40 +247,61 @@ for (const s of [-1, 1]) {
 export const STUDS: { at: Vec; r: number; spot: number }[] = [];
 const stud = (at: Vec, r: number) => STUDS.push({ at, r, spot: plan.spot([at[0], at[1], at[2] + 0.02], [0, 0, 1]) });
 
-/** The door of a vault. Nobody has opened it yet, so nobody knows what will be in there one day. */
-export const VAULT = { x: X - SAFE, y: 1.44, r: 0.95 } as const;
+/**
+ * A vault behind a round door. The hinge is where the door turns, and `open` how far: any further, and the wheel would
+ * scratch the wall. `hole` is how wide the way in is, and `back` how far it goes.
+ */
+export const VAULT = { x: X - SAFE, y: 1.44, r: 0.95, hole: 0.97, back: north - 0.95, hinge: [X - SAFE - 1.08, 1.44, north + 0.23] as Vec, open: 1.32 } as const;
+const inVault = (x: number, y: number) => Math.hypot(x - VAULT.x, y - VAULT.y) < VAULT.hole;
+/** The heads of the bolts on its door. They swing along with it. */
+export const DOOR_STUDS: typeof STUDS = [];
+/** Bars that slide into the frame once somebody turns the wheel: which way they point, how far out the middle of them is, how thick they are, and how far in front of the stone. */
+export const BARS_OF_DOOR: { a: number; mid: number; thick: number; out: number; spot: number }[] = [];
+/** What moves on its own has a tag, see `things/vault.ts`. */
+export const MOVES = { door: 'door of the vault', wheel: 'wheel of the vault' } as const;
 {
   const { x, y, r } = VAULT;
   const face = north + 0.1;
-  const put = (shape: THREE.BufferGeometry, dx: number, dy: number, out: number, skin: Skin | 'steel' | 'brass', along: 0 | 1 | 2 = 1) => piece(shape, [x + dx, y + dy, face + out], { skin, along });
+  const put = (shape: THREE.BufferGeometry, dx: number, dy: number, out: number, skin: Skin | 'steel' | 'brass', tag?: string, along: 0 | 1 | 2 = 1) => piece(shape, [x + dx, y + dy, face + out], { skin, along, tag });
   const flat = (profile: [number, number][], n = 72) => stepped(profile, n).rotateX(Math.PI / 2);
+  const { door, wheel } = MOVES;
+  const head = (dx: number, dy: number, out: number, r: number) => DOOR_STUDS.push({ at: [x + dx, y + dy, face + out], r, spot: plan.spot([x + dx, y + dy, face + out + 0.02], [0, 0, 1]) });
+  // The frame, and the way in: two steps, which the door fits into like a stopper.
   put(flat([[1.17, 0], [1.17, 0.03], [1.155, 0.05], [1.1, 0.062], [1.0, 0.062], [0.985, 0.05], [0.972, 0]]), 0, 0, 0, GUN);
-  put(flat([[r, 0], [r, 0.09], [0.935, 0.105], [0.83, 0.108], [0.822, 0.1], [0.818, 0.074], [0.7, 0.074], [0.694, 0.092], [0.68, 0.106], [0.52, 0.106], [0.512, 0.116], [0.5, 0.15], [0.488, 0.158], [0.17, 0.158], [0.16, 0.15], [0.158, 0.13], [0, 0.13]]), 0, 0, 0, 'steel');
+  put(flat([[0.972, 0], [0.956, 0], [0.955, -0.004], [0.955, -0.066], [0.95, -0.07], [0.902, -0.07], [0.9, -0.074], [0.9, -0.2]]), 0, 0, 0, 'steel');
+  put(flat([[r, 0], [r, 0.09], [0.935, 0.105], [0.83, 0.108], [0.822, 0.1], [0.818, 0.074], [0.7, 0.074], [0.694, 0.092], [0.68, 0.106], [0.52, 0.106], [0.512, 0.116], [0.5, 0.15], [0.488, 0.158], [0.17, 0.158], [0.16, 0.15], [0.158, 0.13], [0, 0.13]]), 0, 0, 0, 'steel', door);
+  // The side of it that nobody sees before it is open.
+  put(stepped([[r, 0], [0.935, 0], [0.935, 0.055], [0.93, 0.06], [0.888, 0.06], [0.885, 0.066], [0.885, 0.145], [0.872, 0.158], [0.78, 0.158], [0.772, 0.15], [0.772, 0.128], [0.5, 0.128], [0.492, 0.136], [0.492, 0.15], [0.48, 0.158], [0.2, 0.158], [0.19, 0.17], [0.18, 0.2], [0.165, 0.208], [0, 0.208]], 72).rotateX(-Math.PI / 2), 0, 0, 0, 'steel', door);
+  put(ring(0.635, 0.012, 64, 8), 0, 0, -0.13, 'brass', door);
   for (let i = 0; i < 24; i++) {
     const a = ((i + 0.5) / 24) * Math.PI * 2;
-    stud([x + Math.cos(a) * 0.885, y + Math.sin(a) * 0.885, face + 0.106], 0.02);
+    head(Math.cos(a) * 0.885, Math.sin(a) * 0.885, 0.106, 0.02);
     if (i % 2) stud([x + Math.cos(a) * 1.06, y + Math.sin(a) * 1.06, face + 0.062], 0.017);
   }
-  // Bars that would slide into the frame, if somebody turned the wheel.
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) / 8) * Math.PI * 2;
     const [c, s] = [Math.cos(a), Math.sin(a)];
-    put(rod([c * 0.52, s * 0.52, 0], [c * 0.8, s * 0.8, 0], 0.026, 12, 0.026, 2), 0, 0, 0.094, 'steel');
-    put(rod([c * 0.655, s * 0.655, 0], [c * 0.705, s * 0.705, 0], 0.036, 12), 0, 0, 0.096, 'brass');
+    BARS_OF_DOOR.push({ a, mid: 0.66, thick: 0.026, out: 0.094, spot: plan.spot([x + c * 0.66, y + s * 0.66, face + 0.125], [0, 0, 1]) });
+    put(rod([c * 0.655, s * 0.655, 0], [c * 0.705, s * 0.705, 0], 0.036, 12), 0, 0, 0.096, 'brass', door);
+  }
+  // Those that hold it, all around its edge.
+  for (let i = 0; i < 16; i++) {
+    const a = ((i + 0.5) / 16) * Math.PI * 2;
+    BARS_OF_DOOR.push({ a, mid: 0.82, thick: 0.034, out: -0.106, spot: plan.spot([x + Math.cos(a) * 0.83, y + Math.sin(a) * 0.83, face - 0.17], [0, 0, -1]) });
   }
   // The wheel, with five handles to hold on to.
-  put(turned([[0.075, 0], [0.075, 0.03], [0.045, 0.045], [0.04, 0.16], [0.062, 0.17], [0.066, 0.2], [0.045, 0.222], [0, 0.228]], 28).rotateX(Math.PI / 2), 0, 0, 0.13, 'brass');
-  put(ring(0.25, 0.0145, 56, 10), 0, 0, 0.318, 'brass');
+  put(turned([[0.075, 0], [0.075, 0.03], [0.045, 0.045], [0.04, 0.16], [0.062, 0.17], [0.066, 0.2], [0.045, 0.222], [0, 0.228]], 28).rotateX(Math.PI / 2), 0, 0, 0.13, 'brass', wheel);
+  put(ring(0.25, 0.0145, 56, 10), 0, 0, 0.318, 'brass', wheel);
   for (let i = 0; i < 5; i++) {
     const a = 0.31 + (i / 5) * Math.PI * 2;
     const [c, s] = [Math.cos(a), Math.sin(a)];
-    put(rod([c * 0.05, s * 0.05, 0], [c * 0.35, s * 0.35, 0], 0.0115, 10, 0.0095, 4), 0, 0, 0.318, 'brass');
-    put(rod([c * 0.29, s * 0.29, 0], [c * 0.395, s * 0.395, 0], 0.0165, 12, 0.0205, 2), 0, 0, 0.318, EBONITE);
-    put(ball(0.0215, 12, 8), c * 0.397, s * 0.397, 0.318, EBONITE);
+    put(rod([c * 0.05, s * 0.05, 0], [c * 0.35, s * 0.35, 0], 0.0115, 10, 0.0095, 4), 0, 0, 0.318, 'brass', wheel);
+    put(rod([c * 0.29, s * 0.29, 0], [c * 0.395, s * 0.395, 0], 0.0165, 12, 0.0205, 2), 0, 0, 0.318, EBONITE, wheel);
+    put(ball(0.0215, 12, 8), c * 0.397, s * 0.397, 0.318, EBONITE, wheel);
   }
   // Two dials that only somebody with a good memory can use.
   for (const s of [-1, 1]) {
-    put(turned([[0.066, 0], [0.066, 0.012], [0.06, 0.018], [0.046, 0.02], [0.044, 0.03], [0.03, 0.034], [0.026, 0.056], [0.02, 0.06], [0, 0.06]], 32).rotateX(Math.PI / 2), s * 0.33, 0.24, 0.158, s < 0 ? 'brass' : 'brass');
+    put(turned([[0.066, 0], [0.066, 0.012], [0.06, 0.018], [0.046, 0.02], [0.044, 0.03], [0.03, 0.034], [0.026, 0.056], [0.02, 0.06], [0, 0.06]], 32).rotateX(Math.PI / 2), s * 0.33, 0.24, 0.158, 'brass', door);
   }
   // And what it hangs on.
   const hinge = -r - 0.13;
@@ -285,14 +309,42 @@ export const VAULT = { x: X - SAFE, y: 1.44, r: 0.95 } as const;
   for (const s of [-1, 1]) {
     put(stepped([[0.066, -0.13], [0.07, -0.12], [0.07, 0.12], [0.066, 0.13], [0.03, 0.132]], 22), hinge, s * 0.46, 0.13, GUN);
     put(turned([[0.05, 0], [0.052, 0.02], [0.03, 0.04], [0.036, 0.06], [0.02, 0.084], [0, 0.088]], 16), hinge, s * 0.7 - (s < 0 ? 0.09 : 0), 0.13, 'brass');
-    box([x + hinge, y + s * 0.46 - 0.062, face + 0.106], [x - 0.5, y + s * 0.46 + 0.062, face + 0.158], { sides: ALL, fine: 10, skin: GUN });
-    for (const dx of [-0.86, -0.74, -0.62]) stud([x + dx, y + s * 0.46, face + 0.158], 0.02);
+    const long = -hinge - 0.5;
+    put(sawn([[0, -0.062], [long, -0.062], [long, 0.062], [0, 0.062]], 0.052, 0.005), hinge, s * 0.46, 0.132, GUN, door, 0);
+    for (const dx of [-0.86, -0.74, -0.62]) head(dx, s * 0.46, 0.158, 0.02);
   }
-  // As far as the light is concerned.
+  // The light only knows it closed.
   for (let k = 0; k < 4; k++) {
     const c = Math.cos((k * Math.PI) / 8 + 0.2) * r;
     const h = Math.sin((k * Math.PI) / 8 + 0.2) * r;
-    box([x - c, y - h, face], [x + c, y + h, face + 0.09], { sides: '', ghost: true, skin: 'steel', white: 0.5 });
+    box([x - c, y - h, face], [x + c, y + h, face + 0.09], { sides: '', ghost: true, skin: 'steel', white: 0.5, tag: door });
+  }
+}
+
+/** What is in the vault: a pillar in the middle for the one thing that matters, and to both sides of it a bit of gold. */
+export const PILLAR = { x: VAULT.x, z: VAULT.back + 0.42, top: 0.97, half: 0.27, front: VAULT.back + 0.66 } as const;
+{
+  const { x, back } = VAULT;
+  const [low, high, half, front] = [0.42, 2.5, 1.12, north - 0.1];
+  box([x - half, low, back - 0.02], [x + half, high, back], { sides: 'Z', fine: 9, skin: LINING });
+  box([x - half - 0.02, low, back], [x - half, high, front], { sides: 'X', fine: 6, skin: GUN });
+  box([x + half, low, back], [x + half + 0.02, high, front], { sides: 'x', fine: 6, skin: GUN });
+  box([x - half, low - 0.02, back], [x + half, low, front], { sides: 'Y', fine: 6, skin: STONE });
+  box([x - half, high, back], [x + half, high + 0.02, front], { sides: 'y', fine: 6, skin: GUN });
+  // A gilded frame on the velvet.
+  for (const [a, b] of [[[-0.86, 2.2], [0.86, 2.224]], [[-0.86, 0.6], [0.86, 0.624]], [[-0.86, 0.624], [-0.836, 2.2]], [[0.836, 0.624], [0.86, 2.2]]] as const) box([x + a[0], a[1], back], [x + b[0], b[1], back + 0.014], { sides: 'xXyYZ', fine: 8, skin: GILT });
+  const { z, top: up, half: wide, front: near } = PILLAR;
+  const deep = near - z;
+  box([x - wide, low, z - deep], [x + wide, up - 0.07, near], { sides: 'xXZ', fine: 10, skin: WOOD, along: 1 });
+  box([x - wide + 0.05, low + 0.1, near], [x + wide - 0.05, up - 0.2, near + 0.008], { sides: 'xXyYZ', fine: 10, skin: PANEL, along: 1 });
+  box([x - wide - 0.02, up - 0.07, z - deep - 0.02], [x + wide + 0.02, up - 0.045, near + 0.02], { sides: 'xXyZ', fine: 12, skin: GILT });
+  box([x - wide - 0.045, up - 0.045, z - deep - 0.045], [x + wide + 0.045, up, near + 0.045], { sides: 'xXyYZ', fine: 14, skin: PANEL });
+  const bar = () => sawn([[-0.05, 0], [0.05, 0], [0.036, 0.056], [-0.036, 0.056]], 0.25, 0.006);
+  for (const s of [-1, 1]) {
+    const [a, b] = [x + s * 0.5, x + s * half];
+    box([a, low, back], [b, 0.88, back + 0.5], { sides: 'xXZ', fine: 7, skin: WOOD, along: 1 });
+    box([a - s * 0.02, 0.88, back], [b, 0.905, back + 0.52], { sides: 'xXyYZ', fine: 12, skin: DARK });
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 3 - row; i++) piece(bar(), [x + s * 0.78 + (i - (2 - row) / 2) * 0.112, 0.905 + row * 0.0565, back + 0.3 - row * 0.012], { skin: BULLION, along: 2 });
   }
 }
 
@@ -445,12 +497,13 @@ for (const [id, share] of [['gold', [0.8, 0.12, 0.8]], ['bitcoin', [0.8, 0.8, 0.
 
 /* To sit down and wait --------------------------------------------------------------------------- */
 
-chesterfield(plan, { x: west + 0.56, z: -19.72, turn: Math.PI / 2 }, HIDE);
-palm(plan, [west + 0.52, 0, -17.95], 2.05, 4, 'brass', LEAF);
+// As far from the vault as its door needs. `vault.test.ts` knows if it ever stands in the way.
+chesterfield(plan, { x: west + 0.56, z: -19.4, turn: Math.PI / 2 }, HIDE);
+palm(plan, [west + 0.52, 0, -17.8], 2.05, 4, 'brass', LEAF);
 palm(plan, [east - 0.56, 0, -18.15], 2.2, 9, 'brass', LEAF);
 
 /** Pictures in the west, each in a frame. */
-export const PICTURES = [-19.72, -16.6, -13.7].map((z) => ({ z, y: 2.42, wide: 1.3, high: 0.92 }));
+export const PICTURES = [-19.4, -16.6, -13.7].map((z) => ({ z, y: 2.42, wide: 1.3, high: 0.92 }));
 for (const [i, { z, y, wide, high }] of PICTURES.entries()) {
   box([west, y - high / 2, z - wide / 2], [west + 0.016, y + high / 2, z + wide / 2], { sides: 'X', fine: 8, skin: 'paper', tag: `picture ${i}` });
   for (const [t, less, out, skin] of [[0.016, 0, 0.034, GILT], [0.07, 0.016, 0.052, WOOD]] as const) {
@@ -506,16 +559,19 @@ const infront = (id: SpotId, up: number, out: number): Vec => {
 };
 plan.finish({
   walls: ROOM,
-  holes: { east: ([, y, z]) => inWindow(z, y) },
+  holes: { east: ([, y, z]) => inWindow(z, y), north: ([x, y]) => inVault(x, y), 'around the vault': ([x, y]) => inVault(x, y) },
   lights: [
     morning,
     GLOBES.map(({ at, power }): Source => ({ kind: 'globe', at, power })),
     // These are on all day long.
-    [...DESK_LAMPS.map(({ at: [x, y, z] }): Source => ({ kind: 'shade', at: [x, y + 0.04, z], power: 0.3 })), ...BARS.map(({ from: at, long, face, power }): Source => ({ kind: 'strip', from: [at[0], at[1] - 0.02, at[2]], along: 0, length: long, face, power }))],
+    [...DESK_LAMPS.map(({ at: [x, y, z] }): Source => ({ kind: 'shade', at: [x, y + 0.04, z], power: 0.3 })), ...BARS.map(({ from: at, long, face, power }): Source => ({ kind: 'strip', from: [at[0], at[1] - 0.02, at[2]], along: 0, length: long, face, power })),
+      // And three in the vault, above the way in and to both sides of it, where nobody sees them.
+      { kind: 'strip', from: [VAULT.x - 0.75, 2.46, north - 0.125], along: 0, length: 1.5, face: [0, -0.8, -0.6], power: 1.1 } satisfies Source,
+      ...[-1, 1].map((s): Source => ({ kind: 'globe', at: [VAULT.x + s * 1.02, VAULT.y + 0.15, north - 0.13], power: 0.42 }))],
   ],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [1, 'bounced'], [2, 'direct'], [2, 'bounced']],
   probes: () => ({
     gold: infront('gold', 0.34, 0.3), bitcoin: infront('bitcoin', 0.3, 0.3), cycles: infront('cycles', 0.24, 0.3), savings: infront('savings', 0.16, 0.16),
-    clock: [X, CLOCK.y, north + 0.32], globe: [X, 3.2, -16.2], bar: [X, FACE.high + 0.2, north + 0.7], glass: [X - 0.6, TABLE.top + 0.36, TABLE.z],
+    clock: [X, CLOCK.y, north + 0.32], globe: [X, 3.2, -16.2], bar: [X, FACE.high + 0.2, north + 0.7], glass: [X - 0.6, TABLE.top + 0.36, TABLE.z], vault: [VAULT.x, VAULT.y + 0.1, PILLAR.z + 0.12],
   }),
 });

@@ -2,7 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Written } from '../../src/music/records';
-import { expect, PATIENT } from './kit';
+import type { Given } from './files';
+import { expect, land, PATIENT } from './kit';
 
 const folder = fileURLToPath(new URL('../../src/music/records/', import.meta.url));
 /** Every record in the house, in the order they stand in the crate. A new one gets tested without anybody doing anything. */
@@ -26,3 +27,18 @@ export const plays = (page: Page) =>
     const { down, speed, rpm, pitch, held } = window.deck.state;
     return down && !held && Math.abs(speed / (((rpm === 33 ? 100 / 3 : rpm) / 60) * (1 + pitch / 100)) - 1) < 0.0005;
   }), { message: 'the record should play', timeout: 20_000 * PATIENT }).toBe(true);
+
+/** The same, and the first note has come. */
+export async function sings(page: Page): Promise<void> {
+  await plays(page);
+  await expect.poll(async () => (await state(page)).at, { message: 'the music should begin' }).toBeGreaterThan(0.2);
+}
+
+/** Brings something along, and puts it on. */
+export async function puts(page: Page, ...files: Given[]): Promise<void> {
+  await records(page).locator('.drop:not(.slim) input').setInputFiles(files);
+  // Once it has a sleeve, it is ready.
+  await expect(records(page).locator('.covers .white')).toHaveAttribute('style', /blob:/);
+  await records(page).getByRole('link', { name: 'Put it on' }).click();
+  await land(page, 'music/player');
+}

@@ -12,7 +12,7 @@ import { line } from './lines';
 import { list } from './market/list';
 import { live } from './market/live';
 import type { SheetId } from './pages';
-import { BOARD, cellAt, FACE, ROOM, SMALL, SPOTS, type SpotId, X } from './plan';
+import { BOARD, cellAt, FACE, ROOM, SMALL, SPOTS, type SpotId, VAULT, X } from './plan';
 import { things } from './things';
 
 const rootOf = (casa: Casa, id: SheetId) => casa.root.querySelector<HTMLElement>(`[data-finance="${id}"]`)!;
@@ -78,7 +78,7 @@ function lines(casa: Casa, { root, pose }: Place, board: Board): void {
 }
 
 /** All the places in the finance room. The board and the clocks go on by themselves as long as somebody is in here. */
-export function places(casa: Casa, { stage, board, cities }: Finance): Place[] {
+export function places(casa: Casa, { stage, board, cities, vault }: Finance): Place[] {
   const here = (to = casa.here) => to.split('/')[0] === 'finance';
 
   /** Writes down what is on the list, and what it costs, as far as anybody knows. */
@@ -111,8 +111,34 @@ export function places(casa: Casa, { stage, board, cities }: Finance): Place[] {
     update: (_, dt) => board.update(dt, casa.still),
   });
   lines(casa, stocks, board);
+  const steel = flat(casa, 'vault', {
+    at: [VAULT.x, VAULT.y, ROOM.north + 0.1],
+    wide: 2.5,
+    high: 2.44,
+    // The sofa stands right behind whoever looks in.
+    near: 3.4,
+    handle: vault.handle,
+    update: (_, dt) => vault.update(dt, casa.still),
+  });
+  listen('vault', (news) => {
+    vault.hear(news);
+    casa.next();
+    return !casa.still;
+  });
   return [
     stocks,
+    {
+      ...steel,
+      approach() {
+        vault.open(true);
+        steel.approach!();
+      },
+      leave() {
+        vault.open(false);
+        return steel.leave!();
+      },
+      reach: (on) => void (casa.still || vault.reach(on)),
+    },
     flat(casa, 'markets', {
       at: [X, SMALL.y - 0.02, ROOM.north],
       wide: 3.7,

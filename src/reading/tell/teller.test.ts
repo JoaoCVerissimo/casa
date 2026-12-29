@@ -23,6 +23,13 @@ const next = () => {
   return it.text;
 };
 
+/** Everybody who has read in a test. Afterwards nobody talks any more. */
+const staff: Teller[] = [];
+const hired = (): Teller => {
+  const it = new Teller();
+  staff.push(it);
+  return it;
+};
 beforeEach(() => {
   vi.useFakeTimers();
   queue = [];
@@ -36,14 +43,14 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  talk.on = false;
+  for (const it of staff.splice(0)) talk.says(it, false);
   // It remembers where somebody has stopped, and that is the next test's business.
   forget('test');
 });
 
 describe('whoever reads the book on the table aloud', () => {
   it('reads all of it, lets the music know, and starts over after the end', () => {
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book());
     expect([it_.on, it_.voice?.name, it_.person]).toEqual([false, 'Daniel', false]);
     it_.play();
@@ -57,21 +64,21 @@ describe('whoever reads the book on the table aloud', () => {
   });
 
   it('knows where somebody has stopped, also the next time', () => {
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book());
     it_.play();
     next();
     queue[0]!.onstart!();
     it_.pause();
     expect(TEXT.slice(...(it_.line as [number, number]))).toBe('Nobody knew.');
-    const later = new Teller();
+    const later = hired();
     later.take(book());
     later.play();
     expect(queue[0]!.text).toBe('Nobody knew.');
   });
 
   it('reads the whole line somebody points at, wherever in it that is', () => {
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book());
     it_.point(TEXT.indexOf('knew') + 1);
     expect(it_.letter).toBe(TEXT.indexOf('Nobody'));
@@ -80,14 +87,14 @@ describe('whoever reads the book on the table aloud', () => {
     vi.advanceTimersByTime(200);
     expect(next()).toBe('Not quite.');
     // In a recording that nobody has listened to yet there are no lines.
-    const sound = new Teller();
+    const sound = hired();
     sound.take(book({ sound: true, chapters: [{ title: 'Part 1', blocks: [], marks: [] }], at: [0, 500], heard: { by: 'Somebody', from: [], parts: [{ file: '0', seconds: 30, from: 0, to: 500 }] } }));
     sound.point(123);
     expect(sound.letter).toBe(123);
   });
 
   it('goes one line on and back, over the notes', () => {
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book());
     it_.go(TEXT.indexOf('Then'));
     it_.step(1);
@@ -99,7 +106,7 @@ describe('whoever reads the book on the table aloud', () => {
   });
 
   it('stops at the end of the chapter, or after some time, if somebody wants to sleep', () => {
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book());
     it_.nod = 'chapter';
     it_.play();
@@ -118,14 +125,14 @@ describe('whoever reads the book on the table aloud', () => {
   });
 
   it('goes on in the new voice, and remembers it for this language', () => {
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book());
     it_.play();
     next();
     queue[0]!.onstart!();
     it_.by('s');
     expect([it_.on, it_.voice?.name, queue[0]!.text]).toEqual([true, 'Samantha', 'Nobody knew.']);
-    const later = new Teller();
+    const later = hired();
     later.take(book({ id: 'another' }));
     expect(later.voice?.name).toBe('Samantha');
   });
@@ -134,7 +141,7 @@ describe('whoever reads the book on the table aloud', () => {
     const come: (() => void)[] = [];
     const all: typeof VOICES = [];
     vi.stubGlobal('speechSynthesis', { ...speechSynthesis, getVoices: () => all, addEventListener: (_: string, hear: () => void) => come.push(hear) });
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book());
     expect([it_.asked, it_.mute]).toEqual([false, '']);
     vi.advanceTimersByTime(5000);
@@ -146,7 +153,7 @@ describe('whoever reads the book on the table aloud', () => {
   });
 
   it('says why it cannot read something', () => {
-    const it_ = new Teller();
+    const it_ = hired();
     it_.take(book({ scanned: true }));
     it_.play();
     expect([it_.on, it_.problem]).toEqual([false, expect.stringMatching(/pictures of pages/)]);

@@ -337,7 +337,7 @@ const hash = (i: number, k: number) => {
 /** Whether a point is inside a box, like the floor under a cabinet, and so has nothing to say. */
 const within = (at: Vec, but = -1) =>
   boxes.some((b, n) => {
-    if (n === but) return false;
+    if (n === but || holes[n]?.(at)) return false;
     const [x, y, z] = turned([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]], -b.turn);
     // Just touching does not count.
     return Math.abs(x) < b.size[0] / 2 - 0.004 && Math.abs(y) < b.size[1] / 2 - 0.004 && Math.abs(z) < b.size[2] / 2 - 0.004;

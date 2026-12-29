@@ -124,6 +124,33 @@
     padding: 28px 24px 44px;
   }
 }
+/* YouTube's player, up to the line around the sheet. Nothing may ever lie on top of it, not even the shadow under the way back. */
+.sheet .film {
+  /* It has to say how wide it is: Safari would work out the height without what sticks out. */
+  --out: 27px;
+  display: grid;
+  width: calc(100% + 2 * var(--out));
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  margin: 0 calc(-1 * var(--out));
+  background: #17100c;
+
+  iframe {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+@media (max-width: 920px) {
+  .sheet .film {
+    --out: 13px;
+  }
+}
+.live .place.tool:has(.film > iframe)::before {
+  display: none;
+}
 @media (max-width: 760px) {
   .live .place.tool {
     --strip: calc(max(10px, env(safe-area-inset-top)) + 48px);

@@ -2,6 +2,8 @@
 import '@fontsource-variable/besley';
 import Hall from '../casa/Hall.astro';
 import { person } from '../data/profile';
+import { watch } from '../lib/youtube';
+import { FILM } from './film';
 import { sheets, type Sheet } from './pages';
 import './style.css';
 
@@ -28,7 +30,13 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         <p class="what">{s.text}</p>
         <div class="body">
           <noscript>
-            <p>Prices change all the time, so this page needs JavaScript to ask for them.</p>
+            {s.id === 'vault' ? (
+              <p>
+                Its door needs JavaScript to open. The film is on YouTube as well: <a href={watch({ id: FILM.id })}>{FILM.title}, by {FILM.by}</a>.
+              </p>
+            ) : (
+              <p>Prices change all the time, so this page needs JavaScript to ask for them.</p>
+            )}
           </noscript>
         </div>
       </div>
