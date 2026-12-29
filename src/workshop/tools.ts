@@ -28,6 +28,9 @@ export const tools = [
   { id: 'lock', name: 'Lock a file', text: 'Protect any file with a password.' },
   { id: 'cut', name: 'Cut a film', text: 'Keep the part of a film or a sound that you want. Nothing gets saved again for that, so nothing gets worse.', wide: true },
   { id: 'pages', name: 'PDF pages', text: 'Put several PDFs together, take one apart, or bring its pages into another order.', wide: true },
+  { id: 'sign', name: 'Sign a PDF', text: 'Fill in a form, write on a page, and put your signature under it.', wide: true },
+  { id: 'slim', name: 'Smaller PDF', text: 'For the ones that are too large to send. You say how much their pictures may lose.' },
+  { id: 'qr', name: 'QR code', text: 'Make one out of a link, a Wi-Fi or some words, or see what is in one.' },
   { id: 'post', name: 'Tube post', text: 'A note that can be read once, or files straight from one device to another. Whoever has the code can open it.' },
   { id: 'trunk', name: 'Trunk', text: 'It takes what I keep in here from one of my devices to the next. It only opens for me.' },
 ] as const satisfies Tool[];

@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { from } from '../casa/furniture.ts';
 import { DOORS, WALL } from '../casa/house.ts';
-import { band } from '../casa/joinery.ts';
 import { Plan, type Opening, type Source, type Vec } from '../casa/plan.ts';
 import { ball, bent, inward, rod, sawn, turned } from '../casa/shapes.ts';
 
@@ -54,6 +53,9 @@ export const SPOTS = {
   pages: { at: on('left', -0.12, 0.17), turn: 0.16, size: [0.5, 0.13, 0.3] },
   post: { at: [X + 1.17, BENCH.top, ROOM.north + 0.17], turn: 0, size: [0.52, 1.1, 0.32] },
   trunk: { at: [X + 0.12, 0, -20.12], turn: 0.26, size: [1, 0.62, 0.58] },
+  qr: { at: [X - 2.4, BENCH.top, back + 0.02], turn: 0.16, size: [0.46, 0.24, 0.22] },
+  sign: { at: [X + 2.42, BENCH.top, back + 0.04], turn: -0.14, size: [0.52, 0.24, 0.36] },
+  slim: { at: [X + 3.3, BENCH.top, back + 0.02], turn: -0.2, size: [0.28, 0.36, 0.22] },
 } satisfies Record<string, { at: Vec; turn: number; size: Vec }>;
 export type Spot = keyof typeof SPOTS;
 /** The two tubes of the post: how thick they are, how far from the middle, and where the tool ends and the wall begins. */
@@ -356,7 +358,6 @@ const pile = (at: Vec, turn: number, list: [w: number, d: number, h: number, ski
   });
 };
 pile([X - 0.95, BENCH.top, back + 0.06], 0.3, [[0.3, 0.22, 0.03, 'oxblood'], [0.26, 0.2, 0.024, 'green'], [0.22, 0.17, 0.02, 'panel']]);
-pile([X + 3.35, BENCH.top, back + 0.02], -0.2, [[0.32, 0.24, 0.035, 'green'], [0.28, 0.2, 0.026, 'oxblood']]);
 pile([X - 1.62, BENCH.top, back + 0.14], -0.24, [[0.3, 0.21, 0.004, 'paper']]);
 
 
@@ -382,30 +383,6 @@ const corner = (x: number, z: number, turn: number) => {
       put([dx, y, 0.139], [wide - 0.007, h, 0.01], { sides: 'xXyYZ', skin: 'panel' });
       for (const s of many === 1 ? [-1, 1] : [0]) knob(dx + s * 0.16, y, 0.146);
     }
-}
-{
-  // A plane, and what it has taken off.
-  const { lay } = corner(X - 2.36, back + 0.06, 0.32);
-  lay(sawn([[-0.2, 0], [0.2, 0], [0.2, 0.052], [0.075, 0.056], [0.05, 0.075], [-0.05, 0.06], [-0.2, 0.052]], 0.068, 0.005), [0, 0, 0], 'panel', 0);
-  lay(turned([[0.012, 0], [0.024, 0.014], [0.026, 0.03], [0.012, 0.044], [0, 0.046]], 16), [0.135, 0.052, 0], 'dark');
-  lay(sawn([[-0.03, 0], [0.03, 0], [0.024, 0.05], [-0.012, 0.094], [-0.05, 0.1], [-0.052, 0.082], [-0.026, 0.05]], 0.022, 0.006), [-0.13, 0.05, 0], 'dark');
-  lay(new THREE.BoxGeometry(0.004, 0.13, 0.05).rotateZ(0.62), [0.012, 0.085, 0], 'steel');
-  lay(turned([[0.014, -0.02], [0.016, 0.02]], 12).rotateX(Math.PI / 2), [0.028, 0.074, 0], 'brass');
-  for (const [dx, dz, r, turns, lean] of [[0.27, 0.04, 0.019, 5.4, 0.4], [0.33, -0.05, 0.023, 4.6, 1.5], [0.245, 0.115, 0.017, 6, 2.4], [0.39, 0.055, 0.015, 5, 0.9], [0.12, 0.13, 0.021, 4.2, 2.9]] as const) lay(band(r, 0.0016, turns / 2, 0.034, 20).rotateY(lean), [dx, r, dz], 'crate', 0);
-}
-{
-  // A box to carry tools in, with a bar to carry it by.
-  const { put, lay } = corner(X + 2.42, back + 0.04, -0.16);
-  for (const s of [-1, 1]) {
-    lay(sawn([[-0.14, 0], [0.14, 0], [0.14, 0.12], [0.036, 0.29], [-0.036, 0.29], [-0.14, 0.12]], 0.018, 0.002).rotateY(Math.PI / 2), [s * 0.27, 0.004, 0], 'bench');
-    put([0, 0.066, s * 0.132], [0.52, 0.124, 0.014], { sides: 'xXyYzZ', skin: 'bench' });
-  }
-  put([0, 0.012, 0], [0.52, 0.016, 0.25], { sides: 'Y', skin: 'dark' });
-  lay(rod([-0.29, 0, 0], [0.29, 0, 0], 0.014, 14, 0.014, 5), [0, 0.262, 0], 'panel', 0);
-  for (const [dx, dz, lean, high, skin] of [[-0.19, -0.06, -0.2, 0.25, 'panel'], [-0.11, 0.05, 0.16, 0.22, 'oxblood'], [0.02, -0.04, -0.12, 0.24, 'green'], [0.12, 0.06, 0.24, 0.21, 'panel'], [0.2, -0.03, 0.1, 0.23, 'oxblood']] as const) {
-    lay(turned([[0.009, 0], [0.013, 0.03], [0.011, 0.07], [0.016, 0.1], [0.012, 0.118], [0, 0.122]], 12).translate(0, high - 0.122, 0).rotateZ(-lean), [dx, 0.02, dz], skin);
-    lay(rod([0, 0, 0], [0, high - 0.118, 0], 0.0045, 8).rotateZ(-lean), [dx, 0.02, dz], 'steel');
-  }
 }
 
 /** A round clock between the beams, over the middle window. */
@@ -435,7 +412,7 @@ export const SCREEN = { at: on('right', -1.08, -0.3), turn: 0.42, wide: 0.52, hi
 for (const [id, { at, turn, size }] of Object.entries(SPOTS) as [Spot, { at: Vec; turn: number; size: Vec }][]) {
   const [w, h, d] = size;
   // Roughly: most of them are thinner than the room they take.
-  const share = { random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1], cut: [0.94, 0.4, 0.7], pages: [0.37, 0.12, 0.85], post: [0.94, 0.7, 0.5], trunk: [0.94, 0.86, 0.92] }[id] as Vec;
+  const share = { random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1], cut: [0.94, 0.4, 0.7], pages: [0.37, 0.12, 0.85], post: [0.94, 0.7, 0.5], trunk: [0.94, 0.86, 0.92], qr: [0.9, 0.5, 0.7], sign: [0.8, 0.5, 0.9], slim: [0.6, 0.7, 0.5] }[id] as Vec;
   const low = id === 'hide' ? 0.62 : 0.004;
   part(at[0], at[2], turn, [0, at[1] + low + (h * share[1]) / 2, 0], [w * share[0], h * share[1], d * share[2]], { sides: 'xXYzZ', fine: 4, ghost: true, white: 0.35 });
 }
@@ -492,7 +469,7 @@ plan.finish({
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [1, 'bounced']],
   probes: () => ({
     random: infront('random', 0.3, 0.3), pdf: infront('pdf', 0.36, 0.36), crop: infront('crop', 0.22, 0.2), convert: infront('convert', 0.36, 0.3), metadata: infront('metadata', 0.3, 0.26),
-    hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), cut: infront('cut', 0.2, 0.2), pages: infront('pages', 0.16, 0.24), post: infront('post', 0.5, 0.34), trunk: infront('trunk', 0.55, 0.5), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
+    hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), cut: infront('cut', 0.2, 0.2), pages: infront('pages', 0.16, 0.24), post: infront('post', 0.5, 0.34), trunk: infront('trunk', 0.55, 0.5), qr: infront('qr', 0.2, 0.24), sign: infront('sign', 0.24, 0.26), slim: infront('slim', 0.26, 0.24), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
     clock: [X, CLOCK.y, north + 0.3], lamp: [TABLES.left.x, 2.5, TABLES.left.z + 0.4],
   }),
 });

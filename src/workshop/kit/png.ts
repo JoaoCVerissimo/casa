@@ -104,8 +104,13 @@ export async function samples(b: Uint8Array): Promise<{ info: PngInfo; data: Uin
   const raw = await inflate(list.filter((c) => c.name === 'IDAT').map((c) => b.subarray(c.from, c.to)));
   const step = Math.max(1, (CHANNELS[info.type]! * info.bits) >> 3);
   const row = Math.ceil((info.width * CHANNELS[info.type]! * info.bits) / 8);
-  const out = new Uint8Array(row * info.height);
-  for (let y = 0; y < info.height; y++) {
+  return { info, data: unfilter(raw, row, step, info.height), row };
+}
+
+/** Every row only says how it differs from what is next to it, or above it. The first byte says which. A PDF does the same. */
+export function unfilter(raw: Uint8Array, row: number, step: number, high: number): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(row * high);
+  for (let y = 0; y < high; y++) {
     const from = y * (row + 1);
     const how = raw[from];
     const at = y * row;
@@ -122,7 +127,7 @@ export async function samples(b: Uint8Array): Promise<{ info: PngInfo; data: Uin
         out[at + i]! += pa <= pb && pa <= pc ? a : pb <= pc ? u : c;
       }
   }
-  return { info, data: out, row };
+  return out;
 }
 
 /** Writes a PNG. Only the numbers go in, so what comes out again is the same to the last bit. */

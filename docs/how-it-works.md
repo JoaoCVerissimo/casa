@@ -195,6 +195,20 @@ What gets lost on the way depends on the file, and there is no list of it. So `t
 
 **PDF pages** works the same way. PDF.js, which the reading room has as well (`src/lib/mozilla.ts`), copies whatever belongs to a page, and nothing gets drawn again. If all pages come from one file, its password stays. If they come from several, it is gone, and so are their titles and authors. The sheet says so beforehand, and afterwards it opens what came out and counts the pages.
 
+## Writing on a PDF, and making it smaller
+
+PDF.js reads PDFs, and it can fill in a form. It can't put a signature on a page, and it can't make a picture on it smaller. So there is a small reader and writer of our own, `objects.ts` in `src/workshop/kit`. It knows what a PDF is made of, and nothing about how it looks. A file it does not understand completely, it doesn't touch: then PDF.js has to write it anew first (`tidy.ts`), and whatever that loses, like a password, the sheet says beforehand.
+
+**Sign a PDF** puts whatever is new behind the end of the file, the way PDFs are meant to be changed (`append`). All that was there before stays as it is, byte by byte. Signatures are lines and no picture, as long as somebody has drawn them, so they are sharp on paper. Letters that not every program has go in as a picture (`onto.ts`). A signature stays in the browser only if somebody has ticked that, and the trunk never takes it along.
+
+**Smaller PDF** writes the whole file anew (`write`): packed better, with everything that is in there twice only once, and without what nothing points at. Then it looks at the pictures (`slim.ts`). It follows the drawing of every page to know how large each of them really is on the paper, and only takes away dots that are too many for that. It leaves a picture alone if the result would hardly be smaller, if somebody has been through it before, or if it is of a kind where I can't be sure about its colours. A browser can only write JPEGs with colour in them, so the ones for grey pictures come from `grey.ts`. In the end it draws a few pages from before and after, and if they don't look the same, nobody gets the file.
+
+`test/paper.ts` makes PDFs out of a few lines, for tests that need one with something special in it.
+
+## QR codes
+
+`qr.ts` in `src/workshop/kit` makes a code, and before anybody gets it, it reads its own code back. The camera and a photo go through the same reader. What it finds is only shown: an address never opens by itself, because nobody can see where a code leads before reading it.
+
 ## Games
 
 In the games room, three look at the same game: the table, the sheet next to it, and the keyboard. None of them knows about the others. Each game is one object (`match.ts`, `game.ts` or `play.ts`), and whoever wants to know when something has changed asks it with `hear`.

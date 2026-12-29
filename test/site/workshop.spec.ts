@@ -1,8 +1,11 @@
 import type { Page } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
 import sharp from 'sharp';
+import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
+import { pixels as dots, reads, squares } from '../../src/workshop/kit/qr';
+import { form, paper as written } from '../paper';
 import { apart, film, kept, looks, painted, picture, pieces, pixels, text, tone, tops, type Given } from './files';
 import { drag, expect, land, PATIENT, saves, tab, test, touch } from './kit';
 import { world } from './world';
@@ -1032,5 +1035,460 @@ test.describe('bringing a file along', () => {
     await bring(page, 'paste', await picture('pasted.png', painted(70, 50)));
     await expect(it.locator('.frame')).toHaveAttribute('aria-label', /^The piece to keep: 70 by 50/);
     await expect(page.locator('html')).not.toHaveClass(/dropping/);
+  });
+});
+
+test.describe('QR codes', () => {
+  /** What a file says, read the way the tool itself does it. */
+  const says = async (data: Buffer) => {
+    const { data: px, info } = await sharp(data, { density: 150 }).flatten({ background: '#fff' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    return reads({ width: info.width, height: info.height, data: new Uint8ClampedArray(px) });
+  };
+  const line = (page: Page) => tool(page, 'qr').getByRole('textbox', { name: 'A link or some words' });
+
+  test('say what somebody has written, as a picture and as a drawing', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/qr/');
+    const it = tool(page, 'qr');
+    await expect(it.getByRole('img', { name: 'The code' })).toBeHidden();
+    await line(page).fill('https://example.org/menu?table=7');
+    await expect(it.getByRole('img', { name: 'The code' })).toBeVisible();
+    await expect(it).toContainText('29 by 29 squares.');
+    const [png] = await saves(page, press(page, 'qr', 'Save the picture'));
+    expect(png!.name).toBe('QR code example.org.png');
+    expect(await says(png!.data)).toBe('https://example.org/menu?table=7');
+    expect((await sharp(png!.data).metadata()).width).toBeGreaterThanOrEqual(1200);
+    const [svg] = await saves(page, press(page, 'qr', 'As a drawing (SVG)'));
+    expect(svg!.name).toBe('QR code example.org.svg');
+    expect(await says(svg!.data)).toBe('https://example.org/menu?table=7');
+    // More that may get lost needs more of them.
+    await it.getByRole('radio', { name: '30 %' }).check();
+    await expect(it).toContainText('33 by 33 squares.');
+  });
+
+  test('know when it is too much', async ({ visit }) => {
+    const page = await visit('workshop/qr/');
+    const it = tool(page, 'qr');
+    await line(page).fill('a word '.repeat(600));
+    await expect(it.locator('.problem')).toHaveText('That is too much for one code. A shorter text fits, or one that may lose less.');
+    await expect(it.getByRole('button', { name: 'Save the picture' })).toBeHidden();
+    await line(page).fill('a word');
+    await expect(it.getByRole('button', { name: 'Save the picture' })).toBeVisible();
+  });
+
+  test('let somebody into a Wi-Fi, and nobody keeps its password', async ({ visit }) => {
+    const page = await visit('workshop/qr/');
+    const it = tool(page, 'qr');
+    await it.getByRole('radio', { name: 'A Wi-Fi' }).check();
+    await it.getByLabel('Its name').fill('Casa; em cima');
+    await expect(it).not.toContainText('can read the password');
+    await it.getByLabel('Its password').fill('só:para"amigos"');
+    // It says so before anybody hangs it up.
+    await expect(it).toContainText('Whoever can see the code can read the password.');
+    const [file] = await saves(page, press(page, 'qr', 'Save the picture'));
+    expect(file!.name).toBe('Wi-Fi Casa; em cima.png');
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('amigos');
+
+    // And back out again.
+    await it.getByRole('radio', { name: 'Read one' }).check();
+    await give(page, 'qr', { name: file!.name, mimeType: 'image/png', buffer: file!.data });
+    await expect(it.locator('.read strong')).toHaveText(['Casa; em cima', 'só:para"amigos"']);
+  });
+
+  test('are found in a photo, wherever somebody drops it', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/qr/');
+    const it = tool(page, 'qr');
+    const code = squares('https://user@bank.example/pay', 'medium')!;
+    const { width, data } = dots(code, 8);
+    const small = await sharp(Buffer.from(data), { raw: { width, height: width, channels: 4 } }).rotate(11, { background: '#7a6a55' }).blur(1.2).png().toBuffer();
+    const file = await picture('poster.jpg', sharp(await painted(3000, 2000).composite([{ input: small, left: 1900, top: 1100 }]).png().toBuffer()));
+    // Dropped on the page, while it is about making one.
+    const all = await page.evaluateHandle(({ name, bytes }) => {
+      const carried = new DataTransfer();
+      carried.items.add(new File([Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))], name, { type: 'image/jpeg' }));
+      return carried;
+    }, { name: file.name, bytes: file.buffer.toString('base64') });
+    await page.dispatchEvent('body', 'drop', { dataTransfer: all });
+    await expect(it.getByRole('radio', { name: 'Read one' })).toBeChecked();
+    // Where it really leads, and nothing has opened by itself.
+    await expect(it.locator('.read strong')).toHaveText('bank.example', { timeout: 20_000 * PATIENT });
+    await expect(it.locator('.read pre')).toHaveText('https://user@bank.example/pay');
+    await expect(it.getByRole('link', { name: 'Go there' })).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(page.context().pages()).toHaveLength(1);
+  });
+
+  test('are not made up when there is none, and nothing that is no page can be pressed', async ({ visit }) => {
+    const page = await visit('workshop/qr/');
+    const it = tool(page, 'qr');
+    await it.getByRole('radio', { name: 'Read one' }).check();
+    await give(page, 'qr', await picture('hills.png', painted(300, 200)));
+    await expect(it.locator('.problem')).toContainText('There is no QR code in hills.png', { timeout: 20_000 * PATIENT });
+    const { width, data } = dots(squares('javascript:alert(1)', 'low')!, 6);
+    await give(page, 'qr', { name: 'odd.png', mimeType: 'image/png', buffer: await sharp(Buffer.from(data), { raw: { width, height: width, channels: 4 } }).png().toBuffer() });
+    await expect(it.locator('.read pre')).toHaveText('javascript:alert(1)');
+    await expect(it.getByRole('link', { name: 'Go there' })).toHaveCount(0);
+  });
+});
+
+const read = (data: Uint8Array, password?: string) => getDocument({ data: new Uint8Array(data), password, verbosity: 0 }).promise;
+type Doc = Awaited<ReturnType<typeof read>>;
+/** The words on a page, and where they stand when somebody looks at it. */
+const words = async (doc: Doc, n: number) => {
+  const page = await doc.getPage(n);
+  const view = page.getViewport({ scale: 1 });
+  return (await page.getTextContent()).items.flatMap((t) => ('str' in t && t.str.trim() ? [{ text: t.str, at: view.convertToViewportPoint(t.transform[4], t.transform[5]) as [number, number] }] : []));
+};
+/** What is drawn on a page besides words: boxes with something in them, and pictures. */
+const drawn = async (doc: Doc, n: number) => {
+  const { fnArray } = await (await doc.getPage(n)).getOperatorList({ annotationMode: 0 });
+  return { boxes: fnArray.filter((f) => f === OPS.paintFormXObjectBegin).length, pictures: fnArray.filter((f) => f === OPS.paintImageXObject).length };
+};
+
+test.describe('signing a PDF', () => {
+  const paper = (name: string, data = form()): Given => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(data) });
+  /** Writes a name with the mouse, more or less. */
+  const scribble = async (page: Page) => {
+    const pad = tool(page, 'sign').locator('.pad');
+    await pad.scrollIntoViewIfNeeded();
+    const { x, y } = (await pad.boundingBox())!;
+    await page.mouse.move(x + 40, y + 90);
+    await page.mouse.down();
+    for (let i = 1; i <= 40; i++) await page.mouse.move(x + 40 + i * 4, y + 90 + Math.sin(i / 2) * 40);
+    await page.mouse.up();
+  };
+  const mark = (page: Page, name: string) => tool(page, 'sign').getByRole('group', { name, exact: true });
+
+  test('fills in a form so that every other program can read it', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    await give(page, 'sign', paper('form.pdf'));
+    const blank = (name: string) => it.locator('.blanks').getByLabel(name, { exact: true });
+    // What was in there already is still in there.
+    await expect(blank('street')).toHaveValue('Rua do Ouro 1');
+    await expect(it.getByRole('button', { name: 'Save it' })).toBeDisabled();
+    await blank('Your name').fill('João Exemplo');
+    await blank('else').fill('Two lines,\nand 20 €');
+    await blank('agree').check();
+    await blank('way').nth(1).check();
+    await blank('country').selectOption('Portugal');
+    // The same field is on the second page as well.
+    await it.getByRole('button', { name: 'The next page' }).click();
+    await expect(it.getByLabel('Page', { exact: true })).toHaveValue('2');
+    await expect(blank('Your name')).toHaveValue('João Exemplo');
+    await it.getByRole('button', { name: 'The page before' }).click();
+    await expect(blank('else')).toHaveValue('Two lines,\nand 20 €');
+    await expect(blank('way').nth(1)).toBeChecked();
+    await expect(it).toContainText('What you have filled in can still be changed afterwards.');
+
+    const [made] = await saves(page, press(page, 'sign', 'Save it'));
+    expect(made!.name).toBe('form filled in.pdf');
+    const doc = await read(made!.data);
+    const fields = [...(await (await doc.getPage(1)).getAnnotations()), ...(await (await doc.getPage(2)).getAnnotations())] as { fieldName: string; fieldValue: unknown; buttonValue?: string }[];
+    const says = (name: string) => fields.filter((f) => f.fieldName === name).map((f) => (Array.isArray(f.fieldValue) ? f.fieldValue[0] : f.fieldValue));
+    expect(says('name')).toEqual(['João Exemplo', 'João Exemplo']);
+    expect(says('street')).toEqual(['Rua do Ouro 1']);
+    expect((says('else')[0] as string).replace(/\r\n?/g, '\n')).toBe('Two lines,\nand 20 €');
+    expect(says('agree')).toEqual(['Yes']);
+    expect(says('way')).toEqual(['hand', 'hand']);
+    expect(says('country')).toEqual(['pt']);
+    // Everything that was in the file is still there, and what is new comes after it.
+    expect(made!.data.subarray(0, form().length).equals(Buffer.from(form()))).toBe(true);
+  });
+
+  test('puts a signature and a date where somebody wants them', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    await give(page, 'sign', kept('alpha.pdf'));
+    await press(page, 'sign', 'Sign')();
+    await expect(it.getByRole('button', { name: 'Put it on the page' })).toBeDisabled();
+    await scribble(page);
+    await press(page, 'sign', 'Put it on the page')();
+    await expect(mark(page, 'Signature').locator('svg path').first()).toBeAttached();
+    await expect(it).toContainText('It is not a digital one');
+
+    await press(page, 'sign', 'Date')();
+    const date = mark(page, 'Text');
+    const today = await page.evaluate(() => new Date().toLocaleDateString());
+    await expect(date.getByRole('textbox')).toHaveValue(today);
+    // By hand, and then exactly with the keys.
+    await date.scrollIntoViewIfNeeded();
+    const place = async () => (await date.boundingBox())!;
+    const from = await place();
+    const grip = (await date.getByRole('button', { name: 'Move it: text' }).boundingBox())!;
+    await drag(page, { x: grip.x + 8, y: grip.y + 8 }, { x: grip.x - 72, y: grip.y - 52 });
+    await expect.poll(async () => Math.round((await place()).x - from.x)).toBe(-80);
+    expect(Math.round((await place()).y - from.y)).toBe(-60);
+    const one = await it.locator('.leaf').evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--one')));
+    await date.getByRole('button', { name: 'Move it: text' }).focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(async () => Math.round(((await place()).x - from.x + 80) / one)).toBe(10);
+
+    const sheet = (await it.locator('.leaf').boundingBox())!;
+    const at = await place();
+    const [made] = await saves(page, press(page, 'sign', 'Save it'));
+    expect(made!.name).toBe('alpha signed.pdf');
+    const was = await read((kept('alpha.pdf')).buffer);
+    const doc = await read(made!.data);
+    expect(doc.numPages).toBe(4);
+    const now = await words(doc, 1);
+    const there = now.find((w) => w.text === today)!;
+    // As exactly as somebody can see it on the page.
+    expect(there.at[0]).toBeCloseTo((at.x - sheet.x) / one, 0);
+    expect(there.at[1] - (at.y - sheet.y) / one).toBeGreaterThan(8);
+    expect(there.at[1] - (at.y - sheet.y) / one).toBeLessThan(13);
+    expect(now.filter((w) => w !== there)).toEqual(await words(was, 1));
+    expect((await drawn(doc, 1)).boxes).toBe((await drawn(was, 1)).boxes + 2);
+    expect(await drawn(doc, 2)).toEqual(await drawn(was, 2));
+  });
+
+  test('signs on the dotted line, and with initials on every page', async ({ visit }) => {
+    const page = await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    await give(page, 'sign', paper('form.pdf'));
+    const line = it.getByRole('button', { name: 'Sign here: Sign here' });
+    await expect(line.locator('span')).toBeVisible();
+    await line.click();
+    await scribble(page);
+    await press(page, 'sign', 'Put it on the page')();
+    const inside = async () => {
+      const [a, b] = [(await mark(page, 'Signature').first().boundingBox())!, (await line.boundingBox())!];
+      return a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.width <= b.x + b.width + 1 && a.y + a.height <= b.y + b.height + 1;
+    };
+    await expect.poll(inside).toBe(true);
+    await expect(line.locator('span')).toBeHidden();
+    // Now it knows the signature, and does not ask again.
+    await press(page, 'sign', 'Sign')();
+    await expect(mark(page, 'Signature')).toHaveCount(2);
+    await it.getByLabel('On every page').check();
+    await it.getByRole('button', { name: 'The next page' }).click();
+    await expect(mark(page, 'Signature')).toHaveCount(1);
+    const [made] = await saves(page, press(page, 'sign', 'Save it'));
+    const doc = await read(made!.data);
+    expect([(await drawn(doc, 1)).boxes, (await drawn(doc, 2)).boxes]).toEqual([2, 1]);
+  });
+
+  test('takes a signature off a photo, and only remembers it when somebody wants that', async ({ visit }) => {
+    const page = await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('workshop:signature') ?? '{"it":null}').it?.sort ?? null);
+    const photo: Given = { name: 'me.jpg', mimeType: 'image/jpeg', buffer: await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#d8d2c4"/><path d="M200 300 C260 150 300 400 380 250 S520 330 600 220" fill="none" stroke="#20242c" stroke-width="9"/></svg>')).jpeg().toBuffer() };
+    await give(page, 'sign', paper('form.pdf'));
+    await press(page, 'sign', 'Sign')();
+    await it.getByLabel('From a picture').check();
+    await give(page, 'sign', { ...photo, buffer: await sharp({ create: { width: 300, height: 200, channels: 3, background: '#e8e2d6' } }).jpeg().toBuffer() });
+    await expect(it.locator('.got')).toContainText('I do not see any ink on this.');
+    await expect(it.getByRole('button', { name: 'Put it on the page' })).toBeDisabled();
+    await give(page, 'sign', photo);
+    await expect(it.locator('.got canvas')).toBeVisible();
+    // The paper is gone: only the line is left, and a little room around it.
+    const [wide, high] = await it.locator('.got canvas').evaluate((c: HTMLCanvasElement) => [c.width, c.height]);
+    expect(wide).toBeLessThan(440);
+    expect(high).toBeLessThan(200);
+    await press(page, 'sign', 'Put it on the page')();
+    expect(await stored()).toBeNull();
+    const [made] = await saves(page, press(page, 'sign', 'Save it'));
+    expect((await drawn(await read(made!.data), 1)).pictures).toBe(1);
+
+    await press(page, 'sign', 'Another signature')();
+    await it.getByLabel('Remember it in this browser').check();
+    await press(page, 'sign', 'Put it on the page')();
+    expect(await stored()).toBe('ink');
+    await visit('workshop/sign/');
+    await give(page, 'sign', paper('form.pdf'));
+    await press(page, 'sign', 'Sign')();
+    await expect(mark(page, 'Signature').locator('canvas')).toBeVisible();
+    // And whoever changes their mind makes it forget.
+    await press(page, 'sign', 'Another signature')();
+    await it.getByLabel('Type it').check();
+    await it.getByLabel('Your name', { exact: true }).and(it.locator('.by-hand')).fill('J. Exemplo');
+    await it.getByLabel('Remember it in this browser').uncheck();
+    await press(page, 'sign', 'Put it on the page')();
+    expect(await stored()).toBeNull();
+  });
+
+  test('can do all of it with the keyboard, in letters from anywhere', async ({ visit }) => {
+    const page = await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    await give(page, 'sign', kept('beta.pdf'));
+    await it.getByRole('button', { name: 'Text', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Łódź, 東京');
+    await it.getByRole('button', { name: 'Tick', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    const size = async () => (await mark(page, 'Tick').boundingBox())!.width;
+    const before = await size();
+    await mark(page, 'Tick').getByRole('button', { name: /larger or smaller/ }).focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowRight');
+    await expect.poll(size).toBeGreaterThan(before * 1.8);
+    await it.getByRole('button', { name: 'Cross', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Delete');
+    await expect(mark(page, 'Cross')).toHaveCount(0);
+    const was = await read((kept('beta.pdf')).buffer);
+    const [made] = await saves(page, press(page, 'sign', 'Save it'));
+    expect(made!.name).toBe('beta filled in.pdf');
+    const doc = await read(made!.data);
+    // Not every program has these letters, so they go in as a picture.
+    expect((await drawn(doc, 1)).pictures).toBe((await drawn(was, 1)).pictures + 1);
+    expect(await words(doc, 1)).toEqual(await words(was, 1));
+  });
+
+  test('keeps what somebody writes while the page is still on its way', async ({ visit, page }) => {
+    // What has to be filled in arrives late, as on a slow computer.
+    await page.addInitScript(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, it: { action?: string }, ...more: never[]) {
+        setTimeout(() => post.call(this, it, ...more), it?.action === 'GetAnnotations' ? 1500 : 0);
+      };
+    });
+    await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    await give(page, 'sign', paper('form.pdf'));
+    await press(page, 'sign', 'Text')();
+    await page.keyboard.type('Quick');
+    await expect(it.locator('.blanks').getByLabel('street')).toHaveCount(0);
+    await expect(it.locator('.blanks').getByLabel('street')).toBeVisible();
+    await expect(mark(page, 'Text').getByRole('textbox')).toBeFocused();
+    await page.keyboard.type(' brown');
+    await expect(mark(page, 'Text').getByRole('textbox')).toHaveValue('Quick brown');
+  });
+
+  test('says beforehand that a password gets lost', async ({ visit }) => {
+    const page = await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    await give(page, 'sign', kept('locked.pdf'));
+    const password = it.getByRole('textbox', { name: 'Password' });
+    await password.fill('wrong');
+    await page.keyboard.press('Enter');
+    await expect(it).toContainText('That is not the password.');
+    await password.fill('secret');
+    await page.keyboard.press('Enter');
+    await expect(it.locator('.leaf')).toBeVisible();
+    await expect(it).not.toContainText('gets lost');
+    await press(page, 'sign', 'Date')();
+    await expect(it).toContainText('The password, or whatever protects the file, gets lost');
+    const [made] = await saves(page, press(page, 'sign', 'Save it'));
+    const doc = await read(made!.data);
+    expect(doc.numPages).toBe(4);
+    expect((await words(doc, 1)).map((w) => w.text)).toContain(await page.evaluate(() => new Date().toLocaleDateString()));
+  });
+
+  test('is polite about what it cannot sign', async ({ visit }) => {
+    const page = await visit('workshop/sign/');
+    const it = tool(page, 'sign');
+    await give(page, 'sign', await picture('cat.png', painted(40, 30)));
+    await expect(it).toContainText('cat.png is a picture.');
+    await expect(it.getByRole('link', { name: 'Another tool turns it into a PDF.' })).toBeVisible();
+    await give(page, 'sign', { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+    await expect(it.locator('.problem')).toHaveText('notes.pdf is not a PDF.');
+    await give(page, 'sign', { name: 'half.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\nnothing') });
+    await expect(it.locator('.problem')).toHaveText('half.pdf is damaged, or it is something else.');
+  });
+});
+
+test.describe('making a PDF smaller', () => {
+  /** A page with a photo that has many more dots than anybody can see on it, and a word. */
+  const album = async (width = 1800): Promise<Given> => {
+    const photo = await painted(width, (width * 2) / 3).jpeg({ quality: 95 }).toBuffer();
+    const page = 'q 432 0 0 288 40 400 cm /P Do Q BT /F 30 Tf 40 340 Td (The letter) Tj ET';
+    return {
+      name: 'holiday.pdf', mimeType: 'application/pdf',
+      buffer: Buffer.from(written([
+        '<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /XObject << /P 6 0 R >> /Font << /F 5 0 R >> >> >>',
+        { dict: '', data: page }, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        { dict: `/Type /XObject /Subtype /Image /Width ${width} /Height ${(width * 2) / 3} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, data: new Uint8Array(photo) },
+      ])),
+    };
+  };
+  /** How many dots its picture has. */
+  const dots = async (doc: Doc) => {
+    const { fnArray, argsArray } = await (await doc.getPage(1)).getOperatorList();
+    return argsArray[fnArray.indexOf(OPS.paintImageXObject)]!.slice(1, 3) as number[];
+  };
+
+  test('leaves as many dots as somebody can see, and every word', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/slim/');
+    const it = tool(page, 'slim');
+    const file = await album();
+    await give(page, 'slim', file);
+    await expect(it).toContainText('holiday.pdf weighs');
+    await expect(it).toContainText('with one page.');
+    await expect(it).toContainText('Pictures keep up to 150 dots for every inch of the page.');
+    const [made] = await saves(page, press(page, 'slim', 'Make it smaller'));
+    expect(made!.name).toBe('holiday small.pdf');
+    expect(made!.data.length).toBeLessThan(file.buffer.length * 0.5);
+    await expect(it).toContainText(/\d+ % less\. Its picture is smaller now\./);
+    const doc = await read(made!.data);
+    expect(await dots(doc)).toEqual([900, 600]);
+    expect(await words(doc, 1)).toEqual(await words(await read(file.buffer), 1));
+    // Whoever wants to know what that looks like can see both of them.
+    const now = it.getByRole('img', { name: 'Page 1 after' });
+    await expect(now).toBeVisible();
+    // It begins where the picture is, and not in the empty corner of the page.
+    expect(await it.getByRole('group', { name: 'The page' }).evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    await it.getByRole('radio', { name: 'Before' }).check();
+    await expect(it.getByRole('img', { name: 'Page 1 before' })).toBeVisible();
+    await expect(now).toBeHidden();
+  });
+
+  test('loses as much as somebody has asked for, and no more', async ({ visit }) => {
+    const page = await visit('workshop/slim/');
+    const it = tool(page, 'slim');
+    const file = await album(1200);
+    await give(page, 'slim', file);
+    const made = async (how: string) => {
+      await it.getByLabel(how, { exact: true }).check();
+      const [one] = await saves(page, press(page, 'slim', 'Make it smaller'));
+      return one!.data;
+    };
+    const [little, lot] = [await made('A little'), await made('A lot')];
+    // 200 dots for an inch are not too many for paper, but this one was saved much better than anybody needs.
+    expect(await dots(await read(little))).toEqual([1200, 800]);
+    expect(await dots(await read(lot))).toEqual([576, 384]);
+    expect(lot.length).toBeLessThan(little.length / 2);
+    // It was as small as possible already, and there is nothing to save.
+    await it.getByLabel('Nothing', { exact: true }).check();
+    await expect(it).toContainText('Not a single dot changes.');
+    await press(page, 'slim', 'Make it smaller')();
+    await expect(it).toContainText('It is as small as I can make it that way already. If its pictures may lose more, it could still get smaller.');
+    await expect(it.getByRole('button', { name: 'Save again' })).toHaveCount(0);
+  });
+
+  test('rather gives nothing back than something that looks different', async ({ visit, page }) => {
+    // A browser that paints everything black.
+    await page.addInitScript(() => {
+      const { toBlob } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.toBlob = function (...how) {
+        this.getContext('2d')!.fillRect(0, 0, this.width, this.height);
+        toBlob.apply(this, how);
+      };
+    });
+    await visit('workshop/slim/');
+    const it = tool(page, 'slim');
+    let saved = 0;
+    page.on('download', () => saved++);
+    await give(page, 'slim', await album());
+    await press(page, 'slim', 'Make it smaller')();
+    await expect(it.locator('.problem')).toContainText('What came out does not look like what went in');
+    expect(saved).toBe(0);
+    // Without touching the pictures, there is nothing that could go wrong like that.
+    await it.getByLabel('Nothing', { exact: true }).check();
+    await press(page, 'slim', 'Make it smaller')();
+    await expect(it).toContainText('It is as small as I can make it that way already.');
+  });
+
+  test('says beforehand what gets lost besides', async ({ visit }) => {
+    const page = await visit('workshop/slim/');
+    const it = tool(page, 'slim');
+    await give(page, 'slim', kept('locked.pdf'));
+    await it.getByRole('textbox', { name: 'Password' }).fill('secret');
+    await page.keyboard.press('Enter');
+    await expect(it).toContainText('The password, or whatever protects the file, gets lost');
+    await give(page, 'slim', await picture('cat.png', painted(40, 30)));
+    await expect(it).toContainText('cat.png is a picture.');
+    await expect(it.getByRole('link', { name: 'Another tool makes those smaller.' })).toBeVisible();
+    await give(page, 'slim', { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+    await expect(it.locator('.problem')).toHaveText('notes.pdf is not a PDF.');
   });
 });

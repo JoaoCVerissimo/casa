@@ -132,6 +132,20 @@ export function join(parts: ArrayLike<number>[]): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/** Only the picture. A PDF does not listen to what a JPEG says about its colours or about which way is up, but a browser would. */
+export function bareJpeg(b: Uint8Array): Uint8Array<ArrayBuffer> {
+  const { list, end } = segments(b);
+  const parts: ArrayLike<number>[] = [b.subarray(0, 2)];
+  let at = 2;
+  for (const { marker, at: start, to } of list)
+    if (marker === 0xe1 || marker === 0xe2) {
+      parts.push(b.subarray(at, start));
+      at = to;
+    }
+  parts.push(b.subarray(at, end));
+  return join(parts);
+}
+
 /** The smallest note that says which way is up. */
 const upright = (turn: number): number[] => [0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0];
 
