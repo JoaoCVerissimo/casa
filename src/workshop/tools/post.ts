@@ -23,7 +23,7 @@ const STAGES: Record<Stage, string> = {
   meets: 'You are both here. Looking for a way to each other…',
   open: 'The tube is open. Both of you can put files in.',
   over: 'The tube is closed. What has arrived is still here, until you leave this page.',
-  never: 'There is no direct way between these two devices. Some offices and mobile networks do not allow one. It nearly always works when both are in the same wireless network.',
+  never: 'There is no direct way between these two devices. Some offices and mobile networks do not allow one. It nearly always works when both are in the same wireless network. If one of them is a Mac, its browser also has to be allowed to reach that network: System Settings, Privacy & Security, Local Network.',
   gone: 'Nobody has come, so the code is of no use any more.',
   silent: SORRY.silent,
 };

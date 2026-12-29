@@ -161,4 +161,56 @@ test.describe('files', () => {
     await look(other, secret);
     await expect(it(other).getByRole('alert').first()).toHaveText(GONE, soon);
   });
+
+  test('never have more on their way than the other one can keep up with', async ({ visit, friend, page, browserName }) => {
+    test.skip(browserName === 'webkit', 'The Safari of the tests never finds another device, not even with nothing but the browser itself.');
+    await from(page);
+    await alone(page);
+    await page.addInitScript(() => {
+      const channel = RTCDataChannel.prototype as unknown as { send(data: string | ArrayBuffer): void };
+      const { send } = channel;
+      Object.assign(window, { out: 0 });
+      channel.send = function (data) {
+        if (typeof data !== 'string') (window as unknown as { out: number }).out += data.byteLength;
+        send.call(this, data);
+      };
+    });
+    await visit('workshop/post/');
+    test.skip(!(await page.evaluate(() => 'RTCPeerConnection' in window)), 'This browser has no way from one device to another.');
+    await unlock(page, 'post');
+    await it(page).getByRole('radio', { name: 'Files' }).check();
+    await press(page, 'Get a code');
+    await expect(code(page)).toHaveValue(/-/, soon);
+    const secret = await code(page).inputValue();
+
+    const other = await friend('workshop/post/');
+    await alone(other);
+    // Says nothing about what has arrived, until it is told to.
+    await other.addInitScript(() => {
+      const channel = RTCDataChannel.prototype as unknown as { send(data: string | ArrayBuffer): void };
+      const { send } = channel;
+      const held: (() => void)[] = [];
+      let quiet = true;
+      Object.assign(window, { speak: () => { quiet = false; for (const say of held) say(); } });
+      channel.send = function (data) {
+        if (quiet) held.push(() => send.call(this, data));
+        else send.call(this, data);
+      };
+    });
+    await other.reload();
+    await look(other, secret);
+    await press(other, 'Open the tube');
+    await expect(it(page).getByText('The tube is open. Both of you can put files in.')).toBeVisible({ timeout: 30_000 * PATIENT });
+
+    const large = { name: 'holiday.bin', mimeType: 'application/octet-stream', buffer: randomBytes(9_000_001) };
+    await give(page, large);
+    const out = () => page.evaluate(() => (window as unknown as { out: number }).out);
+    await expect.poll(out, soon).toBeGreaterThan(0);
+    await page.waitForTimeout(1000);
+    expect(await out()).toBeLessThanOrEqual(1 << 20);
+    await other.evaluate(() => (window as unknown as { speak: () => void }).speak());
+    const [got] = await saves(other, () => row(other, 'holiday.bin').getByRole('button', { name: 'Save' }).click({ timeout: 30_000 * PATIENT }));
+    expect(got!.data.equals(large.buffer)).toBe(true);
+    await expect(row(page, 'holiday.bin')).toContainText('it is there', soon);
+  });
 });
