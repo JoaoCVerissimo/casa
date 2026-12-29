@@ -51,7 +51,7 @@ export class Teller {
     return () => this.listeners.delete(hear);
   }
   private tell(news: News): void {
-    talk.on = this.on;
+    talk.says(this, this.on);
     for (const hear of this.listeners) hear(news);
   }
 

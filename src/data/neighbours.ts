@@ -73,7 +73,7 @@ export const neighbours: Neighbour[] = [
     link: 'https://policies.google.com/privacy',
     what: 'Films and music, in its own player',
     room: 'music',
-    only: 'put on something from there, or watch a film in the planetarium',
+    only: 'put on something from there, or watch a film in the planetarium or in the vault',
     scripts: ['https://www.youtube.com'],
     windows: ['https://www.youtube-nocookie.com'],
   },

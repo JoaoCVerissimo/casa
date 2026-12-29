@@ -159,7 +159,7 @@ An e-book, a web page, a PDF and a plain text all become the same thing: chapter
 - `Voice` is the computer. It uses the voices that come with it, so nothing gets loaded and the text stays where it is. It always hands over two lines at a time, or there would be a gap after each of them. Voices fall silent for no reason now and then, so somebody keeps watch and asks again.
 - `Tape` is a person, recorded by [LibriVox](https://librivox.org) and played from the Internet Archive, once somebody presses Listen. `heard.json` says when each line is said, if a computer has listened to that recording before. If not, it is only known roughly where they are, and nothing gets marked.
 
-While somebody reads, `talk.on` in `src/casa/talk.ts` is true, and everything else that makes a sound gets softer.
+While somebody reads, or the film in the vault is on, `talk.on` in `src/casa/talk.ts` is true, and everything else that makes a sound gets softer.
 
 **What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that ever leaves the computer. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
 
@@ -174,6 +174,10 @@ Nothing comes from YouTube, and nothing goes there, before somebody has asked fo
 A record that YouTube plays has nothing in its groove. `Pair` in `src/music/player/pair.ts` keeps the needle and the film together, whoever of the two gets moved.
 
 On an address made of numbers, like `127.0.0.1`, YouTube refuses to play most music. On `localhost`, and on a real domain, it plays.
+
+**The vault** in the finance room shows one film and no other, see `src/finance/film.ts`. YouTube's player always offers more of them, in a corner of its own, and its rules say that nobody may cover that. What somebody picks there opens on YouTube, in a new tab. If the player ever starts it in here instead, `src/finance/sheets/vault.ts` puts the right one back on. At the end it takes the player away, before it can fill up with others. How far somebody was is kept in their browser.
+
+The door is part of the plan, but it has tags, see `MOVES`. So `vault.ts` can take it off the wall and have it swing. The light has only been measured with the door closed. That is close enough: it is dark steel in front of dark stone.
 
 ## What a film knows about itself
 

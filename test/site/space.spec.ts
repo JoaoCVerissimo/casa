@@ -103,6 +103,22 @@ test.describe('launches', () => {
     await expect(it.locator('iframe')).toHaveCount(0);
   });
 
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+    test('a film stays between the lines of the sheet', async ({ visit }) => {
+      const { answers } = youtube({ 'film-offans': { title: 'A Large One flies', by: 'Somebody in the Dunes', seconds: 300 } });
+      const page = await visit('planetarium/launches/', { at: NIGHT, answers: { ...space(), ...answers } });
+      const it = launches(page);
+      await it.getByRole('radio', { name: 'Just flown' }).check();
+      await it.locator('.flights button', { hasText: 'A Large One' }).tap();
+      await it.getByRole('button', { name: 'Watch it again' }).tap();
+      const { x, width, height } = (await it.locator('iframe').boundingBox())!;
+      expect(x).toBeGreaterThan(9);
+      expect(x + width).toBeLessThan(381);
+      expect(height).toBeGreaterThanOrEqual(200);
+    });
+  });
+
   test('says so when the library does not answer', async ({ visit }) => {
     const page = await visit('planetarium/launches/', { at: NIGHT, answers: silent('ll.thespacedevs.com'), fine: SILENCE });
     await expect(launches(page).getByText('The Launch Library does not answer.')).toBeVisible();

@@ -14,9 +14,11 @@ import { around, View } from '../casa/view';
 import type { Sun } from '../lib/sun';
 import { Board } from './board';
 import { Cities } from './cities';
+import { many, stud } from './many';
 import { certificate, chequered, engraving, leather, numbers, pages, shaded } from './patterns';
-import { BARS, CLOCK, DESK_LAMPS, DOORLETS, FACE, GILT, GLOBES, knobs, LEATHER, MARBLE, OPENINGS, PAPERS, PICTURES, plan, ROOM, SAFES, STONE, STUDS, WINDOW, WINDOWS, X } from './plan';
+import { BARS, CLOCK, DESK_LAMPS, DOORLETS, FACE, GILT, GLOBES, knobs, LEATHER, MARBLE, MOVES, OPENINGS, PAPERS, PICTURES, plan, ROOM, SAFES, STONE, STUDS, VAULT, WINDOW, WINDOWS, X } from './plan';
 import { air, made, probe } from './stuff';
+import { Vault } from './vault';
 
 const boxOf = (tag: string) => plan.boxes.findIndex((b) => b.tag === tag);
 
@@ -26,8 +28,8 @@ export const stand: Stand = { x: X, eye: 2.1, z: BACK, up: 0.3, down: 0.36, far:
 /** The green glass of a lamp for late hours. */
 const GLASS: Skin = { colour: '#17402b', grain: 'mottled', depth: 0.05, gloss: 0.8 };
 
-/** Everything in the shell that has a picture on it. */
-const APART = ['floor', 'north', 'south', 'west', 'east', ...PICTURES.map((_, i) => `picture ${i}`), ...PAPERS.map((_, i) => `paper ${i}`)];
+/** Everything in the shell that has a picture on it, or a round hole in it. */
+const APART = ['around the vault', 'floor', 'north', 'south', 'west', 'east', ...PICTURES.map((_, i) => `picture ${i}`), ...PAPERS.map((_, i) => `paper ${i}`)];
 
 /** The finance room, before anybody asks for a price. */
 export class Finance {
@@ -36,6 +38,7 @@ export class Finance {
   readonly clock = new Clock(made, probe('clock'), CLOCK.r, [CLOCK.x, CLOCK.y, ROOM.north]);
   readonly board: Board;
   readonly cities: Cities;
+  readonly vault: Vault;
   private view = new View([X, 2.55, WINDOWS[1]], around(9));
   private shafts = WINDOWS.map((z) => new Shaft({ at: [ROOM.east, (WINDOW.sill + WINDOW.top) / 2, z], wide: WINDOW.half * 2, high: WINDOW.top - WINDOW.sill, until: ROOM.west }));
   private globes = made({ colour: '#efe6d2', map: frosted(), mapped: 'glow', lit: probe('globe') });
@@ -52,7 +55,7 @@ export class Finance {
     this.glow = { globes: new Glow(scene), desks: new Glow(scene) };
 
     large(solid(stage.shaped(made(), () => shell(plan, (tag) => !APART.includes(tag ?? '')))));
-    large(solid(stage.shaped(made({ lit: 'corners' }), () => carved(plan))));
+    large(solid(stage.shaped(made({ lit: 'corners' }), () => carved(plan, (tag) => tag !== MOVES.door && tag !== MOVES.wheel))));
     this.walls();
     this.floor();
     this.paper();
@@ -60,10 +63,11 @@ export class Finance {
     this.brass();
     this.board = new Board(stage);
     this.cities = new Cities(stage);
+    this.vault = new Vault(stage);
     scene.add(large(this.view.mesh), ...this.shafts.map((s) => s.mesh), this.clock.group);
   }
 
-  /** Gilded leather, with holes in it for the windows. */
+  /** Gilded leather, with holes in it for the windows and for the vault. */
   private walls(): void {
     const { west, east, north, south, top } = ROOM;
     const sheet = (from: number, to: number) => new THREE.Shape([[from, 0], [to, 0], [to, top], [from, top]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -74,7 +78,14 @@ export class Finance {
     for (const z of WINDOWS) long.holes.push(new THREE.Path().moveTo(z - half, sill).lineTo(z + half, sill).lineTo(z + half, spring).absarc(z, spring, half, 0, Math.PI, false).lineTo(z - half, sill) as THREE.Path);
     add('west', 'X', new THREE.ShapeGeometry(sheet(-south, -north)).rotateY(Math.PI / 2).translate(west, 0, 0));
     add('east', 'x', new THREE.ShapeGeometry(long, 20).rotateY(-Math.PI / 2).translate(east, 0, 0));
-    add('north', 'Z', new THREE.ShapeGeometry(sheet(west, east)).translate(0, 0, north));
+    /** A way into the vault, through the leather and through the stone in front of it. */
+    const holed = (it: THREE.Shape) => (it.holes.push(new THREE.Path().absarc(VAULT.x, VAULT.y, VAULT.hole, 0, Math.PI * 2, true) as THREE.Path), new THREE.ShapeGeometry(it, 48));
+    add('north', 'Z', holed(sheet(west, east)).translate(0, 0, north));
+    const slab = boxOf('around the vault');
+    const { at, size } = plan.boxes[slab]!;
+    const [left, right] = [at[0] - size[0] / 2, at[0] + size[0] / 2];
+    const plate = new THREE.Shape([[left, 0], [right, 0], [right, size[1]], [left, size[1]]].map(([x, y]) => new THREE.Vector2(x, y)));
+    this.stage.large(this.stage.solid(new THREE.Mesh(litBy(plan, slab, 'Z', 1, holed(plate).translate(0, 0, at[2] + size[2] / 2)), made())));
     add('south', 'z', new THREE.ShapeGeometry(sheet(-east, -west)).rotateY(Math.PI).translate(0, 0, south));
   }
 
@@ -153,24 +164,15 @@ export class Finance {
   /** Knobs on doors, heads of bolts, and all the small doors of the boxes. */
   private brass(): void {
     const { stage } = this;
-    const m = new THREE.Matrix4();
-    const many = (shape: THREE.BufferGeometry, material: THREE.Material, all: { at: readonly [number, number, number]; spot: number; r?: number }[], tiles?: Float32Array) => {
-      shape.setAttribute('point', new THREE.InstancedBufferAttribute(new Float32Array(all.map((k) => k.spot)), 1));
-      if (tiles) shape.setAttribute('tile', new THREE.InstancedBufferAttribute(tiles, 4));
-      const it = new THREE.InstancedMesh(shape, material, all.length);
-      all.forEach(({ at: [x, y, z], r = 1 }, i) => it.setMatrixAt(i, m.makeScale(r, r, r).setPosition(x, y, z)));
-      it.frustumCulled = false;
-      stage.solid(it);
-    };
     const knob = turned([[0.006, 0], [0.005, 0.008], [0.012, 0.014], [0.0135, 0.02], [0.009, 0.026], [0, 0.0275]], 12).rotateX(Math.PI / 2);
-    many(knob, made({ skin: 'brass', lit: 'copy' }), knobs);
-    many(turned([[1, 0], [0.94, 0.3], [0.7, 0.54], [0.36, 0.66], [0, 0.7]], 12).rotateX(Math.PI / 2), made({ skin: 'steel', lit: 'copy' }), STUDS);
+    stage.solid(many(knob, made({ skin: 'brass', lit: 'copy' }), knobs));
+    stage.solid(many(stud(), made({ skin: 'steel', lit: 'copy' }), STUDS));
     const { low, high, half, across, up } = SAFES;
     const [w, h] = [(half * 2) / across / 2 - 0.004, (high - low) / up / 2 - 0.004];
-    many(sawn([[-w, -h], [w, -h], [w, h], [-w, h]], 0.022, 0.006).translate(0, 0, 0.011), made({ skin: { colour: '#9d9184', grain: 'mottled', depth: 0.12, gloss: 0.62, metal: true }, lit: 'copy' }), DOORLETS);
+    stage.solid(many(sawn([[-w, -h], [w, -h], [w, h], [-w, h]], 0.022, 0.006).translate(0, 0, 0.011), made({ skin: { colour: '#9d9184', grain: 'mottled', depth: 0.12, gloss: 0.62, metal: true }, lit: 'copy' }), DOORLETS));
     const tiles = new Float32Array(DOORLETS.length * 4);
     DOORLETS.forEach((_, i) => tiles.set([(i % across) / across, 1 - (Math.floor(i / across) + 1) / up, 1 / across, 1 / up], i * 4));
-    many(new THREE.PlaneGeometry(0.105, 0.07).translate(0, 0.004, 0.0226), made({ map: numbers(across, up), tiles: true, lit: 'copy' }), DOORLETS, tiles);
+    stage.solid(many(new THREE.PlaneGeometry(0.105, 0.07).translate(0, 0.004, 0.0226), made({ map: numbers(across, up), tiles: true, lit: 'copy' }), DOORLETS, tiles));
   }
 
   /** Sets the time of day. */

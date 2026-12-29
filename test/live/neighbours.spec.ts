@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { neighbours } from '../../src/data/neighbours';
+import { FILM } from '../../src/finance/film';
 import { CAMERA } from '../../src/planetarium/live/satellites';
 import { missions } from '../../src/planetarium/missions';
 import { amount, binance, expect, from, test } from './kit';
@@ -248,6 +249,10 @@ test.describe('Films', () => {
       }
     });
   }
+
+  test('The film in the vault is still on YouTube, and may be shown in here', async ({ request }) => {
+    expect((await request.get(about(FILM.id))).status(), `“${FILM.title}”, see src/finance/film.ts`).toBe(200);
+  });
 
   test('There are still live pictures from the space station', async ({ open, request }) => {
     const page = await open('planetarium/orbit/');

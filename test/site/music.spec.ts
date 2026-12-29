@@ -1,23 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { hear, level, listen, note } from './ear';
-import { text, tone, type Given } from './files';
+import { text, tone } from './files';
 import { address, drag, expect, land, PATIENT, swipe, test } from './kit';
-import { HEARD, player, plays, RECORDS, records, says, state } from './turntable';
-
-/** The same, and the first note has come. */
-async function sings(page: Page): Promise<void> {
-  await plays(page);
-  await expect.poll(async () => (await state(page)).at, { message: 'the music should begin' }).toBeGreaterThan(0.2);
-}
-
-/** Brings something along, and puts it on. */
-async function puts(page: Page, ...files: Given[]): Promise<void> {
-  await records(page).locator('.drop:not(.slim) input').setInputFiles(files);
-  // Once it has a sleeve, it is ready.
-  await expect(records(page).locator('.covers .white')).toHaveAttribute('style', /blob:/);
-  await records(page).getByRole('link', { name: 'Put it on' }).click();
-  await land(page, 'music/player');
-}
+import { HEARD, player, plays, puts, RECORDS, records, says, sings, state } from './turntable';
 
 /** Where something is, by what it says when a mouse is above it. Somewhere in the middle of it. */
 const find = (layer: Locator, says: string) =>

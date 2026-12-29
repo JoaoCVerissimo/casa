@@ -15,5 +15,6 @@ export const sheets = [
   { id: 'bitcoin', name: 'Bitcoin', text: 'What it costs right now, trade by trade.' },
   { id: 'cycles', name: 'Bitcoin cycles', text: 'The price next to its realized, balanced and terminal price, since the beginning.', wide: true },
   { id: 'savings', name: 'Savings over time', text: 'So much a month, for so many years. What becomes of it, and what that still buys.' },
+  { id: 'vault', name: 'The vault', text: 'There is gold in here as well. But what I keep in it is a film that I want to be reminded of.', wide: true },
 ] as const satisfies Sheet[];
 export type SheetId = (typeof sheets)[number]['id'];

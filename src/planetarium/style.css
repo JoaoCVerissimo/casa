@@ -137,23 +137,8 @@ html:not(.live) [data-planetarium] .touch {
     flex-direction: column;
     gap: 10px;
 
-    > * {
+    > p {
       margin: 0;
-    }
-  }
-  /* YouTube's player. Nothing may ever lie on top of it. */
-  .film {
-    /* Safari needs the width to work out the height. */
-    width: calc(100% + 54px);
-    aspect-ratio: 16 / 9;
-    min-height: 200px;
-    margin: 0 -27px;
-    background: #17100c;
-
-    iframe {
-      display: block;
-      width: 100%;
-      height: 100%;
     }
   }
 

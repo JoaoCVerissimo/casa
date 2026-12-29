@@ -22,6 +22,8 @@ export interface Tube {
   stop(): void;
   to(second: number): void;
   next(): void;
+  /** Picks another film, one of those that YouTube shows next to it. */
+  pick(id: string): void;
   /** What is on, or nothing if there is no player on the page. */
   readonly now: { id: string; at: number; state: number; rate: number; volume: number } | null;
   /** Everything it was asked to do, in the order it was asked. */
@@ -205,6 +207,10 @@ function player(reels: Record<string, Reel>, lists: Record<string, string[]>, sh
         asked.pop();
       },
       next: () => it!.nextVideo(),
+      pick: (id: string) => {
+        it!.loadVideoById({ videoId: id, startSeconds: 0 });
+        asked.pop();
+      },
       get now() {
         return it && { id: it.id, at: it.getCurrentTime(), state: it.state, rate: it.rate, volume: it.volume };
       },
