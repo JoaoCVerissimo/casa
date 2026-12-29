@@ -116,12 +116,14 @@ export async function pieces(file: Buffer, sort: 'video' | 'audio'): Promise<{ a
   return all;
 }
 
-/** What it says at the top of every page of a PDF. */
-export async function tops(file: Buffer, password?: string): Promise<string[]> {
+/** Everything it says on every page of a PDF, one piece after the other. */
+export async function said(file: Buffer, password?: string): Promise<string[][]> {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await getDocument({ data: new Uint8Array(file), password, verbosity: 0 }).promise;
-  const all: string[] = [];
-  for (let n = 1; n <= doc.numPages; n++) all.push((await (await doc.getPage(n)).getTextContent()).items.map((it) => ('str' in it ? it.str : '')).find(Boolean) ?? '');
+  const all: string[][] = [];
+  for (let n = 1; n <= doc.numPages; n++) all.push((await (await doc.getPage(n)).getTextContent()).items.flatMap((it) => ('str' in it && it.str ? [it.str] : [])));
   await doc.loadingTask.destroy();
   return all;
 }
+/** What it says at the top of every page. */
+export const tops = async (file: Buffer, password?: string): Promise<string[]> => (await said(file, password)).map(([first]) => first ?? '');

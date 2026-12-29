@@ -10,12 +10,14 @@ export interface Shelf {
   look(text: string): Fit[] | Promise<Fit[]>;
   /** What it says if nothing does. */
   none: string;
+  /** It has a window for itself, and Escape closes that. */
+  alone?: boolean;
   /** Somebody is about to write something, so this is the moment to fetch what it needs. */
   ready?(): void;
 }
 
 /** Where to look something up. What fits comes up below it, and there is less of it with every letter. */
-export function finder(label: string, hint: string, { look, none: nothing, ready }: Shelf): HTMLElement {
+export function finder(label: string, hint: string, { look, none: nothing, ready, alone }: Shelf): HTMLElement {
   const [field, list] = [unique('look'), unique('fits')];
   let all: Fit[] = [];
   /** The one that the arrow keys are on. */
@@ -27,7 +29,7 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
     id: field, role: 'combobox', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, placeholder: hint, enterKeyHint: 'search',
     'aria-controls': list, 'aria-expanded': 'false', 'aria-autocomplete': 'list',
     onfocus: () => ready?.(),
-    oninput: () => void type(),
+    oninput: () => (typed = type()),
     onblur: () => open(false),
   });
 
@@ -52,25 +54,41 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
   }
 
   let turn = 0;
+  let typed = Promise.resolve();
   async function type(): Promise<void> {
     const mine = ++turn;
     const text = input.value;
+    // What fitted before does not count any more, even if it is still to be seen for a moment.
+    all = [];
     if (!text.trim()) return open(false);
-    const fits = await look(text);
+    let says = nothing;
+    let fits: Fit[] = [];
+    try {
+      fits = await look(text);
+    } catch {
+      says = 'The list did not get here. Is there a connection?';
+    }
     // Somebody may have gone on writing, or gone away.
     if (mine !== turn || document.activeElement !== input) return;
     all = fits;
     fill(found, all.map((it, i) =>
       h('li', { id: `${list}-${i}`, role: 'option', 'aria-selected': 'false', onpointerdown: (e: PointerEvent) => e.preventDefault(), onclick: () => take(it) }, it.says),
     ));
+    move(-1);
     none.hidden = all.length > 0;
-    none.textContent = nothing;
+    none.textContent = says;
     open(true);
   }
 
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') return take(all[Math.max(0, at)]);
+    if (e.key === 'Enter') {
+      // It is used up here, or it would also press whatever gets the focus next.
+      e.preventDefault();
+      // Whoever is quicker than the list still gets what they wrote.
+      return void typed.then(() => take(all[Math.max(0, at)]));
+    }
     if (below.hidden) return;
+    if (e.key === 'Escape' && alone) return;
     if (e.key === 'Escape') open(false);
     else if (e.key === 'ArrowDown') move((at + 1) % Math.max(1, all.length));
     else if (e.key === 'ArrowUp') move((at <= 0 ? all.length : at) - 1);

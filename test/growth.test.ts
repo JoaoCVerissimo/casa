@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { chapters, projects, reading } from '../src/data/profile';
-import { spreads } from '../src/library/book/scenes';
-import { NICHE } from '../src/library/plan';
-import { arrange, reading as read, type Order, type Standing } from '../src/library/shelf/layout';
-import { books, volumes } from '../src/library/shelf/volumes';
-import { pages } from '../src/library/tv/pages';
+import { spreads } from '../src/study/book/scenes';
+import { NICHE } from '../src/study/plan';
+import { arrange, reading as read, type Order, type Standing } from '../src/study/shelf/layout';
+import { books, volumes } from '../src/study/shelf/volumes';
+import { pages } from '../src/study/tv/pages';
 
 /* The site is meant to grow. This pretends it has, by a few years. */
 vi.mock('../src/data/profile', async (load) => {

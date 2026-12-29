@@ -79,7 +79,7 @@ async function busy(page: Page, seconds: number): Promise<{ windows: number; dra
  * What a visitor has to wait for, in thousands of bytes, the way a server sends them. Whoever needs more than this
  * should have a good reason, and raise it. Everything else can come once the room is there.
  */
-const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850, planetarium: 810, reading: 650, games: 810 };
+const SENT: Record<Room, number> = { '': 900, workshop: 620, gym: 780, music: 830, finance: 850, planetarium: 810, reading: 650, games: 810, study: 800 };
 
 test.describe('a visitor only waits for what the room needs', { tag: '@core' }, () => {
   for (const room of rooms)
@@ -161,7 +161,7 @@ test.describe('nothing gets drawn', () => {
  * the time. A cat, an owl and a clock are small, and so is a coach at the other end of the room. A fire never rests.
  */
 test.describe('only what moves is drawn again', () => {
-  const MOST: Record<Room, number> = { '': 6, workshop: 0.5, gym: 18, music: 0.5, finance: 0.5, planetarium: 0.5, reading: 10, games: 0.5 };
+  const MOST: Record<Room, number> = { '': 6, workshop: 0.5, gym: 18, music: 0.5, finance: 0.5, planetarium: 0.5, reading: 10, games: 0.5, study: 0.5 };
   for (const room of rooms)
     test(called(room), async ({ visit, page }) => {
       await count(page);
@@ -176,38 +176,43 @@ test.describe('only what moves is drawn again', () => {
 
   test('but the room behind an open book is only a picture of it', async ({ visit, page }) => {
     await count(page);
-    await visit('');
-    const whole = await page.evaluate(async () => {
-      const { draws } = window.asked;
-      window.casa.wake();
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      return window.asked.draws - draws;
-    });
-    await visit('book');
+    await visit('study/book');
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(3000);
     const open = await busy(page, 3);
     expect(open.pictures, 'the pages move').toBeGreaterThan(20);
-    expect(open.draws / open.pictures).toBeLessThan(whole * 0.4);
+    /** How much there is to do for one picture when the room has to be drawn as well. */
+    const whole = await page.evaluate(async () => {
+      let most = 0;
+      window.casa.wake();
+      for (let i = 0; i < 4; i++) {
+        const { draws } = window.asked;
+        await new Promise((done) => requestAnimationFrame(done));
+        most = Math.max(most, window.asked.draws - draws);
+      }
+      return most;
+    });
+    // The book itself moves, so that is drawn every time. If the room was as well, there would be no difference.
+    expect(whole - open.draws / open.pictures).toBeGreaterThan(10);
   });
 
   /** And whatever is not drawn again has to be what would have been there. */
   test.describe('without leaving anything behind', () => {
     test.use({ drawn: true });
-    for (const room of [...rooms, 'book'])
+    for (const room of [...rooms, 'study/book'])
       test(called(room), async ({ visit, page }) => {
         // On GitHub it has that much time already.
         test.slow(!process.env.CI);
         await visit(room, ways(room));
-        if (room === 'book') await page.keyboard.press('ArrowRight');
+        if (room === 'study/book') await page.keyboard.press('ArrowRight');
         // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
-        if (!room) {
+        if (room === 'study') {
           // Nobody has to see the way there, and without a graphics card it would take minutes.
           const walks = (yes: boolean) => page.evaluate((still) => void Object.assign(window.casa, { still }), !yes);
           await walks(false);
-          await go(page, 'tv');
+          await go(page, 'study/tv');
           await page.waitForTimeout(4000);
-          await go(page, '');
+          await go(page, 'study');
           await walks(true);
         }
         await page.evaluate(() => window.casa['hints'].enough());

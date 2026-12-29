@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { chapters } from '../../data/profile';
 import { monthName } from '../../lib/market';
-import { HALL, SET_BACK } from '../plan';
+import { onWall, SET_BACK } from '../plan';
 import type { Casa } from '../../casa/casa';
 import type { Place } from '../../casa/room';
 import { Pane } from '../../casa/pane';
@@ -16,6 +16,8 @@ const el = (tag: string, text: string) => Object.assign(document.createElement(t
 
 /** Half the picture's height, one metre away: a long lens, so that the spines stand straight. */
 const LENS = 0.27;
+/** Nobody steps back further than this, or they would bump into the chair. In a very tall window the lens gets wider instead. In metres. */
+const BACK = 3.4;
 
 export function shelf(casa: Casa, scene: THREE.Scene): Place {
   const root = $('.shelf', document);
@@ -179,22 +181,21 @@ export function shelf(casa: Casa, scene: THREE.Scene): Place {
 
   /* The place ------------------------------------------------------------------------------- */
 
-  const spines = HALL.north - SET_BACK;
+  const at = (along: number, up: number) => new THREE.Vector3(...onWall(along, up, -SET_BACK));
+  /** Somebody came for one of them. */
+  const wanted = () => {
+    const i = slots.findIndex((s) => `#${s.id}` === location.hash);
+    if (i >= 0) void reader.take(i, false);
+  };
+  addEventListener('hashchange', () => casa.here === 'study/shelf' && !casa.flying && wanted());
   return {
-    id: 'shelf',
+    id: 'study/shelf',
     root,
-    handle: new THREE.Box3(
-      new THREE.Vector3(HALL.west + region.left, region.bottom, spines),
-      new THREE.Vector3(HALL.west + region.right, region.top - 0.05, spines),
-    ),
+    handle: new THREE.Box3(at(region.left, region.bottom), at(region.right, region.top - 0.05)),
     pose(width, height) {
-      const middle = new THREE.Vector3(
-        HALL.west + region.left + (pane.x + width / 2 - pane.left) / scale,
-        region.top - (pane.y + height / 2 - pane.top) / scale,
-        spines,
-      );
+      const middle = at(region.left + (pane.x + width / 2 - pane.left) / scale, region.top - (pane.y + height / 2 - pane.top) / scale);
       // By day the shelf is in the shade, and eyes get used to that.
-      return { ...facing(middle, 0, scale, LENS, width, height), exposure: 1.32 - casa.light.night * 0.32 };
+      return { ...facing(middle, 0, scale, Math.max(LENS, height / 2 / scale / BACK), width, height), exposure: 1.32 - casa.light.night * 0.32 };
     },
     reach: (on) => {
       books.reach(on ? chart.along + wide * 0.93 : null);
@@ -204,10 +205,7 @@ export function shelf(casa: Casa, scene: THREE.Scene): Place {
       if (!location.hash) pane.to(0, low ? 0.2 * scale : 0);
       books.reach(null);
     },
-    arrive() {
-      const i = slots.findIndex((s) => `#${s.id}` === location.hash);
-      if (i >= 0) void reader.take(i, false);
-    },
+    arrive: wanted,
     leave: () => reader.close(),
     update: (_, dt) => books.update(dt),
     resize() {

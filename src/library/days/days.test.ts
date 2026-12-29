@@ -5,7 +5,7 @@ import { lightAt } from '../../casa/light';
 import { overlook } from '../../casa/pose';
 import { Ground, type Spot } from '../animals/ground';
 import { stand } from '../library';
-import { ARMCHAIR, BEACON, CLOCK, GALLERY, HALL, NOTICE, plan, SET, SIGN, SPOT, TABLE } from '../plan';
+import { ARMCHAIR, BEACON, CLOCK, GALLERY, HALL, NOTICE, plan, SIGN } from '../plan';
 import { DAYS, type DayId } from './calendar';
 import { SETS } from './days';
 import { Party } from './party';
@@ -24,16 +24,13 @@ async function party(id: DayId, [width, height]: readonly [number, number]): Pro
 /** Everything in it that is not just light or shadow. */
 const solids = (it: Party) => it.group.children.filter((one): one is THREE.Mesh => one instanceof THREE.Mesh && !(one.material as THREE.Material).transparent);
 
-/** What people come for: the middle of each thing, and half of how wide and high it is. Of the door behind the television, only the upper half shows. */
+/** What people come for: the middle of each thing, and half of how wide and high it is. */
 const things: Record<string, [x: number, y: number, z: number, wide: number, high: number]> = {
-  ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]) => [id, id === 'games' ? [x, y + DOOR.high * 0.75, HALL.north, DOOR.wide / 2, DOOR.high / 4] : [x, y + DOOR.high / 2, HALL.north, DOOR.wide / 2, DOOR.high / 2]])),
-  tv: [SET.x, SET.stand + SET.high / 2, SET.z + 0.3, SET.wide * 0.42, SET.high / 2],
-  book: [SPOT.x, TABLE.top + 0.04, SPOT.z, 0.24, 0.02],
+  ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]) => [id, [x, y + DOOR.high / 2, HALL.north, DOOR.wide / 2, DOOR.high / 2]])),
   rules: [NOTICE.x, NOTICE.y, NOTICE.z, 0.2, 0.25],
   sign: [0, SIGN.y, SIGN.z + 0.11, SIGN.half, SIGN.high / 2],
   clock: [0, CLOCK.y, HALL.north + GALLERY.deep + CLOCK.out, CLOCK.r, CLOCK.r],
   lantern: [BEACON.x, BEACON.y + 0.15, BEACON.z, BEACON.r, 0.1],
-  shelf: [0, 1.4, HALL.north, 1.4, 0.6],
 };
 
 describe.each(DAYS)('$id', ({ id, takes }) => {

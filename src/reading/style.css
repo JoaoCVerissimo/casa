@@ -807,6 +807,11 @@
   /* The other half of that line belongs to the open book. */
   :has(> main > [data-reading='book'].here) > .corner {
     max-width: calc(100vw - 168px);
+
+    /* There is no room for a second search next to the one in the book. One step back it is there again. */
+    > button {
+      display: none;
+    }
   }
 }
 

@@ -121,3 +121,10 @@ export function calm(ms: number, then: () => void): () => void {
     t = window.setTimeout(then, ms);
   };
 }
+
+/** Follows a link that nobody sees. If it is one of our own, the house walks there. */
+export function follow(a: HTMLAnchorElement): void {
+  document.body.append(a);
+  a.click();
+  a.remove();
+}

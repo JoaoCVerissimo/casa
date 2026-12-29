@@ -1,12 +1,18 @@
 import * as THREE from 'three';
-import { lettering } from '../casa/shell';
+import { lettering } from './shell';
 import { dice } from '../lib/dice';
 
+/** The wool it is made of: the field and its edge, the borders, and what the flowers are made of. */
+const WOOL = {
+  red: ['#7d1f1e', '#4d1214', '#1c2540', '#e2cfa4', '#bb8a3c', '#b4574a', '#3f6464'],
+  blue: ['#24405a', '#17293b', '#6f2320', '#e2cfa4', '#bb8a3c', '#b4684a', '#5d7a68'],
+} as const;
+
 /** An oriental rug, knotted by a loop. Four quarters that mirror each other, as they should. */
-export function rug(wide: number, deep: number): THREE.CanvasTexture {
+export function rug(wide: number, deep: number, wool: keyof typeof WOOL = 'red'): THREE.CanvasTexture {
   const W = 2048;
   const H = Math.round((W * deep) / wide);
-  const [red, dark, navy, cream, gold, rose, teal] = ['#7d1f1e', '#4d1214', '#1c2540', '#e2cfa4', '#bb8a3c', '#b4574a', '#3f6464'];
+  const [red, dark, navy, cream, gold, rose, teal] = WOOL[wool];
   return lettering(W, H, (g) => {
     const fill = (c: string, inset: number) => {
       g.fillStyle = c;

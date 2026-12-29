@@ -25,21 +25,21 @@ test.describe('walking around', () => {
   test('with nothing but a keyboard', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
     const said: (string | undefined)[] = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 13; i++) {
       await tab(page);
       said.push(await page.evaluate(() => (document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!).trim()));
     }
-    expect(said.slice(0, 13)).toEqual(['The shelf', 'The pop-up book', 'The television', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'The games room', 'House rules', 'GitHub', 'LinkedIn']);
-    expect(said[13]).toMatch(/^It is 15:00 in Lisbon/);
+    expect(said.slice(0, 12)).toEqual(['Find/', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'The games room', 'The study', 'House rules', 'GitHub', 'LinkedIn']);
+    expect(said[12]).toMatch(/^It is 15:00 in Lisbon/);
 
-    await page.locator('.here [data-spot="shelf"]').focus();
+    await page.locator('.here [data-spot="rules"]').focus();
     await page.keyboard.press('Enter');
-    await land(page, 'shelf');
-    await expect(page.locator('#shelf-title')).toBeFocused();
+    await land(page, 'rules');
+    await expect(page.getByRole('heading', { name: 'House rules' })).toBeFocused();
     await page.keyboard.press('Escape');
     await land(page, '');
     // Whoever steps back is where they were.
-    await expect(page.locator('.here [data-spot="shelf"]')).toBeFocused();
+    await expect(page.locator('.here [data-spot="rules"]')).toBeFocused();
 
     await page.locator('.here [data-spot="workshop"]').focus();
     await page.keyboard.press('Enter');
@@ -85,17 +85,17 @@ test.describe('walking around', () => {
   });
 
   test('for somebody who changes their mind', async ({ visit }) => {
-    const page = await visit();
-    await touch(page, 'shelf');
+    const page = await visit('study/');
+    await touch(page, 'study/shelf');
     await page.waitForTimeout(400);
     await page.keyboard.press('Escape');
-    await land(page, '');
-    expect(address(page)).toBe('/');
+    await land(page, 'study');
+    expect(address(page)).toBe('/study/');
     // Two at once: the last one counts.
     await page.evaluate(() => {
-      for (const id of ['shelf', 'tv', 'book']) document.querySelector<HTMLElement>(`[data-spot="${id}"]`)!.click();
+      for (const id of ['shelf', 'tv', 'book']) document.querySelector<HTMLElement>(`[data-spot="study/${id}"]`)!.click();
     });
-    await land(page, 'book');
+    await land(page, 'study/book');
     await expect(page.locator('.place.here')).toHaveCount(1);
     await expect(page.locator('.place.here')).toHaveClass(/book/);
   });
@@ -104,10 +104,10 @@ test.describe('walking around', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await visit('', { answers: world });
     const from = Date.now();
-    await page.evaluate(() => window.casa.go('shelf'));
-    await land(page, 'shelf');
+    await page.evaluate(() => window.casa.go('rules'));
+    await land(page, 'rules');
     expect(Date.now() - from).toBeLessThan(1000 * PATIENT);
-    for (const id of ['', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks', 'games/pool', 'games/pinball', 'planetarium/sky', 'planetarium/missions']) {
+    for (const id of ['', 'study', 'study/shelf', 'study/tv', 'study/cv', 'music', 'music/records', 'music/player', 'gym/workout', 'workshop/pdf', 'finance/stocks', 'games/pool', 'games/pinball', 'planetarium/sky', 'planetarium/missions']) {
       await page.evaluate((to) => window.casa.go(to), id);
       await land(page, id);
     }
@@ -242,8 +242,6 @@ test.describe('the walls', () => {
   });
 });
 
-/** Of the door to the games room, only the upper half shows. The television is in front of the rest. */
-const BEHIND: Record<string, string> = { games: 'tv' };
 for (const [name, width, height] of [['wide window', 1280, 720], ['phone', 390, 844]] as const) {
   test(`whatever somebody touches on a ${name} is what they get, and not what is behind it`, async ({ page, visit }) => {
     await page.setViewportSize({ width, height });
@@ -256,15 +254,12 @@ for (const [name, width, height] of [['wide window', 1280, 720], ['phone', 390, 
         return [...document.querySelectorAll<HTMLElement>('.here .spot[data-spot]')].flatMap((it) => {
           const { x, y } = it.getBoundingClientRect();
           if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return [];
-          return { id: it.dataset.spot!, middle: at(x, y), top: at(x, y - parseFloat(it.style.getPropertyValue('--h')) * 0.38) };
+          return { id: it.dataset.spot!, middle: at(x, y) };
         });
       });
       touched += all.length;
-      for (const { id, middle, top } of all) {
-        // Words at the bottom may lie over something. They lead to the same places.
-        if (middle) expect(middle, id).toBe(BEHIND[id] ?? id);
-        if (BEHIND[id]) expect(top).toBe(id);
-      }
+      // Words at the bottom may lie over something. They lead to the same places.
+      for (const { id, middle } of all) if (middle) expect(middle, id).toBe(id);
     }
     // On a phone, some of them are further to the side.
     expect(touched).toBeGreaterThan(12);

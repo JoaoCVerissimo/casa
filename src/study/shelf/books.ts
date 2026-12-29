@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { bookShape } from '../../casa/books';
 import { solid } from '../../casa/shadow';
 import { dice } from '../../lib/dice';
+import { onWall, SET_BACK } from '../plan';
 import { shareOf } from '../shelving';
 import { made } from '../stuff';
-import { SET_BACK } from '../plan';
 import { arrange, chart, months, reading, type Order, type Standing } from './layout';
 import { books as read, GOLD, volumes } from './volumes';
 
@@ -29,7 +29,7 @@ class Set {
 
   /** Stands a book somewhere, pulled out and lifted by so many metres. */
   put(i: number, s: Standing, out = 0, up = 0, hidden = false): void {
-    const at = s.row.wall.at(s.along + s.wide / 2, s.row.foot + up, -SET_BACK + out);
+    const at = onWall(s.along + s.wide / 2, s.row.foot + up, -SET_BACK + out);
     const k = hidden ? 0 : 1;
     m.compose(p.set(...at), still, size.set(s.wide * k, s.high * k, s.deep * k));
     for (const it of this.parts) {

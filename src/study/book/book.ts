@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
 import type { Place } from '../../casa/room';
+import type { Stage } from '../../casa/stage';
 import { aim, type Pose } from '../../casa/pose';
 import { exposed, PRINT } from '../../casa/screen';
 import { Shaders } from '../../casa/shaders';
 import { air, probe } from '../stuff';
-import { HALL, LAMP, OCULUS, SPOT, TABLE } from '../plan';
+import { LAMP, SPOT, TABLE } from '../plan';
 import { AJAR, PopUp, SIZE } from './popup';
 import { spreads } from './scenes';
 
@@ -24,7 +25,7 @@ const PAGE = 0.6;
 const WHITE = 0.96;
 const lies = new THREE.Vector3(SPOT.x, TABLE.top, SPOT.z);
 
-export function book(casa: Casa): Place {
+export function book(casa: Casa, stage: Stage): Place {
   const root = $('.book', document);
   const pages = $('.pages', root);
   const words = all('.words', root);
@@ -74,7 +75,7 @@ export function book(casa: Casa): Place {
     if (e.key === 'ArrowRight') turn(here + 1);
     if (e.key === 'ArrowLeft') turn(here - 1);
   });
-  addEventListener('popstate', () => open && casa.where() === 'book' && turn(Math.max(0, ids.indexOf(location.hash.slice(1)))));
+  addEventListener('popstate', () => open && casa.where() === 'study/book' && turn(Math.max(0, ids.indexOf(location.hash.slice(1)))));
   addEventListener('pointermove', (e) => {
     if (open && !casa.still && e.pointerType === 'mouse') pop.point((e.clientX / casa.width) * 2 - 1, (e.clientY / casa.height) * 2 - 1);
   });
@@ -93,6 +94,7 @@ export function book(casa: Casa): Place {
     return out.multiplyScalar(Math.PI * share);
   };
   const some = new THREE.Color();
+  const point = new THREE.Vector3();
   /** Towards the reading lamp, which is what throws its shadow at night. */
   const lamp = new THREE.Vector3(LAMP.x, LAMP.y, LAMP.z).sub(lies).normalize().multiplyScalar(11);
   function settle(): void {
@@ -103,16 +105,13 @@ export function book(casa: Casa): Place {
     from(room.ground, 2, 0.8);
     from(room.sun, 5, 0.34).lerp(from(some, 1, 1.3).add(from(some.clone(), 5, 0.3)), night);
     room.from.set(-2.5, 9, 6).lerp(lamp, night);
-    // Around noon in summer the sun gets as far as the table.
-    const to = air.uSun.value;
-    if (to.y > 0.05 && sun[0]) {
-      const far = (HALL.top - TABLE.top) / to.y;
-      const off = Math.hypot(SPOT.x + to.x * far - OCULUS.x, SPOT.z + to.z * far - OCULUS.z);
-      const lit = 1 - smooth(OCULUS.r - 0.35, OCULUS.r + 0.35, off);
+    // Late in the afternoon the sun gets as far as the desk. It comes and goes over the width of the book.
+    if (sun[0]) {
+      const lit = Array.from({ length: 12 }, (_, i) => stage.sunny(point.copy(lies).setX(lies.x + i * 0.05 - 0.275))).filter(Boolean).length / 12;
       room.sun.lerp(some.setRGB(...sun), lit);
-      room.from.lerp(to.clone().multiplyScalar(11), lit);
+      room.from.lerp(point.copy(air.uSun.value).multiplyScalar(11), lit);
     }
-    // White paper under a skylight is too bright to read. Eyes get used to that, so here nothing gets brighter than white.
+    // White paper in the sun is too bright to read. Eyes get used to that, so here nothing gets brighter than white.
     const flat = (room.sky.r + (room.sun.r * room.from.y) / room.from.length()) / Math.PI;
     for (const light of [room.sky, room.ground, room.sun]) light.multiplyScalar(Math.min(1, WHITE / flat));
   }
@@ -131,7 +130,7 @@ export function book(casa: Casa): Place {
   spread.min.multiplyScalar(SCALE).add(lies);
   spread.max.multiplyScalar(SCALE).add(lies);
   return {
-    id: 'book',
+    id: 'study/book',
     root,
     handle,
     pose: (width, height) => inRoom(pop.view(width, height)),

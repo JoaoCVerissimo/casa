@@ -1,0 +1,103 @@
+/**
+ * Everything in the house that has an address, for whoever looks for it by name. The rooms say what is in them, so
+ * whatever gets added to one of their lists is in here as well. This only comes along once somebody looks for something.
+ */
+import { chapters, projects, writing } from '../data/profile';
+import { sheets as finance } from '../finance/pages';
+import { sheets as games, TITLES } from '../games/pages';
+import { sheets as gym } from '../gym/sheets';
+import { EXERCISES } from '../gym/training/exercises';
+import { things as library } from '../library/pages';
+import { findable, search, type Findable } from '../lib/search';
+import { ALBUMS } from '../music/records';
+import { sheets as music } from '../music/pages';
+import { sheets as planetarium } from '../planetarium/pages';
+import { BOOKS } from '../reading/books';
+import { sheets as reading } from '../reading/pages';
+import { things as study } from '../study/pages';
+import { tools } from '../workshop/tools';
+
+export interface Thing extends Findable {
+  /** Its address, without the slash in front. Whatever is outside of the house has all of it. */
+  to: string;
+  name: string;
+  /** Where it is, for whoever sees two of the same name. */
+  where: string;
+}
+
+/** What people call things that have another name in here. */
+export const ALSO: Record<string, string> = {
+  '': 'home entrance hall lobby start tardis',
+  'workshop/': 'tools files',
+  'gym/': 'sport fitness training',
+  'music/': 'songs sound',
+  'finance/': 'money prices',
+  'planetarium/': 'space astronomy dome',
+  'reading/': 'ebooks audiobooks',
+  'games/': 'play',
+  'study/': 'office about me portfolio joao verissimo',
+  'rules/': 'privacy cookies data licences',
+  'workshop/random/': 'dice lottery generator coin toss',
+  'workshop/pdf/': 'image photo jpg png scan document',
+  'workshop/crop/': 'trim resize image photo cut square',
+  'workshop/convert/': 'image photo video audio jpg jpeg png webp avif heic gif mp4 mov avi wmv mp3 wav flac compress format',
+  'workshop/metadata/': 'exif gps location camera id3 tags remove clean image photo video',
+  'workshop/hide/': 'steganography secret image photo',
+  'workshop/xray/': 'steganography secret hidden image photo',
+  'workshop/lock/': 'encrypt decrypt encryption password protect age',
+  'workshop/cut/': 'trim shorten video movie audio clip mp4 mp3',
+  'workshop/pages/': 'merge join split combine rotate reorder document',
+  'workshop/post/': 'send share transfer airdrop secret message note code',
+  'workshop/trunk/': 'sync backup devices password',
+  'gym/workout/': 'training plan timer coach push pull legs exercise',
+  'gym/exercises/': 'muscles list training',
+  'gym/diary/': 'history progress weights sets log',
+  'music/player/': 'turntable vinyl youtube mp3 listen gramophone',
+  'music/records/': 'vinyl albums crate',
+  'finance/stocks/': 'shares etf funds indices currencies ticker quotes exchange rate euro dollar tradingview',
+  'finance/markets/': 'stock exchanges open hours clocks new york london tokyo lisbon',
+  'finance/gold/': 'metals ounce coins',
+  'finance/bitcoin/': 'btc crypto coin',
+  'finance/cycles/': 'btc crypto realized balanced terminal price',
+  'finance/savings/': 'invest investment compound interest calculator inflation money coins',
+  'planetarium/sky/': 'stars planets constellations moon night map',
+  'planetarium/missions/': 'probes voyager mars nasa esa spacecraft solar system',
+  'planetarium/launches/': 'rockets spacex nasa esa start',
+  'planetarium/orbit/': 'iss space station satellites starlink hubble',
+  'planetarium/news/': 'articles astronomy',
+  'reading/books/': 'library epub pdf ebooks upload own',
+  'reading/book/': 'read page',
+  'reading/radio/': 'audiobook listen aloud voice podcast',
+  'games/chess/': 'board computer friend link',
+  'games/pool/': 'billiards snooker balls friend link',
+  'games/patience/': 'solitaire klondike cards',
+  'games/pinball/': 'flipper arcade',
+  'games/books/': 'rules learn teach tutorial',
+  'study/cv/': 'resume curriculum vitae print pdf jobs experience work hire',
+  'study/shelf/': 'projects portfolio github work chart',
+  'study/book/': 'story life career path',
+  'study/tv/': 'teletext ceefax tv remote',
+};
+
+const thing = (to: string, name: string, where: string, more = ''): Thing => ({ to, name, where, ...findable(name, `${ALSO[to] ?? ''} ${more}`) });
+/** A name in plain letters, to be found by. */
+const plain = (...names: (string | undefined)[]) => findable(names.join(' ')).plain;
+
+const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study };
+const called = Object.fromEntries(library.map(({ id, label }) => [id, label.replace(/^The /, 'the ')]));
+
+export const EVERYTHING: readonly Thing[] = [
+  // What is well known comes first. That counts when two of them fit equally well.
+  ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, it.id === 'rules' ? 'the library' : 'a room'))),
+  thing('', 'The library', 'a room'),
+  ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!))),
+  ...BOOKS.map((b) => thing(`reading/book/#${b.id}`, b.title, `a book by ${b.author}`, plain(b.author, b.by, b.more))),
+  ...ALBUMS.map((a) => thing(`music/player/#${a.id}`, a.title, 'a record', plain(a.artist))),
+  ...Object.entries(TITLES).map(([id, { title }]) => thing(`games/books/#${id}`, title, 'a book about a game')),
+  ...chapters.map((c) => thing(`study/book/#${c.id}`, c.title, 'the pop-up book', plain(c.org, c.place))),
+  ...projects.map((p) => thing(`study/shelf/#${p.id}`, p.name, 'a project on the shelf', plain(p.language, 'project'))),
+  ...writing.map((w) => thing(`study/shelf/#${w.id}`, w.title, 'an article on the shelf', plain(w.short, 'article'))),
+  ...Object.entries(EXERCISES).map(([id, { name }]) => thing(`gym/exercises/#${id}`, name, 'an exercise')),
+];
+
+export const look = (text: string, most: number): Thing[] => search(EVERYTHING, text, most);

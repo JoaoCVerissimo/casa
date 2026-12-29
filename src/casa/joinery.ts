@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DOOR } from './house.ts';
 import type { Plan, Vec, Walls } from './plan.ts';
-import { ring, sawn } from './shapes.ts';
+import { ball, ring, rod, sawn } from './shapes.ts';
 import type { Skin, SkinName } from './skins.ts';
 
 /** What joiners and upholsterers have put into more than one room. See `plan.ts` for what a plan is. */
@@ -59,11 +59,73 @@ export function joinery(plan: Plan, { west, east, north, south, top }: Walls, { 
     }
   };
 
+  /**
+   * Heavy cloth on a rod, tied back in the middle. It hangs from `at`, falls `high`, and spreads along z, to where
+   * `way` says. `into` is which way the room is from there: 1 for a window in the west, -1 for one in the east.
+   */
+  const curtain = (at: Vec, wide: number, high: number, way: 1 | -1, cloth: Any, into: 1 | -1 = 1) => {
+    const [folds, down] = [7, 14];
+    const g = new THREE.PlaneGeometry(1, 1, folds * 6, down);
+    const p = g.attributes.position!;
+    for (let i = 0; i < p.count; i++) {
+      const [u, v] = [p.getX(i) + 0.5, 0.5 - p.getY(i)];
+      // Tied back to the wall at two thirds of the way down, and wider again below that.
+      const tie = Math.exp(-(((v - 0.62) / 0.16) ** 2));
+      const spread = 1 - 0.54 * tie - 0.1 * Math.max(0, v - 0.75);
+      const deep = 0.036 * (0.55 + 0.6 * v) * (1 - 0.45 * tie);
+      p.setXYZ(i, into * (0.055 + Math.sin(u * folds * Math.PI * 2 + v * 0.7) * deep + 0.03 * tie), -v * high, way * u * wide * spread);
+    }
+    if (way * into > 0) g.index!.array.forEach((_, i, all) => i % 3 === 0 && ([all[i], all[i + 1]] = [all[i + 1]!, all[i]!]));
+    g.computeVertexNormals();
+    piece(g, at, { skin: cloth });
+    // The cord that ties it.
+    piece(ring(0.1, 0.009, 24, 6).rotateX(Math.PI / 2).scale(0.72, 1, 1.42).rotateX(way * 0.16).translate(into * 0.09, -high * 0.62, way * 0.13), at, { skin: 'brass' });
+  };
+
   return {
     knobs,
     knob,
     along,
     panelled,
+    curtain,
+
+    /** A tall window in the west, with its middle at `c`: two wings with small panes above them, panelling below its sill, and curtains on a brass rod. */
+    casement: (c: number, { half, sill, top: high, deep }: { half: number; sill: number; top: number; deep: number }, cloth: Any) => {
+      const out = west - deep;
+      for (const k of [-1, 1]) {
+        box([west - 0.001, sill, c + k * half], [out, high, c + k * (half + 0.03)], { sides: k < 0 ? 'Z' : 'z', fine: 5, skin: wood });
+        box([west, sill, c + k * half], [west + 0.05, high + 0.02, c + k * (half + 0.13)], { sides: 'XzZ', fine: 5, skin: dark });
+      }
+      box([out, high, c - half], [west - 0.001, high + 0.03, c + half], { sides: 'y', fine: 5, skin: wood });
+      box([west, high, c - half - 0.13], [west + 0.055, high + 0.16, c + half + 0.13], { sides: 'XyYzZ', fine: 5, skin: dark });
+      box([west, high + 0.16, c - half - 0.19], [west + 0.11, high + 0.21, c + half + 0.19], { sides: 'XyYzZ', fine: 5, skin: panel });
+      // Panelling below, and a sill.
+      panelled(c - half - 0.13, c + half + 0.13, along('west'), sill - 0.14);
+      box([out, sill - 0.045, c - half - 0.18], [west + 0.16, sill, c + half + 0.18], { sides: 'XyYzZ', fine: 7, skin: panel });
+      box([west, sill - 0.1, c - half - 0.15], [west + 0.11, sill - 0.045, c + half + 0.15], { sides: 'XyzZ', fine: 6, skin: dark });
+      // Two wings, a transom, and small panes above it.
+      const x = out + 0.07;
+      const bar = (z0: number, y0: number, z1: number, y1: number, thick: number) => box([x - thick / 2, y0, z0], [x + thick / 2, y1, z1], { sides: 'XyYzZ', fine: 4, skin: wood, tag: 'glazing' });
+      const cross = high - 0.56;
+      for (const k of [-1, 1]) bar(c + k * half - (k > 0 ? 0.05 : 0), sill, c + k * half + (k > 0 ? 0 : 0.05), high, 0.05);
+      bar(c - half, sill, c + half, sill + 0.08, 0.05);
+      bar(c - half, high - 0.05, c + half, high, 0.05);
+      bar(c - half, cross - 0.035, c + half, cross + 0.035, 0.06);
+      bar(c - 0.035, sill, c + 0.035, high, 0.055);
+      for (const k of [-1, 1]) for (const t of [1, 2, 3]) bar(c + (k * half * t) / 4 - 0.009, cross, c + (k * half * t) / 4 + 0.009, high, 0.022);
+      bar(c - half, cross + 0.26, c + half, cross + 0.278, 0.022);
+      for (const k of [-0.5, 0.5]) bar(c + k * half - 0.011, sill, c + k * half + 0.011, cross, 0.026);
+      for (const t of [1, 2]) bar(c - half, sill + (t * (cross - sill)) / 3 - 0.011, c + half, sill + (t * (cross - sill)) / 3 + 0.011, 0.026);
+      // Curtains, on a brass rod with a knob at each end.
+      const rail = high + 0.34;
+      piece(rod([0, 0, -half - 0.6], [0, 0, half + 0.6], 0.015, 8, 0.015, 6), [west + 0.17, rail, c], { skin: 'brass', along: 2 });
+      for (const k of [-1, 1] as const) {
+        piece(ball(0.034, 12, 9), [west + 0.17, rail, c + k * (half + 0.62)], { skin: 'brass' });
+        piece(rod([0, 0, 0], [0.17, 0, 0], 0.01, 6), [west, rail, c + k * (half + 0.32)], { skin: 'brass', along: 0 });
+        curtain([west + 0.115, rail - 0.02, c + k * (half + 0.55)], 0.56, rail - 0.05, -k as 1 | -1, cloth);
+        box([west + 0.145, 0.05, c + k * (half + 0.13)], [west + 0.19, rail - 0.05, c + k * (half + 0.49)], { sides: '', ghost: true, skin: cloth });
+      }
+    },
 
     /** The wall in the south: panelling, and in the middle of it the way back, shut. */
     wayBack: (x: number, rail: number = RAIL) => {
@@ -95,27 +157,5 @@ export function joinery(plan: Plan, { west, east, north, south, top }: Walls, { 
       }
     },
 
-    /**
-     * Heavy cloth on a rod, tied back in the middle. It hangs from `at`, falls `high`, and spreads along z, to where
-     * `way` says. `into` is which way the room is from there: 1 for a window in the west, -1 for one in the east.
-     */
-    curtain: (at: Vec, wide: number, high: number, way: 1 | -1, cloth: Any, into: 1 | -1 = 1) => {
-      const [folds, down] = [7, 14];
-      const g = new THREE.PlaneGeometry(1, 1, folds * 6, down);
-      const p = g.attributes.position!;
-      for (let i = 0; i < p.count; i++) {
-        const [u, v] = [p.getX(i) + 0.5, 0.5 - p.getY(i)];
-        // Tied back to the wall at two thirds of the way down, and wider again below that.
-        const tie = Math.exp(-(((v - 0.62) / 0.16) ** 2));
-        const spread = 1 - 0.54 * tie - 0.1 * Math.max(0, v - 0.75);
-        const deep = 0.036 * (0.55 + 0.6 * v) * (1 - 0.45 * tie);
-        p.setXYZ(i, into * (0.055 + Math.sin(u * folds * Math.PI * 2 + v * 0.7) * deep + 0.03 * tie), -v * high, way * u * wide * spread);
-      }
-      if (way * into > 0) g.index!.array.forEach((_, i, all) => i % 3 === 0 && ([all[i], all[i + 1]] = [all[i + 1]!, all[i]!]));
-      g.computeVertexNormals();
-      piece(g, at, { skin: cloth });
-      // The cord that ties it.
-      piece(ring(0.1, 0.009, 24, 6).rotateX(Math.PI / 2).scale(0.72, 1, 1.42).rotateX(way * 0.16).translate(into * 0.09, -high * 0.62, way * 0.13), at, { skin: 'brass' });
-    },
   };
 }

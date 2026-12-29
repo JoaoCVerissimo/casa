@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOLD, volumes } from '../src/library/shelf/volumes';
+import { GOLD, volumes } from '../src/study/shelf/volumes';
 import { contrast } from './contrast';
 
 describe('the volumes on the shelf', () => {

@@ -9,7 +9,7 @@ import type { Stage } from './stage';
  * How a house is put together. It has rooms, a room has things in it, and some things are places:
  * you can go there and look at them from close by.
  *
- * Everything has an address. The library is the front page, so its things are called `shelf` or `tv`.
+ * Everything has an address. The library is the front page, so what is in there is only called `rules`.
  * Things in other rooms carry the name of their room: `workshop/crop` is at `/workshop/crop/`.
  */
 

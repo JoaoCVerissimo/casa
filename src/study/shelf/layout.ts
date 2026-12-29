@@ -3,20 +3,20 @@ import { NICHE, POST, rows, type Row } from '../plan';
 import { books, shade, SUBJECTS, volumes } from './volumes';
 
 /**
- * Where everything stands on the north wall, in metres. The 3D books and the buttons over them both
+ * Where everything stands in the bookcase, in metres. The 3D books and the buttons over them both
  * come from here, so they cannot disagree.
  */
 
 export interface Standing {
   row: Row;
-  /** Metres along the wall, from its left end to the left side of the book. */
+  /** Metres along the bookcase, from its left end to the left side of the book. */
   along: number;
   wide: number;
   high: number;
   deep: number;
 }
 
-const find = (shelf: number): Row => rows.find((r) => r.wall.id === 'north' && r.level === NICHE.level && r.shelf === shelf && r.from <= NICHE.from && r.to >= NICHE.to)!;
+const find = (shelf: number): Row => rows.find((r) => r.shelf === shelf && r.from === NICHE.from)!;
 /** Clear of the posts on either side, which stand out in front of the books. */
 const from = NICHE.from + POST.half + 0.035;
 const to = NICHE.to - POST.half - 0.035;

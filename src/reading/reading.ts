@@ -137,7 +137,7 @@ export class Reading {
           share: (from, to, high) => [x0 + ((back ? long - from : from) / long) * (x1 - x0), y0, ((back ? from - to : to - from) / long) * (x1 - x0), Math.min(1, high / clear) * (y1 - y0)],
         };
       });
-      put(books, fill(boards, 1931).far);
+      put(books, fill(boards, 1931));
     });
   }
 

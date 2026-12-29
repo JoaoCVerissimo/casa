@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "trailingSlash": true,
+  "redirects": [
+    { "source": "/shelf/", "destination": "/study/shelf/", "permanent": true },
+    { "source": "/book/", "destination": "/study/book/", "permanent": true },
+    { "source": "/tv/", "destination": "/study/tv/", "permanent": true },
+    { "source": "/cv/", "destination": "/study/cv/", "permanent": true }
+  ],
   "functions": { "api/*.ts": { "maxDuration": 15 } },
   "headers": [
     {

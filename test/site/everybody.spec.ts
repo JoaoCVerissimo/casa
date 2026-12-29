@@ -41,15 +41,25 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
       });
     }
 
+    test('the search for the whole house', async ({ visit, page }) => {
+      await visit();
+      await page.getByRole('button', { name: 'Find' }).click();
+      await fair(page);
+      await page.getByRole('combobox', { name: 'Find something in the house' }).fill('che');
+      await expect(page.getByRole('option').first()).toBeVisible();
+      await page.keyboard.press('ArrowDown');
+      await fair(page);
+    });
+
     test('a volume from the shelf', async ({ visit, page }) => {
-      await visit('shelf/');
+      await visit('study/shelf/');
       await page.locator('.shelf .spine').first().click();
       await expect(page.locator('.reader')).toBeVisible();
       await fair(page);
     });
 
     test('a page of the book', async ({ visit, page }) => {
-      await visit('book/');
+      await visit('study/book/');
       await page.locator('.place.book').getByRole('link', { name: 'Open the book' }).click();
       await fair(page);
     });

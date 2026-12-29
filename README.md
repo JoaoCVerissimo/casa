@@ -2,16 +2,14 @@
 
 João Veríssimo's home on the web: the portfolio, and the place where the next things get built, so that they don't each need a repo of their own.
 
-It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
+It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. Whoever is in a hurry presses `/`, or “Find” in the corner, and types what they want: “crop”, “chess”, “squat”. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
 
-![The library, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the games room, an open book, and the chessboard](docs/the-house.webp)
+![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the games room, the CV, an open book, and the chessboard](docs/the-house.webp)
 
 | Page | What it is |
 | --- | --- |
 | `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. On a few days of the year, like Christmas or Saint Martin’s day, somebody has decorated it. |
-| `/shelf/` | A shelf whose spines draw a price chart. Every job and project is a volume. |
-| `/book/` | A paper pop-up book on the table. Each chapter folds up as the page turns. |
-| `/tv/` | A tube television with a teletext channel, remote included. |
+| `/study/` | **The study**, where everything about me is. A CV that fits onto two sheets of paper when it is printed, a shelf whose spines draw a price chart and where every job and project is a volume, a pop-up book whose chapters fold up as the pages turn, and a tube television with a teletext channel, remote included. |
 | `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
 | `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, one cuts films without making them any worse, one puts PDFs together and takes them apart, and an X-ray shows what is hidden in a picture. Files never leave the computer, apart from the tube post, which is there to send them: straight to another device, or a note that can be read once. And a trunk takes what I keep in the house along to my other devices. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
@@ -110,11 +108,11 @@ Two people who play chess or pool through a link need somewhere to put their mov
 
 | Folder | What is in it |
 | --- | --- |
-| `src/data/profile.ts` | Every fact: jobs, projects, writing, reading, links. The shelf, the book and the television all read from it. |
+| `src/data/profile.ts` | Every fact: jobs, projects, writing, reading, links. The CV, the shelf, the book and the television all read from it. |
 | `src/data/neighbours.ts` | Everybody the house asks for something. No page gets through to anybody else. |
 | `src/data/contributions.json` | The GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months. |
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
-| `src/library/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/` | The rooms. |
+| `src/library/`, `src/study/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/` | The rooms. |
 | `src/pages/` | The addresses. |
 | `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
 | `src/mine/` | The trunk: what goes along from one device to the next, how it gets locked, and what happens when two devices have both changed something. |
@@ -127,13 +125,13 @@ Two people who play chess or pool through a link need somewhere to put their mov
 
 ## Adding to the portfolio
 
-**A project, a job or an article:** add it to `projects`, `chapters` or `writing` in `profile.ts`. It turns up on the shelf and on the television by itself, and a job gets a page in the book too.
+**A project, a job or an article:** add it to `projects`, `chapters` or `writing` in `profile.ts`. It turns up on the shelf, on the television and in the CV by itself, and the search finds it. A job gets a page in the book too.
 
 **Books you have read:** fill in `reading`. They get a shelf of their own as soon as there is one.
 
-**A scene for a new job:** until it is drawn, its page in the book is blank paper. Draw it in `src/library/book/scenes.ts`, under the same `id`, and add it to `drawn`.
+**A scene for a new job:** until it is drawn, its page in the book is blank paper. Draw it in `src/study/book/scenes.ts`, under the same `id`, and add it to `drawn`.
 
-**A teletext page:** add a `page(...)` call in `src/library/tv/pages.ts`. Numbers 701 to 799 are free.
+**A teletext page:** add a `page(...)` call in `src/study/tv/pages.ts`. Numbers 701 to 799 are free.
 
 Only what is already public somewhere else belongs in `profile.ts`: no clients that nobody has named, and no private repositories. `test/growth.test.ts` pretends the site has a few more years of jobs, projects and books in it, and checks that everything still finds a place.
 

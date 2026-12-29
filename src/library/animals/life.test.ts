@@ -1,12 +1,13 @@
 import { Box3, PerspectiveCamera, Vector3, Vector4 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Casa } from '../../casa/casa';
+import { DOOR, DOORS } from '../../casa/house';
 import { aim, overlook } from '../../casa/pose';
 import { Probe } from '../../casa/probe';
 import { outline } from '../../casa/rect';
 import type { Stage } from '../../casa/stage';
 import { stand } from '../library';
-import { ARMCHAIR, GROUND, HALL, PERCHES, plan, SPOT, TABLE } from '../plan';
+import { ARMCHAIR, GROUND, HALL, NOTICE, PERCHES, plan } from '../plan';
 import { probe } from '../stuff';
 import { cat } from './cat';
 import type { Cat } from './cat-body';
@@ -45,8 +46,11 @@ function house(width: number, height: number, sun: Vector3 | null = null) {
   return { casa, stage };
 }
 
-/** The pop-up book, more or less. It is the only thing on a table, so it is the only one the floor can be seen above. */
-const BOOK = new Box3(new Vector3(SPOT.x - 0.3, TABLE.top, SPOT.z - 0.24), new Vector3(SPOT.x + 0.3, TABLE.top + 0.06, SPOT.z + 0.24));
+/** What somebody may want to touch downstairs: the doors, and the rules on their stand. */
+const OTHERS: Record<string, Box3> = {
+  ...Object.fromEntries(Object.entries(DOORS).filter(([, { y }]) => y === 0).map(([id, { x }]) => [id, new Box3(new Vector3(x - DOOR.wide / 2, 0.02, HALL.north), new Vector3(x + DOOR.wide / 2, DOOR.high, HALL.north))])),
+  rules: new Box3(new Vector3(NOTICE.x - 0.23, 0, NOTICE.z - 0.17), new Vector3(NOTICE.x + 0.23, 1.52, NOTICE.z + 0.17)),
+};
 
 interface Frame {
   at: number;
@@ -64,7 +68,7 @@ function live(seed: number, seconds: number, { casa, stage }: ReturnType<typeof 
   const owlBody = { face: new Vector3(), bounds: (b: Box3) => b.setFromPoints([bird.middle]), wear(next: Owl) { bird = { ...next, middle: next.middle.clone() }; this.face.copy(next.middle); this.face.y += 0.12; } };
   const [ground, high] = [new Probe(probe('ground 21')), new Probe(probe('perch sign'))];
   const things = [
-    cat(casa as unknown as Casa, stage as unknown as Stage, ground, catBody as unknown as Cat, friends, [BOOK]),
+    cat(casa as unknown as Casa, stage as unknown as Stage, ground, catBody as unknown as Cat, friends, Object.values(OTHERS)),
     owl(casa as unknown as Casa, stage as unknown as Stage, high, owlBody as unknown as OwlBody, friends),
   ];
   const due = [0, 0];
@@ -196,10 +200,13 @@ describe('twenty minutes in the library', () => {
     expect(inside / all).toBeGreaterThan(0.9);
   });
 
-  it.each([['phone', 390, 844], ['small phone', 320, 568], ['phone on its side', 844, 390]] as const)('the cat never settles where somebody would touch it instead of the book, on a %s', (_, width, height) => {
+  it.each([['phone', 390, 844], ['small phone', 320, 568], ['phone on its side', 844, 390]] as const)('the cat never settles where somebody would touch it instead of a door, on a %s', (_, width, height) => {
     const here = house(width, height);
-    const book = here.casa.outline(BOOK)!;
-    const [x, y] = [book.x + book.w / 2, book.y + book.h / 2];
+    const others = Object.entries(OTHERS).flatMap(([id, one]) => {
+      const it = here.casa.outline(one);
+      return it ? [{ id, x: it.x + it.w / 2, y: it.y + it.h / 2 }] : [];
+    });
+    expect(others.length).toBeGreaterThan(2);
     const box = new Box3();
     const over: string[] = [];
     let last = new Vector3();
@@ -212,7 +219,7 @@ describe('twenty minutes in the library', () => {
         // It may walk by.
         if (at && at - since < 1) return;
         const it = here.casa.outline(box.setFromPoints([body.hip, body.chest, body.head, ...body.paws]))!;
-        if (Math.abs(it.x + it.w / 2 - x) < Math.max(48, it.w) / 2 && Math.abs(it.y + it.h / 2 - y) < Math.max(48, it.h) / 2) over.push(`visit ${seed}, after ${at.toFixed(1)} s`);
+        for (const { id, x, y } of others) if (Math.abs(it.x + it.w / 2 - x) < Math.max(48, it.w) / 2 && Math.abs(it.y + it.h / 2 - y) < Math.max(48, it.h) / 2) over.push(`${id}: visit ${seed}, after ${at.toFixed(1)} s`);
       });
     }
     expect(over).toEqual([]);
@@ -222,7 +229,7 @@ describe('twenty minutes in the library', () => {
     const here = house(1440, 900);
     let pictures = 0;
     live(5, MINUTES * 60, here, () => pictures++, (at) => {
-      here.casa.here = at > 200 && at < 500 ? 'shelf' : '';
+      here.casa.here = at > 200 && at < 500 ? 'rules' : '';
     });
     // Everybody is asleep most of the time.
     expect(pictures).toBeGreaterThan(300);

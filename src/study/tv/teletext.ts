@@ -1,3 +1,4 @@
+import { follow as out, h } from '../../casa/dom';
 import type { Rgb } from '../../casa/light';
 import { Patience } from '../../casa/patience';
 import { dated } from '../../lib/written';
@@ -275,7 +276,7 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
     if (typeof go === 'number') tune(go);
     else if (go.startsWith('key:')) press(COLOURS[Number(go.slice(4))]!);
     else if (go.startsWith('part:')) turn(Number(go.slice(5)));
-    else location.assign(go);
+    else out(h('a', { href: go }));
   }
 
   function power(to = !on): void {

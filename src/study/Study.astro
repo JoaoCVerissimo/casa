@@ -1,0 +1,27 @@
+---
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+import Book from './book/Book.astro';
+import Cv from './cv/Cv.astro';
+import { things } from './pages';
+import Shelf from './shelf/Shelf.astro';
+import Tv from './tv/Tv.astro';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Hall room="study" name="the study" title={`The study, ${person.name}`} here={at === 'study'} things={things.map((t) => ({ id: `study/${t.id}`, label: t.name }))}>
+  <h2 slot="name" class="aside" tabindex="-1">The study</h2>
+  <nav aria-label="In the study">
+    {things.map((t) => <a data-to={`study/${t.id}`} href={`${base}study/${t.id}/`}>{t.name}</a>)}
+  </nav>
+</Hall>
+<Cv here={at === 'study/cv'} />
+<Shelf here={at === 'study/shelf'} />
+<Book here={at === 'study/book'} />
+<Tv here={at === 'study/tv'} />

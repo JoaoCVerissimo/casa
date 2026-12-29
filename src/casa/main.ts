@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Casa, type Open, type Rooms } from './casa';
 import { flagged } from '../mine/held';
 import { untouched } from './screen';
+import { seek } from './seek';
 import { ahead } from './shaders';
 
 const root = document.querySelector<HTMLElement>('.casa')!;
@@ -38,10 +39,11 @@ const rooms: Rooms = {
   planetarium: () => import('../planetarium/room'),
   reading: () => import('../reading/room'),
   games: () => import('../games/room'),
+  study: () => import('../study/room'),
 };
 
 const [at, sheet] = root.dataset.at!.split('/');
-/** Where somebody comes in. The shelf, the book and the television are all in the library. */
+/** Where somebody comes in. */
 const room = at! in rooms ? at! : '';
 
 // What is on a sheet of paper does not have to wait for the room around it.
@@ -57,12 +59,13 @@ if (room === 'games' && sheet) void import('../games/desk').then(({ pickUp }) =>
 if (flagged()) void import('../mine/trunk').then(({ trunk }) => trunk.begin());
 
 const gl = renderer();
-// Only the library and the reading room have old books in them.
-if (gl) ahead(gl, ['plain', 'pattern', ...(room && room !== 'reading' ? [] : ['bound' as const])]);
+// Not every room has old books in it.
+if (gl) ahead(gl, ['plain', 'pattern', ...(['', 'reading', 'study'].includes(room) ? ['bound' as const] : [])]);
 const casa = gl && new Casa(root, gl, rooms, root.dataset.base!);
 if (!casa) document.documentElement.classList.remove('live');
 // The console can walk around as well: `casa.go('gym')`. The tests use it to look behind the scenes.
 Object.assign(window, { casa });
+if (casa) seek(root);
 
 /** Opens the house. The page has brought the first room along, see `Casa.astro`. */
 export function begin(open: Open): void {

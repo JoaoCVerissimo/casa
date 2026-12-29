@@ -1,5 +1,5 @@
 /**
- * Hands out the finished site the way the real server does: with the headers from `vercel.json`, packed, and in pieces
+ * Hands out the finished site the way the real server does: with the headers and the redirects from `vercel.json`, packed, and in pieces
  * for whoever only wants a piece. So whatever would go wrong because of one of those goes wrong here first. The tests
  * use it, and so does `pnpm preview`. What needs a server is in here as well, and remembers everything until it stops.
  *
@@ -22,10 +22,14 @@ const KINDS: Record<string, string> = {
 
 interface Written {
   trailingSlash: boolean;
+  redirects: { source: string; destination: string; permanent: boolean }[];
   headers: { source: string; headers: { key: string; value: string }[] }[];
 }
 const written = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as Written;
 const rules = written.headers.map(({ source, headers }) => ({ fits: new RegExp(`^${source}$`), headers: Object.fromEntries(headers.map(({ key, value }) => [key.toLowerCase(), value])) }));
+
+/** Where things have moved to. */
+const moved = new Map(written.redirects.map((it) => [it.source, it]));
 
 const packed = new Map<string, { of: number; data: Buffer }>();
 /** What is written in letters gets packed once, and kept until there is a new one. */
@@ -46,12 +50,14 @@ createServer((ask, answer) => {
   const headers: Record<string, string | number> = { 'cache-control': 'public, max-age=0, must-revalidate', 'access-control-allow-origin': '*', 'accept-ranges': 'bytes' };
   for (const rule of rules) if (rule.fits.test(path)) Object.assign(headers, rule.headers);
 
+  // Whatever has no dot in it is a page, and those end with a slash, even if there is no such page.
+  if (written.trailingSlash && /^\/(?:[^/]+\/)*[^/.]+$/.test(path)) return void answer.writeHead(308, { location: `${pathname}/${search}` }).end();
+  const left = moved.get(path);
+  if (left) return void answer.writeHead(left.permanent ? 308 : 307, { location: left.destination + search }).end();
+
   let status = 200;
   let file = join(folder, path);
-  if (existsSync(file) && statSync(file).isDirectory()) {
-    if (!path.endsWith('/') && written.trailingSlash) return void answer.writeHead(308, { location: `${pathname}/${search}` }).end();
-    file = join(file, 'index.html');
-  }
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
   if (!existsSync(file)) {
     status = 404;
     file = join(folder, '404.html');

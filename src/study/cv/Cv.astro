@@ -1,0 +1,91 @@
+---
+import { certificates, links, person, quote, stack, writing } from '../../data/profile';
+import { month, newest, others, paper, span, studies, work } from './facts';
+import './style.css';
+
+interface Props {
+  /** This is the page somebody asked for. */
+  here: boolean;
+}
+/** An address the way it looks on paper, where nobody can click on it. */
+const bare = (url: string) => url.replace(/^https?:\/\/(www\.)?|\/$/g, '');
+const home = Astro.site?.href;
+---
+
+<section class:list={['place', 'tool', { here: Astro.props.here }]} data-study="cv" data-title={`The CV, ${person.name}`}>
+  <div class="sheet">
+    <header>
+      <h2 tabindex="-1">{person.name}</h2>
+      <p class="role">{person.role}</p>
+      <ul class="reach">
+        <li>{person.place}</li>
+        <li><a href={links.linkedin}>{bare(links.linkedin)}</a></li>
+        <li><a href={links.github}>{bare(links.github)}</a></li>
+        {home && <li class="home-page"><a href={home}>{bare(home)}</a></li>}
+      </ul>
+    </header>
+    <p class="short">{person.line}</p>
+    <p class="out"><button type="button" class="key" data-print>Print it, or save it as a PDF</button></p>
+
+    <h3>Experience</h3>
+    {
+      work.map((at) => (
+        <section class="at">
+          <h4>{at.org}</h4>
+          <p class="when">{[at.roles.length > 1 && at.when, at.place].filter(Boolean).join(', ')}</p>
+          {at.roles.map((r) => (
+            <article>
+              <h5>{r.role}</h5>
+              <p class="when">{span(r.from, r.to)}</p>
+              <p>{r.story}</p>
+              <ul>
+                {r.facts.map((f) => <li>{f}</li>)}
+              </ul>
+            </article>
+          ))}
+        </section>
+      ))
+    }
+
+    <h3>Education</h3>
+    <section class="at">
+      <h4>{studies.org}</h4>
+      <p class="when">{studies.place}</p>
+      <article>
+        <h5>{studies.role}</h5>
+        <p class="when">{span(studies.from, studies.to)}</p>
+        <ul>
+          {studies.facts.map((f) => <li>{f}</li>)}
+        </ul>
+      </article>
+    </section>
+    <ul class="list">
+      {certificates.map((c) => <li><b>{c.name}</b>, {c.by}, {month(c.when)}</li>)}
+    </ul>
+
+    <h3>Published</h3>
+    <ul class="list">
+      <li><b><a href={links.paper}>{paper.place}</a></b>, {month(paper.from)}. {paper.facts[1]}. {paper.facts[0]}, {paper.facts[2]!.charAt(0).toLowerCase()}{paper.facts[2]!.slice(1)}.</li>
+      {writing.map((w) => <li><b><a href={w.url}>{w.title}</a></b>, {w.where}, {w.when}. {w.line}</li>)}
+    </ul>
+
+    <h3>Side projects</h3>
+    <ul class="list">
+      {newest.map((p) => <li><b><a href={p.url}>{p.name}</a></b>, {p.language}. {p.line}</li>)}
+    </ul>
+    {others > 0 && <p class="more">And {others} more <a href={links.github}>on GitHub</a>.</p>}
+
+    <h3>What I work with</h3>
+    <p class="tools">{stack.join(', ')}.</p>
+
+    <blockquote>
+      <p>“{quote.text}”</p>
+      <footer>{quote.by}, {quote.role}</footer>
+    </blockquote>
+  </div>
+</section>
+
+<script>
+  // There is nothing else to do on it, so it does not need a file of its own. What the pages look like is in `style.css`.
+  document.querySelector('[data-study="cv"] [data-print]')!.addEventListener('click', () => print());
+</script>

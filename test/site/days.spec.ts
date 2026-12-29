@@ -45,9 +45,10 @@ for (const { id, says } of DAYS) {
       await rested(page);
       // It is made of what the library is made of. A new shader would make everybody wait.
       expect(await shaders()).toBeLessThanOrEqual(14);
-      // The book is what most of it stands next to.
-      await touch(page, 'book');
-      await land(page, 'book');
+      // A phone only sees the middle of the room, as long as nobody looks to the side.
+      const near = width > height ? 'rules' : 'study';
+      await touch(page, near);
+      await land(page, near);
       await page.keyboard.press('Escape');
       await land(page, '');
       const [door] = rooms.slice(1);
@@ -68,8 +69,8 @@ test('on all the other days, nobody waits for any of it', { tag: '@core' }, asyn
 test('a wreath that gets lost on the way does not keep anybody out', async ({ page, visit, wrong }) => {
   await page.route(/\/christmas\.[^/]*js$/, (route) => route.abort());
   await visit('', { at: SEEN.christmas, fine: /ERR_FAILED/ });
-  await touch(page, 'shelf');
-  await land(page, 'shelf');
+  await touch(page, 'rules');
+  await land(page, 'rules');
   await expect(page.locator('.today')).toHaveCount(0);
   expect(wrong).toEqual([]);
 });
