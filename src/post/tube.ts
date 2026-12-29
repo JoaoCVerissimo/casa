@@ -16,8 +16,14 @@ import type { End } from './wire';
 const FINDERS: RTCIceServer[] = neighbours.flatMap((n) => n.finds ?? []).map((urls) => ({ urls }));
 /** Every browser takes pieces of this size, in bytes. */
 const PIECE = 64 * 1024;
-/** What may be on its way at the same time. More than that, and a phone runs out of memory. */
-const [FULL, LOW] = [4 << 20, 1 << 20];
+/** How much of a file to read at the same time. More than that, and a phone runs out of memory. */
+const READ = 4 << 20;
+/**
+ * What may be on its way before the other one has said that it is there. Left alone, a browser sends more and more at
+ * the beginning, until hundreds of packets get lost at once, and then hardly dares to send anything for half a minute.
+ * From a Mac to Windows, in the same wireless network, 8 MB took more than twelve seconds. Like this, it is one.
+ */
+const AHEAD = 512 * 1024;
 /** Received pieces get put together every so often. Then a browser can move them out of its memory. */
 const HEAP = 32 << 20;
 /** How long to look for a way to each other, in milliseconds. */
@@ -48,7 +54,7 @@ export interface Parcel {
   blob?: Blob;
   done: boolean;
 }
-type Word = { file: { name: string; size: number; type: string } } | { got: true };
+type Word = { file: { name: string; size: number; type: string } } | { upto: number } | { got: true };
 
 const pause = (ms: number) => new Promise((go) => setTimeout(go, ms));
 
@@ -64,7 +70,9 @@ export class Tube {
   private sending = false;
   /** Somebody waits until the other one says that all of it is there. */
   private thanks: (() => void) | null = null;
-  private coming: { parcel: Parcel; type: string; heap: BlobPart[]; held: number } | null = null;
+  private coming: { parcel: Parcel; type: string; heap: BlobPart[]; held: number; said: number } | null = null;
+  /** What is on its way to the other one, and what waits until more of it has got there. */
+  private going: { parcel: Parcel; more: (() => void) | null } | null = null;
 
   constructor(private code: string, private end: End) {
     this.stage = end === 'host' ? 'waits' : 'meets';
@@ -165,7 +173,6 @@ export class Tube {
   private take(channel: RTCDataChannel): void {
     this.channel = channel;
     channel.binaryType = 'arraybuffer';
-    channel.bufferedAmountLowThreshold = LOW;
     const open = () => {
       this.turn('open');
       // Nobody else needs the code now.
@@ -181,10 +188,11 @@ export class Tube {
   /* What comes in. */
   private word(word: Word): void {
     if ('got' in word) return this.thanks?.();
+    if ('upto' in word) return this.there(Number(word.upto) || 0);
     const { name, size, type } = word.file;
     const parcel: Parcel = { name: String(name).slice(0, 200) || 'file', size: Math.max(0, Number(size) || 0), mine: false, got: 0, done: false };
     this.parcels.push(parcel);
-    this.coming = { parcel, type: String(type), heap: [], held: 0 };
+    this.coming = { parcel, type: String(type), heap: [], held: 0, said: 0 };
     this.piece(new ArrayBuffer(0));
   }
   private piece(data: ArrayBuffer): void {
@@ -203,6 +211,9 @@ export class Tube {
       it.parcel.done = true;
       this.coming = null;
       this.channel?.send(JSON.stringify({ got: true } satisfies Word));
+    } else if (it.parcel.got - it.said >= AHEAD / 4) {
+      it.said = it.parcel.got;
+      this.channel?.send(JSON.stringify({ upto: it.said } satisfies Word));
     }
     this.tell();
   }
@@ -232,14 +243,13 @@ export class Tube {
   private async post(file: File, parcel: Parcel): Promise<void> {
     const channel = this.channel!;
     const thanks = new Promise<void>((go) => (this.thanks = go));
+    this.going = { parcel, more: null };
     channel.send(JSON.stringify({ file: { name: file.name, size: file.size, type: file.type } } satisfies Word));
-    for (let at = 0; at < file.size; at += FULL) {
-      const part = await file.slice(at, at + FULL).arrayBuffer();
+    for (let at = 0; at < file.size; at += READ) {
+      const part = await file.slice(at, at + READ).arrayBuffer();
       for (let i = 0; i < part.byteLength; i += PIECE) {
-        if (channel.bufferedAmount > FULL) await this.room(channel);
+        while (at + i - parcel.got >= AHEAD) await this.room(channel);
         channel.send(part.slice(i, i + PIECE));
-        parcel.got = Math.max(0, at + Math.min(part.byteLength, i + PIECE) - channel.bufferedAmount);
-        if (!(i % (PIECE * 8))) this.tell();
       }
     }
     await thanks;
@@ -247,11 +257,23 @@ export class Tube {
     parcel.done = true;
     this.tell();
   }
-  /** Waits until some of it has gone, or all of it is over. */
+  /** The other one says how much of it has arrived. */
+  private there(upto: number): void {
+    if (!this.going) return;
+    const { parcel, more } = this.going;
+    parcel.got = Math.min(parcel.size, Math.max(parcel.got, upto));
+    more?.();
+    this.tell();
+  }
+  /** Waits until more of it has arrived, or all of it is over. */
   private room(channel: RTCDataChannel): Promise<void> {
     return new Promise((go, no) => {
-      channel.addEventListener('bufferedamountlow', () => go(), { once: true });
-      channel.addEventListener('close', () => no(new Error('The other one has gone.')), { once: true });
+      const gone = () => no(new Error('The other one has gone.'));
+      channel.addEventListener('close', gone, { once: true });
+      this.going!.more = () => {
+        channel.removeEventListener('close', gone);
+        go();
+      };
     });
   }
 
