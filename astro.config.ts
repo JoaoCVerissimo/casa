@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import { doors } from './scripts/doors.ts';
-import { guarded, packed, straight } from './scripts/finish.ts';
+import { guarded, listed, packed, straight } from './scripts/finish.ts';
 
 /**
  * Where the site is. Vercel says so while it builds it, and says the new one as soon as there is a domain of its own.
@@ -15,7 +15,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   // Where a line ends in the source, there is a space on the page. Astro would leave it out otherwise, and glue two words together.
   compressHTML: true,
-  integrations: [packed, straight, guarded, doors],
+  integrations: [packed, straight, guarded, listed, doors],
   vite: {
     // `pnpm dev` works these out before anybody asks for them.
     server: { warmup: { clientFiles: ['./src/casa/main.ts', './src/*/room.ts'] } },

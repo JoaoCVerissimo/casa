@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 const src = fileURLToPath(new URL('../src/', import.meta.url));
 /** What only exists in there. Any other room `x` goes by `[data-x]` and `[data-room='x']`. */
 const OWN: Record<string, string[]> = {
+  pocket: ['[data-key]'],
   shelf: ['.shelf', '.reader'],
   book: ['.book'],
   tv: ['.tv'],

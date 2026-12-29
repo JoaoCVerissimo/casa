@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Casa, type Open, type Rooms } from './casa';
 import { flagged } from '../mine/held';
+import { begin as listen } from '../pocket/offer';
 import { untouched } from './screen';
 import { seek } from './seek';
 import { ahead } from './shaders';
@@ -47,6 +48,7 @@ const [at, sheet] = root.dataset.at!.split('/');
 const room = at! in rooms ? at! : '';
 
 // What is on a sheet of paper does not have to wait for the room around it.
+if (at === 'key') void import('../pocket/desk').then(({ pickUp }) => pickUp('key'));
 if (room === 'workshop' && sheet) void import('../workshop/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'finance' && sheet) void import('../finance/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
@@ -54,6 +56,9 @@ if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) =>
 if (room === 'planetarium' && sheet) void import('../planetarium/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'reading' && sheet) void import('../reading/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'games' && sheet) void import('../games/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+
+// The browser may offer to make an app of it any moment now.
+listen();
 
 // Whoever lives here may have done something on another device. It is good to know that before anybody looks at it.
 if (flagged()) void import('../mine/trunk').then(({ trunk }) => trunk.begin());

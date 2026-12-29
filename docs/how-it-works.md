@@ -238,6 +238,19 @@ Two people play at a table that lies on a server, see `src/games/together/`. The
 - **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
 - **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
 
+## Without the internet
+
+Whoever takes the key from the table in the library has the whole house in their browser from then on. It is all in `src/pocket/`.
+
+- **Only for whoever takes the key.** Nobody else gets a keeper (browsers call it a service worker) or sends for anything they don't look at. The one exception is whoever installs the house as an app, because an app that needs the internet to open is a strange one.
+- **The list writes itself.** `listed` in `scripts/finish.ts` looks at what has been built, and puts everything on it. A new page or tool comes along without anybody doing anything, and a test walks through every page with the server switched off. The records and the converter's two engines are large, so there somebody has to choose. A new file of more than three megabytes should be one of those as well, see `bundleOf` in `list.ts`.
+- **With internet, a page is always the newest one.** The keeper only steps in when nobody answers within three seconds. Everything else is called after what is in it, so what is in the pocket is the right one, and doesn't have to travel again.
+- **All of a version, or nothing.** A new keeper first gets everything that has changed, and only begins once nobody is in the old house any more. So nobody without internet is ever in a house that is half of each.
+- **What can't come along says so by itself**, because it always had to: prices, launches, films, everything with somebody else. A new neighbour needs a sentence for when they don't answer.
+- **Putting the key back leaves nothing behind.** What somebody has done in the house, like their workouts, lies somewhere else and stays.
+
+`pnpm dev` has no list and no keeper. `pnpm build && pnpm preview` has both.
+
 ## What is only for whoever lives here
 
 There are no accounts, only one password. It belongs to the house, and the house doesn't know it.
