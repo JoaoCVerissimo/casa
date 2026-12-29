@@ -32,7 +32,7 @@ const lift = (lean: number, palm: number): Pose => pose({ ...hinge(lean), arms: 
 const inAir = (y: number, more: Partial<Pose> = {}): Pose => pose({ at: [0, 0.933 + y, 0], legs: two(foot(0.11, 0.08, 46, 6, y - 0.075)), arms: two(arm(24, 160, 0, 10)), ...more });
 
 export const LEGS_AND_HIPS: Moves = {
-  squat: { from: 58, steps: swing(pose({ ...squat(0) }), pose({ ...squat(1), arms: AHEAD }), 1.5, 1.1, 0.15, 0.25) },
+  squat: { from: 58, steps: swing(pose({ ...squat(0) }), pose({ ...squat(1), arms: AHEAD }), 2.8, 1.1, 0.15, 0.25) },
   'goblet-squat': (() => {
     const near = two(hold([0.05, 0.12, 0.235], [0.45, -1, 0.1], { grip: 0.4 }, 'chest'));
     return { from: 52, props: [{ kind: 'dumbbell', in: 'both', way: 'chest' }], steps: swing(pose({ ...squat(0, { wide: 0.16, out: 18 }), arms: near }), pose({ ...squat(1.05, { wide: 0.16, lean: 32, out: 18 }), arms: near }), 1.5, 1.1, 0.2, 0.25) };

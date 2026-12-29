@@ -107,7 +107,7 @@ export function mount({ body }: Desk<News>): Hand {
 
   const page = h('div', { class: 'stack' });
   const saveKey = key('Save it as a file', take, true);
-  const low = h('div', { class: 'stack' }, h('p', { class: 'source' }, 'All of this is kept in this browser, and nowhere else. A file takes it to another one.'), h('div', { class: 'row' }, saveKey, key('Read one', () => file.click(), true), file), said);
+  const low = h('div', { class: 'stack' }, h('p', { class: 'source' }, 'All of this is kept in this browser. It only goes anywhere else in a file, or in the trunk of the workshop.'), h('div', { class: 'row' }, saveKey, key('Read one', () => file.click(), true), file), said);
 
   function show(): void {
     const now = new Date();
