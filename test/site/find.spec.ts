@@ -438,6 +438,11 @@ test.describe('the magnifying glass', () => {
       // However long the name of the room is that somebody came from.
       const all = await page.evaluate(() => {
         const [home, glass] = ['.home', '.lookup'].map((it) => document.querySelector<HTMLElement>(it)!) as [HTMLElement, HTMLElement];
+        // Somebody may listen to music at the same time. What is on is on a label as well, and that one is taller.
+        const on = document.createElement('div');
+        on.className = 'label playing';
+        on.style.height = '60px';
+        glass.after(on);
         return [...document.querySelectorAll<HTMLElement>('.hall')].map(({ dataset: { name } }) => {
           home.textContent = `Back to ${name}`;
           const [a, b] = [home.getBoundingClientRect(), glass.getBoundingClientRect()];
@@ -455,6 +460,18 @@ test.describe('the magnifying glass', () => {
       }
     });
   }
+
+  test('leaves no gap where it is not', async ({ visit }) => {
+    const left = (page: Page, what: string) => page.evaluate((what) => {
+      const on = document.createElement('div');
+      on.className = 'label playing';
+      document.querySelector('.corner')!.append(on);
+      return document.querySelector(what)!.getBoundingClientRect().x;
+    }, what);
+    // What is on begins in the library where the way back begins in all the other rooms.
+    const there = await left(await visit('gym/'), '.home');
+    expect(await left(await visit(), '.playing')).toBe(there);
+  });
 
   test('shows all of the frame around it to somebody with a keyboard', async ({ visit }) => {
     const page = await visit('gym/');

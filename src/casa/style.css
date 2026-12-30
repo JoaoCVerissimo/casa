@@ -157,6 +157,7 @@ a:hover {
   left: max(20px, env(safe-area-inset-left));
   z-index: 5;
   display: flex;
+  align-items: start;
   gap: var(--gap);
   --gap: 12px;
 
@@ -189,7 +190,8 @@ a:hover {
     }
   }
 }
-.corner [hidden] {
+.corner [hidden],
+.corner nav:has(> [hidden]) {
   display: none;
 }
 /* The magnifying glass is stuck to the way back. The line between them belongs to both, and neither throws a shadow on the other. */

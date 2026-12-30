@@ -1354,6 +1354,7 @@ html:not(.live) [data-reading] .touch {
 @media (max-width: 920px) {
   .corner .aloud {
     gap: 6px;
+    align-items: center;
     padding-right: 7px;
 
     span {

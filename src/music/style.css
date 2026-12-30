@@ -73,6 +73,7 @@ html:not(.live) [data-music] .touch {
 @media (max-width: 920px) {
   .corner .playing {
     gap: 6px;
+    align-items: center;
     padding-right: 7px;
 
     span {
