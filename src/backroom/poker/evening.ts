@@ -127,7 +127,8 @@ export class Evening extends Asker<Ask, Reply> {
     return this.why === 'gone' || this.why === 'closed';
   }
   protected get waiting(): boolean {
-    return !this.state?.may;
+    // Even while somebody thinks about what to do, the others may get up and leave.
+    return true;
   }
   protected override get due(): number {
     const { state, left } = this;

@@ -3,6 +3,7 @@ import { bookShape, put } from '../casa/books';
 import { Clock } from '../casa/clock';
 import { frosted, Glow } from '../casa/glow';
 import { ReadingLamps } from '../casa/lamp';
+import { handles } from '../casa/handles';
 import type { Light } from '../casa/light';
 import type { Box } from '../casa/plan';
 import type { Stand } from '../casa/pose';
@@ -58,7 +59,7 @@ export class Study {
     this.lamps = new ReadingLamps(stage, made, probe('lamp'), LAMPS);
     this.bowls();
     this.shelve(taken);
-    this.handles();
+    handles(stage, made, knobs);
     const print = new THREE.Mesh(decal(plan, boxOf('print'), 'x', [0, 0, 1, 1], 0.0006), made({ map: aqueduct(PRINT.wide, PRINT.high) }));
     print.receiveShadow = true;
     scene.add(this.over(), print, stage.large(this.view.mesh), ...this.shafts.map((s) => s.mesh), this.clock.group);
@@ -117,18 +118,6 @@ export class Study {
     const books = stage.whole(stage.large(stage.solid(new THREE.InstancedMesh(bookShape(5, 0.03), made({ bound: true }), 0))));
     books.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
     stage.later(() => put(books, oldBooks(taken)));
-  }
-
-  /** Small knobs on the desk. */
-  private handles(): void {
-    const { stage } = this;
-    const shape = turned([[0.006, 0], [0.005, 0.008], [0.012, 0.014], [0.0135, 0.02], [0.009, 0.026], [0, 0.0275]], 12).rotateX(Math.PI / 2);
-    shape.setAttribute('point', new THREE.InstancedBufferAttribute(new Float32Array(knobs.map((k) => k.spot)), 1));
-    const all = new THREE.InstancedMesh(shape, made({ skin: 'brass', lit: 'copy' }), knobs.length);
-    const m = new THREE.Matrix4();
-    knobs.forEach(({ at }, i) => all.setMatrixAt(i, m.makeTranslation(...at)));
-    all.frustumCulled = false;
-    stage.solid(all);
   }
 
   /** Sets the time of day. */

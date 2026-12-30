@@ -5,7 +5,7 @@ import { Backdrop } from './backdrop';
 import { STACKED } from './dom';
 import { Hall } from './hall';
 import { Hints } from './hints';
-import { DOOR, DOORS, WALL, type DoorId } from './house';
+import { walk, wayTo } from './house';
 import { lightAt, type Light } from './light';
 import { Patience } from './patience';
 import { aim, alike, aside, blend, overlook, travel, type Pose } from './pose';
@@ -42,8 +42,8 @@ interface Flight {
   last: number;
   patience: Patience;
   shares: Map<string, number>;
-  /** Everything that is in sight on the way: on the first half of it, and on the second. */
-  rooms: [Room[], Room[]];
+  /** Everything that is in sight on the way, and until how much of it is done. Never more than two rooms at a time, and the one closer to the library comes first. */
+  legs: { rooms: Room[]; until: number }[];
   /** How much of it is done. */
   share: number;
   /** Within a room, this stays in view. */
@@ -192,7 +192,7 @@ export class Casa {
 
   /** Where you come out when you leave. */
   private above(id: string): string {
-    return id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : '';
+    return id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : (wayTo(id)?.from ?? '');
   }
 
   private knows(id: string): boolean {
@@ -220,8 +220,10 @@ export class Casa {
     return this.place(id)?.root ?? this.halls.get(this.roomOf(id))!.root;
   }
 
+  /** Whether somebody is there, or further in. */
   private shareOf(id: string): number {
-    return this.here === id || this.here.startsWith(`${id}/`) ? 1 : 0;
+    for (let at = this.here; at; at = this.above(at)) if (at === id) return 1;
+    return 0;
   }
 
   /* Rooms ------------------------------------------------------------------------------------- */
@@ -282,10 +284,13 @@ export class Casa {
 
   /** The rooms that can be seen at the moment. */
   private get seen(): Room[] {
-    if (this.flight) return this.flight.rooms[this.flight.share < 0.5 ? 0 : 1];
+    if (this.flight) {
+      const { legs, share } = this.flight;
+      return legs.find(({ until }) => share < until)?.rooms ?? legs.at(-1)!.rooms;
+    }
     const room = this.rooms.get(this.roomOf(this.here))!;
-    const next = !this.here && performance.now() < this.peek.until && this.rooms.get(this.peek.id);
-    return next && next !== room && this.ready.has(next) ? [room, next] : [room];
+    const next = this.here === room.id && this.peek.id && this.above(this.peek.id) === room.id && performance.now() < this.peek.until && this.rooms.get(this.peek.id);
+    return next && this.ready.has(next) ? [room, next] : [room];
   }
 
   /* Coming in ------------------------------------------------------------------------------- */
@@ -372,16 +377,16 @@ export class Casa {
     this.rootOf(from).classList.remove('here');
     this.home.hidden = true;
     this.root.dataset.walking = '';
-    const coming = this.enter(b);
-    // Between two of the other rooms there is always the library.
-    const between = a && b && a !== b ? this.enter('') : coming;
-    // Somebody opens the door while the room behind it gets ready.
-    if (a !== b) this.things.get(b || a)?.reach?.(true);
+    // There may be others in between, like the library. They have to be there as well.
+    const way = walk(a, b);
+    const coming = Promise.all(way.map((id) => this.enter(id)));
+    // Somebody opens the doors while the rooms behind them get ready.
+    if (a !== b) for (const id of way) this.things.get(id)?.reach?.(true);
     this.wake();
     if (!this.flight) await old?.leave?.();
-    let room: Room;
+    let rooms: Room[];
     try {
-      [room] = await Promise.all([coming, between]);
+      rooms = await coming;
     } catch {
       // No connection, perhaps. A fresh start either works or says what is wrong. But only if they still want to go there.
       if (turn === this.leaving) location.assign(`${this.address(to)}${hash}`);
@@ -392,21 +397,27 @@ export class Casa {
     this.place(to)?.approach?.();
     if (!to.includes('/') && this.above(from) === to) this.show(from);
     const goal = this.view(to);
-    this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), patience: new Patience(0.09), shares: new Map(this.shares), rooms: [[room], [room]], share: 0 };
+    const room = rooms.at(-1)!;
+    this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), patience: new Patience(0.09), shares: new Map(this.shares), legs: [{ rooms: [room], until: 1 }], share: 0 };
     if (a === b) {
       const what = this.place(to) ?? old;
       this.flight.eye = what?.middle?.() ?? (what ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
       if (this.flight.eye) this.flight.eye = this.flight.eye.clone().setY(this.flight.eye.y + (room.floor ?? 0));
       this.flight.long = 900 + Math.min(1100, this.pose.at.distanceTo(goal.at) * 52);
     } else {
-      // Out of one door and in through the other. The library is in between.
-      const out = this.rooms.get(a)!;
-      const stops = [...(out.door ? [out.door[1], out.door[0]] : []), ...(room.door ?? [])];
-      this.flight.path = new THREE.CatmullRomCurve3([this.pose.at, ...stops.map((p) => new THREE.Vector3(...p)), goal.at], false, 'centripetal');
-      this.flight.long = 1100 + Math.min(2200, this.flight.path.getLength() * 82);
-      // The rooms next to it take the same space, so there is never more than one of them.
-      const library = this.rooms.get('');
-      this.flight.rooms = [a ? out : room, b ? room : out].map((next) => [library, next].filter((r) => !!r)) as [Room[], Room[]];
+      // Out of one door and in through the other. Each of them is between two rooms, and leads out of the one that is further in.
+      const steps = rooms.slice(1).map((next, i) => {
+        const inwards = this.above(next.id) === rooms[i]!.id;
+        const pair = inwards ? [rooms[i]!, next] : [next, rooms[i]!];
+        const [front, behind] = pair[1]!.door!;
+        return { rooms: pair, stops: inwards ? [front, behind] : [behind, front] };
+      });
+      const path = (this.flight.path = new THREE.CatmullRomCurve3([this.pose.at, ...steps.flatMap(({ stops }) => stops.map((p) => new THREE.Vector3(...p))), goal.at], false, 'centripetal'));
+      const long = path.getLength();
+      this.flight.long = 1100 + Math.min(2200, long * 82);
+      // Rooms next to each other take the same space, so somebody halfway from one door to the other only sees what is behind the next one.
+      const far = path.getLengths();
+      this.flight.legs = steps.map((step, i) => ({ rooms: step.rooms, until: i + 1 < steps.length ? far[Math.round(((i * 2 + 2.5) / (steps.length * 2 + 1)) * (far.length - 1))]! / long : 1 }));
     }
     if (this.still) this.flight.long = 0;
     this.here = to;
@@ -416,7 +427,8 @@ export class Casa {
 
   /** Has the hall look at something, so that it is there when you step back from it. */
   private show(id: string): void {
-    const room = this.rooms.get(this.roomOf(id))!;
+    // A door is in the room in front of it.
+    const room = this.rooms.get(this.roomOf(this.above(id)))!;
     const thing = this.things.get(id);
     if (thing) this.halls.get(room.id)!.show(thing.handle.getCenter(new THREE.Vector3()).x, room.stand, this.width, this.height);
   }
@@ -566,17 +578,17 @@ export class Casa {
   }
 
   /**
-   * Where a room behind a door can be seen from the library: in the opening, and nowhere else. Rooms do not end where their
+   * Where a room behind a door can be seen from the one in front of it: in the opening, and nowhere else. Rooms do not end where their
    * walls do. There is a sky around them, and the sun shines through their windows and out on the other side. All of that
    * would stand between the bookshelves otherwise. Null when nobody can see the door.
    */
   private opening({ id }: Room): Rect | null {
     // Whoever is already in the doorway has the wall behind them.
-    if (this.pose.at.z <= WALL.front) return { x: 0, y: 0, w: this.width, h: this.height };
-    const { x, y } = DOORS[id as DoorId];
-    const half = DOOR.wide / 2;
+    const { x, y, wide, high, front } = wayTo(id)!;
+    if (this.pose.at.z <= front) return { x: 0, y: 0, w: this.width, h: this.height };
+    const half = wide / 2;
     aim(this.camera, this.pose, this.width / this.height);
-    return outline(new THREE.Box3(new THREE.Vector3(x - half, y, WALL.front), new THREE.Vector3(x + half, y + DOOR.high, WALL.front)), this.camera, this.width, this.height, 0);
+    return outline(new THREE.Box3(new THREE.Vector3(x - half, y, front), new THREE.Vector3(x + half, y + high, front)), this.camera, this.width, this.height, 0);
   }
 
   private tick = (t: number): void => {
@@ -688,7 +700,7 @@ export class Casa {
       if (part) renderer.setScissor(part.x, this.height - part.y - part.h, part.w, part.h);
       renderer.setScissorTest(!!part);
     };
-    // The first one is where the visitor is, or the library. The second one is behind a door of it.
+    // The first one is where the visitor is, or closer to the library. The second one is behind a door of it.
     const openings = rooms.map((room, i) => (i ? this.opening(room) : null));
     /** Goes through the rooms, and draws no more of each one than there is to see. */
     const each = (part: Rect | null, draw: (room: Room, i: number) => void) => {

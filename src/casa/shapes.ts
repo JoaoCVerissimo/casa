@@ -81,6 +81,9 @@ export function rod(from: Vec, to: Vec, r: number, around = 8, end = r, steps = 
 export const bent = (points: Vec[], r: number, steps = 24, around = 8, closed = false): THREE.BufferGeometry =>
   new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed), steps, r, around, closed);
 
+/** A small knob on the front of something. */
+export const knob = (): THREE.BufferGeometry => turned([[0.006, 0], [0.005, 0.008], [0.012, 0.014], [0.0135, 0.02], [0.009, 0.026], [0, 0.0275]], 12).rotateX(Math.PI / 2);
+
 /** Anything stuffed: a box with soft corners, its middle at the origin. */
 export function cushion(wide: number, high: number, deep: number, soft: number, steps = 3): THREE.BufferGeometry {
   const r = Math.min(soft, wide / 2.01, high / 2.01, deep / 2.01);

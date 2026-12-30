@@ -2,6 +2,7 @@
  * Everything in the house that has an address, for whoever looks for it by name. The rooms say what is in them, so
  * whatever gets added to one of their lists is in here as well. This only comes along once somebody looks for something.
  */
+import { sheets as backroom } from '../backroom/pages';
 import { chapters, projects, writing } from '../data/profile';
 import { sheets as finance } from '../finance/pages';
 import { sheets as games, TITLES } from '../games/pages';
@@ -78,6 +79,8 @@ export const ALSO: Record<string, string> = {
   'games/patience/': 'solitaire klondike cards',
   'games/pinball/': 'flipper arcade',
   'games/books/': 'rules learn teach tutorial',
+  'backroom/': 'secret hidden bookcase bar',
+  'backroom/poker/': 'cards texas holdem hold em chips friends link bluff casino',
   'study/cv/': 'resume curriculum vitae print pdf jobs experience work hire',
   'study/shelf/': 'projects portfolio github work chart',
   'study/book/': 'story life career path',
@@ -88,13 +91,15 @@ const thing = (to: string, name: string, where: string, more = ''): Thing => ({ 
 /** A name in plain letters, to be found by. */
 const plain = (...names: (string | undefined)[]) => findable(names.join(' ')).plain;
 
-const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study };
-const called = Object.fromEntries(library.map(({ id, label }) => [id, label.replace(/^The /, 'the ')]));
+const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study, backroom };
+const called: Record<string, string> = { ...Object.fromEntries(library.map(({ id, label }) => [id, label.replace(/^The /, 'the ')])), backroom: 'the back room' };
 
 export const EVERYTHING: readonly Thing[] = [
   // What is well known comes first. That counts when two of them fit equally well.
   ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, it.id === 'rules' || it.id === 'key' ? 'the library' : 'a room'))),
   thing('', 'The library', 'a room'),
+  // Nobody finds this one by looking around in the library. Whoever knows its name may as well be let in.
+  thing('backroom/', 'The back room', 'behind the games room'),
   ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!))),
   ...BOOKS.map((b) => thing(`reading/book/#${b.id}`, b.title, `a book by ${b.author}`, plain(b.author, b.by, b.more))),
   ...ALBUMS.map((a) => thing(`music/player/#${a.id}`, a.title, 'a record', plain(a.artist))),

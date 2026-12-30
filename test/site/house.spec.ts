@@ -1,11 +1,11 @@
 import sharp from 'sharp';
 import { DOOR, DOORS, WALL } from '../../src/casa/house';
-import { rooms } from './addresses';
+import { doors, rooms } from './addresses';
 import { address, expect, land, PATIENT, photo, tab, test, touch } from './kit';
 import { world } from './world';
 
 test.describe('walking around', () => {
-  for (const room of rooms.slice(1)) {
+  for (const room of doors) {
     test(`through the door to the ${room} and back`, { tag: '@core' }, async ({ visit }) => {
       const page = await visit('', { answers: world });
       await touch(page, room);
@@ -269,8 +269,8 @@ for (const [name, width, height] of [['wide window', 1280, 720], ['phone', 390, 
 test.describe('the light', () => {
   test.use({ drawn: true });
   for (const room of rooms) {
-    // Nobody would see the stars if it were not night under the dome all day long.
-    const always = room === 'planetarium';
+    // Nobody would see the stars if it were not night under the dome all day long. And the back room has no windows.
+    const always = room === 'planetarium' || room === 'backroom';
     test(`in the ${room || 'library'} ${always ? 'is the same at any time' : 'comes from the sky by day, and from the lamps at night'}`, async ({ visit, page }) => {
       // It is about the light, so nobody has to walk about in it. A computer without a graphics card would take forever.
       await page.emulateMedia({ reducedMotion: 'reduce' });

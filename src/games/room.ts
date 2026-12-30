@@ -18,7 +18,7 @@ export async function open(casa: Casa): Promise<Room> {
   // There is more to come, but the graphics card can already begin.
   await stage.begin();
   await pause();
-  const things = places(casa, games);
+  const things = [...places(casa, games), games.bookcase];
   return {
     id: 'games',
     stage,

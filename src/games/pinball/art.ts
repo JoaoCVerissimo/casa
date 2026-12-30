@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { lettering } from '../../casa/shell';
 import { dice } from '../../lib/dice';
-import { hill, suit, tram } from '../patterns';
+import { hill } from '../patterns';
+import { suit } from '../suits';
+import { tram } from '../tram';
 import { BUMPERS, LANE, LANES, SIZE, SPINNER, STAR, TARGETS, VIEW, WORD } from './board';
 
 /** What is printed on the machine: Lisbon on the board, seven hills on the glass, and the numbers. */

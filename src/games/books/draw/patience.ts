@@ -1,7 +1,7 @@
 import { svg } from '../../../casa/dom';
 import { CARD, next, spot, SPOTS } from '../../patience/layout';
 import { rank, red, suit, type Card } from '../../patience/rules';
-import type { Suit } from '../../patterns';
+import type { Suit } from '../../suits';
 import { ease } from '../film';
 import { type PatienceFilm, type PatienceFrame, played } from '../films/patience';
 import { hatch, INK, OCHRE, PAPER, type Picture, RED, SUIT } from './ink';

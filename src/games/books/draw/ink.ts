@@ -1,5 +1,5 @@
 import { svg, unique } from '../../../casa/dom';
-import type { Suit } from '../../patterns';
+import type { Suit } from '../../suits';
 
 /** What the pictures in the books are printed with: one ink, the paper itself, and three colours that somebody has added by hand. */
 export const INK = '#2a1a0e';

@@ -1,10 +1,10 @@
 /** The plan of the games room. See `src/casa/plan.ts` for how plans work. Run `pnpm bake games` after changing it. */
 import * as THREE from 'three';
 import { armchair, chesterfield, from, palm } from '../casa/furniture.ts';
-import { DOORS, WALL } from '../casa/house.ts';
+import { DOORS, FURTHER, WALL } from '../casa/house.ts';
 import { joinery } from '../casa/joinery.ts';
 import { Plan, type Opening, type Source, type Vec } from '../casa/plan.ts';
-import { ball, bent, cushion, inward, rod, sawn, stepped, turned } from '../casa/shapes.ts';
+import { ball, bent, cushion, inward, knob, rod, sawn, stepped, turned } from '../casa/shapes.ts';
 import type { Skin } from '../casa/skins.ts';
 import { dice } from '../lib/dice.ts';
 import { SIZE } from './pinball/board.ts';
@@ -107,7 +107,7 @@ wayBack(X, RAIL);
 /* The wall in the north ------------------------------------------------------------------------ */
 
 /** What is built in on the left goes up to here. */
-const SHELF = { west: west + 0.1, east: X - 2.05, deep: 0.42, low: 0.92, top: 2.96 } as const;
+export const SHELF = { west: west + 0.1, east: X - 2.05, deep: 0.42, low: 0.92, top: 2.96 } as const;
 panelled(SHELF.east, east, along('north'), RAIL);
 
 /** Tiles, blue on white, above a sofa for whoever only wants to watch. What is painted on them is up to `patterns.ts`. */
@@ -130,20 +130,51 @@ chesterfield(plan, { x: X, z: north + 0.66, turn: 0 }, HIDE, 2.2);
 
 export const CLOCK = { x: X, y: 3.36, r: 0.235 } as const;
 
+/**
+ * The part of the bookcase on the left is a door, and this is what everything on it is called. It hangs on the left, sinks
+ * back a little, and then swings into the wall. As long as it is shut, nobody can tell: its light is measured in place.
+ */
+export const CASE = 'case';
+export const HINGE = { x: FURTHER.backroom.x - FURTHER.backroom.wide / 2, z: FURTHER.backroom.front, sinks: 0.17 } as const;
+/** Everything that gets built in there goes along when it opens. */
+const onDoor = (build: () => void) => {
+  const [boxes, pieces] = [plan.boxes.length, plan.pieces.length];
+  build();
+  for (const it of [...plan.boxes.slice(boxes), ...plan.pieces.slice(pieces)]) it.tag = CASE;
+};
+/** Three old books. The red one is loose, and whoever pulls it finds out what it is for. */
+export const LOOSE = { x: FURTHER.backroom.x + 0.075, y: 1.94, z: north + 0.262, wide: 0.05, high: 0.29, deep: 0.2, low: 1.96, top: 2.4 } as const;
+
 /** Shelves for games that have not moved in yet, and the ones that are kept in a box. */
 const random = dice(52);
 {
   const { west: a, east: b, deep, low, top: high } = SHELF;
   const front = north + deep;
-  box([a, 0.1, north], [b, low - 0.05, front], { sides: 'XZ', fine: 5, skin: WOOD });
-  box([a, 0, north], [b, 0.1, front - 0.03], { sides: 'XZ', fine: 5, skin: DARK });
-  box([a, low - 0.05, north], [b + 0.03, low, front + 0.05], { sides: 'XyYZ', fine: 8, skin: PANEL });
   const bays = 3;
   const wide = (b - a) / bays;
-  for (let i = 0; i < bays; i++) doors(a + i * wide + 0.03, a + (i + 1) * wide - 0.03, 0.16, low - 0.1, front);
+  /** From where to where the door goes, with a gap that is hardly there, and where the rest of it begins. */
+  const [c, d, e] = [HINGE.x + 0.001, HINGE.x + FURTHER.backroom.wide - 0.001, a + wide - 0.02];
+  const cupboard = (from: number, to: number, over = 0) => {
+    box([from, 0.1, north], [to, low - 0.05, front], { sides: 'XZ', fine: 5, skin: WOOD });
+    box([from, 0, north], [to, 0.1, front - 0.03], { sides: 'XZ', fine: 5, skin: DARK });
+    box([from, low - 0.05, north], [to + over, low, front + 0.05], { sides: 'XyYZ', fine: 8, skin: PANEL });
+  };
+  cupboard(e, b, 0.03);
+  onDoor(() => cupboard(c, d));
+  for (let i = 1; i < bays; i++) doors(a + i * wide + 0.03, a + (i + 1) * wide - 0.03, 0.16, low - 0.1, front);
+  onDoor(() => {
+    const others = knobs.length;
+    doors(a + 0.03, a + wide - 0.03, 0.16, low - 0.1, front);
+    // All the other knobs stay where they are, so these two are part of the door.
+    for (const { at } of knobs.splice(others)) piece(knob(), at, { skin: 'brass' });
+  });
   // The back, the ends, and what stands between them.
   const inner = front - 0.1;
-  box([a, low, north], [b, high, north + 0.02], { sides: 'Z', fine: 6, skin: DARK });
+  box([e, low, north], [b, high, north + 0.02], { sides: 'Z', fine: 6, skin: DARK });
+  onDoor(() => box([c, low, north], [d, high - 0.004, north + 0.02], { sides: 'Z', fine: 6, skin: DARK }));
+  // What it hangs on, down to the floor, and what closes the gap to the wall.
+  box([a, 0, north], [HINGE.x, low, front], { sides: 'Z', fine: 5, skin: WOOD, along: 1 });
+  box([west, 0, north], [a, high + 0.16, inner], { sides: 'Z', fine: 5, skin: WOOD, along: 1 });
   for (let i = 0; i <= bays; i++) {
     const x = a + i * wide;
     box([x - (i ? 0.02 : 0), low, north], [x + (i < bays ? 0.02 : 0), high, inner], { sides: 'xXZ', fine: 6, skin: WOOD, along: 1 });
@@ -152,7 +183,10 @@ const random = dice(52);
   box([a, high, north], [b + 0.05, high + 0.1, inner + 0.05], { sides: 'XyYZ', fine: 5, skin: WOOD });
   box([a, high + 0.1, north], [b + 0.1, high + 0.16, inner + 0.12], { sides: 'XyYZ', fine: 5, skin: DARK });
   const boards = [low, 1.44, 1.94, 2.44];
-  for (const y of boards.slice(1)) box([a, y - 0.025, north], [b, y, inner + 0.012], { sides: 'yYZ', fine: 7, skin: WOOD });
+  for (const y of boards.slice(1)) {
+    box([e, y - 0.025, north], [b, y, inner + 0.012], { sides: 'yYZ', fine: 7, skin: WOOD });
+    onDoor(() => box([c + 0.013, y - 0.025, north], [d - 0.013, y, inner + 0.012], { sides: 'yYZ', fine: 7, skin: WOOD }));
+  }
 
   /** Boxes with a game in each: lying on top of each other, or standing next to each other. Lids are a bit larger than what is under them. */
   const COLOURS = ['#7d2b22', '#2f4a3a', '#23415f', '#b98f4a', '#5a3a57', '#a35a2a', '#d3c096', '#3c342c', '#6f7a4a'];
@@ -180,12 +214,14 @@ const random = dice(52);
     }
   };
   const bay = (i: number) => a + (i + 0.5) * wide;
-  pile(bay(0) - 0.2, boards[0]!, 0.4);
-  pile(bay(0) + 0.22, boards[0]!, 0.3);
+  onDoor(() => {
+    pile(bay(0) - 0.2, boards[0]!, 0.4);
+    pile(bay(0) + 0.22, boards[0]!, 0.3);
+  });
   pile(bay(1), boards[2]!, 0.4);
   pile(bay(2) - 0.18, boards[1]!, 0.36);
   row(bay(2) - 0.42, bay(2) + 0.24, boards[2]!);
-  row(bay(0) - 0.36, bay(0) + 0.2, boards[1]!);
+  onDoor(() => row(bay(0) - 0.36, bay(0) + 0.2, boards[1]!));
   pile(bay(1) + 0.12, boards[3]!, 0.3);
   row(bay(2) - 0.4, bay(2) - 0.06, boards[3]!);
   // A folding board for backgammon, two cups for somebody who has won something, and dice from a time when they were cut out of bone.
@@ -198,8 +234,10 @@ const random = dice(52);
   };
   cup(bay(1) - 0.24, boards[1]!, 1.35);
   cup(bay(1) + 0.02, boards[1]!, 1.05);
-  cup(bay(0) + 0.3, boards[2]!, 1.2);
-  for (const [dx, turn, size] of [[-0.3, 0.4, 0.09], [-0.17, -0.2, 0.09], [-0.24, 0.9, 0.07]] as const) part(bay(0) + dx, north + 0.2, turn, [0, boards[2]! + size / 2, 0], [size, size, size], { sides: ALL, fine: 24, skin: IVORY });
+  onDoor(() => {
+    cup(bay(0) + 0.3, boards[2]!, 1.2);
+    for (const [dx, turn, size] of [[-0.3, 0.4, 0.09], [-0.17, -0.2, 0.09], [-0.24, 0.9, 0.07]] as const) part(bay(0) + dx, north + 0.2, turn, [0, boards[2]! + size / 2, 0], [size, size, size], { sides: ALL, fine: 24, skin: IVORY });
+  });
 }
 
 /** The cues that nobody is playing with, and above them a board to keep count on. */
@@ -560,6 +598,17 @@ export const BOOKS = { x: SHELF.west + ((SHELF.east - SHELF.west) / 3) * 2.5, y:
   for (const s of [-1, 1]) box([x + s * (thick * 2 + 0.036) - 0.03, y, north + 0.08], [x + s * (thick * 2 + 0.036) + 0.03, y + 0.15, z - 0.03], { sides: 'xXYZ', fine: 9, skin: PANEL, along: 1 });
 }
 
+/* What the loose book stands next to ------------------------------------------------------------------ */
+
+onDoor(() => {
+  const { x, y, z, wide } = LOOSE;
+  for (const [left, thick, high, colour] of [[-wide / 2 - 0.104, 0.052, 0.27, '#2c3a2a'], [-wide / 2 - 0.05, 0.048, 0.3, '#4a2f1c'], [wide / 2 + 0.002, 0.044, 0.262, '#2a3346']] as const) {
+    const skin: Skin = { colour, grain: 'leather', depth: 0.3, gloss: 0.35 };
+    box([x + left, y, z - 0.2], [x + left + thick, y + high, z - 0.008], { sides: 'xXYZ', fine: 9, skin, along: 1 });
+    for (const up of [0.16, 0.8]) box([x + left, y + high * up, z - 0.008], [x + left + thick, y + high * up + 0.006, z - 0.0072], { sides: 'Z', fine: 9, skin: GILT, along: 0 });
+  }
+});
+
 /* Light ---------------------------------------------------------------------------------------------- */
 
 const evening = WINDOWS.map((z): Source => ({ kind: 'pane', points: [5, 6], at: [west - WINDOW.deep + 0.02, MIDDLE, z], across: [0, 0, -WINDOW.half * 2], up: [0, WINDOW.top - WINDOW.sill, 0] }));
@@ -579,6 +628,6 @@ plan.finish({
     chess: over(CHESS), cards: over(CARDS, 0.06), pool: [TABLE.x, TABLE.bed + BALL * 3, TABLE.z], pinball: onBoard(0.25, 0.5, 0.1),
     backglass: [BACKGLASS.x, BACKGLASS.y, BACKGLASS.z + 0.12], plunger: [PLUNGER[0], PLUNGER[1], PLUNGER[2] + 0.08],
     lamp: [TABLE.x, LAMP.y + 0.16, TABLE.z + 0.4], shade: [FLOOR_LAMP.x, FLOOR_LAMP.y + 0.1, FLOOR_LAMP.z + 0.32],
-    clock: [CLOCK.x, CLOCK.y, north + 0.32], globe: [X, 2.8, -14.4],
+    clock: [CLOCK.x, CLOCK.y, north + 0.32], globe: [X, 2.8, -14.4], loose: [LOOSE.x, LOOSE.y + 0.2, LOOSE.z + 0.07], case: [FURTHER.backroom.x, 1.5, FURTHER.backroom.front + 0.35],
   }),
 });

@@ -6,6 +6,8 @@ import garamond from '@fontsource-variable/eb-garamond/files/eb-garamond-latin-w
 import '@fontsource-variable/eb-garamond/wght-italic.css';
 // Before the rooms, which may want some of it differently.
 import './sheet.css';
+import Backroom from '../backroom/Backroom.astro';
+import backroomLight from '../backroom/light.webp?url';
 import financeLight from '../finance/light.webp?url';
 import Finance from '../finance/Finance.astro';
 import Games from '../games/Games.astro';
@@ -19,6 +21,7 @@ import Library from '../library/Library.astro';
 import libraryLight from '../library/light.webp?url';
 import musicLight from '../music/light.webp?url';
 import Music from '../music/Music.astro';
+import { wayTo } from './house';
 import { postcards } from './postcards';
 import Rules from '../library/rules/Rules.astro';
 import Key from '../pocket/Key.astro';
@@ -38,14 +41,14 @@ interface Props {
 }
 const { at = '', title, description } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const above = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '';
+const above = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : (wayTo(at)?.from ?? '');
 /** What that is called, until the first script gets here and asks its hall. */
-const back = `${above || 'library'}${['music', 'finance', 'reading', 'games'].includes(above) ? ' room' : ''}`;
+const back = above === 'backroom' ? 'back room' : `${above || 'library'}${['music', 'finance', 'reading', 'games'].includes(above) ? ' room' : ''}`;
 
 /** What the first room needs before anybody can see it. The page itself asks for that, before the first script has even arrived. */
-const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading', 'games', 'study'].find((r) => at.split('/')[0] === r) ?? '';
+const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading', 'games', 'study', 'backroom'].find((r) => at.split('/')[0] === r) ?? '';
 const fonts = room === 'workshop' ? [garamond] : ['', 'music', 'study'].includes(room) ? [garamond, italic] : [garamond, italic, besley];
-const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, games: gamesLight, study: studyLight, '': libraryLight }[room]!;
+const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, games: gamesLight, study: studyLight, backroom: backroomLight, '': libraryLight }[room]!;
 /** Building a room takes a moment. Until then there is a postcard of it, with about the light it has now. */
 const post = at === room ? postcards(room) : null;
 ---
@@ -134,6 +137,7 @@ const post = at === room ? postcards(room) : null;
       <Reading at={at} />
       <Games at={at} />
       <Study at={at} />
+      <Backroom at={at} />
     </main>
   </div>
   {
@@ -227,6 +231,15 @@ const post = at === room ? postcards(room) : null;
       <script>
         import { begin } from './main';
         import { open } from '../study/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'backroom' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../backroom/room';
         begin(open);
       </script>
     )

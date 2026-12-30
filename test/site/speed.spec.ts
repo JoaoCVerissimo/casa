@@ -1,6 +1,6 @@
 import type { Browser, Page } from '@playwright/test';
 import { things as study } from '../../src/study/pages';
-import { rooms } from './addresses';
+import { doors, rooms } from './addresses';
 import { tone } from './files';
 import { expect, land, test, touch } from './kit';
 import { world } from './world';
@@ -150,7 +150,7 @@ test.describe('moves smoothly', () => {
     })), SMOOTH);
   });
 
-  for (const id of ['rules', ...rooms.slice(1)])
+  for (const id of ['rules', ...doors])
     test(`the way to the ${id} and back`, async ({ visit, page }) => {
       const first = await best(FIRST, async () => {
         await visit('', { answers: world });
@@ -165,6 +165,19 @@ test.describe('moves smoothly', () => {
       }));
       check('after that, ms a picture', again, SMOOTH);
     });
+
+  test('the way through the bookcase and back', async ({ visit, page }) => {
+    const first = await best(FIRST, async () => {
+      await visit('games');
+      await wait(page, 4);
+      return pictures(page, () => touch(page, 'backroom').then(() => land(page, 'backroom')));
+    });
+    check('the first time, ms a picture', first, FIRST);
+    check('after that, ms a picture', await best(SMOOTH, () => pictures(page, async () => {
+      await go(page, 'games');
+      await go(page, 'backroom');
+    })), SMOOTH);
+  });
 
   for (const { id, name } of study)
     test(`from the study to ${name.replace('The', 'the')} and back`, async ({ visit, page }) => {

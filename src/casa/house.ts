@@ -24,8 +24,38 @@ export const DOORS = {
 export type DoorId = keyof typeof DOORS;
 export const DOOR = { wide: 0.92, high: 2.06, frame: 0.13, deep: WALL.front - WALL.back } as const;
 
+/** How somebody gets into a room: from which other one, and through what. `front` is where the opening begins, and `back` where it ends. */
+export interface Way {
+  from: string;
+  x: number;
+  y: number;
+  wide: number;
+  high: number;
+  front: number;
+  back: number;
+}
+
+/** Rooms that are not behind the library, but behind another room. In the games room, a part of the bookcase is a door. */
+export const FURTHER = {
+  backroom: { from: 'games', x: 1.808, y: 0, wide: 0.97, high: 2.94, front: -20.28, back: -21.06 },
+} as const satisfies Record<string, Way>;
+
+/** The way into a room, from the one it lies behind. There is none into the library. */
+export function wayTo(id: string): Way | null {
+  if (id in FURTHER) return FURTHER[id as keyof typeof FURTHER];
+  return id in DOORS ? { from: '', ...DOORS[id as DoorId], wide: DOOR.wide, high: DOOR.high, front: WALL.front, back: WALL.back } : null;
+}
+
+/** All the rooms on the way from one to another, with both of them. */
+export function walk(a: string, b: string): string[] {
+  const out = (id: string): string[] => [id, ...(id ? out(wayTo(id)?.from ?? '') : [])];
+  const [first, last] = [out(a), out(b)];
+  const meet = first.findIndex((id) => last.includes(id));
+  return [...first.slice(0, meet + 1), ...last.slice(0, last.indexOf(first[meet]!)).reverse()];
+}
+
 /** The way through a door: a point in front of it, and one behind it. */
-export const doorway = (id: DoorId): [front: Vec, behind: Vec] => {
-  const { x, y } = DOORS[id];
-  return [[x, y + 1.62, WALL.front + 1.3], [x, y + 1.68, WALL.back - 0.1]];
+export const doorway = (id: string): [front: Vec, behind: Vec] => {
+  const { x, y, front, back } = wayTo(id)!;
+  return [[x, y + 1.62, front + 1.3], [x, y + 1.68, back - 0.1]];
 };

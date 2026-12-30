@@ -1,0 +1,37 @@
+---
+import '@fontsource-variable/besley';
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+import { sheets } from './pages';
+import './style.css';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Hall room="backroom" name="the back room" title={`The back room, ${person.name}`} here={at === 'backroom'} things={sheets.map((s) => ({ id: `backroom/${s.id}`, label: s.name }))}>
+  <h2 slot="name" class="aside" tabindex="-1">The back room</h2>
+  <nav aria-label="In the back room">
+    {sheets.map((s) => <a data-to={`backroom/${s.id}`} href={`${base}backroom/${s.id}/`}>{s.name}</a>)}
+  </nav>
+</Hall>
+{
+  sheets.map((s) => (
+    <section class:list={['place', 'tool', 'played', { here: at === `backroom/${s.id}` }]} data-backroom={s.id} data-title={`${s.name}, ${person.name}`}>
+      <div class="touch" aria-hidden="true" />
+      <div class="sheet">
+        <h2 tabindex="-1">{s.name}</h2>
+        <p class="what">{s.text}</p>
+        <div class="body">
+          <noscript>
+            <p>Somebody has to deal the cards, so this page needs JavaScript.</p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+  ))
+}

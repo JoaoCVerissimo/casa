@@ -703,3 +703,77 @@ html:not(.live) .sheet {
     }
   }
 }
+
+/* Where people play ------------------------------------------------------------------------------ */
+
+/* Lies over the table, for whoever plays with a finger or a mouse. */
+.played .touch {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html:not(.live) .played .touch {
+  display: none;
+}
+.played .sheet {
+  position: relative;
+}
+/* Underneath, only what somebody needs in order to play fits into the window. So what it is about comes last there. */
+@media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
+  .live .played .sheet {
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px;
+  }
+  .live .played .what {
+    order: 1;
+    margin-top: 26px;
+  }
+}
+.played .news {
+  min-height: 1.3em;
+  font-size: 22px;
+}
+.played .written .field {
+  width: 200px;
+}
+/* The link for somebody else, and what to do with it. */
+.played .invitation:not([hidden]) {
+  display: grid;
+  scroll-margin-top: 90px;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.played .keys {
+  dl {
+    display: grid;
+    gap: 7px;
+    margin: 10px 0 0;
+  }
+  dl > div {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+  dt {
+    flex: none;
+    min-width: 116px;
+  }
+  dd {
+    margin: 0;
+  }
+  kbd {
+    display: inline-block;
+    min-width: 28px;
+    margin-right: 4px;
+    padding: 0 7px 2px;
+    box-shadow: inset 0 0 0 1px #90713f;
+    font: inherit;
+    font-size: 17px;
+    text-align: center;
+  }
+}

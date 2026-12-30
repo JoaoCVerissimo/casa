@@ -5,34 +5,6 @@
 [data-games='pinball'] {
   --free: 76dvh;
 }
-/* Lies over the table, for whoever plays with a finger or a mouse. */
-[data-games] .touch {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  margin-bottom: -100dvh;
-  pointer-events: auto;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-}
-html:not(.live) [data-games] .touch {
-  display: none;
-}
-[data-games] .sheet {
-  position: relative;
-}
-/* Underneath, only what somebody needs in order to play fits into the window. So what it is about comes last there. */
-@media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
-  .live [data-games] .sheet {
-    display: flex;
-    flex-direction: column;
-    padding-top: 20px;
-  }
-  .live [data-games] .what {
-    order: 1;
-    margin-top: 26px;
-  }
-}
 /* How it stands: small headings, and large numbers. */
 [data-games] .figures {
   display: flex;
@@ -51,23 +23,9 @@ html:not(.live) [data-games] .touch {
     line-height: 1.05;
   }
 }
-[data-games] .news {
-  min-height: 1.3em;
-  font-size: 22px;
-}
 [data-games] .name {
   color: var(--soft);
   font-size: 17px;
-}
-[data-games] .written .field {
-  width: 200px;
-}
-/* The link for somebody else, and what to do with it. */
-[data-games] .invitation:not([hidden]) {
-  display: grid;
-  scroll-margin-top: 90px;
-  gap: 14px;
-  margin-bottom: 10px;
 }
 /* The ten best. */
 [data-games] .best:not([hidden]) {
@@ -127,35 +85,6 @@ html:not(.live) [data-games] .touch {
   span {
     display: inline-block;
     min-width: 3.3em;
-  }
-}
-[data-games] .keys {
-  dl {
-    display: grid;
-    gap: 7px;
-    margin: 10px 0 0;
-  }
-  dl > div {
-    display: flex;
-    gap: 14px;
-    align-items: baseline;
-  }
-  dt {
-    flex: none;
-    min-width: 116px;
-  }
-  dd {
-    margin: 0;
-  }
-  kbd {
-    display: inline-block;
-    min-width: 28px;
-    margin-right: 4px;
-    padding: 0 7px 2px;
-    box-shadow: inset 0 0 0 1px #90713f;
-    font: inherit;
-    font-size: 17px;
-    text-align: center;
   }
 }
 

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Bright } from '../casa/bright';
 import { Clock } from '../casa/clock';
 import { frosted, Glow } from '../casa/glow';
+import { FURTHER } from '../casa/house';
+import { handles } from '../casa/handles';
 import type { Light } from '../casa/light';
 import { Parts } from '../casa/parts';
 import type { Side } from '../casa/plan';
@@ -13,8 +15,9 @@ import type { Skin } from '../casa/skins';
 import { Stage } from '../casa/stage';
 import { around, View } from '../casa/view';
 import type { Sun } from '../lib/sun';
+import { Bookcase } from './bookcase';
 import { linen, lit, marker, poster, rug, spines, tiles, wallpaper } from './patterns';
-import { BOOKS, CLOCK, FLOOR_LAMP, GLOBES, knobs, LAMP, OAK, OPENINGS, plan, ROOM, RUG, TABLE, WINDOW, WINDOWS, X } from './plan';
+import { BOOKS, CASE, CLOCK, FLOOR_LAMP, GLOBES, knobs, LAMP, OAK, OPENINGS, plan, ROOM, RUG, TABLE, WINDOW, WINDOWS, X } from './plan';
 import { air, made, probe } from './stuff';
 
 const boxOf = (tag: string) => plan.boxes.findIndex((b) => b.tag === tag);
@@ -25,7 +28,7 @@ export const stand: Stand = { x: X, eye: 2.0, z: BACK, up: 0.3, down: 0.36, far:
 /** The green glass over a billiard table. */
 const GLASS: Skin = { colour: '#17402b', grain: 'mottled', depth: 0.05, gloss: 0.8 };
 /** Everything in the shell that has a picture on it. */
-const APART = ['floor', 'rug', 'north', 'south', 'west', 'east', 'tiles', 'print 0', 'marker'];
+const APART = [CASE, 'floor', 'rug', 'north', 'south', 'west', 'east', 'tiles', 'print 0', 'marker'];
 
 /** The games room, before anybody plays. */
 export class Games {
@@ -34,6 +37,7 @@ export class Games {
   readonly clock = new Clock(made, probe('clock'), CLOCK.r, [CLOCK.x, CLOCK.y, ROOM.north]);
   /** The lamp over the billiard table. It goes up when somebody wants to play. */
   readonly lamp = new THREE.Group();
+  readonly bookcase: Bookcase;
   private view = new View([X, 2.2, WINDOWS[1]], around(9));
   private shafts = WINDOWS.map((z) => new Shaft({ at: [ROOM.west, (WINDOW.sill + WINDOW.top) / 2, z], wide: WINDOW.half * 2, high: WINDOW.top - WINDOW.sill, until: ROOM.east }));
   private globes = made({ colour: '#efe6d2', map: frosted(), mapped: 'glow', lit: probe('globe') });
@@ -53,16 +57,17 @@ export class Games {
     this.glow = { globes: new Glow(scene), lamps: new Glow(this.lamp) };
 
     large(solid(stage.shaped(made(), () => shell(plan, (tag) => !APART.includes(tag ?? '')))));
-    large(solid(stage.shaped(made({ lit: 'corners' }), () => carved(plan))));
+    large(solid(stage.shaped(made({ lit: 'corners' }), () => carved(plan, (tag) => tag !== CASE))));
+    this.bookcase = new Bookcase(stage);
     this.walls();
     this.floor();
     this.paper();
     this.lamps();
-    this.handles();
+    handles(stage, made, knobs);
     scene.add(large(this.view.mesh), ...this.shafts.map((s) => s.mesh), this.clock.group, this.lamp);
   }
 
-  /** Green paper, with holes in it for the windows. */
+  /** Green paper, with holes in it for the windows, and one that nobody knows about. */
   private walls(): void {
     const { west, east, north, south, top } = ROOM;
     const sheet = (from: number, to: number) => new THREE.Shape([[from, 0], [to, 0], [to, top], [from, top]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -73,7 +78,10 @@ export class Games {
     for (const z of WINDOWS) long.holes.push(new THREE.Path([[-z - half, sill], [-z - half, high], [-z + half, high], [-z + half, sill]].map(([x, y]) => new THREE.Vector2(x, y))));
     add('west', 'X', new THREE.ShapeGeometry(long).rotateY(Math.PI / 2).translate(west, 0, 0));
     add('east', 'x', new THREE.ShapeGeometry(sheet(north, south)).rotateY(-Math.PI / 2).translate(east, 0, 0));
-    add('north', 'Z', new THREE.ShapeGeometry(sheet(west, east)).translate(0, 0, north));
+    const { x, wide, high: over } = FURTHER.backroom;
+    const hidden = sheet(west, east);
+    hidden.holes.push(new THREE.Path([[x - wide / 2, 0.001], [x - wide / 2, over], [x + wide / 2, over], [x + wide / 2, 0.001]].map(([a, b]) => new THREE.Vector2(a, b))));
+    add('north', 'Z', new THREE.ShapeGeometry(hidden).translate(0, 0, north));
     add('south', 'z', new THREE.ShapeGeometry(sheet(-east, -west)).rotateY(Math.PI).translate(0, 0, south));
   }
 
@@ -146,18 +154,6 @@ export class Games {
     stage.solid(shade);
   }
 
-  /** Small knobs on all those doors. */
-  private handles(): void {
-    const { stage } = this;
-    const shape = turned([[0.006, 0], [0.005, 0.008], [0.012, 0.014], [0.0135, 0.02], [0.009, 0.026], [0, 0.0275]], 12).rotateX(Math.PI / 2);
-    shape.setAttribute('point', new THREE.InstancedBufferAttribute(new Float32Array(knobs.map((k) => k.spot)), 1));
-    const all = new THREE.InstancedMesh(shape, made({ skin: 'brass', lit: 'copy' }), knobs.length);
-    const m = new THREE.Matrix4();
-    knobs.forEach(({ at }, i) => all.setMatrixAt(i, m.makeTranslation(...at)));
-    all.frustumCulled = false;
-    stage.solid(all);
-  }
-
   /** Sets the time of day. */
   light(light: Light, sun: Sun): void {
     const { sky, lamps, night } = light;
@@ -182,6 +178,7 @@ export class Games {
     this.bulbs.color.setRGB(3, 2.3, 1.3).multiplyScalar(table);
     this.glow.globes.colour.setRGB(0.4, 0.27, 0.13).multiplyScalar(on ** 2 * (0.3 + 0.7 * night));
     this.glow.lamps.colour.setRGB(0.24, 0.17, 0.08).multiplyScalar(0.25 + 0.75 * on ** 2 * night);
+    this.bookcase.light.color.setRGB(0.62, 0.34, 0.14).multiplyScalar(0.7 + 0.3 * night);
     this.view.light(light, sun);
     this.stage.shine(light, sun);
     for (const s of this.shafts) s.set(this.stage.to, light.sun);
