@@ -37,6 +37,7 @@ export const ALSO: Record<string, string> = {
   'games/': 'play',
   'study/': 'office about me portfolio joao verissimo',
   'rules/': 'privacy cookies data licences',
+  'key/': 'app install android iphone phone offline without internet download pwa pocket take along',
   'workshop/random/': 'dice lottery generator coin toss',
   'workshop/pdf/': 'image photo jpg png scan document',
   'workshop/crop/': 'trim resize image photo cut square',
@@ -47,6 +48,9 @@ export const ALSO: Record<string, string> = {
   'workshop/lock/': 'encrypt decrypt encryption password protect age',
   'workshop/cut/': 'trim shorten video movie audio clip mp4 mp3',
   'workshop/pages/': 'merge join split combine rotate reorder document',
+  'workshop/sign/': 'signature form contract fill',
+  'workshop/slim/': 'compress shrink reduce size',
+  'workshop/qr/': 'barcode scan scanner wifi link generator',
   'workshop/post/': 'send share transfer airdrop secret message note code',
   'workshop/trunk/': 'sync backup devices password',
   'gym/workout/': 'training plan timer coach push pull legs exercise',
@@ -89,7 +93,7 @@ const called = Object.fromEntries(library.map(({ id, label }) => [id, label.repl
 
 export const EVERYTHING: readonly Thing[] = [
   // What is well known comes first. That counts when two of them fit equally well.
-  ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, it.id === 'rules' ? 'the library' : 'a room'))),
+  ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, it.id === 'rules' || it.id === 'key' ? 'the library' : 'a room'))),
   thing('', 'The library', 'a room'),
   ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!))),
   ...BOOKS.map((b) => thing(`reading/book/#${b.id}`, b.title, `a book by ${b.author}`, plain(b.author, b.by, b.more))),

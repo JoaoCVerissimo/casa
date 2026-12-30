@@ -149,6 +149,232 @@
     }
   }
 
+  /* A page to write on. */
+  .slope {
+    position: relative;
+    max-height: 68vh;
+    padding: 1px;
+    overflow: auto;
+    background: #d9c598;
+    box-shadow: inset 0 0 0 1px #b99a63;
+    overscroll-behavior: contain;
+  }
+  .leaf {
+    position: relative;
+    background: #fffdf8;
+    color-scheme: light;
+
+    > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  .blanks,
+  .marks {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+  }
+  .marks {
+    pointer-events: none;
+  }
+  .blank,
+  .dotted {
+    position: absolute;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgb(224 170 62 / 0.17);
+    box-shadow: 0 0 0 1px rgb(144 100 40 / 0.35);
+    color: #17130f;
+
+    &:hover:enabled {
+      background: rgb(224 170 62 / 0.28);
+    }
+    &:focus-visible {
+      background: #fffdf8;
+      outline: 2px solid #a3461c;
+      outline-offset: 1px;
+    }
+    &:disabled,
+    &:read-only:not(select, [type='checkbox'], [type='radio'], button) {
+      background: none;
+      box-shadow: none;
+    }
+  }
+  .blank {
+    padding: 0 calc(2 * var(--one));
+    font-family: Helvetica, Arial, 'Liberation Sans', sans-serif;
+    line-height: 1.2;
+    resize: none;
+  }
+  .blank:is([type='checkbox'], [type='radio']) {
+    padding: 0;
+    accent-color: #17130f;
+    cursor: pointer;
+  }
+  .dotted {
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+
+    span {
+      display: inline-block;
+      padding: 1px 10px 3px;
+      background: var(--paper);
+      box-shadow: inset 0 0 0 1px #90713f;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+    &.done span {
+      visibility: hidden;
+    }
+  }
+  /* What somebody has put on it. */
+  .mark {
+    position: absolute;
+    cursor: move;
+    touch-action: none;
+    pointer-events: auto;
+
+    &::before {
+      position: absolute;
+      inset: -5px;
+      content: '';
+    }
+    &:is(:hover, .chosen)::before {
+      box-shadow: 0 0 0 1px rgb(163 70 28 / 0.75);
+    }
+    .picture,
+    .picture > * {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    textarea {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      font-family: Helvetica, Arial, 'Liberation Sans', sans-serif;
+      line-height: 1.2;
+      white-space: pre;
+      resize: none;
+      cursor: text;
+
+      &:focus-visible {
+        outline: none;
+      }
+    }
+  }
+  .hold,
+  .corner {
+    position: absolute;
+    left: -10px;
+    top: -10px;
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    translate: -50% -50%;
+    border: 0;
+    background: #fff6e0;
+    box-shadow: 0 0 0 1px rgb(20 10 2 / 0.6), 0 1px 5px rgb(20 10 2 / 0.5);
+    opacity: 0;
+    cursor: move;
+
+    /* Easier to catch than it looks. */
+    &::before {
+      position: absolute;
+      inset: -12px;
+      content: '';
+    }
+    .mark:is(:hover, .chosen) > & {
+      opacity: 1;
+    }
+    &:hover,
+    &:active {
+      background: #e0aa3e;
+    }
+  }
+  .corner {
+    left: calc(100% + 10px);
+    top: calc(100% + 10px);
+    cursor: nwse-resize;
+  }
+  .above {
+    display: grid;
+    min-height: 56px;
+    align-items: center;
+    padding-bottom: 8px;
+
+    > p {
+      margin: 0;
+    }
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+  .under {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    padding-top: 10px;
+
+    .row {
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+  }
+  .pager {
+    align-items: center;
+
+    input {
+      width: 54px;
+      text-align: center;
+    }
+    span {
+      white-space: nowrap;
+    }
+  }
+  /* Where somebody writes their name. */
+  .making {
+    padding: 18px;
+    background: rgb(160 110 50 / 0.12);
+
+    .stack {
+      gap: 6px;
+    }
+  }
+  .pad {
+    display: block;
+    width: 100%;
+    height: 190px;
+    background: linear-gradient(transparent 74%, #b99a63 74% calc(74% + 1px), transparent 0) 50% / calc(100% - 60px) no-repeat #fffdf8;
+    box-shadow: inset 0 0 0 1px #b99a63;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .by-hand {
+    font-size: 30px;
+    font-style: italic;
+  }
+  .got > canvas {
+    max-width: min(100%, 320px);
+    max-height: 120px;
+    background: #fffdf8;
+  }
+
   /* Pages, the way they will come out of the press. */
   .pages {
     display: flex;
@@ -786,6 +1012,40 @@
   }
   .code {
     letter-spacing: 0.06em;
+  }
+  /* A QR code, on white, or nobody can read it. */
+  .squares {
+    align-self: start;
+    width: min(260px, 100%);
+    box-shadow: 0 0 0 1px #b08d57;
+
+    svg {
+      display: block;
+      width: 100%;
+      background: #fff;
+    }
+  }
+  .read {
+    gap: 10px;
+
+    p {
+      margin: 0;
+    }
+    small {
+      display: block;
+    }
+    strong {
+      overflow-wrap: anywhere;
+    }
+    pre {
+      max-height: 30vh;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+  .says {
+    justify-content: space-between;
+    align-items: end;
   }
   .letter {
     max-height: 46vh;

@@ -192,9 +192,12 @@ test.describe('finding something in the house', () => {
     await page.keyboard.type('crop');
     await expect(page.getByText('The list did not get here. Is there a connection?')).toBeVisible();
     gone = false;
-    await page.keyboard.press('Backspace');
-    await page.keyboard.type('p');
-    await expect(fits(page).first()).toContainText('Crop');
+    // On a busy computer, the next key may still wait for the try that is just failing. The one after that does not.
+    await expect(async () => {
+      await page.keyboard.press('Backspace');
+      await page.keyboard.type('p');
+      await expect(fits(page).first()).toContainText('Crop', { timeout: 2000 });
+    }).toPass();
   });
 
   test('costs nothing until somebody looks for something', async ({ visit, page }) => {

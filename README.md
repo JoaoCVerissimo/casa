@@ -11,7 +11,8 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. On a few days of the year, like Christmas or Saint Martin’s day, somebody has decorated it. |
 | `/study/` | **The study**, where everything about me is. A CV that fits onto two sheets of paper when it is printed, a shelf whose spines draw a price chart and where every job and project is a volume, a pop-up book whose chapters fold up as the pages turn, and a tube television with a teletext channel, remote included. |
 | `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
-| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, one cuts films without making them any worse, one puts PDFs together and takes them apart, and an X-ray shows what is hidden in a picture. Files never leave the computer, apart from the tube post, which is there to send them: straight to another device, or a note that can be read once. And a trunk takes what I keep in the house along to my other devices. |
+| `/key/` | The key to the house, on the table. Whoever takes it can open every room without the internet, and make an app out of the house. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, one cuts films without making them any worse, one puts PDFs together and takes them apart, one fills them in and signs them, one makes them smaller, one makes and reads QR codes, and an X-ray shows what is hidden in a picture. Files never leave the computer, apart from the tube post, which is there to send them: straight to another device, or a note that can be read once. And a trunk takes what I keep in the house along to my other devices. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
 | `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
 | `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles, and stacks of coins that show what comes of saving a little every month. Behind the round steel door is the one film I want to be reminded of. |
@@ -143,7 +144,7 @@ That doesn't go for everything in here. The records and the books say for themse
 
 ## Other people's work in here
 
-Most of what this is built on is under the MIT licence: [three.js](https://threejs.org), [Astro](https://astro.build), [Astronomy Engine](https://github.com/cosinekitty/astronomy), satellite.js, fflate, gifenc. Some of it asks for more:
+Most of what this is built on is under the MIT licence: [three.js](https://threejs.org), [Astro](https://astro.build), [Astronomy Engine](https://github.com/cosinekitty/astronomy), [qr](https://github.com/paulmillr/qr), satellite.js, fflate, gifenc. Some of it asks for more:
 
 | What | Licence | For |
 | --- | --- | --- |
@@ -151,7 +152,7 @@ Most of what this is built on is under the MIT licence: [three.js](https://three
 | [Mediabunny](https://github.com/Vanilagy/mediabunny) | MPL 2.0 | Films and sounds. Its encoders contain FFmpeg's AAC and LAME (LGPL), and libFLAC (BSD). |
 | [ExifReader](https://github.com/mattiasw/ExifReader) | MPL 2.0 | What a photo knows about itself. |
 | [magick-wasm](https://github.com/dlemstra/magick-wasm) | Apache 2.0 | Picture formats. |
-| [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 | Reading somebody's PDF, and bringing its pages into another order. It only gets loaded for that. |
+| [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 | Reading somebody's PDF, filling in its forms, and bringing its pages into another order. It only gets loaded for that. |
 | [age-encryption](https://github.com/FiloSottile/typage) | BSD | Locking files. |
 | [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD | The stars, their names, the lines between them and the Milky Way. |
 | [world-atlas](https://github.com/topojson/world-atlas) | ISC | The coasts on the globe. |

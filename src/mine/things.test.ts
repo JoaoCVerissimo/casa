@@ -60,3 +60,10 @@ describe('two devices that have both changed something', () => {
     for (const rule of Object.values(THINGS)) expect(JSON.stringify(rule(theirs, theirs, theirs, false))).toBe(JSON.stringify(theirs === undefined ? theirs : rule(theirs, theirs, theirs, true)));
   });
 });
+
+describe('the list of what goes into the trunk', () => {
+  // Whoever has ticked "Remember it in this browser" was told that it stays in this browser.
+  it('leaves a signature where it is', () => {
+    expect(Object.keys(THINGS).filter((name) => /sign/.test(name))).toEqual([]);
+  });
+});

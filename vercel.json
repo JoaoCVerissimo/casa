@@ -19,6 +19,10 @@
       ]
     },
     {
+      "source": "/sw.js",
+      "headers": [{ "key": "Content-Security-Policy", "value": "default-src 'none'; connect-src 'self'" }]
+    },
+    {
       "source": "/favicon(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
     },

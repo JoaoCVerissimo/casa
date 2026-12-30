@@ -27,13 +27,19 @@ export async function mozilla(): Promise<Opens> {
   return (data, password) => getDocument({ data: data.slice(), password, BinaryDataFactory: Parts, wasmUrl: './', useWorkerFetch: false, useSystemFonts: true, verbosity: 0 }).promise;
 }
 
-/** A page the way it looks, for books that are only pictures of pages. */
-export async function drawn(doc: PDFDocumentProxy, n: number, wide: number): Promise<Blob | null> {
+/** A page the way it looks. */
+export async function painted(doc: PDFDocumentProxy, n: number, wide: number): Promise<HTMLCanvasElement> {
   const page = await doc.getPage(n);
   const viewport = page.getViewport({ scale: Math.min(4, wide / page.getViewport({ scale: 1 }).width) });
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(viewport.width), height: Math.round(viewport.height) });
   await page.render({ canvas, viewport }).promise;
   page.cleanup();
+  return canvas;
+}
+
+/** The same as a picture, for books that are only pictures of pages. */
+export async function drawn(doc: PDFDocumentProxy, n: number, wide: number): Promise<Blob | null> {
+  const canvas = await painted(doc, n, wide);
   const picture = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.86));
   canvas.width = canvas.height = 0;
   return picture;

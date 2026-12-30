@@ -19,7 +19,7 @@ const alone = { fullyParallel: false, workers: 1 };
 const { SCREENS, TEST_PARALLEL_INDEX = '0' } = process.env;
 const own = SCREENS && { env: { ...process.env, DISPLAY: `:${Number(SCREENS) + Number(TEST_PARALLEL_INDEX)}` } as Record<string, string> };
 /** Speed needs a computer that has nothing else to do, and the finished files are only here. */
-const rest = { testIgnore: site ? /speed|finished/ : /speed/, grepInvert: /@heard/ };
+const rest = { testIgnore: site ? /speed|finished|pocket/ : /speed/, grepInvert: /@heard/ };
 const chrome = {
   channel: 'chrome',
   // Two devices that look for each other are both this one here. Chrome would only tell them that under a made-up name, and not every computer knows how to look that up.

@@ -113,6 +113,8 @@ test('somebody who walks around does not get sent what is there already', async 
   await expect(page.locator('.casa')).toHaveClass(/\bready\b/, { timeout: 30_000 * PATIENT });
   const all = await places(page, 'workshop');
   expect(all.length).toBeGreaterThan(5);
+  // The more tools there are, the longer the walk.
+  test.setTimeout(test.info().timeout + all.length * 3000 * PATIENT);
   for (const id of [...all, 'workshop', ...all]) await go(page, id);
   expect(sent.filter((url, i) => sent.indexOf(url) !== i)).toEqual([]);
 });

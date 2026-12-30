@@ -22,6 +22,7 @@ export function policy(scripts: string[]): string {
     'img-src': ["'self'", 'blob:', 'data:', ...all('pictures')],
     'media-src': ["'self'", 'blob:', 'data:', ...all('sounds')],
     'font-src': ["'self'"],
+    'manifest-src': ["'self'"],
     // Where something is on a page is often worked out while somebody looks at it.
     'style-src': ["'self'", "'unsafe-inline'"],
     'frame-src': all('windows'),

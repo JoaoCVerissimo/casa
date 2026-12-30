@@ -1,0 +1,24 @@
+---
+import { person } from '../data/profile';
+import './style.css';
+
+interface Props {
+  /** This is the page somebody asked for. */
+  here: boolean;
+}
+---
+
+<section class:list={['place', 'tool', { here: Astro.props.here }]} data-key data-title={`The key, ${person.name}`}>
+  <div class="sheet">
+    <h2 tabindex="-1">The key</h2>
+    <p class="what">
+      It opens the house without the internet. Whoever takes it has every room with them: in the gym, on a plane, or wherever
+      there is no reception.
+    </p>
+    <div class="body">
+      <noscript>
+        <p>Your browser has to do the packing, and it needs JavaScript for that.</p>
+      </noscript>
+    </div>
+  </div>
+</section>
