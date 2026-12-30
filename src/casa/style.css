@@ -157,7 +157,9 @@ a:hover {
   left: max(20px, env(safe-area-inset-left));
   z-index: 5;
   display: flex;
-  gap: 12px;
+  align-items: start;
+  gap: var(--gap);
+  --gap: 12px;
 
   .label {
     padding: 10px 16px 11px;
@@ -175,7 +177,7 @@ a:hover {
     left: max(12px, env(safe-area-inset-left));
     /* What does not fit beside the way back goes below it. */
     flex-wrap: wrap;
-    gap: 8px;
+    --gap: 8px;
     max-width: calc(100vw - 24px);
     pointer-events: none;
 
@@ -188,36 +190,41 @@ a:hover {
     }
   }
 }
-.corner [hidden] {
+.corner [hidden],
+.corner nav:has(> [hidden]) {
   display: none;
 }
+/* The magnifying glass is stuck to the way back. The line between them belongs to both, and neither throws a shadow on the other. */
 .lookup {
+  margin-left: calc(-7px - var(--gap));
   border: 0;
-  font: inherit;
-  font-size: 20px;
-  line-height: 1.15;
+  clip-path: inset(0 -20px -30px 0);
   cursor: pointer;
 
-  &:hover span {
-    text-decoration: underline;
+  /* As tall as a line of words. */
+  svg {
+    display: block;
+    width: 1.15em;
+    height: 1.15em;
   }
-  /* The key that does the same. Whoever has no mouse has no such key either. */
-  kbd {
-    display: none;
-    margin-left: 9px;
-    padding: 0 6px 1px;
-    border: 1px solid #b89a6a;
-    border-radius: 3px;
-    font: inherit;
-    font-size: 15px;
-  }
-  @media (hover: hover) {
-    kbd {
-      display: inline-block;
-    }
+
+  &:hover {
+    background: #fff8e6;
   }
 }
-/* It moves over when there is a way back next to it, and nobody has to watch that. */
+/* Whichever of them has the frame around it is on top, so that all of the frame can be seen. */
+.lookup:focus-visible {
+  clip-path: none;
+}
+.corner nav:focus-within {
+  position: relative;
+  z-index: 1;
+}
+/* The library has the card catalogue for that. */
+.casa[data-here=''] .lookup {
+  display: none;
+}
+/* Its neighbour is not there on the way, and nobody has to watch it move over. */
 [data-walking] .lookup,
 html:not(.live) .lookup {
   visibility: hidden;
@@ -254,6 +261,7 @@ html:not(.live) .lookup {
     width: max(48px, var(--w, 0px) + 14px);
     height: max(48px, var(--h, 0px) + 14px);
     translate: -50% -50%;
+    clip-path: var(--spared, none);
     content: '';
   }
   .label {
@@ -285,9 +293,10 @@ html:not(.live) .lookup {
     outline: 3px solid var(--gold);
     outline-offset: 1px;
     border-radius: 4px;
+    clip-path: none;
   }
 }
-.clock {
+button.spot {
   width: 0;
   height: 0;
   padding: 0;
@@ -296,9 +305,24 @@ html:not(.live) .lookup {
   font: inherit;
   cursor: pointer;
 
-  &:focus-visible::before {
-    border-radius: 50%;
+  /* The key that does the same. Whoever has no mouse has no such key either. */
+  kbd {
+    display: none;
+    margin-left: 10px;
+    padding: 0 6px 1px;
+    border: 1px solid #b89a6a;
+    border-radius: 3px;
+    font: inherit;
+    font-size: 15px;
   }
+  @media (hover: hover) {
+    kbd {
+      display: inline-block;
+    }
+  }
+}
+.clock:focus-visible::before {
+  border-radius: 50%;
 }
 
 /* What there is in a room, once more in words, for whoever knows what they came for. */
@@ -377,7 +401,7 @@ html:not(.live) {
   }
   .scene,
   .hall:not(.bare) .pan,
-  .clock,
+  button.spot,
   .place:not(.here) {
     display: none;
   }
@@ -421,8 +445,8 @@ html:not(.live) {
     height: auto;
     overflow: visible;
   }
-  .spot:not(.clock),
-  .spot .label {
+  a.spot,
+  a.spot .label {
     position: static;
     display: block;
     opacity: 1;

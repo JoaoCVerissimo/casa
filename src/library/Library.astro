@@ -1,6 +1,6 @@
 ---
 import Hall from '../casa/Hall.astro';
-import { things } from './pages';
+import { catalogue, things } from './pages';
 
 interface Props {
   here: boolean;
@@ -9,6 +9,6 @@ interface Props {
 // Nothing in the room explains what can be touched. That is for whoever visits to find out.
 ---
 
-<Hall room="" name="the library" title="Tardis" here={Astro.props.here} things={things}>
+<Hall room="" name="the library" title="Tardis" here={Astro.props.here} things={[catalogue, ...things]}>
   <h1 slot="name" class="aside">Tardis</h1>
 </Hall>

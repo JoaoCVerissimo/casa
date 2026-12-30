@@ -29,7 +29,7 @@ test.describe('walking around', () => {
       await tab(page);
       said.push(await page.evaluate(() => (document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!).trim()));
     }
-    expect(said.slice(0, 13)).toEqual(['Find/', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'The games room', 'The study', 'House rules', 'The key', 'GitHub', 'LinkedIn']);
+    expect(said.slice(0, 13)).toEqual(['Find something/', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'The games room', 'The study', 'House rules', 'The key', 'GitHub', 'LinkedIn']);
     expect(said[13]).toMatch(/^It is 15:00 in Lisbon/);
 
     await page.locator('.here [data-spot="rules"]').focus();

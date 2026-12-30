@@ -25,6 +25,8 @@ A room is a folder in `src/`, and `src/<room>/room.ts` puts it together. Its `op
 
 A room can also lie behind another one that is not the library, like the back room behind the games room. Then its way in is a line in `FURTHER` instead of `DOORS`, and the room in front of it has a thing with the same id that opens. `casa.ts` finds the way through all of them, and never draws more than two at a time.
 
+Whatever can be touched has something invisible on top of it for the mouse and the finger, see `src/casa/hall.ts`. For a finger it is at least 48 pixels wide and high. Where that would lie over something else, `spared` in `src/casa/rect.ts` takes some of it away again, so people get what they touch, and not what is next to it.
+
 A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/finance/` is the best one to copy. Its walls, doors and cornices are three lines, thanks to `src/casa/joinery.ts`.
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
@@ -106,6 +108,8 @@ Escape leads back to the room, and the house listens for it on `window`. Whateve
 `keep(name, first, room)` remembers what somebody has picked, in their own browser. `carry(to, files, text)` in `src/workshop/desk.ts` is a link to another tool that takes the files along.
 
 ## Finding something
+
+In the library, the search is a piece of furniture: the card catalogue between two of the doors. It is a thing like any other, but it leads nowhere, so in front of it there is a button instead of a link. It has a line of its own in `src/library/pages.ts`, because everything in `things` is a page. In all the other rooms there is a magnifying glass next to the way back. `/` does the same everywhere, and so does Ctrl+K, or Command+K on a Mac. All of that is in `src/casa/seek.ts`, and `casa.seeking` keeps the drawer open for as long as somebody is looking.
 
 `src/casa/everything.ts` is a list of everything that has an address: rooms, tools, games, books, records, projects, exercises. It is made of the lists that the rooms have anyway, so whatever is added to one of them can be found without anybody thinking of it. `ALSO` in there has the words that people use for something with another name, like “resume” for the CV or “solitaire” for patience. A test complains if a page is missing, or has no other words.
 

@@ -122,7 +122,9 @@ const post = at === room ? postcards(room) : null;
     <canvas class="scene" aria-hidden="true"></canvas>
     <div class="corner">
       <nav aria-label="Way back"><a class="label home" href={`${base}${above && `${above}/`}`} hidden={!at}>Back to the {back}</a></nav>
-      <button type="button" class="label lookup" aria-haspopup="dialog" aria-keyshortcuts="/"><span>Find</span><kbd aria-hidden="true">/</kbd></button>
+      <button type="button" class="label lookup" aria-haspopup="dialog" aria-keyshortcuts="/" aria-label="Find something" title="Find something ( / )">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.2" cy="10.2" r="6.4" /><path d="M15 15l5.6 5.6" /></svg>
+      </button>
     </div>
 
     <main>

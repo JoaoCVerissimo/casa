@@ -22,7 +22,7 @@ export async function open(casa: Casa): Promise<Room> {
   const friends: Friends = { owl: null, flying: false, cat: null };
   // It has only just landed.
   if (!casa.still && !casa.here) sign.flash(3);
-  const things = [rules(casa, stage), key(casa, stage), ...library.doors, sign.thing(() => casa.hurrying)];
+  const things = [rules(casa, stage), key(casa, stage), library.catalogue.thing(casa), ...library.doors, sign.thing(() => casa.hurrying)];
   return {
     id: '',
     stage,

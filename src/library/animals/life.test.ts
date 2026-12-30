@@ -7,7 +7,7 @@ import { Probe } from '../../casa/probe';
 import { outline } from '../../casa/rect';
 import type { Stage } from '../../casa/stage';
 import { stand } from '../library';
-import { ARMCHAIR, GROUND, HALL, NOTICE, PERCHES, plan } from '../plan';
+import { ARMCHAIR, CATALOGUE, GROUND, HALL, NOTICE, PERCHES, plan } from '../plan';
 import { probe } from '../stuff';
 import { cat } from './cat';
 import type { Cat } from './cat-body';
@@ -46,10 +46,11 @@ function house(width: number, height: number, sun: Vector3 | null = null) {
   return { casa, stage };
 }
 
-/** What somebody may want to touch downstairs: the doors, and the rules on their stand. */
+/** What somebody may want to touch downstairs: the doors, the rules on their stand, and the card catalogue. */
 const OTHERS: Record<string, Box3> = {
   ...Object.fromEntries(Object.entries(DOORS).filter(([, { y }]) => y === 0).map(([id, { x }]) => [id, new Box3(new Vector3(x - DOOR.wide / 2, 0.02, HALL.north), new Vector3(x + DOOR.wide / 2, DOOR.high, HALL.north))])),
   rules: new Box3(new Vector3(NOTICE.x - 0.23, 0, NOTICE.z - 0.17), new Vector3(NOTICE.x + 0.23, 1.52, NOTICE.z + 0.17)),
+  find: new Box3(new Vector3(CATALOGUE.x - CATALOGUE.wide / 2, 0.02, CATALOGUE.z + CATALOGUE.deep / 2), new Vector3(CATALOGUE.x + CATALOGUE.wide / 2, CATALOGUE.top, CATALOGUE.z + CATALOGUE.deep / 2)),
 };
 
 interface Frame {

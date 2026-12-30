@@ -53,6 +53,9 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
     it.take();
   }
 
+  /** The field keeps the keyboard, or the list would be gone before the click. An older Safari only asks about that with the second of the two. */
+  const stay = (e: Event) => e.preventDefault();
+
   let turn = 0;
   let typed = Promise.resolve();
   async function type(): Promise<void> {
@@ -72,7 +75,7 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
     if (mine !== turn || document.activeElement !== input) return;
     all = fits;
     fill(found, all.map((it, i) =>
-      h('li', { id: `${list}-${i}`, role: 'option', 'aria-selected': 'false', onpointerdown: (e: PointerEvent) => e.preventDefault(), onclick: () => take(it) }, it.says),
+      h('li', { id: `${list}-${i}`, role: 'option', 'aria-selected': 'false', onpointerdown: stay, onmousedown: stay, onclick: () => take(it) }, it.says),
     ));
     move(-1);
     none.hidden = all.length > 0;

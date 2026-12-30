@@ -72,6 +72,9 @@ export class Casa {
   private heading = '';
   light!: Light;
 
+  /** Somebody is looking for something. `seek.ts` says so, and the card catalogue in the library keeps its drawer open for them. */
+  seeking = false;
+
   /** Whoever wants to know when somebody sets out: where to, and for how many seconds. */
   readonly walks: ((to: string, long: number) => void)[] = [];
 
@@ -124,7 +127,7 @@ export class Casa {
     root.classList.add('open');
     this.backdrop = new Backdrop(renderer);
     for (const id of Object.keys(plans)) {
-      const hall = new Hall($(`[data-room="${id}"]`), () => this.wake(), (to, on) => this.reach(to, on));
+      const hall = new Hall($(`[data-room="${id}"]`), () => this.wake(), (to, on) => this.reach(to, on), (spot) => this.held(spot));
       hall.clock?.addEventListener('click', () => this.wholeDay());
       this.halls.set(id, hall);
     }
@@ -197,8 +200,8 @@ export class Casa {
 
   private knows(id: string): boolean {
     const spot = this.halls.get(this.roomOf(id))?.spots.get(id);
-    // What leads out of the house has no place in it.
-    return id in this.plans || (!!spot && !spot.hasAttribute('target'));
+    // What leads out of the house has no place in it, and neither has a button, which leads nowhere.
+    return id in this.plans || !!spot?.matches('a:not([target])');
   }
 
   /** The place an address stands for. */
@@ -278,12 +281,23 @@ export class Casa {
     this.wake();
   }
 
+  /** Whether a finger or a mouse was the last thing that somebody used, and not the keyboard. */
+  private hand = false;
+
+  /**
+   * Whoever closes something with a finger gets the focus back where they were. Safari shows that as if they had used the
+   * keyboard, once they have written something. But they are not reaching for anything any more.
+   */
+  private held(spot: HTMLElement): boolean {
+    return !this.hand && spot.matches(':focus-visible');
+  }
+
   /** Something in the library shows by itself that it can be touched. */
   private nudge(id: string, on: boolean): void {
     const spot = this.halls.get('')!.spots.get(id)!;
     spot.classList.toggle('hint', on && matchMedia('(hover: none)').matches);
     // By now somebody may have a hand on it.
-    if (on || !spot.matches(':hover, :focus-visible')) this.things.get(id)?.reach?.(on);
+    if (on || !(spot.matches(':hover') || this.held(spot))) this.things.get(id)?.reach?.(on);
     this.next();
   }
 
@@ -334,6 +348,7 @@ export class Casa {
     addEventListener('resize', () => this.resize());
     addEventListener('popstate', () => void this.go(this.where(), false));
     for (const kind of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(kind, () => (this.touched = performance.now()), { passive: true });
+    for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => (this.hand = kind === 'pointerdown'), { capture: true, passive: true });
     document.documentElement.addEventListener('pointerleave', () => (this.mouse = null));
     addEventListener('pointermove', (e) => {
       this.mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null;

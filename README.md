@@ -2,13 +2,13 @@
 
 João Veríssimo's home on the web: the portfolio, and the place where the next things get built, so that they don't each need a repo of their own.
 
-It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. Whoever is in a hurry presses `/`, or “Find” in the corner, and types what they want: “crop”, “chess”, “squat”. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
+It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. Whoever is in a hurry presses `/`, or opens the card catalogue in the library, and types what they want: “crop”, “chess”, “squat”. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
 
 ![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the games room, the CV, an open book, the chessboard, the back room, and a hand of poker](docs/the-house.webp)
 
 | Page | What it is |
 | --- | --- |
-| `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. On a few days of the year, like Christmas or Saint Martin’s day, somebody has decorated it. |
+| `/` | **The library**, in walnut and brass. Daylight comes through the roof the way it does in Lisbon at that moment. The cat knows the way to GitHub, and the owl knows the one to LinkedIn. The card catalogue finds everything else. On a few days of the year, like Christmas or Saint Martin’s day, somebody has decorated it. |
 | `/study/` | **The study**, where everything about me is. A CV that fits onto two sheets of paper when it is printed, a shelf whose spines draw a price chart and where every job and project is a volume, a pop-up book whose chapters fold up as the pages turn, and a tube television with a teletext channel, remote included. |
 | `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. |
 | `/key/` | The key to the house, on the table. Whoever takes it can open every room without the internet, and make an app out of the house. |

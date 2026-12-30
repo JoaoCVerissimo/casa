@@ -20,6 +20,7 @@ import type { Sun } from '../lib/sun';
 import { earth } from './earth';
 import { Cat } from './animals/cat-body';
 import { OwlBody } from './animals/owl-body';
+import { Catalogue } from './catalogue';
 import { ARMS, BALUSTER, balusters, CHANDELIERS, CLOCK, GALLERY, GLOBE, HALL, LAMPS, LANDING, OCULUS, OPENINGS, plan, REACH, rows, RUG } from './plan';
 import { oldBooks } from './shelving';
 import { Sign } from './sign';
@@ -119,6 +120,7 @@ export class Library {
   /** The ways out, which can be touched like anything else. */
   readonly doors: Thing[];
   readonly sign: Sign;
+  readonly catalogue: Catalogue;
   /** The animals, and the light around each of them. */
   readonly low = new Probe(probe('ground 21'));
   readonly cat = new Cat(this.low);
@@ -188,6 +190,8 @@ export class Library {
     this.globe.rotation.set(0.32, -1.5, 0.18);
 
     this.sign = new Sign(scene, 'TARDIS');
+    this.catalogue = new Catalogue(stage);
+    this.signs.push(this.catalogue.sign);
     scene.add(this.clock.group);
 
     // The last one is so far to the side that nobody would see the light behind it if it opened the other way.

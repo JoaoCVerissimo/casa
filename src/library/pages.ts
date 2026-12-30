@@ -15,3 +15,6 @@ export const things = [
   { id: 'cat', label: 'GitHub', out: links.github },
   { id: 'owl', label: 'LinkedIn', out: links.linkedin, over: true },
 ] as const satisfies { id: string; label: string; out?: string; over?: boolean }[];
+
+/** The card catalogue. It leads nowhere by itself, so the search does not find it. But it is where the search begins. */
+export const catalogue = { id: 'find', label: 'Find something', key: '/' } as const;

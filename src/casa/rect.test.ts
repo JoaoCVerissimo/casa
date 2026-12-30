@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { covers, join, meet, outline } from './rect';
+import { covers, join, meet, outline, spared } from './rect';
 
 const part = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 
@@ -34,6 +34,31 @@ describe('two things that can be touched', () => {
     expect(covers(part(128, 184, 4, 4), book)).toBe(true);
   });
   it('may stand in front of each other as long as the middle stays free', () => expect(covers(part(0, 330, 60, 60), part(0, 0, 200, 400))).toBe(false));
+});
+
+describe('the room for a finger around something small', () => {
+  const key = part(100, 100, 8, 14);
+  it('is all there where there is nothing else', () => {
+    expect(spared(key, [key])).toEqual([0, 0, 0, 0]);
+    // It is 48 pixels wide, so 20 on each side.
+    expect(spared(key, [part(128, 80, 60, 60), part(0, 0, 80, 200)])).toEqual([0, 0, 0, 0]);
+  });
+  it('ends where its neighbour begins, on whichever side that is', () => {
+    expect(spared(key, [part(120, 60, 60, 120)])).toEqual([0, 8, 0, 0]);
+    expect(spared(key, [part(20, 60, 65, 120)])).toEqual([0, 0, 0, 5]);
+    expect(spared(key, [part(60, 40, 120, 50)])).toEqual([7, 0, 0, 0]);
+    expect(spared(key, [part(60, 122, 120, 50)])).toEqual([0, 0, 9, 0]);
+    // Two of them, one after the other.
+    expect(spared(key, [part(120, 60, 60, 120), part(60, 40, 120, 50)])).toEqual([7, 8, 0, 0]);
+  });
+  it('gives away the smaller side at a corner', () => expect(spared(key, [part(118, 40, 200, 51)])).toEqual([8, 0, 0, 0]));
+  it('never becomes so small that nobody could touch it', () => {
+    // They nearly touch. So 24 pixels stay, even if some of those are on the neighbour.
+    expect(spared(key, [part(60, 40, 120, 59)])).toEqual([12, 0, 0, 0]);
+    expect(spared(key, [part(60, 40, 120, 64)])).toEqual([12, 0, 0, 0]);
+  });
+  it('is not given to what lies on top anyway', () => expect(spared(part(100, 100, 40, 40), [part(142, 100, 8, 14)])).toEqual([0, 0, 0, 0]));
+  it('stays with a cat that stands in front of a door', () => expect(spared(part(100, 100, 30, 20), [part(80, 40, 90, 200)])).toEqual([0, 0, 0, 0]));
 });
 
 describe('something flat, like the opening of a door', () => {
