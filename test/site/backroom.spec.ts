@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import sharp from 'sharp';
 import type { Ask, Reply, State } from '../../src/backroom/poker/wire';
 import { address, expect, land, PATIENT, photo, SILENCE, tab, test, touch } from './kit';
 
@@ -145,6 +146,39 @@ test.describe('the bookcase in the games room', () => {
       await page.evaluate(() => void window.casa.go('backroom'));
       await land(page, 'backroom');
       expect(await dots(straight, await quiet())).toBeLessThan(0.004);
+    });
+  });
+
+  test.describe('and halfway through it', () => {
+    test.use({ drawn: true });
+    test('there is wood wherever it has been cut, and nobody can look into it', async ({ visit, page }) => {
+      await page.setViewportSize({ width: 1500, height: 680 });
+      await visit('games/');
+      const spots = await page.evaluate(async () => {
+        const { casa } = window;
+        void casa.go('backroom');
+        const next = () => new Promise(requestAnimationFrame);
+        while (!casa['flight'] || casa['flight'].share < 0.7) await next();
+        // From here on it takes so long that somebody more or less stands still.
+        casa['flight'].long *= 1e6;
+        casa['flight'].gone *= 1e6;
+        for (let i = 0; i < 90; i++) await next();
+        const door = (casa['things'].get('backroom') as unknown as { case: import('three').Group }).case;
+        /** Where that is in the picture: this far to the right of the hinge, this high, and this far to the front. */
+        const at = (x: number, y: number, z: number, turned: boolean) => {
+          const p = door.position.clone().set(x, y, z);
+          (turned ? door.localToWorld(p) : p.add(door.position).setZ(z + door.position.z + 0.17)).project(casa['camera']);
+          return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight] as const;
+        };
+        const wide = casa['things'].get('backroom')!.handle.getSize(door.position.clone()).x;
+        return [at(0.001, 0.895, 0, true), at(0.001, 0.9, 0.01, true), at(wide + 0.008, 0.89, -0.03, false), at(wide + 0.008, 0.89, -0.06, false)];
+      });
+      const picture = await photo(page);
+      for (const [x, y] of spots) {
+        const [r = 0] = await sharp(picture).extract({ left: Math.round(x), top: Math.round(y), width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+        // Without it, the red in there is between 26 and 39, and wood has 80 or more.
+        expect(r, `the red at ${Math.round(x)}, ${Math.round(y)}`).toBeGreaterThan(58);
+      }
     });
   });
 });

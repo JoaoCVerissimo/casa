@@ -53,12 +53,18 @@ export class Bookcase implements Thing {
     this.book.add(parts.mesh(made({ lit: probe('loose') })));
     this.book.position.set(at - HINGE.x, y, z - HINGE.z);
     this.case.add(this.book);
+    // The end that is next to the hinge. The plan leaves it out, because nobody sees it before the door swings open.
+    const end = new Parts();
+    end.box([0.0012, 0.002, ROOM.north - HINGE.z], [0.005, SHELF.low - 0.05, -0.002], DARK, 1);
+    end.box([0.0012, SHELF.low - 0.05, ROOM.north - HINGE.z], [0.005, SHELF.low - 0.001, 0.048], DARK, 2);
+    this.case.add(end.mesh(made({ lit: probe('case') })));
 
     // What the wall looks like where it has been cut, and the step into the next room.
     const e = HINGE.x + wide + 0.0035;
     const frame = new Parts();
     frame.box([e, 0.002, back], [e + 0.03, high + 0.02, ROOM.north + 0.001], WOOD, 1);
     frame.box([e + 0.0005, 0.002, ROOM.north], [e + 0.004, SHELF.low - 0.05, front - 0.001], DARK, 1);
+    frame.box([e + 0.0005, SHELF.low - 0.05, ROOM.north], [e + 0.004, SHELF.low - 0.001, front + 0.048], DARK, 2);
     frame.box([HINGE.x - 0.02, high + 0.001, back], [e + 0.03, high + 0.019, front - 0.1], DARK, 0);
     frame.box([HINGE.x - 0.02, -0.02, back], [e + 0.03, 0.003, front - 0.035], OAK, 0);
     this.behind.position.set(x, high / 2, back + 0.004);
