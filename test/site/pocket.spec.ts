@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
+import type { List } from '../../src/pocket/list';
 import vercel from '../../vercel.json' with { type: 'json' };
 import { pages, rooms } from './addresses';
 import { film, kept } from './files';
@@ -154,8 +155,9 @@ test.describe('the key', () => {
     const bar = sheet(page).getByRole('progressbar');
     await expect(bar).toBeVisible();
     await expect(button(page, 'Stop')).toBeFocused();
-    // The house itself is there by now.
-    await expect.poll(async () => (await boxes(page))['casa parts'], { timeout: 30_000 * PATIENT }).toBeGreaterThan(300);
+    // The house itself is there by now, and all of it, or the rest would have to travel later on.
+    const { parts } = (await (await fetch(`${copy.address}/pocket.json`)).json()) as List;
+    await expect.poll(async () => (await boxes(page))['casa parts'], { timeout: 30_000 * PATIENT }).toBe(parts.house.length);
     await button(page, 'Stop').click();
     free();
     await expect(button(page, 'Take it')).toBeFocused();
