@@ -13,9 +13,10 @@ interface Props {
   here: boolean;
   /**
    * `out` is for what leads out of the house. `over` puts the label above the thing instead of below. `only` means that
-   * the words at the bottom say nothing about it, so whoever has no mouse needs this link as well.
+   * the words at the bottom say nothing about it, so whoever has no mouse needs this link as well. What has a `key` leads
+   * nowhere. It opens the search instead, and so does that key.
    */
-  things: readonly { id: string; label: string; out?: string; over?: boolean; only?: boolean }[];
+  things: readonly { id: string; label: string; out?: string; over?: boolean; only?: boolean; key?: string }[];
 }
 const { room, name, title, here, things } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -29,11 +30,17 @@ const quiet = words ? { tabindex: '-1', 'aria-hidden': 'true' as const } : {};
     <div>
       <div class="stick">
         {
-          things.map((t) => (
-            <a class="spot" data-spot={t.id} data-over={t.over} href={t.out ?? `${base}${t.id}/`} {...(t.out && { target: '_blank', rel: 'noopener' })} {...(!t.only && quiet)}>
-              <span class="label">{t.label}</span>
-            </a>
-          ))
+          things.map((t) =>
+            t.key ? (
+              <button type="button" class="spot" data-spot={t.id} aria-haspopup="dialog" aria-keyshortcuts={t.key}>
+                <span class="label">{t.label}<kbd aria-hidden="true">{t.key}</kbd></span>
+              </button>
+            ) : (
+              <a class="spot" data-spot={t.id} data-over={t.over} href={t.out ?? `${base}${t.id}/`} {...(t.out && { target: '_blank', rel: 'noopener' })} {...(!t.only && quiet)}>
+                <span class="label">{t.label}</span>
+              </a>
+            )
+          )
         }
         <button type="button" class="spot clock"><span class="label time"></span></button>
       </div>

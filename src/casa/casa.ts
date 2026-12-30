@@ -72,6 +72,9 @@ export class Casa {
   private heading = '';
   light!: Light;
 
+  /** Somebody is looking for something. `seek.ts` says so, and the card catalogue in the library keeps its drawer open for them. */
+  seeking = false;
+
   /** Whoever wants to know when somebody sets out: where to, and for how many seconds. */
   readonly walks: ((to: string, long: number) => void)[] = [];
 
@@ -197,8 +200,8 @@ export class Casa {
 
   private knows(id: string): boolean {
     const spot = this.halls.get(this.roomOf(id))?.spots.get(id);
-    // What leads out of the house has no place in it.
-    return id in this.plans || (!!spot && !spot.hasAttribute('target'));
+    // What leads out of the house has no place in it, and neither has a button, which leads nowhere.
+    return id in this.plans || !!spot?.matches('a:not([target])');
   }
 
   /** The place an address stands for. */

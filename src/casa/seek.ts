@@ -1,4 +1,5 @@
 /** Finds whatever there is in the house, from wherever somebody stands: one key, a few letters, and they are there. */
+import type { Casa } from './casa';
 import { follow, h } from './dom';
 import { finder } from './finder';
 
@@ -7,9 +8,13 @@ const typing = (at: EventTarget | null) => at instanceof Element && !!at.closest
 /** On a Mac, Control and K cut off the rest of a line. */
 const apple = /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function seek(root: HTMLElement): void {
+export function seek(root: HTMLElement, casa: Pick<Casa, 'seeking' | 'next'>): void {
   const base = root.dataset.base!;
   let box: HTMLDialogElement | null = null;
+  const seeking = (on: boolean) => {
+    casa.seeking = on;
+    casa.next();
+  };
 
   function go(to: string): void {
     box?.close();
@@ -37,6 +42,7 @@ export function seek(root: HTMLElement): void {
     it.addEventListener('click', (e) => e.target === it && it.close());
     // The next time begins with an empty field.
     it.addEventListener('close', () => {
+      seeking(false);
       const input = it.querySelector('input')!;
       input.value = '';
       input.dispatchEvent(new Event('input'));
@@ -49,9 +55,11 @@ export function seek(root: HTMLElement): void {
     if ('walking' in root.dataset || document.querySelector('dialog[open]')) return;
     box ??= build();
     box.showModal();
+    seeking(true);
   }
 
-  root.querySelector('.lookup')!.addEventListener('click', open);
+  // The card catalogue in the library, and the magnifying glass everywhere else.
+  for (const it of root.querySelectorAll('[data-spot=find], .lookup')) it.addEventListener('click', open);
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey) return;
     const both = e.key.toLowerCase() === 'k' && !e.shiftKey && (apple ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);

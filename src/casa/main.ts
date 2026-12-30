@@ -72,7 +72,7 @@ const casa = gl && new Casa(root, gl, rooms, root.dataset.base!);
 if (!casa) document.documentElement.classList.remove('live');
 // The console can walk around as well: `casa.go('gym')`. The tests use it to look behind the scenes.
 Object.assign(window, { casa });
-if (casa) seek(root);
+if (casa) seek(root, casa);
 
 /** Opens the house. The page has brought the first room along, see `Casa.astro`. */
 export function begin(open: Open): void {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { aside, type Stand } from './pose';
+import { spared, type Rect } from './rect';
 import type { Room } from './room';
 
 const $ = <T extends HTMLElement>(q: string, root: ParentNode) => root.querySelector<T>(q)!;
@@ -72,7 +73,8 @@ export class Hall {
 
   /** Keeps the links on top of what they stand for. */
   point(room: Room, camera: THREE.Camera, width: number, height: number): void {
-    const put = (el: HTMLElement, box: THREE.Box3) => {
+    const all = new Map<HTMLElement, Rect>();
+    const find = (el: HTMLElement, box: THREE.Box3) => {
       let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
       for (let i = 0; i < 8; i++) {
         this.corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
@@ -80,13 +82,24 @@ export class Hall {
         const y = ((1 - this.corner.y) / 2) * height;
         [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
       }
-      const [x, y, w, h] = [(left + right) / 2, (top + bottom) / 2, right - left, bottom - top].map((v) => Math.round(v * 2) / 2) as [number, number, number, number];
-      const news = `${x} ${y} ${w} ${h}`;
-      if (this.told.get(el) === news) return;
+      all.set(el, { x: left, y: top, w: right - left, h: bottom - top });
+    };
+    for (const t of room.things) {
+      const spot = this.spots.get(t.id);
+      if (spot) find(spot, t.handle);
+    }
+    if (this.clock && room.clock) find(this.clock, room.clock.box);
+
+    const half = (v: number) => Math.round(v * 2) / 2;
+    for (const [el, it] of all) {
+      const [x, y, w, h] = [it.x + it.w / 2, it.y + it.h / 2, it.w, it.h].map(half) as [number, number, number, number];
+      const less = spared(it, all.values()).map(half);
+      const news = `${x} ${y} ${w} ${h} ${less}`;
+      if (this.told.get(el) === news) continue;
       this.told.set(el, news);
       // The label goes below the thing and in its middle, unless that is outside of the window.
       const [wide, high] = this.labelOf(el);
-      const shift = right < 0 || left > width ? 0 : Math.max(wide / 2 + 10, Math.min(width - wide / 2 - 10, x)) - x;
+      const shift = x + w / 2 < 0 || x - w / 2 > width ? 0 : Math.max(wide / 2 + 10, Math.min(width - wide / 2 - 10, x)) - x;
       const away = Math.max(24, h / 2 + 7) + 6 + high + 8;
       el.classList.toggle('over', el.dataset.over === undefined ? y + away > height : y > away);
       el.style.transform = `translate(${x}px, ${y}px)`;
@@ -95,11 +108,9 @@ export class Hall {
       el.style.setProperty('--w', `${w}px`);
       el.style.setProperty('--h', `${h}px`);
       el.style.setProperty('--aside', `${shift.toFixed(1)}px`);
-    };
-    for (const t of room.things) {
-      const spot = this.spots.get(t.id);
-      if (spot) put(spot, t.handle);
+      // Next to it there is some more room for a finger, but not where something else is.
+      if (less.some(Boolean)) el.style.setProperty('--spared', `inset(${less.map((v) => `${v}px`).join(' ')})`);
+      else el.style.removeProperty('--spared');
     }
-    if (this.clock && room.clock) put(this.clock, room.clock.box);
   }
 }

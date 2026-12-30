@@ -5,7 +5,7 @@ import { lightAt } from '../../casa/light';
 import { overlook } from '../../casa/pose';
 import { Ground, type Spot } from '../animals/ground';
 import { stand } from '../library';
-import { ARMCHAIR, BEACON, CLOCK, GALLERY, HALL, NOTICE, plan, SIGN } from '../plan';
+import { ARMCHAIR, BEACON, CATALOGUE, CLOCK, GALLERY, HALL, NOTICE, plan, SIGN } from '../plan';
 import { DAYS, type DayId } from './calendar';
 import { SETS } from './days';
 import { Party } from './party';
@@ -28,6 +28,7 @@ const solids = (it: Party) => it.group.children.filter((one): one is THREE.Mesh 
 const things: Record<string, [x: number, y: number, z: number, wide: number, high: number]> = {
   ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]) => [id, [x, y + DOOR.high / 2, HALL.north, DOOR.wide / 2, DOOR.high / 2]])),
   rules: [NOTICE.x, NOTICE.y, NOTICE.z, 0.2, 0.25],
+  catalogue: [CATALOGUE.x, (CATALOGUE.low + CATALOGUE.top) / 2, CATALOGUE.z + CATALOGUE.deep / 2, CATALOGUE.wide / 2, (CATALOGUE.top - CATALOGUE.low) / 2],
   sign: [0, SIGN.y, SIGN.z + 0.11, SIGN.half, SIGN.high / 2],
   clock: [0, CLOCK.y, HALL.north + GALLERY.deep + CLOCK.out, CLOCK.r, CLOCK.r],
   lantern: [BEACON.x, BEACON.y + 0.15, BEACON.z, BEACON.r, 0.1],

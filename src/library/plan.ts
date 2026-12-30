@@ -524,6 +524,44 @@ const clear = ([x, y, z]: Vec): Vec => {
   throw new Error(`There is no room at ${x}, ${z}`);
 };
 
+/* The catalogue ------------------------------------------------------------------------------- */
+
+/** The card catalogue between two doors. `low` is where its legs end, `high` is the board on it, and `top` the sign on that. */
+export const CATALOGUE = { x: 1.6, z: -8.2, wide: 1.56, deep: 0.46, low: 0.34, high: 1.3, top: 1.55 } as const;
+/** So many drawers next to each other, and on top of each other. */
+const [ACROSS, DOWN] = [6, 5];
+const [bay, row] = [(CATALOGUE.wide - 0.08) / ACROSS, (CATALOGUE.high - CATALOGUE.low - 0.11) / DOWN];
+/** The middle of the front of each. */
+const fronts = Array.from({ length: ACROSS * DOWN }, (_, i): Vec => {
+  const { x, z, wide, deep, high } = CATALOGUE;
+  return [x - wide / 2 + 0.04 + ((i % ACROSS) + 0.5) * bay, high - 0.03 - (Math.floor(i / ACROSS) + 0.5) * row, z + deep / 2];
+});
+/** The one that comes out for whoever looks for something. */
+export const DRAWER = { at: fronts[14]!, wide: bay - 0.012, high: row - 0.012 } as const;
+{
+  const { x, z, wide, deep, low, high, top } = CATALOGUE;
+  const [w, d] = [wide / 2, deep / 2];
+  const leg = copies(() => turned(LEG.map(([r, y]): [number, number] => [r * 0.8, y * (low / 0.55)]), 12));
+  for (const dx of [-1, 0, 1]) for (const dz of [-1, 1]) piece(leg(), [x + dx * (w - 0.07), 0, z + dz * (d - 0.07)]);
+  box([x - w - 0.02, low, z - d - 0.02], [x + w + 0.02, low + 0.05, z + d + 0.02], { sides: 'xXyYZ', fine: 6, skin: 'panel' });
+  box([x - w, low + 0.05, z - d], [x + w, high, z + d], { sides: 'xXZ', fine: 6, skin: 'panel' });
+  box([x - w - 0.03, high, z - d - 0.03], [x + w + 0.03, high + 0.04, z + d + 0.03], { sides: 'xXyYzZ', fine: 7, skin: 'panel' });
+  box([x - 0.52, high + 0.04, z - d + 0.04], [x + 0.52, top, z - d + 0.075], { sides: 'xXYZ', fine: 6, skin: 'dark', tag: 'sign catalogue' });
+  const [a, b] = [DRAWER.wide / 2, DRAWER.high / 2];
+  for (const [cx, cy, cz] of fronts) {
+    if (cx === DRAWER.at[0] && cy === DRAWER.at[1]) {
+      // It is dark in there. The drawer itself is in `catalogue.ts`, because it moves.
+      box([cx - a, cy - b, cz - 0.002], [cx + a, cy + b, cz + 0.001], { sides: 'Z', fine: 8, skin: 'dark' });
+      continue;
+    }
+    box([cx - a, cy - b, cz], [cx + a, cy + b, cz + 0.014], { sides: 'xXyYZ', fine: 8, skin: 'oak', along: 0 });
+    // What is in it stands on a card in a brass frame, above the knob.
+    box([cx - 0.068, cy + 0.002, cz + 0.014], [cx + 0.068, cy + 0.058, cz + 0.018], { sides: 'Z', fine: 8, skin: 'brass' });
+    box([cx - 0.058, cy + 0.01, cz + 0.018], [cx + 0.058, cy + 0.05, cz + 0.019], { sides: 'Z', fine: 8, skin: 'paper' });
+    piece(ball(0.013, 10, 6), [cx, cy - 0.032, cz + 0.026], { skin: 'brass' });
+  }
+}
+
 plan.finish({
   walls: HALL,
   holes: { roof: ([x, , z]) => (x - OCULUS.x) ** 2 + (z - OCULUS.z) ** 2 < OCULUS.r ** 2 },
@@ -533,6 +571,7 @@ plan.finish({
     ...Object.fromEntries(Object.entries(DOORS).map(([id, { x, y }]): [string, Vec] => [id, [x, y + 1.1, HALL.north + 0.35]])),
     lamp: [LAMP.x, LAMP.y - 0.1, LAMP.z + 0.35],
     clock: [0, CLOCK.y, inner.north + 0.35],
+    catalogue: [CATALOGUE.x, 0.95, CATALOGUE.z + 0.6],
     globe: [GLOBE.x, GLOBE.y + 0.1, GLOBE.z + 0.4],
     rules: [NOTICE.x + 0.08, NOTICE.y + 0.24, NOTICE.z + 0.3],
     air: [0.4, 4.2, -3.4],

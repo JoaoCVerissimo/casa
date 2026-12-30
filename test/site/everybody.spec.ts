@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { pages, rooms } from './addresses';
 import { kept, painted, picture, text } from './files';
-import { expect, land, PATIENT, settled, tab, test } from './kit';
+import { expect, land, PATIENT, settled, tab, test, touch } from './kit';
 import { lips } from './voices';
 import { world, ways } from './world';
 import { youtube } from './youtube';
@@ -43,7 +43,7 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
 
     test('the search for the whole house', async ({ visit, page }) => {
       await visit();
-      await page.getByRole('button', { name: 'Find' }).click();
+      await touch(page, 'find');
       await fair(page);
       await page.getByRole('combobox', { name: 'Find something in the house' }).fill('che');
       await expect(page.getByRole('option').first()).toBeVisible();

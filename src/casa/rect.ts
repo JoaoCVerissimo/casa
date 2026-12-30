@@ -56,6 +56,32 @@ export function covers(one: Rect, other: Rect): boolean {
 
 const size = (r: Rect) => r.w * r.h;
 
+/** Less than that would be hard to touch, whatever is next to it. */
+const LEAST = 24;
+
+/**
+ * How much of the room for a finger around something belongs to its neighbours: from the top, the right, the bottom and the left, in
+ * pixels. Where there is a thing, that is what people get, and not the one next to it. What is smaller lies on top anyway. And
+ * whatever stands right in front of something, like a cat in front of a door, keeps all of its room.
+ */
+export function spared(one: Rect, others: Iterable<Rect>): [top: number, right: number, bottom: number, left: number] {
+  const [w, h] = [finger(one.w), finger(one.h)];
+  const middle = { x: one.x + one.w / 2, y: one.y + one.h / 2, w: 1e-6, h: 1e-6 };
+  const [x, y] = [middle.x - w / 2, middle.y - h / 2];
+  const [aside, above] = [(w - Math.max(LEAST, one.w)) / 2, (h - Math.max(LEAST, one.h)) / 2];
+  const cut: [number, number, number, number] = [0, 0, 0, 0];
+  for (const it of others) {
+    const rest = { x: x + cut[3], y: y + cut[0], w: w - cut[1] - cut[3], h: h - cut[0] - cut[2] };
+    if (it === one || size(it) < size(one) || !meet(rest, it) || meet(middle, it)) continue;
+    // From the side where the least gets lost. If it does not get around the neighbour on any side, it goes as far as it can.
+    const [best] = [[it.y + it.h - y, above, w], [x + w - it.x, aside, h], [y + h - it.y, above, w], [it.x + it.w - x, aside, h]]
+      .map(([far, most, long], side) => ({ side, far: Math.min(far!, most!), over: Math.max(0, far! - most!), lost: far! * long! }))
+      .sort((a, b) => a.over - b.over || a.lost - b.lost);
+    cut[best!.side] = Math.max(cut[best!.side]!, best!.far);
+  }
+  return cut;
+}
+
 /**
  * Every part costs a look at the whole room, however small it is. So those that nearly touch become one,
  * and if all of them together take up most of the window, it is one large one. Null stands for that.
