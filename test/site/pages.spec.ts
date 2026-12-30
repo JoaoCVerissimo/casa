@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { wayTo } from '../../src/casa/house';
 import { pages, rooms } from './addresses';
 import { expect, land, PATIENT, test, touch } from './kit';
 import { ways } from './world';
@@ -12,7 +13,8 @@ test.describe('every page', { tag: '@core' }, () => {
       await expect(page.locator('.place.here')).toHaveCount(1);
       // The way back leads one step up. From the library there is none.
       const home = page.locator('.home');
-      if (id) await expect(home).toHaveAttribute('href', id.includes('/') ? `/${id.split('/')[0]}/` : '/');
+      const up = id.includes('/') ? id.split('/')[0] : wayTo(id)?.from;
+      if (id) await expect(home).toHaveAttribute('href', up ? `/${up}/` : '/');
       else await expect(home).toBeHidden();
     });
   }

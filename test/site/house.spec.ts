@@ -1,11 +1,11 @@
 import sharp from 'sharp';
 import { DOOR, DOORS, WALL } from '../../src/casa/house';
-import { rooms } from './addresses';
+import { doors, rooms } from './addresses';
 import { address, expect, land, PATIENT, photo, tab, test, touch } from './kit';
 import { world } from './world';
 
 test.describe('walking around', () => {
-  for (const room of rooms.slice(1)) {
+  for (const room of doors) {
     test(`through the door to the ${room} and back`, { tag: '@core' }, async ({ visit }) => {
       const page = await visit('', { answers: world });
       await touch(page, room);
@@ -98,6 +98,40 @@ test.describe('walking around', () => {
     await land(page, 'study/book');
     await expect(page.locator('.place.here')).toHaveCount(1);
     await expect(page.locator('.place.here')).toHaveClass(/book/);
+  });
+
+  test('for somebody who turns around on the way to a place, or before the first door', async ({ visit }) => {
+    const page = await visit('gym/');
+    /** Sets out, and changes its mind as soon as the camera is on its way. Says in which rooms the camera was, and which of them were there to see. */
+    const back = (to: string, home: string) => page.evaluate(async ([to, home]) => {
+      const { casa } = window;
+      const next = () => new Promise(requestAnimationFrame);
+      void casa.go(to!);
+      while (casa.here !== to) await next();
+      // Only a few pictures, because on a slow computer that is already some of the way.
+      for (let i = 0; i < 4; i++) await next();
+      void casa.go(home!);
+      const seen: [z: number, rooms: string[]][] = [];
+      do {
+        await next();
+        seen.push([casa['pose'].at.z, casa['seen'].map((it) => it.id)]);
+      } while (casa.here !== home || casa.flying);
+      return { seen, pace: casa.pace };
+    }, [to, home]);
+    // The gym draws less often while somebody works out, and only then.
+    expect((await back('gym/workout', 'gym')).pace).toBe(0);
+    await land(page, 'gym');
+    await page.evaluate(() => void window.casa.go(''));
+    await land(page, '');
+    for (const to of ['music', 'backroom']) {
+      const { seen } = await back(to, '');
+      await land(page, '');
+      // They never got as far as the wall.
+      for (const [z, rooms] of seen) {
+        expect(z).toBeGreaterThan(WALL.front);
+        expect(rooms[0]).toBe('');
+      }
+    }
   });
 
   test('for somebody who does not want things to move', async ({ visit, page }) => {
@@ -269,8 +303,8 @@ for (const [name, width, height] of [['wide window', 1280, 720], ['phone', 390, 
 test.describe('the light', () => {
   test.use({ drawn: true });
   for (const room of rooms) {
-    // Nobody would see the stars if it were not night under the dome all day long.
-    const always = room === 'planetarium';
+    // Nobody would see the stars if it were not night under the dome all day long. And the back room has no windows.
+    const always = room === 'planetarium' || room === 'backroom';
     test(`in the ${room || 'library'} ${always ? 'is the same at any time' : 'comes from the sky by day, and from the lamps at night'}`, async ({ visit, page }) => {
       // It is about the light, so nobody has to walk about in it. A computer without a graphics card would take forever.
       await page.emulateMedia({ reducedMotion: 'reduce' });

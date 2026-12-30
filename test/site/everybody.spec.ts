@@ -201,7 +201,7 @@ test('every place in every room can be reached with the Tab key, and left with E
     await page.evaluate((to) => window.casa.go(to), room);
     await land(page, room);
     const places = await page.locator('.place.here [data-spot]').evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.spot!));
-    expect(places.length).toBeGreaterThan(1);
+    expect(places.length).toBeGreaterThan(0);
     const reached = new Set<string>();
     for (let i = 0; i < places.length + 6; i++) {
       await tab(page);

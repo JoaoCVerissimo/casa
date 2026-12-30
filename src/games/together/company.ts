@@ -1,4 +1,4 @@
-import { Heard } from '../table';
+import { Heard } from '../../casa/heard';
 import { Shared, tableIn, tagOf } from './shared';
 import type { GameName, Seat, Why } from './wire';
 

@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { lettering } from '../../casa/shell';
-import { suit, tram, type Suit } from '../patterns';
+import { suit, type Suit } from '../suits';
+import { tram } from '../tram';
 
 /** The pictures on the cards. All of them are drawn here, on one sheet. */
 
@@ -120,7 +121,8 @@ function person(g: Draw, rank: 10 | 11 | 12, which: Suit): void {
   }
 }
 
-function court(g: Draw, rank: 10 | 11 | 12, which: Suit): void {
+/** The same person twice, once upside down, in a frame on a card. Kings are 12, queens 11 and knaves 10. */
+export function court(g: Draw, rank: 10 | 11 | 12, which: Suit): void {
   const [x, y, w, h] = [35, 49, W - 70, H - 98];
   g.fillStyle = '#f1e2bd';
   g.fillRect(x, y, w, h);

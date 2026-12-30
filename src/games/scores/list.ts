@@ -1,5 +1,5 @@
 import { keep } from '../../casa/keep';
-import { Heard } from '../table';
+import { Heard } from '../../casa/heard';
 import { better, MANY, type Best, type BoardName, type Claim, type Reply, type Why } from './wire';
 
 const DOOR = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/scores/`;

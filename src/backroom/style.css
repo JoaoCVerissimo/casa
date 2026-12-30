@@ -1,0 +1,227 @@
+/* On a phone, the table gets more of the window than the sheet. `poker/set.ts` knows the same number. */
+[data-backroom] {
+  --free: 54dvh;
+}
+/* There is nothing to touch on the table, so a finger that starts there can scroll. */
+[data-backroom] .touch {
+  overflow: clip;
+  pointer-events: none;
+  touch-action: auto;
+}
+
+/* Who sits where. It is written over the picture, so it stays sharp at any size. */
+[data-backroom] .who {
+  position: absolute;
+  /* On a phone, the page begins below the way back, and the picture does not. */
+  top: calc(-1 * var(--strip, 0px));
+  left: 0;
+  display: grid;
+  min-width: 104px;
+  max-width: 168px;
+  padding: 3px 12px 6px;
+  background: rgb(26 14 8 / 0.86);
+  box-shadow: inset 0 0 0 1px #8f6a35;
+  color: #f0e2c0;
+  font-size: 18px;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.16;
+  text-align: center;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+
+  b {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+  span {
+    display: flex;
+    gap: 7px;
+    justify-content: center;
+    color: #e0b566;
+  }
+  i {
+    color: #cdb88d;
+  }
+  i:empty,
+  u {
+    display: none;
+  }
+  &.turn {
+    background: #f3e4c0;
+    box-shadow:
+      0 0 0 2px #e0a53c,
+      0 0 26px 4px rgb(255 190 90 / 0.5);
+    color: #21160f;
+
+    span,
+    i {
+      color: #6e3d14;
+    }
+    /* How much time is left. */
+    u {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: block;
+      height: 4px;
+      background: linear-gradient(#a3461c, #a3461c) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat;
+    }
+  }
+  &.wins {
+    box-shadow:
+      0 0 0 2px #e0a53c,
+      0 0 30px 6px rgb(255 190 90 / 0.6);
+  }
+  &.out {
+    opacity: 0.62;
+  }
+  &.pot {
+    min-width: 0;
+    padding: 1px 10px 4px;
+    color: #f3d692;
+    /* Below the chips it is about, however small they are. */
+    transform: translate(-50%, -10%);
+  }
+}
+[data-backroom] .who[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  [data-backroom] .who {
+    min-width: 76px;
+    max-width: 116px;
+    padding: 2px 8px 4px;
+    font-size: 15px;
+
+    span {
+      gap: 5px;
+    }
+  }
+}
+
+/* What somebody can do. These are the largest keys on the sheet, because there is not much time. */
+[data-backroom] .moves:not([hidden]) {
+  display: grid;
+  gap: 14px;
+}
+[data-backroom] .amounts:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+[data-backroom] input[type='range'] {
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  accent-color: var(--leather);
+}
+[data-backroom] .door:not([hidden]) {
+  display: contents;
+}
+[data-backroom] .code:not([hidden]) {
+  display: grid;
+  gap: 14px;
+
+  input {
+    max-width: 220px;
+  }
+}
+/* Whoever sits there knows that already, and has more important things to read. */
+[data-backroom]:has(.body > .stack:not([hidden])) .what {
+  display: none;
+}
+[data-backroom] .chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+[data-backroom] .mine {
+  text-wrap: pretty;
+}
+/* A small card in the middle of a sentence. */
+[data-backroom] .card {
+  display: inline-block;
+  min-width: 34px;
+  margin: 0 2px;
+  padding: 0 5px 2px;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 1px #a99168;
+  color: #1f1a17;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+
+  &.red {
+    color: #a3231a;
+  }
+  i {
+    margin-left: 1px;
+    font-family: system-ui, sans-serif;
+    font-size: 0.82em;
+    font-style: normal;
+  }
+}
+[data-backroom] .saying {
+  margin: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+[data-backroom] .chairs {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 8em) 3.4em 1fr;
+    gap: 0 10px;
+    align-items: baseline;
+  }
+  b {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+  span {
+    font-variant-numeric: lining-nums tabular-nums;
+    text-align: right;
+  }
+  i {
+    color: var(--soft);
+    font-size: 17px;
+    font-style: normal;
+  }
+  .turn b {
+    text-decoration: underline;
+    text-decoration-color: #a3461c;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+[data-backroom] .lately {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+[data-backroom] .ranking ol {
+  display: grid;
+  gap: 14px;
+  margin: 6px 0 12px;
+  padding: 0 0 0 1.4em;
+
+  b {
+    display: inline-block;
+    min-width: 8.2em;
+    font-weight: 500;
+  }
+  .cards {
+    white-space: nowrap;
+  }
+  li > span:last-child {
+    display: block;
+    color: var(--soft);
+    font-size: 18px;
+  }
+}

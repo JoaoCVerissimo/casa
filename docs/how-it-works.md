@@ -23,6 +23,8 @@ A room is a folder in `src/`, and `src/<room>/room.ts` puts it together. Its `op
 | `<Room>.astro`, `style.css` | What there is to read, and how it looks. |
 | `light.webp`, `light.json` | How light settles in here. `pnpm bake` makes them. |
 
+A room can also lie behind another one that is not the library, like the back room behind the games room. Then its way in is a line in `FURTHER` instead of `DOORS`, and the room in front of it has a thing with the same id that opens. `casa.ts` finds the way through all of them, and never draws more than two at a time.
+
 A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/casa/main.ts`, its page in `src/casa/Casa.astro` and in `src/pages/`, and postcards. `src/finance/` is the best one to copy. Its walls, doors and cornices are three lines, thanks to `src/casa/joinery.ts`.
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
@@ -230,6 +232,19 @@ Two people play at a table that lies on a server, see `src/games/together/`. The
 - **Asking again and again** is less elegant than a line that stays open, but two moves a minute don't need one, and Vercel would cut it after five minutes anyway. `pace.ts` says how often: every two seconds right after a move, once a minute when somebody thinks for long, and not at all when nobody is there.
 - **Pool sends the shot, and not where the balls end up.** Three computers work that out: both players' and the server. They have to agree to the last digit, or the next shot would be a different one. Browsers may round a sine as they like, but adding, multiplying and square roots are the same everywhere. So the balls only use those, and `games/exact.ts` makes the rest out of them. A test reads the files and complains about any other sum.
 - **There is an end to everything**: 100 new tables a day, 600 moves in a game of chess and 200 shots at pool, and a week until a table that nobody touches gets cleared away.
+
+### Poker
+
+Up to six people sit at a table in the back room, see `src/backroom/poker/`. It borrows from the other tables how often to ask (`Asker` in `games/together/asker.ts`). The rest is different, because here somebody has secrets.
+
+- **The server is the dealer.** `game.ts` has the rules, and only runs there. It shuffles with dice that nobody can predict, and `seen` in `service.ts` is the only place that decides who gets sent which card. A browser never gets one that its owner may not see, so there is nothing to find for whoever looks behind the scenes. A test listens to everything that both of them are told.
+- **One slip at a time.** There is no list of moves, because that would give the cards away. The whole table is one slip with a number, and whoever does something writes the next one (`write`). If two do so at the same moment, one of them finds that number taken, and looks again.
+- **Nothing happens by itself.** No clock runs on the server between two questions. Whoever asks next makes up for what should have happened meanwhile (`tick`): somebody was too slow, or it is time for the next hand.
+- **Everybody sees the table from their own chair.** `layout.ts` turns it around, and has two sizes: the whole table, and a closer one for a phone. A test makes sure that nothing in there lies on top of anything else.
+- **`hands.ts` says which hand wins.** The tests go through all 2,598,960 hands of five cards and compare how many there are of each kind with the numbers everybody can look up.
+- **There is an end to everything** here as well: 45 seconds to decide, ten minutes until the chair of somebody who does not answer is free again, 60 new tables a day, and a day until one that nobody touches gets cleared away.
+- **What somebody had waits for them** (`former`), or getting up would be a way to get new chips. And whoever gets up right after a hand keeps the chair until the next one, because it still says there who has won.
+- **One bad answer is not the end.** The server says that it is closed whenever something goes wrong behind it, and that may only have been this one question. So a browser in the middle of a game asks a few more times before it believes it (`STUMBLES` in `asker.ts`).
 
 ### The lists of the best
 

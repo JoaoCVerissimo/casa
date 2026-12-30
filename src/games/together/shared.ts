@@ -1,21 +1,17 @@
 import { keep } from '../../casa/keep';
-import { Heard } from '../table';
-import { later, pace } from './pace';
+import { ask, Asker, doorOf, fresh } from './asker';
 import { TABLE, type Ask, type GameName, type Reply, type Seat, type State, type Why } from './wire';
 
 /**
- * The browser's side of a table for two. It knows what lies on the table, sends what somebody does there, and asks now and
- * then whether the other one has done something. Which game that is does not matter here.
+ * The browser's side of a table for two. It knows what lies on the table, sends what somebody does there, and hears whether
+ * the other one has done something. Which game that is does not matter here.
  */
 
-const DOOR = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/table/`;
+const DOOR = doorOf('table');
 /** The keys to the last few chairs somebody sat on, and the table they were at last, for each game. */
 const kept = keep('together', { keys: {} as Record<string, string>, tables: {} as Partial<Record<GameName, string>> }, 'games');
 const MANY = 20;
-/** By these, somebody shows that they are still there. */
-const STIRS = ['pointermove', 'pointerdown', 'keydown'] as const;
 
-const fresh = () => [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, '0')).join('');
 /** Without a key somebody can still watch. They get one of their own once they sit down. */
 const keyOf = (table: string) => kept.keys[table] ?? fresh();
 const remember = (game: GameName, table: string, key: string) => {
@@ -23,12 +19,6 @@ const remember = (game: GameName, table: string, key: string) => {
   kept.keys = Object.fromEntries([...Object.entries(others), [table, key]].slice(-MANY));
   kept.tables = { ...kept.tables, [game]: table };
 };
-
-async function ask(it: Ask): Promise<Reply> {
-  const answer = await fetch(DOOR, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(it), signal: AbortSignal.timeout(12_000) });
-  if (!answer.ok) throw new Error(`The table answers ${answer.status}.`);
-  return (await answer.json()) as Reply;
-}
 
 /** What comes after the `#` in a link to a table. */
 export const tagOf = (table: string): string => `#with-${table}`;
@@ -38,35 +28,24 @@ export const tableIn = (hash: string): string | null => {
   return TABLE.test(table) ? table : null;
 };
 
-export class Shared extends Heard {
+export class Shared extends Asker<Ask, Reply> {
   /** How things are, as far as anybody here knows. */
   state: State | null = null;
   /** Why there is nothing at this table. */
   why: Why | '' = '';
-  /** Nobody has answered for a while. */
-  lost = false;
   /** On its way to the table, and how many moves there were before. */
   private sent: { move: string; n: number } | null = null;
   private key: string;
-  private here = false;
-  private timer = 0;
-  private tries = 0;
-  /** Nobody has done anything for so long that it is not worth asking any more. */
-  private asleep = false;
-  /** When something has happened last, on the board or in front of it. */
-  private since = performance.now();
-  /** Questions that are not the latest one any more get no say. */
-  private turn = 0;
 
   private constructor(readonly game: GameName, readonly table: string, key?: string) {
-    super();
+    super(DOOR);
     this.key = key ?? keyOf(table);
   }
 
   /** A new table, with somebody on one side of it. */
   static async open(game: GameName, seat: Seat): Promise<Shared | Why> {
     const key = fresh();
-    const it = await ask({ do: 'open', game, seat, key });
+    const it = await ask<Reply>(DOOR, { do: 'open', game, seat, key } satisfies Ask);
     if ('why' in it) return it.why;
     remember(game, it.table, key);
     const shared = new Shared(game, it.table, key);
@@ -92,33 +71,10 @@ export class Shared extends Heard {
     const { moves = [] } = this.state ?? {};
     return this.sent ? [...moves, this.sent.move] : moves;
   }
-  /** Somebody comes to the table, or leaves it. Nobody asks for anybody who is not there. */
-  come(on: boolean): void {
-    if (on === this.here) return;
-    this.here = on;
-    if (on) {
-      document.addEventListener('visibilitychange', this.back);
-      for (const kind of STIRS) addEventListener(kind, this.stir, { passive: true });
-      this.since = performance.now();
-      void this.look();
-    } else {
-      document.removeEventListener('visibilitychange', this.back);
-      for (const kind of STIRS) removeEventListener(kind, this.stir);
-      clearTimeout(this.timer);
-    }
+
+  look(): Promise<void> {
+    return this.sent ? this.push() : this.say({ do: 'look', table: this.table, key: this.key });
   }
-  private back = (): void => {
-    if (document.hidden) return;
-    this.since = performance.now();
-    void this.look();
-  };
-
-  /** Somebody moves who has not done so for hours. */
-  private stir = (): void => {
-    if (this.asleep) this.back();
-  };
-
-  look = (): Promise<void> => (!this.sent ? this.say({ do: 'look', table: this.table, key: this.key }) : this.push());
   async sit(): Promise<void> {
     await this.say({ do: 'sit', table: this.table, key: this.key });
     if (this.seat) remember(this.game, this.table, this.key);
@@ -148,50 +104,29 @@ export class Shared extends Heard {
     if (kept.tables[this.game] === this.table) kept.tables = { ...kept.tables, [this.game]: '' };
   }
 
-  private async say(it: Ask): Promise<void> {
-    const turn = ++this.turn;
-    clearTimeout(this.timer);
-    this.asleep = false;
-    const all = () => JSON.stringify([this.state, this.sent, this.why, this.lost]);
-    const before = all();
-    let got: Reply | null = null;
-    try {
-      got = await ask(it);
-    } catch {
-      // Once can happen to anybody.
-    }
-    if (turn !== this.turn) return;
-    this.tries = got ? 0 : this.tries + 1;
-    this.lost = this.tries > 1;
-    if (got && 'why' in got) this.why = got.why;
+  protected get all(): unknown {
+    return [this.state, this.sent, this.why];
+  }
+  protected take(got: Reply, to: Ask): void {
+    if ('why' in got) this.why = got.why;
     // Somebody has put together a link of their own, out of the address of one game and the table of another.
-    else if (got && got.game !== this.game) this.why = 'gone';
-    else if (got) {
+    else if (got.game !== this.game) this.why = 'gone';
+    else {
       // That there are no more tables today is still true a moment later.
-      if (this.why !== 'full' || it.do !== 'look') this.why = '';
+      if (this.why !== 'full' || to.do !== 'look') this.why = '';
       this.state = got;
       // Whether it counts or not: what lies on the table now is what counts.
-      if (this.sent && (it.do === 'play' || got.moves.length > this.sent.n)) this.sent = null;
+      if (this.sent && (to.do === 'play' || got.moves.length > this.sent.n)) this.sent = null;
     }
     if (this.why === 'gone') this.forget();
-    if (all() !== before) {
-      this.since = performance.now();
-      this.tell();
-    }
-    // Where there is no table or no server, nobody asks again by themselves.
-    if (this.why !== 'gone' && this.why !== 'closed') this.wait();
   }
-
-  /** Until it is time to ask again. */
-  private wait(): void {
-    // Everything has been said once somebody has gone on to the next table.
-    if (!this.here || this.state?.next) return;
-    const waiting = !this.mine || !!this.state?.free;
-    const wait = this.tries ? later(this.tries) : pace((performance.now() - this.since) / 1000, { waiting, hidden: document.hidden });
-    clearTimeout(this.timer);
-    if (wait === null) this.asleep = true;
-    else this.timer = window.setTimeout(this.look, wait * 1000);
+  /** Where there is no table or no server, nobody asks again by themselves. And everything has been said once somebody has gone on to the next table. */
+  protected get over(): boolean {
+    return this.why === 'gone' || this.why === 'closed' || !!this.state?.next;
   }
   /** Whether it is up to somebody on this side. The game knows, and says so. */
   mine = false;
+  protected get waiting(): boolean {
+    return !this.mine || !!this.state?.free;
+  }
 }

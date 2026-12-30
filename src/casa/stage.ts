@@ -102,6 +102,8 @@ export class Stage {
   /** The shadow of the sun only has to cover the beams that come in. Windows only let it in from their own side. */
   private open(): void {
     const { middle, sun, plan: { walls } } = this;
+    // Some rooms have no windows at all.
+    if (!this.openings.length) return;
     const east = this.to.x > 0;
     const some = this.openings.filter((o) => o.kind !== 'window' || o.at[0] > (walls.west + walls.east) / 2 === east);
     middle.set(0, 0, 0);
@@ -123,7 +125,7 @@ export class Stage {
     const flat = Math.cos(height);
     to.set(Math.sin(from) * flat, Math.sin(height), -Math.cos(from) * flat);
     this.open();
-    this.up = Math.max(...light.sun) > 0.001 && to.y > 0.01;
+    this.up = this.openings.length > 0 && Math.max(...light.sun) > 0.001 && to.y > 0.01;
     air.uSunlight.value.setRGB(...light.sun).multiplyScalar(this.up ? 1 : 0);
     aim(air, this.openings, this.up);
     sun.position.copy(middle).addScaledVector(to, Math.max(5, this.reach));

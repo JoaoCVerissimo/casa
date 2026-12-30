@@ -146,6 +146,8 @@ export class View {
     const material = new THREE.ShaderMaterial({
       uniforms: this.paint,
       side: THREE.DoubleSide,
+      // There is nothing behind it, except for a room that is behind a door and drawn after this one. That one is closer.
+      depthWrite: false,
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `
 uniform sampler2D uMap;

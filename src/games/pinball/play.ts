@@ -1,6 +1,6 @@
 import { keep, whenever } from '../../casa/keep';
 import { sound } from '../sounds';
-import { Heard } from '../table';
+import { Heard } from '../../casa/heard';
 import { HARD, Machine, PUSH, SOFT } from './machine';
 import { STEP, type Event } from './physics';
 import type { Score, Turn } from './rules';

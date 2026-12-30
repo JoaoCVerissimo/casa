@@ -4,15 +4,16 @@ import type { Casa } from '../../casa/casa';
 import { ease } from '../../casa/gadget';
 import type { Place } from '../../casa/room';
 import { lettering } from '../../casa/shell';
-import { suit, type Suit } from '../patterns';
 import { FLAT, Front, NONE, put } from '../front';
 import { CARDS } from '../plan';
 import { open } from '../sounds';
 import { made, probe } from '../stuff';
+import { suit, type Suit } from '../suits';
 import { layerOf, pointer, table } from '../table';
 import { ACROSS, back, DOWN, faces } from './faces';
 import { patience } from './game';
 import { CARD, EDGE, laid, next, pointed, SPOTS, spot } from './layout';
+import { frame, rounded, sheet, soft } from './paper';
 import { taken, type Card, type Spot } from './rules';
 
 const { x: X, z: Z, top: TOP } = CARDS;
@@ -249,24 +250,6 @@ export function cards(casa: Casa, renderer: THREE.WebGLRenderer): Place {
 const v = new THREE.Vector3();
 const [LIGHT, HINT] = [new THREE.Color('#fff2c4'), new THREE.Color('#ffb52e')];
 
-/** A card with round corners. Its face looks up, or down. */
-function sheet(way: 1 | -1): THREE.BufferGeometry {
-  const [w, h, r] = [CARD.wide / 2, CARD.high / 2, 0.0055];
-  const outline = new THREE.Shape();
-  outline.moveTo(-w + r, -h).lineTo(w - r, -h).absarc(w - r, -h + r, r, -Math.PI / 2, 0, false);
-  outline.lineTo(w, h - r).absarc(w - r, h - r, r, 0, Math.PI / 2, false);
-  outline.lineTo(-w + r, h).absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false);
-  outline.lineTo(-w, -h + r).absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
-  const g = new THREE.ShapeGeometry(outline, 5);
-  const [p, uv] = [g.attributes.position!, g.attributes.uv!];
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CARD.wide + 0.5, p.getY(i) / CARD.high + 0.5);
-  return g.rotateX(way > 0 ? -Math.PI / 2 : Math.PI / 2);
-}
-
-const rounded = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
-  g.beginPath();
-  g.roundRect(x, y, w, h, r);
-};
 const places = () => {
   const k = 1200;
   return lettering(EDGE.x * 2 * k, EDGE.z * 2 * k, (g) => {
@@ -285,14 +268,3 @@ const places = () => {
     }
   });
 };
-const soft = () => lettering(64, 88, (g) => {
-  g.filter = 'blur(6px)';
-  g.fillStyle = '#ffffff';
-  g.fillRect(9, 10, 46, 68);
-});
-const frame = () => lettering(128, 176, (g) => {
-  g.strokeStyle = '#ffffff';
-  g.lineWidth = 6;
-  rounded(g, 5, 5, 118, 166, 13);
-  g.stroke();
-});

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { DAYS, type DayId } from '../../src/library/days/calendar';
-import { rooms } from './addresses';
+import { doors } from './addresses';
 import { expect, land, rested, test, touch } from './kit';
 import { world } from './world';
 
@@ -51,7 +51,7 @@ for (const { id, says } of DAYS) {
       await land(page, near);
       await page.keyboard.press('Escape');
       await land(page, '');
-      const [door] = rooms.slice(1);
+      const [door] = doors;
       await page.evaluate((to) => window.casa.go(to), door!);
       await land(page, door!);
     });

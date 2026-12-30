@@ -6,12 +6,12 @@ import type { Seat } from '../together/wire';
 import { toTable } from './kit';
 
 /** The link that brings somebody to the table, and the ways to get it to them. */
-function invitation(what: string, link: () => string): { el: HTMLElement; text: HTMLInputElement; show(on: boolean): void } {
+export function invitation(what: string, link: () => string, hint: string): { el: HTMLElement; text: HTMLInputElement; show(on: boolean): void } {
   const text = h('input', { type: 'text', readOnly: true, onfocus: () => text.select() });
   // Phones know everybody somebody could send it to.
   const send = 'share' in navigator && key('Send it', () => void navigator.share({ title: what, url: link() }).catch(() => undefined), true);
   const el = h('div', { class: 'invitation', hidden: true },
-    field('Send this link to whoever you want to play with', text, 'The first one who opens it and sits down plays. Everybody after that can watch.'),
+    field('Send this link to whoever you want to play with', text, hint),
     h('div', { class: 'row' }, copier(link, 'Copy the link'), send));
   return {
     el,
@@ -24,7 +24,7 @@ function invitation(what: string, link: () => string): { el: HTMLElement; text: 
 }
 
 /** Whoever waits for somebody's move often looks at something else meanwhile. Then it says so on the tab. */
-function caller(body: HTMLElement, says: string): (mine: boolean) => void {
+export function caller(body: HTMLElement, says: string): (mine: boolean) => void {
   const { title = '' } = body.closest<HTMLElement>('[data-title]')!.dataset;
   let was = false;
   let called = false;
@@ -55,7 +55,7 @@ export interface Words {
 
 /** Everything on a sheet that has to do with playing with somebody. */
 export function company(game: Company, body: HTMLElement, { what, mine, alone, seat: mySeat }: Words): { link: HTMLElement; problem: HTMLElement; keys: HTMLElement[]; show(): void } {
-  const link = invitation(what, () => game.with!.link);
+  const link = invitation(what, () => game.with!.link, 'The first one who opens it and sits down plays. Everybody after that can watch.');
   const call = caller(body, mine);
   const then = (act: () => void) => () => {
     act();

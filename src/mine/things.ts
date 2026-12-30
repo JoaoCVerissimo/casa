@@ -67,6 +67,8 @@ export const THINGS: Record<string, Rule> = {
   // Whoever has begun a game with somebody on the phone can go on with it at the computer.
   'games:together': parts({ keys: each(), tables: each() }),
   'games:best': whole,
+  // The same chair at the poker table, no matter which device somebody sits down with.
+  'backroom:poker': parts({ keys: each() }),
 };
 /** What that is, for whoever wants to know. */
-export const SAYS = 'Your workouts, where you are in every book, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, and your records.';
+export const SAYS = 'Your workouts, where you are in every book, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you at the poker table, and your records.';

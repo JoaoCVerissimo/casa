@@ -4,63 +4,13 @@ import { dice } from '../lib/dice';
 import { SIGNS } from './books/signs';
 import { games } from './pages';
 import { BOOKS } from './plan';
+import { suit, type Suit } from './suits';
 import { TILED, tour } from './tour';
+import { round, shape, tram } from './tram';
 
 /** Everything in the games room that is printed, woven or painted. */
 
 type Draw = CanvasRenderingContext2D;
-
-const round = (g: Draw, x: number, y: number, r: number) => {
-  g.beginPath();
-  g.arc(x, y, r, 0, 7);
-  g.fill();
-};
-const shape = (g: Draw, points: readonly (readonly [number, number])[]) => {
-  g.beginPath();
-  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-  g.closePath();
-  g.fill();
-};
-
-export type Suit = 0 | 1 | 2 | 3;
-/** Spades, hearts, diamonds and clubs, about as high as `size`, around a point. */
-export function suit(g: Draw, which: Suit, x: number, y: number, size: number, upside = false): void {
-  g.save();
-  g.translate(x, y);
-  g.scale(size / 100, (upside ? -size : size) / 100);
-  g.beginPath();
-  if (which === 1) {
-    g.moveTo(0, 48);
-    g.bezierCurveTo(-14, 24, -44, 6, -44, -20);
-    g.bezierCurveTo(-44, -52, -8, -56, 0, -26);
-    g.bezierCurveTo(8, -56, 44, -52, 44, -20);
-    g.bezierCurveTo(44, 6, 14, 24, 0, 48);
-  } else if (which === 2) {
-    g.moveTo(0, -50);
-    g.quadraticCurveTo(14, -22, 37, 0);
-    g.quadraticCurveTo(14, 22, 0, 50);
-    g.quadraticCurveTo(-14, 22, -37, 0);
-    g.quadraticCurveTo(-14, -22, 0, -50);
-  } else {
-    if (which === 0) {
-      g.moveTo(0, -50);
-      g.bezierCurveTo(12, -26, 44, -10, 44, 14);
-      g.bezierCurveTo(44, 38, 14, 40, 4, 20);
-      g.lineTo(-4, 20);
-      g.bezierCurveTo(-14, 40, -44, 38, -44, 14);
-      g.bezierCurveTo(-44, -10, -12, -26, 0, -50);
-    } else for (const [a, b] of [[0, -27], [-23, 8], [23, 8]] as const) {
-      g.moveTo(a + 21, b);
-      g.arc(a, b, 21, 0, 7);
-    }
-    g.moveTo(-5, 4);
-    g.quadraticCurveTo(-3, 38, -18, 48);
-    g.lineTo(18, 48);
-    g.quadraticCurveTo(3, 38, 5, 4);
-  }
-  g.fill();
-  g.restore();
-}
 
 /** How large one repeat of the wallpaper is, in metres. */
 export const REPEAT = [0.48, 0.48] as const;
@@ -302,63 +252,6 @@ export function tiles(): THREE.CanvasTexture {
         g.fillRect(i * S, j * S, S, S);
       }
   });
-}
-
-/** The tram that has gone up and down these hills since long before anybody here was born, from the front. `s` is how wide it is. */
-export function tram(g: Draw, x: number, y: number, s: number): void {
-  g.save();
-  g.translate(x, y);
-  g.scale(s / 100, s / 100);
-  const [yellow, cream, dark, glass, red] = ['#e2a526', '#f1e3bd', '#2c1a12', '#22303a', '#96281b'];
-  const box = (a: number, b: number, w: number, h: number, c: string, r = 0) => {
-    g.fillStyle = c;
-    g.beginPath();
-    g.roundRect(a, b, w, h, r);
-    g.fill();
-  };
-  // Its arm on the wire.
-  g.strokeStyle = dark;
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(-10, -66);
-  g.lineTo(2, -96);
-  g.lineTo(14, -66);
-  g.stroke();
-  box(-12, -98, 28, 2.4, dark, 1);
-  box(-38, -68, 76, 7, dark, 5);
-  box(-46, -64, 92, 9, cream, 7);
-  box(-48, -57, 96, 62, yellow, 5);
-  box(-48, -57, 96, 39, cream, 5);
-  for (const [a, w] of [[-42, 22], [-15.5, 31], [20, 22]] as const) {
-    box(a - 1.4, -45, w + 2.8, 27, dark, 3);
-    box(a, -43.6, w, 24.4, glass, 2.4);
-    g.fillStyle = 'rgb(255 255 255 / .16)';
-    shape(g, [[a + w * 0.2, -43.6], [a + w * 0.55, -43.6], [a + w * 0.25, -19.2], [a, -19.2], [a, -30]]);
-  }
-  box(-13, -56, 26, 9.4, dark, 2);
-  g.fillStyle = '#ffd877';
-  g.font = '600 9px "EB Garamond Variable", serif';
-  g.textAlign = 'center';
-  g.fillText('28', 0, -48.6);
-  box(-48, -15, 96, 2, dark);
-  box(-48, -10, 96, 1.4, red);
-  box(-9, -6, 18, 9, cream, 1.5);
-  g.fillStyle = dark;
-  g.font = '600 8px "EB Garamond Variable", serif';
-  g.fillText('576', 0, 1.2);
-  g.fillStyle = dark;
-  round(g, 0, -12.6, 5.4);
-  g.fillStyle = '#fff1c0';
-  round(g, 0, -12.6, 4);
-  box(-44, 5, 88, 6, dark, 1);
-  box(-51, 0, 102, 5, '#5b3a24', 2);
-  for (const k of [-1, 1]) {
-    g.fillStyle = '#4b4038';
-    round(g, k * 27, 13, 6.5);
-    g.fillStyle = red;
-    round(g, k * 41, -5, 2.6);
-  }
-  g.restore();
 }
 
 /** Houses up a hill, one above the other, in the colours they have here. */
