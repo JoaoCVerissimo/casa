@@ -154,16 +154,23 @@ test.describe('the bookcase in the games room', () => {
     test('there is wood wherever it has been cut, and nobody can look into it', async ({ visit, page }) => {
       await page.setViewportSize({ width: 1500, height: 680 });
       await visit('games/');
-      const spots = await page.evaluate(async () => {
+      const { share, spots } = await page.evaluate(async () => {
         const { casa } = window;
         void casa.go('backroom');
         const next = () => new Promise(requestAnimationFrame);
-        while (!casa['flight'] || casa['flight'].share < 0.7) await next();
-        // From here on it takes so long that somebody more or less stands still.
-        casa['flight'].long *= 1e6;
-        casa['flight'].gone *= 1e6;
-        for (let i = 0; i < 90; i++) await next();
+        while (!casa['flight']?.path) await next();
+        // Put there instead of stopped there, because a slow computer draws so few pictures that they might all be somewhere else.
+        // From then on the way takes so long that somebody more or less stands still.
+        const flight = casa['flight'];
+        flight.long = 1e9;
+        flight.gone = 0.583 * flight.long;
         const door = (casa['things'].get('backroom') as unknown as { case: import('three').Group }).case;
+        // It has stopped moving once it is where it was one picture ago.
+        for (let before = 0; before < 1.4 || before !== door.rotation.y; ) {
+          before = door.rotation.y;
+          await next();
+          await next();
+        }
         /** Where that is in the picture: this far to the right of the hinge, this high, and this far to the front. */
         const at = (x: number, y: number, z: number, turned: boolean) => {
           const p = door.position.clone().set(x, y, z);
@@ -171,8 +178,10 @@ test.describe('the bookcase in the games room', () => {
           return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight] as const;
         };
         const wide = casa['things'].get('backroom')!.handle.getSize(door.position.clone()).x;
-        return [at(0.001, 0.895, 0, true), at(0.001, 0.9, 0.01, true), at(wide + 0.008, 0.89, -0.03, false), at(wide + 0.008, 0.89, -0.06, false)];
+        return { share: flight.share, spots: [at(0.001, 0.895, 0, true), at(0.001, 0.9, 0.01, true), at(wide + 0.008, 0.89, -0.03, false), at(wide + 0.008, 0.89, -0.06, false)] };
       });
+      // Right in front of it, where both ends can be seen.
+      expect(share).toBeCloseTo(0.71, 2);
       const picture = await photo(page);
       for (const [x, y] of spots) {
         const [r = 0] = await sharp(picture).extract({ left: Math.round(x), top: Math.round(y), width: 1, height: 1 }).removeAlpha().raw().toBuffer();
