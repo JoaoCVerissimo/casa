@@ -303,6 +303,24 @@ test.describe('the card catalogue in the library', () => {
     await shuts(page);
   });
 
+  test('is shut when the focus only comes back to it by itself', async ({ visit }) => {
+    const page = await visit();
+    // That is what Safari does once somebody has closed the search with a finger or a mouse.
+    const back = () => catalogue(page).evaluate((it) => {
+      it.blur();
+      it.focus({ focusVisible: true } as FocusOptions);
+      return it.matches(':focus-visible');
+    });
+    await page.mouse.click(3, 3);
+    expect(await back()).toBe(true);
+    await page.waitForTimeout(700);
+    expect(await open(page)).toBe(0);
+    // Whoever has used a key is really there.
+    await page.keyboard.press('Shift');
+    expect(await back()).toBe(true);
+    await opens(page);
+  });
+
   test('does not slide for somebody who does not want things to move', async ({ visit, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await visit();

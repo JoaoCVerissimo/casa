@@ -14,7 +14,8 @@ export class Hall {
   private pan: HTMLElement;
   private lead: HTMLElement | null;
 
-  constructor(readonly root: HTMLElement, moved: () => void, reach: (id: string, on: boolean) => void) {
+  /** `held` says whether a place has the focus because somebody went there with the keyboard. */
+  constructor(readonly root: HTMLElement, moved: () => void, reach: (id: string, on: boolean) => void, held: (spot: HTMLElement) => boolean) {
     this.pan = $('.pan', root);
     this.lead = root.querySelector('.lead');
     this.clock = root.querySelector('.clock');
@@ -25,7 +26,7 @@ export class Hall {
       a.addEventListener('pointerenter', () => reach(id, true));
       a.addEventListener('pointerleave', () => reach(id, false));
       // Whoever steps back with a mouse ends up on a link as well, but is not reaching for anything.
-      a.addEventListener('focus', () => a.matches(':focus-visible') && reach(id, true));
+      a.addEventListener('focus', () => held(a) && reach(id, true));
       a.addEventListener('blur', () => reach(id, false));
     }
   }
