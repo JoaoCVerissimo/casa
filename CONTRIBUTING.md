@@ -166,6 +166,8 @@ The table in the planetarium knows where everything we have sent to other worlds
 7. **Somebody else to play with**, if it is a game for two. The server has to know whose turn it is and what is allowed: that is a few lines in `src/games/together/referee.ts`, made of the rules from step 1. The game then needs a list of moves written as short words, and takes it from a `Shared` instead of from this browser, the way `src/games/chess/match.ts` does. Nobody can take back what is on that list.
 8. **A list of the best**, if somebody can be good at it alone. `src/games/scores/service.ts` has to be able to play the whole game again from what the browser sends, so keep that while somebody plays, and `honours()` in `src/games/sheets/best.ts` does the rest.
 
+**A game for more than two,** or one where somebody has something to hide, belongs in the back room, `src/backroom/`, next to the poker table. There the server knows the rules and keeps the secrets, and each browser only gets told what its owner may know. It needs its name in `pages.ts`, a place in `places.ts`, a folder like `poker/`, and a function in `api/` that `scripts/doors.ts` knows as well.
+
 Everything that can be done with a mouse can also be done with a keyboard and with a finger, and whoever has their screen read to them hears about each move. The names of games often belong to somebody, so please use the plain one.
 
 ## A special day

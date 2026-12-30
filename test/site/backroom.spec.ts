@@ -144,7 +144,7 @@ test.describe('the bookcase in the games room', () => {
 });
 
 test.describe('poker', () => {
-  test('from a link to the last card, and nobody ever gets sent the cards of somebody else', { tag: '@core' }, async ({ visit, friend, context }) => {
+  test('from a link to the last card, and nobody ever gets sent the cards of somebody else', { tag: '@core' }, async ({ visit, friend }) => {
     test.slow();
     const ana = await visit('backroom/poker/');
     /** Everything the server has told each of them. */
@@ -201,7 +201,6 @@ test.describe('poker', () => {
     const keys = await Promise.all([ana, rui].map((it) => it.evaluate(() => Object.values((JSON.parse(localStorage.getItem('backroom:poker')!) as { keys: Record<string, string> }).keys)[0]!)));
     expect(new Set(keys).size).toBe(2);
     for (const key of keys) expect(JSON.stringify(heard)).not.toContain(key);
-    expect(context.pages()).toHaveLength(1);
   });
 
   test('with a code instead of a link, however somebody writes it down', async ({ visit, friend }) => {

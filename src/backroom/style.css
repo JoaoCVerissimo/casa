@@ -81,6 +81,8 @@
     min-width: 0;
     padding: 1px 10px 4px;
     color: #f3d692;
+    /* Below the chips it is about, however small they are. */
+    transform: translate(-50%, -10%);
   }
 }
 [data-backroom] .who[hidden] {

@@ -42,7 +42,8 @@ export class Hall {
     const walk = aside(stand, width, height, this.low);
     const inner = this.pan.firstElementChild as HTMLElement;
     const middle = !inner.style.width;
-    inner.style.width = walk > 0.3 ? `${Math.round(width + walk * 62)}px` : '100%';
+    // Nobody can scroll by half a pixel. So there is an even number of them, or the first picture would not be from the very middle.
+    inner.style.width = walk > 0.3 ? `${width + Math.round(walk * 31) * 2}px` : '100%';
     if (middle) this.pan.scrollLeft = (this.pan.scrollWidth - this.pan.clientWidth) / 2;
   }
 
