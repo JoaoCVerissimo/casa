@@ -1,4 +1,4 @@
-import { pageOf, piece, wayOf, type List } from './list';
+import { answered, pageOf, piece, wayOf, type List } from './list';
 import { choose, chosen, pack, page, part, tidy } from './pack';
 
 /**
@@ -51,8 +51,7 @@ async function go(e: Ask): Promise<Response> {
   e.waitUntil(fresh.catch(() => undefined));
   const late = new Promise<undefined>((done) => setTimeout(done, PATIENCE));
   const first = await Promise.race([fresh.catch(() => undefined), late]);
-  // A server in trouble is as good as none. If it says that there is no such page, that is an answer.
-  if (first && first.status < 500) return first;
+  if (first && answered(first)) return first;
   return (await here()) ?? fresh;
 }
 

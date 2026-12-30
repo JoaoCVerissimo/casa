@@ -169,7 +169,8 @@ test.describe('the key', () => {
   });
 
   test('says so when the connection breaks, and when the house has been rebuilt in between', async ({ visit, page, copy }) => {
-    await visit('key/', { ...OFF, fine: new RegExp(`${QUIET.source}|wants /_astro/from-tomorrow`) });
+    // The sheet writes down what went wrong, and a test in Firefox only gets to hear that it was something.
+    await visit('key/', { ...OFF, fine: new RegExp(`${QUIET.source}|wants /_astro/from-tomorrow|JSHandle@object|^Error$`) });
     await expect(sheet(page)).toContainText(/It takes \d+ MB/);
     await copy.cut();
     await button(page, 'Take it').click();

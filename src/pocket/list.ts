@@ -28,9 +28,13 @@ export interface List {
 
 /** The converter's two engines are that large, and nothing else is. */
 const HEAVY = 3e6;
-/** Which bundle a file belongs to. On the way, nobody needs the pictures that go along with a link, what a browser only looks at to make an app, or a second icon for the tab. */
+/**
+ * Which bundle a file belongs to. On the way, nobody needs the pictures that go along with a link, those that a browser only
+ * looks at to make an app, or a second icon for the tab. But Safari reads what the app is called with every page, and as long
+ * as nobody answers that, the page has not arrived.
+ */
 export function bundleOf(file: string, bytes: number): Bundle | null {
-  if (/^(share|app)\/|^favicon\.ico$/.test(file)) return null;
+  if (/^share\/|^app\/.*\.(png|jpg)$|^favicon\.ico$/.test(file)) return null;
   if (file.endsWith('.mp3')) return 'records';
   return file.endsWith('.wasm') && bytes > HEAVY ? 'engines' : 'house';
 }
@@ -55,6 +59,12 @@ export function pageOf(path: string, { moved, pages, base }: List): string {
   const at = moved[whole] ?? whole;
   return pages.some((p) => p.at === at) ? at : `${base}404.html`;
 }
+
+/**
+ * Whether a server has answered. One in trouble is as good as none, but if it says that there is no such page, that is an
+ * answer. When there is nobody at all, Firefox still hands over an answer, and what it says is `error`.
+ */
+export const answered = (it: Pick<Response, 'type' | 'status'> | undefined): boolean => !!it && it.type !== 'error' && it.status < 500;
 
 /** Browsers ask for sounds a piece at a time. The first and the last byte of it, `null` for all of it, or `false` if there is no such piece. */
 export function piece(range: string | null, size: number): [from: number, to: number] | null | false {

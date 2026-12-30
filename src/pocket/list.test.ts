@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bundleOf, pageOf, piece, wanted, wayOf, weight, type List } from './list';
+import { answered, bundleOf, pageOf, piece, wanted, wayOf, weight, type List } from './list';
 
 const part = (at: string, bytes = 10) => ({ at, bytes });
 const list: List = {
@@ -15,7 +15,9 @@ describe('what comes along', () => {
     ['_astro/three.js', 200_000, 'house'], ['_astro/small.wasm', 400_000, 'house'], ['_astro/ffmpeg.wasm', 10_000_000, 'engines'], ['_astro/song.mp3', 900_000, 'records'], ['gym/index.html', 18_000, 'house'],
     // A picture may be as large as it likes, that does not make an engine out of it.
     ['_astro/wall.webp', 5_000_000, 'house'],
-    ['share/gym.jpg', 90_000, null], ['app/house.webmanifest', 900, null], ['favicon.ico', 5000, null], ['favicon.svg', 300, 'house'],
+    ['share/gym.jpg', 90_000, null], ['app/door-512.png', 14_000, null], ['app/gym.jpg', 100_000, null], ['favicon.ico', 5000, null], ['favicon.svg', 300, 'house'],
+    // Safari wants this one with every page, and waits for it.
+    ['app/house.webmanifest', 900, 'house'],
   ] as const)('%s (%i bytes) belongs to: %s', (file, bytes, to) => expect(bundleOf(file, bytes)).toBe(to));
 
   it('is always the house, and only what somebody has chosen on top of it', () => {
@@ -49,6 +51,17 @@ describe('whoever asks for something', () => {
     expect(pageOf('/attic/', list)).toBe('/404.html');
     expect(pageOf('/casa/attic/', { ...list, base: '/casa/' })).toBe('/casa/404.html');
   });
+});
+
+describe('an answer', () => {
+  it.each([
+    ['a page', { type: 'basic', status: 200 }, true], ['that there is no such page', { type: 'basic', status: 404 }, true],
+    // Where an old address leads is for the browser to follow, and it does not show anybody the number.
+    ['that it has moved', { type: 'opaqueredirect', status: 0 }, true],
+    ['that the server is in trouble', { type: 'basic', status: 503 }, false],
+    // What Firefox hands over when there is nobody. Everybody else hands over nothing.
+    ['that there is nobody', { type: 'error', status: 0 }, false], ['nothing', undefined, false],
+  ] as const)('%s', (_, it, is) => expect(answered(it)).toBe(is));
 });
 
 describe('a piece of a file', () => {

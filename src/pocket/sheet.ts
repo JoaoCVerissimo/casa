@@ -76,7 +76,8 @@ export function mount({ body, tell }: Desk<KeyNews>): void {
     }
     const lost = document.activeElement === halt || document.activeElement === document.body;
     show();
-    if (lost) (first && has ? back : from)?.focus();
+    // On a Mac, Safari does not give the focus to a button that somebody has clicked, so there may be no place to go back to.
+    if (lost) (first && has ? back : from === document.body ? go : from)?.focus();
   }
   function reset(to: readonly Bundle[]): void {
     extra.clear();
