@@ -1,6 +1,6 @@
 import { keep, whenever } from '../../casa/keep';
 import { sound } from '../sounds';
-import { Heard } from '../table';
+import { Heard } from '../../casa/heard';
 import { DEALS } from './deals';
 import { best, called, deal, hint, may, open, play, taken, won, type Move, type Spot, type Table } from './rules';
 import { dayOf, dealOfDay, written } from './today';

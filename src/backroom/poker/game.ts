@@ -140,9 +140,10 @@ const pay = (p: Player, much: number): number => {
   return it;
 };
 
+const gone = (p: Player, now: number): boolean => p.left || (p.away > 0 && now - p.away > GONE);
 /** Nobody gets anything any more, and whoever is not coming back makes room. */
 function clear(game: Game, now: number): void {
-  game.seats = game.seats.map((p) => (!p || p.left || (p.away && now - p.away > GONE) ? null : { ...p, bet: 0, put: 0, cards: [], folded: false, faced: null }));
+  game.seats = game.seats.map((p) => (!p || gone(p, now) ? null : { ...p, bet: 0, put: 0, cards: [], folded: false, faced: null }));
   Object.assign(game, { board: [], deck: [], won: [], shown: false, turn: -1, high: 0, raise: BIG, until: 0, phase: 'before' } satisfies Partial<Game>);
 }
 
@@ -254,6 +255,10 @@ function finish(game: Game, now: number, turned: number): void {
 
 /** Catches up with the clock. */
 export function tick(game: Game, now: number, shuffle: Shuffle): boolean {
+  if (game.phase === 'before' && game.seats.some((p) => p && gone(p, now))) {
+    clear(game, now);
+    return true;
+  }
   if (game.phase === 'play' && now >= game.until + LATE) {
     const p = game.seats[game.turn]!;
     p.away = now;

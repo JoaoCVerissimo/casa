@@ -75,16 +75,3 @@ export function pointer(casa: Casa, place: () => Place, on: THREE.Vector3, up = 
     return ray.intersectPlane(flat, new THREE.Vector3());
   };
 }
-
-/** Somebody who wants to know when something has changed. */
-export type Ear = () => void;
-/** What a game, its table and its sheet have in common. */
-export class Heard {
-  private ears = new Set<Ear>();
-  hear(ear: Ear): void {
-    this.ears.add(ear);
-  }
-  protected tell(): void {
-    for (const ear of this.ears) ear();
-  }
-}

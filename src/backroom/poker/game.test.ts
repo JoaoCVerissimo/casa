@@ -233,6 +233,15 @@ describe('whoever', () => {
     does('Ana', 'fold');
     tick(game, now + GONE + 1, any);
     expect(game.seats[2]).toBeNull();
+    // Even if nobody plays. Otherwise a table could be full of people who are not there.
+    leave(game, 1, now);
+    now = game.until;
+    tick(game, now, any);
+    rest(game, 0, true, now);
+    expect([game.phase, game.seats.filter(Boolean).length]).toEqual(['before', 1]);
+    expect(tick(game, now + GONE, any)).toBe(false);
+    expect(tick(game, now + GONE + 1, any)).toBe(true);
+    expect(game.seats.filter(Boolean)).toHaveLength(0);
   });
 
   it('gets up leaves in the middle what they have put in', () => {
