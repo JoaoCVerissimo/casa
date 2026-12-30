@@ -27,7 +27,6 @@ export const last = (): string => kept.table;
 const remember = (table: string, key: string, name: string) => {
   const { [table]: _, ...others } = kept.keys;
   kept.keys = Object.fromEntries([...Object.entries(others), [table, key]].slice(-MANY));
-  kept.table = table;
   kept.name = name;
 };
 
@@ -78,8 +77,9 @@ export class Evening extends Asker<Ask, Reply> {
     return this.sent ? this.say(this.sent) : this.ask('look');
   }
   async sit(name: string): Promise<void> {
+    // Even if the answer gets lost, the chair may be theirs. Then they need the key to it after loading the page again.
+    remember(this.table, this.key, name);
     await this.say({ do: 'sit', table: this.table, key: this.key, name });
-    if (this.chair) remember(this.table, this.key, name);
   }
   begin = (): Promise<void> => this.ask('begin');
   rest = (on: boolean): Promise<void> => this.ask(on ? 'rest' : 'back');
@@ -104,6 +104,7 @@ export class Evening extends Asker<Ask, Reply> {
   private hold(it: State): void {
     this.state = it;
     this.until = it.left ? performance.now() + it.left : 0;
+    if (this.chair && kept.table !== this.table) kept.table = this.table;
   }
   /** How many seconds are left. */
   get left(): number {
@@ -121,7 +122,11 @@ export class Evening extends Asker<Ask, Reply> {
       this.why = '';
       this.hold(got);
     }
-    if (this.why === 'gone') this.forget();
+    if (this.why !== 'gone') return;
+    // Nobody can get up from a table that has been cleared away.
+    this.state = null;
+    this.until = 0;
+    this.forget();
   }
   protected get over(): boolean {
     return this.why === 'gone' || this.why === 'closed';

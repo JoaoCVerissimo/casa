@@ -100,6 +100,40 @@ test.describe('walking around', () => {
     await expect(page.locator('.place.here')).toHaveClass(/book/);
   });
 
+  test('for somebody who turns around on the way to a place, or before the first door', async ({ visit }) => {
+    const page = await visit('gym/');
+    /** Sets out, and changes its mind as soon as the camera is on its way. Says in which rooms the camera was, and which of them were there to see. */
+    const back = (to: string, home: string) => page.evaluate(async ([to, home]) => {
+      const { casa } = window;
+      const next = () => new Promise(requestAnimationFrame);
+      void casa.go(to!);
+      while (casa.here !== to) await next();
+      // Only a few pictures, because on a slow computer that is already some of the way.
+      for (let i = 0; i < 4; i++) await next();
+      void casa.go(home!);
+      const seen: [z: number, rooms: string[]][] = [];
+      do {
+        await next();
+        seen.push([casa['pose'].at.z, casa['seen'].map((it) => it.id)]);
+      } while (casa.here !== home || casa.flying);
+      return { seen, pace: casa.pace };
+    }, [to, home]);
+    // The gym draws less often while somebody works out, and only then.
+    expect((await back('gym/workout', 'gym')).pace).toBe(0);
+    await land(page, 'gym');
+    await page.evaluate(() => void window.casa.go(''));
+    await land(page, '');
+    for (const to of ['music', 'backroom']) {
+      const { seen } = await back(to, '');
+      await land(page, '');
+      // They never got as far as the wall.
+      for (const [z, rooms] of seen) {
+        expect(z).toBeGreaterThan(WALL.front);
+        expect(rooms[0]).toBe('');
+      }
+    }
+  });
+
   test('for somebody who does not want things to move', async ({ visit, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await visit('', { answers: world });

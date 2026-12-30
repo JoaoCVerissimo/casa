@@ -32,6 +32,9 @@ const small = (rank: string, suit: number): HTMLElement => h('span', { class: su
 const shown = (cards: readonly number[]): HTMLElement[] => cards.map((c) => h('span', { role: 'img', 'aria-label': cardName(c) }, small(FACES[rankOf(c)]!, suitOf(c))));
 const example = (text: string): HTMLElement => h('span', { class: 'cards', 'aria-hidden': 'true' }, text.split(' ').map((it) => small(it[0] === 'T' ? '10' : it[0]!, 'shdc'.indexOf(it[1]!))));
 
+/** After every change, the keys take a moment, in milliseconds. Whoever taps twice would decide about cards they have not seen yet. */
+const LOOK = 400;
+
 /** What stands next to the table: who is there, what is going on, and everything somebody can do about it. */
 export function mount({ body }: Desk): Hand {
   const game = host();
@@ -80,7 +83,9 @@ export function mount({ body }: Desk): Hand {
   /** Only for whoever listens instead of looking: there is not much time left. */
   const hurry = h('p', { class: 'aside', role: 'status' });
 
-  const decide = (move: Move, to = 0) => act(() => game.at!.act(move, to));
+  const decide = (move: Move, to = 0) => () => {
+    if (!looking) act(() => game.at!.act(move, to))();
+  };
   const folds = key('Fold', decide('fold'), true);
   const stays = key('Check', () => decide(game.at?.may?.owes ? 'call' : 'check')());
   const raises = key('Raise', () => decide('raise', much())());
@@ -108,6 +113,17 @@ export function mount({ body }: Desk): Hand {
     slider.setAttribute('aria-valuetext', plain(to));
   };
   const moves = h('div', { class: 'moves', hidden: true }, h('div', { class: 'row' }, folds, stays, raises), amounts);
+  /** They have something new to look at. */
+  let looking = 0;
+  const look = () => {
+    clearTimeout(looking);
+    // Without `disabled`, because that would take the keys away from whoever has just reached one with the keyboard.
+    for (const it of [folds, stays, raises]) it.setAttribute('aria-disabled', 'true');
+    looking = window.setTimeout(() => {
+      looking = 0;
+      for (const it of [folds, stays, raises]) it.removeAttribute('aria-disabled');
+    }, LOOK);
+  };
 
   const deals = key('Deal', act(() => void game.at!.begin()));
   const buys = key('More chips', act(() => void game.at!.buy()));
@@ -115,7 +131,8 @@ export function mount({ body }: Desk): Hand {
   const leaves = twice('Leave the table', 'Really? Your chips stay here', () => game.state?.phase === 'play' && !!game.at?.chair?.plays, async () => {
     const { at } = game;
     await at?.leave();
-    if (!at?.chair) game.join(null);
+    // If nobody answers, they can go all the same. The chair is free again by itself after a while.
+    if (!at?.chair || at.lost) game.join(null);
   });
   /** For whoever has no chair: back to where they can open a table of their own. */
   const goes = key('Look for another table', () => game.join(null), true);
@@ -133,10 +150,10 @@ export function mount({ body }: Desk): Hand {
     keys([['F', 'Fold'], ['C', 'Check or call'], ['R', 'Raise to what the slider says'], ['↑ ↓', 'Raise more or less'], ['D', 'Deal']]),
     h('details', { class: 'ranking' }, h('summary', null, 'What beats what'), h('ol', null, RANKING.map(([title, cards, what]) => h('li', null, h('b', null, title), example(cards), h('span', null, what))))),
     h('details', null, h('summary', null, 'How a hand goes'),
-      h('p', null, `Everybody gets two cards that nobody else can see. Before that, two of them have put in the blinds, ${plain(BIG / 2)} and ${plain(BIG)} chips, so that there is something to play for. The button shows who has dealt, and moves on after every hand.`),
+      h('p', null, `Everybody gets two cards that nobody else can see. Before that, two of them have put in the blinds, ${plain(BIG / 2)} and ${plain(BIG)} chips, so that there is something to play for. The button shows who has dealt. It goes around the table, and the blinds go with it.`),
       h('p', null, 'Then the cards in the middle come, three at first, then one, then another one. They belong to everybody. Before the first ones and after each time, everybody can put in more, go along with it, or give up their cards.'),
       h('p', null, 'If there is more than one left in the end, the best five out of seven win: your two and the five in the middle. You can win without that, if everybody else has given up.'),
-      h('p', null, `You have ${THINK / 1000} seconds to decide. Whoever does not answer sits out until they come back, and after ten minutes their chair is free again.`)),
+      h('p', null, `You have ${THINK / 1000} seconds to decide. Whoever does not answer sits out until they come back, and after ten minutes their chair is free again. Whoever sits down once more gets the chips they had.`)),
     h('p', { class: 'source' }, 'The cards are shuffled and dealt by the server, with dice that nobody can predict, and it only sends you the ones you may see. A table goes away by itself a day after the last card.'));
 
   /* Keeping it up to date ----------------------------------------------------------------------- */
@@ -144,7 +161,8 @@ export function mount({ body }: Desk): Hand {
   const call = caller(body, 'Your turn.');
   let version = '';
   let turn = false;
-  let step = -1;
+  /** What they have decided about last, and at which table. */
+  let step = '';
   const show = () => {
     const { at, state, problem: trouble } = game;
     const chair = at?.chair ?? null;
@@ -179,17 +197,19 @@ export function mount({ body }: Desk): Hand {
     moves.hidden = !at.may;
     if (at.may) {
       const { owes, raise } = at.may;
+      const about = `${state.table} ${state.step}`;
       stays.textContent = owes ? (owes >= chair!.chips ? `All in, ${plain(owes)}` : `Call ${plain(owes)}`) : 'Check';
       raises.hidden = amounts.hidden = !raise;
-      if (raise && step !== state.step) {
+      if (raise && step !== about) {
         slider.min = String(raise[0]);
         // The last step is as long as it has to be.
         slider.max = String(raise[0] + Math.ceil((raise[1] - raise[0]) / STEP) * STEP);
         slider.value = String(raise[0]);
       }
       bids();
+      if (step !== about) look();
       if (!turn && !document.hidden) sound('ten', 0.35);
-      step = state.step;
+      step = about;
     }
     turn = !!at.may;
 
@@ -226,7 +246,8 @@ export function mount({ body }: Desk): Hand {
     const it = { f: folds, c: stays, r: raises, d: deals }[k];
     if (it?.offsetParent) {
       e.preventDefault();
-      it.click();
+      // Whoever holds it down means it once.
+      if (!e.repeat) it.click();
     } else if ((k === 'arrowup' || k === 'arrowdown') && slider.offsetParent && e.target !== slider) {
       e.preventDefault();
       slider.value = String(Number(slider.value) + (k === 'arrowup' ? BIG : -BIG));

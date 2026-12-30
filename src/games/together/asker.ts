@@ -3,6 +3,9 @@ import { later, pace } from './pace';
 
 /** By these, somebody shows that they are still there. */
 const STIRS = ['pointermove', 'pointerdown', 'keydown'] as const;
+/** So many times in a row the server may say that it is closed before anybody believes it who was playing there just now. That takes about two minutes. */
+const STUMBLES = 7;
+const closed = (it: object): boolean => 'why' in it && it.why === 'closed';
 
 /** The address of one of the small servers. */
 export const doorOf = (name: string): string => `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/${name}/`;
@@ -36,6 +39,8 @@ export abstract class Asker<Ask extends object, Reply extends object> extends He
     super();
   }
 
+  /** How things are at the table, as far as anybody here knows. */
+  abstract state: object | null;
   /** Asks how things are. */
   abstract look(): Promise<void>;
   /** What the server has said to that. */
@@ -90,6 +95,8 @@ export abstract class Asker<Ask extends object, Reply extends object> extends He
       // Once can happen to anybody.
     }
     if (turn !== this.turn) return;
+    // It also says so if nothing but this one question went wrong. In the middle of a game, that is no reason to stop asking.
+    if (got && closed(got) && this.state && this.tries < STUMBLES) got = null;
     this.tries = got ? 0 : this.tries + 1;
     this.lost = this.tries > 1;
     if (got) this.take(got, it);

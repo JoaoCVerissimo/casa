@@ -4,8 +4,8 @@
  * mind a few seconds more.
  *
  * What costs nothing ends at half a million questions a month at Upstash, and at a million at Vercel, where the whole house
- * would be closed after that. So the database has to be the first one that has had enough. Then it says so, and nobody asks
- * any more, see `shared.ts`.
+ * would be closed after that. So the database has to be the first one that has had enough. Then the server says so, and
+ * after a few more tries nobody asks any more, see `asker.ts`.
  */
 
 const [MINUTE, HOUR] = [60, 3600];

@@ -44,6 +44,12 @@ async function turn(...both: [Page, Page]): Promise<[next: Page, waits: Page]> {
   return (await button(both[0], 'Fold').isVisible()) ? both : [both[1], both[0]];
 }
 
+/** Presses a key about a decision, once there has been time to see what it is about. */
+async function press(page: Page, key: string): Promise<void> {
+  await expect(button(page, 'Fold')).toBeEnabled();
+  await page.keyboard.press(key);
+}
+
 test.describe('the bookcase in the games room', () => {
   test('is a door for whoever pulls the right book', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('games/');
@@ -316,14 +322,36 @@ test.describe('poker', () => {
     await next.keyboard.press('ArrowUp');
     await next.keyboard.press('ArrowUp');
     await expect(button(next, 'Raise to 40')).toBeVisible();
-    await next.keyboard.press('r');
+    await press(next, 'r');
     await expect(news(waits)).toHaveText(/ raises to 40\. Your turn\. It takes 30 chips to stay in\./, soon);
-    await waits.keyboard.press('c');
+    await press(waits, 'c');
     await expect(news(waits)).toHaveText(/the table shows|thinking|Your turn/);
     await expect(mine(waits).getByRole('img')).toHaveCount(5);
     const [then] = await turn(ana, rui);
-    await then.keyboard.press('f');
+    await press(then, 'f');
     await expect(news(then)).toHaveText(/wins 80 chips\. Everybody else has folded\./);
+  });
+
+  test('does not take a second tap for an answer to what nobody has seen yet', async ({ visit, friend }) => {
+    const [ana, rui, code] = await two(visit, friend);
+    await button(ana, 'Deal').click();
+    const [first, second] = await turn(ana, rui);
+    await button(first, 'Call 5').click();
+    await expect(button(second, 'Check')).toBeEnabled(soon);
+    // After the check come three cards, and it is up to the same one again. The key is in the same spot, and says the same.
+    const { step } = await look(ana, code);
+    await second.evaluate(async () => {
+      const check = [...document.querySelectorAll<HTMLElement>('.here .moves button')].find((it) => it.textContent === 'Check')!;
+      check.click();
+      while (check.offsetParent) await new Promise(requestAnimationFrame);
+      while (!check.offsetParent) await new Promise(requestAnimationFrame);
+      check.click();
+    });
+    await expect(mine(second).getByRole('img')).toHaveCount(5);
+    await second.waitForTimeout(700);
+    expect((await look(ana, code)).step).toBe(step + 1);
+    await button(second, 'Check').click();
+    await expect.poll(async () => (await look(ana, code)).step, soon).toBe(step + 2);
   });
 
   test('can be watched, without seeing anybody’s cards', async ({ visit, friend }) => {
@@ -419,12 +447,81 @@ test.describe('poker', () => {
     await expect(sheet(ana).getByRole('alert')).toHaveCount(0);
   });
 
-  test('asks nobody once somebody has left the table', async ({ visit }) => {
+  test('goes on asking when the server has stumbled in the middle of a game', async ({ visit, friend }) => {
+    const [ana, rui] = await two(visit, friend);
+    let times = 0;
+    await rui.route('**/api/poker/', (route) => (++times < 3 ? route.fulfill({ json: { why: 'closed' } }) : route.fallback()));
+    await expect.poll(() => times, soon).toBeGreaterThan(0);
+    await button(ana, 'Deal').click();
+    await expect(mine(rui).getByRole('img')).toHaveCount(2, soon);
+    await expect(sheet(rui).getByRole('alert')).toHaveCount(0);
+  });
+
+  test('lets somebody go whose table has been cleared away meanwhile', async ({ visit }) => {
+    const page = await visit('backroom/poker/');
+    await open(page);
+    await expect(button(page, 'Leave the table')).toBeVisible();
+    await page.route('**/api/poker/', (route) => route.fulfill({ json: { why: 'gone' } }));
+    await expect(sheet(page).getByRole('alert')).toHaveText(/^There is no such table\./, soon);
+    await expect(button(page, 'Leave the table')).toBeHidden();
+    await expect(button(page, 'Back to your table')).toBeHidden();
+    await page.unroute('**/api/poker/');
+    await open(page);
+    await expect(sheet(page).getByRole('alert')).toHaveCount(0);
+  });
+
+  test('lets somebody go even if nobody answers, and back to their chair', async ({ visit, context }) => {
+    const page = await visit('backroom/poker/', { fine: SILENCE });
+    await open(page);
+    await context.route('**/api/poker/', (route) => route.abort());
+    await expect(sheet(page).getByRole('alert')).toHaveText('Nobody answers at the moment. I keep trying.', soon);
+    await button(page, 'Leave the table').click();
+    await expect(button(page, 'Open a table')).toBeVisible();
+    await context.unroute('**/api/poker/');
+    await button(page, 'Back to your table').click();
+    await expect(news(page)).toHaveText('Nobody else is here yet.', soon);
+  });
+
+  test('knows somebody again who never heard that they had got a chair', async ({ visit, friend }) => {
+    const ana = await visit('backroom/poker/');
+    const code = await open(ana);
+    const rui = await friend('backroom/poker/', { hash: code, fine: SILENCE });
+    await called(rui, 'Rui');
+    // The server hears it, but its answer gets lost, and so does everything after that.
+    await rui.route('**/api/poker/', async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await button(rui, 'Sit down').click();
+    await expect(chairs(ana)).toHaveCount(2, soon);
+    await rui.unroute('**/api/poker/');
+    await rui.reload();
+    await expect(news(rui)).toHaveText('There are two of you. Whoever wants to can deal.', soon);
+    await expect(chairs(rui)).toHaveCount(2);
+  });
+
+  test('asks nobody once somebody has left the table, or turned around on the way there', async ({ visit }) => {
     const page = await visit('backroom/poker/');
     await open(page);
     let asked = 0;
     page.on('request', (r) => r.url().includes('/api/poker') && asked++);
     await expect.poll(() => asked, soon).toBeGreaterThan(0);
+    // Whoever stays after all still wants to know what is going on.
+    await page.evaluate(() => {
+      void window.casa.go('games');
+      void window.casa.go('backroom/poker');
+    });
+    asked = 0;
+    await expect.poll(() => asked, soon).toBeGreaterThan(1);
+    await page.keyboard.press('Escape');
+    await land(page, 'backroom');
+    asked = 0;
+    await page.waitForTimeout(4500);
+    expect(asked).toBe(0);
+    await page.evaluate(async () => {
+      void window.casa.go('backroom/poker');
+      while (window.casa.here !== 'backroom/poker') await new Promise(requestAnimationFrame);
+    });
     await page.keyboard.press('Escape');
     await land(page, 'backroom');
     asked = 0;

@@ -243,6 +243,8 @@ Up to six people sit at a table in the back room, see `src/backroom/poker/`. It 
 - **Everybody sees the table from their own chair.** `layout.ts` turns it around, and has two sizes: the whole table, and a closer one for a phone. A test makes sure that nothing in there lies on top of anything else.
 - **`hands.ts` says which hand wins.** The tests go through all 2,598,960 hands of five cards and compare how many there are of each kind with the numbers everybody can look up.
 - **There is an end to everything** here as well: 45 seconds to decide, ten minutes until the chair of somebody who does not answer is free again, 60 new tables a day, and a day until one that nobody touches gets cleared away.
+- **What somebody had waits for them** (`former`), or getting up would be a way to get new chips. And whoever gets up right after a hand keeps the chair until the next one, because it still says there who has won.
+- **One bad answer is not the end.** The server says that it is closed whenever something goes wrong behind it, and that may only have been this one question. So a browser in the middle of a game asks a few more times before it believes it (`STUMBLES` in `asker.ts`).
 
 ### The lists of the best
 

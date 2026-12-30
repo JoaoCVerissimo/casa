@@ -42,6 +42,8 @@ interface Goal {
   stays: boolean;
   tilt: number;
   wait: number;
+  /** What is on it from then on. Until it sets out, it still shows what it was before. */
+  card?: number;
 }
 /** One of the seventeen places where a card can be: two for everybody, and five in the middle. */
 interface Card {
@@ -149,6 +151,7 @@ export function poker(casa: Casa, renderer: THREE.WebGLRenderer, lamp: THREE.Obj
   const set = (it: Card) => {
     const [next] = it.goals;
     if (!next) return;
+    if (next.card !== undefined) it.card = next.card;
     it.from = { x: it.x, z: it.z, wide: it.wide, tilt: it.tilt, up: it.up };
     it.gone = 0;
     it.wait = next.wait;
@@ -193,8 +196,7 @@ export function poker(casa: Casa, renderer: THREE.WebGLRenderer, lamp: THREE.Obj
       } else if (dealt || !was!.chairs[k >> 1]?.plays) wait = (it.goals.length ? 0.1 : 0.45) + (order.indexOf(k >> 1) + (k & 1) * order.length) * APART;
       else if (over) wait = 0.25;
       if (!it.there && !it.goals.length) Object.assign(it, { x: DECK[0], z: DECK[1], wide: wideOf('theirs'), tilt: 0, up: 0 });
-      it.card = to.card;
-      send(it, { ...to.goal, wait });
+      send(it, { ...to.goal, wait, card: to.card });
     });
 
     heap(s, now, dealt);

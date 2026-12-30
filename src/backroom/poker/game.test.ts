@@ -273,6 +273,85 @@ describe('whoever', () => {
     expect(game.won.reduce((sum, w) => sum + w.chips, 0)).toBe(900);
   });
 
+  it('gets up after winning keeps their chair until the next hand, because it says there who has won', () => {
+    table('Ana', 'Rui', 'Eva', 'Leo', 'Mia', 'Zoe');
+    begin(game, now, any);
+    for (const name of ['Leo', 'Mia', 'Zoe', 'Ana', 'Rui']) does(name, 'fold');
+    const { seat } = game.won[0]!;
+    expect(game.seats[seat]!.name).toBe('Eva');
+    leave(game, seat, now);
+    // Somebody else would read that they have won.
+    expect(sit(game, 'id Tom', 'Tom')).toBe(false);
+    expect(game.seats[seat]!.name).toBe('Eva');
+    tick(game, now + PAUSE, any);
+    expect(game.seats[seat]).toBeNull();
+    expect(game.phase).toBe('play');
+    expect(sit(game, 'id Tom', 'Tom')).toBe(true);
+  });
+
+  it('comes back gets the chips they had, and new ones only if there were none left', () => {
+    table('Ana', 'Rui');
+    of('Ana').chips = 10;
+    leave(game, 0, now);
+    sit(game, 'id Ana', 'Ana');
+    expect(of('Ana')).toMatchObject({ chips: 10, bought: 1 });
+    of('Ana').chips = 0;
+    leave(game, 0, now);
+    sit(game, 'id Ana', 'Ana');
+    expect(of('Ana')).toMatchObject({ chips: START, bought: 2 });
+    // In the middle of a hand, it is still the same chair. But the cards are gone.
+    begin(game, now, any);
+    leave(game, 0, now);
+    expect(game.phase).toBe('over');
+    expect(sit(game, 'id Ana', 'Ana')).toBe(true);
+    expect(game.seats.filter(Boolean)).toHaveLength(2);
+    expect(of('Ana')).toMatchObject({ chips: START - SMALL, left: false, folded: true });
+    tick(game, now + PAUSE, any);
+    expect(of('Ana').cards).toHaveLength(2);
+    // The same for whoever has been away for so long that the chair was given away.
+    rest(game, 0, true, now);
+    tick(game, now += PAUSE * 10, any);
+    tick(game, now += PAUSE * 10, any);
+    expect(game.phase).toBe('before');
+    const { chips: had } = of('Ana');
+    tick(game, now += GONE, any);
+    expect(of('Ana')).toBeUndefined();
+    sit(game, 'id Ana', 'Ana');
+    expect(of('Ana').chips).toBe(had);
+  });
+
+  it('has put in the big blind does not have to do so again right after, whoever comes and goes', () => {
+    table('Ana', 'Rui', 'Eva');
+    begin(game, now, any);
+    expect(of('Eva').bet).toBe(BIG);
+    does('Ana', 'fold');
+    does('Rui', 'fold');
+    // The one with the button gets up, and only two are left.
+    leave(game, 0, now);
+    tick(game, now += PAUSE, any);
+    expect([of('Rui').bet, of('Eva').bet]).toEqual([BIG, SMALL]);
+    expect(game.seats[game.button]!.name).toBe('Eva');
+
+    const roll = dice(7);
+    let before = 'Rui';
+    let [hands, news] = [0, 0];
+    for (let i = 0; i < 600; i++) {
+      // Whoever is asked folds, until the hand is over.
+      while (game.phase === 'play') does(who(), 'fold');
+      const there = game.seats.flatMap((p, seat) => (p && !p.left ? [seat] : []));
+      if (there.length > 2 && roll() < 0.4) leave(game, there[Math.floor(roll() * there.length)]!, now);
+      else if (roll() < 0.6) sit(game, `id ${++news}`, `Nr ${news}`);
+      tick(game, now += PAUSE, any);
+      const big = game.seats.filter((p) => p?.bet === BIG);
+      expect(big).toHaveLength(1);
+      expect(big[0]!.name).not.toBe(before);
+      before = big[0]!.name;
+      hands++;
+    }
+    expect(hands).toBe(600);
+    expect(news).toBeGreaterThan(50);
+  });
+
   it('comes to a full table, or for the second time, does not get a chair', () => {
     ['Ana', 'Ana', 'ana', 'Rui', 'Eva', 'Tom'].forEach((name, i) => sit(game, i < 3 ? `id ${i}` : `id ${name}`, name));
     expect(game.seats.map((p) => p!.name)).toEqual(['Ana', 'Ana 2', 'ana 3', 'Rui', 'Eva', 'Tom']);

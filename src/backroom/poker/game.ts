@@ -22,6 +22,8 @@ export const [PAUSE, TURN] = [7000, 1600];
 export const GONE = 600_000;
 /** So many things that happened are kept, for whoever was not looking. */
 const NEWS = 16;
+/** Of so many who have got up, the table still knows how many chips they had. */
+const FORMER = 12;
 
 export interface Player {
   name: string;
@@ -69,6 +71,8 @@ export interface Game {
   hand: number;
   step: number;
   button: number;
+  /** Who has put in the big blind last, or -1. */
+  big: number;
   /** Whose turn it is, or -1. */
   turn: number;
   /** What nobody has seen yet, the next one first. */
@@ -82,6 +86,8 @@ export interface Game {
   /** Whether everybody who was still there in the end has to show their cards. */
   shown: boolean;
   won: Won[];
+  /** What those had who have got up. It waits for them, or getting up would be a way to get new chips. */
+  former: Pick<Player, 'id' | 'chips' | 'bought'>[];
   news: Said[];
   /** The number of the next piece of news. */
   next: number;
@@ -89,7 +95,7 @@ export interface Game {
 
 export type Shuffle = () => number[];
 
-export const fresh = (): Game => ({ seats: Array.from({ length: CHAIRS }, () => null), phase: 'before', hand: 0, step: 0, button: -1, turn: -1, deck: [], board: [], high: 0, raise: BIG, until: 0, shown: false, won: [], news: [], next: 1 });
+export const fresh = (): Game => ({ seats: Array.from({ length: CHAIRS }, () => null), phase: 'before', hand: 0, step: 0, button: -1, big: -1, turn: -1, deck: [], board: [], high: 0, raise: BIG, until: 0, shown: false, won: [], former: [], news: [], next: 1 });
 
 const say = (game: Game, who: string, what: Said['what'], much = 0): void => {
   game.news = [...game.news, { n: game.next++, who, what, much }].slice(-NEWS);
@@ -141,9 +147,18 @@ const pay = (p: Player, much: number): number => {
 };
 
 const gone = (p: Player, now: number): boolean => p.left || (p.away > 0 && now - p.away > GONE);
+/** Somebody's chair is free again. */
+function free(game: Game, seat: number): void {
+  const { id, chips, bought } = game.seats[seat]!;
+  game.seats[seat] = null;
+  game.former = [...game.former.filter((it) => it.id !== id), { id, chips, bought }].slice(-FORMER);
+}
 /** Nobody gets anything any more, and whoever is not coming back makes room. */
 function clear(game: Game, now: number): void {
-  game.seats = game.seats.map((p) => (!p || gone(p, now) ? null : { ...p, bet: 0, put: 0, cards: [], folded: false, faced: null }));
+  game.seats.forEach((p, seat) => {
+    if (p && gone(p, now)) free(game, seat);
+    else if (p) Object.assign(p, { bet: 0, put: 0, cards: [], folded: false, faced: null } satisfies Partial<Player>);
+  });
   Object.assign(game, { board: [], deck: [], won: [], shown: false, turn: -1, high: 0, raise: BIG, until: 0, phase: 'before' } satisfies Partial<Game>);
 }
 
@@ -153,14 +168,17 @@ function deal(game: Game, now: number, shuffle: Shuffle): boolean {
   const all = ready(game);
   if (all.length < 2) return false;
   const next = (from: number) => after(from).find((i) => all.includes(i))!;
+  const last = (from: number) => after(from).slice(0, -1).findLast((i) => all.includes(i))!;
   game.hand++;
   game.step++;
   game.phase = 'play';
-  game.button = next(game.button);
-  game.deck = shuffle();
+  // The big blind goes around, and the rest follows from that. If the button did, somebody would have to put it in twice as
+  // soon as anybody comes or goes. In the first hand, the first one has the button.
+  const big = (game.big = game.big < 0 ? all[Math.min(2, all.length - 1)]! : next(game.big));
+  const small = last(big);
   // With only two of them, whoever has the button puts in less, and begins.
-  const small = all.length === 2 ? game.button : next(game.button);
-  const big = next(small);
+  game.button = all.length === 2 ? small : last(small);
+  game.deck = shuffle();
   for (let k = 0; k < 2; k++) for (const i of after(game.button)) if (all.includes(i)) game.seats[i]!.cards.push(game.deck.shift()!);
   say(game, '', 'deal', game.hand);
   say(game, game.seats[small]!.name, 'small', pay(game.seats[small]!, SMALL));
@@ -305,14 +323,27 @@ export function act(game: Game, seat: number, step: number, move: Move, to: numb
   return true;
 }
 
-/** Takes the first chair that is free. If somebody of that name is there already, the new one gets a number. */
+/**
+ * Takes the first chair that is free. If somebody of that name is there already, the new one gets a number. Whoever has
+ * been here before gets the chips they had, and new ones only if there were none left.
+ */
 export function sit(game: Game, id: string, name: string): boolean {
+  if (seatOf(game, id) >= 0) return false;
+  // Until the hand is over, not even the chair is gone.
+  const mine = game.seats.find((p) => p?.id === id);
+  if (mine) {
+    mine.left = false;
+    if (mine.chips) mine.away = 0;
+    say(game, mine.name, 'sits');
+    return true;
+  }
   const seat = game.seats.indexOf(null);
-  if (seat < 0 || seatOf(game, id) >= 0) return false;
+  if (seat < 0) return false;
+  const old = game.former.find((it) => it.id === id);
   const taken = (it: string) => game.seats.some((p) => p?.name.toLowerCase() === it.toLowerCase());
   let called = name;
   for (let n = 2; taken(called); n++) called = `${name} ${n}`;
-  game.seats[seat] = { name: called, id, chips: START, bet: 0, put: 0, cards: [], folded: false, faced: null, away: 0, left: false, bought: 1 };
+  game.seats[seat] = { name: called, id, chips: old?.chips || START, bet: 0, put: 0, cards: [], folded: false, faced: null, away: 0, left: false, bought: old ? old.bought + (old.chips ? 0 : 1) : 1 };
   say(game, called, 'sits');
   return true;
 }
@@ -320,16 +351,16 @@ export function sit(game: Game, id: string, name: string): boolean {
 /** Begins, once there are two of them. After that, one hand follows the other. */
 export const begin = (game: Game, now: number, shuffle: Shuffle): boolean => game.phase === 'before' && ready(game).length > 1 && deal(game, now, shuffle);
 
-/** Gets up. What they have put in stays where it is. */
+/** Gets up. What they have put in stays where it is, and whoever had cards keeps their chair until the next hand: it still says there who has won. */
 export function leave(game: Game, seat: number, now: number): boolean {
   const p = game.seats[seat]!;
   say(game, p.name, 'leaves');
-  if (game.phase !== 'play' || !p.cards.length) {
-    game.seats[seat] = null;
+  if (!p.cards.length) {
+    free(game, seat);
     return true;
   }
   p.left = true;
-  if (p.folded) return true;
+  if (p.folded || game.phase !== 'play') return true;
   p.folded = true;
   // It may have been up to them, or to somebody who has nobody left to answer to now.
   if (live(game).length < 2 || game.turn === seat || !asked(game, game.turn)) {

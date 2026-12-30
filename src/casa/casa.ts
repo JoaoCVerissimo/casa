@@ -216,6 +216,21 @@ export class Casa {
     return isPlace(thing) ? thing : undefined;
   }
 
+  /** The place that knows somebody is there, or on their way to it. */
+  private near: Place | undefined;
+  private approach(id: string): void {
+    const place = this.place(id);
+    if (place === this.near) return;
+    this.near = place;
+    place?.approach?.();
+  }
+  /** Also for whoever changes their mind before they get there. Otherwise it would wait for them, and hear every key they press somewhere else. */
+  private leave(): Promise<void> | void {
+    const { near } = this;
+    this.near = undefined;
+    return near?.leave?.();
+  }
+
   private rootOf(id: string): HTMLElement {
     return this.place(id)?.root ?? this.halls.get(this.roomOf(id))!.root;
   }
@@ -293,6 +308,13 @@ export class Casa {
     return next && this.ready.has(next) ? [room, next] : [room];
   }
 
+  /** The room the camera is in. On the way, that is not always the one somebody is heading for. */
+  private get inside(): string {
+    if (!this.flight?.path) return this.roomOf(this.here);
+    const [outer, inner] = this.seen;
+    return inner && this.pose.at.z <= wayTo(inner.id)!.front ? inner.id : outer!.id;
+  }
+
   /* Coming in ------------------------------------------------------------------------------- */
 
   async start(at: string): Promise<void> {
@@ -302,7 +324,7 @@ export class Casa {
     await this.enter(first);
     this.resize();
     this.pose = this.view(this.here);
-    this.place(this.here)?.approach?.();
+    this.approach(this.here);
     this.pose = this.view(this.here);
     this.paint(0);
     this.settle(true);
@@ -369,7 +391,10 @@ export class Casa {
     if (remember) history.pushState(null, '', `${this.address(to)}${hash}`);
     const turn = ++this.leaving;
     // Changed their mind before they set out.
-    if (to === this.here && !this.flight) return this.settle();
+    if (to === this.here && !this.flight) {
+      this.approach(to);
+      return this.settle();
+    }
     const from = this.here;
     const [a, b] = [this.roomOf(from), this.roomOf(to)];
     const old = this.place(from);
@@ -378,15 +403,15 @@ export class Casa {
     this.home.hidden = true;
     this.root.dataset.walking = '';
     // There may be others in between, like the library. They have to be there as well.
-    const way = walk(a, b);
-    const coming = Promise.all(way.map((id) => this.enter(id)));
+    const coming = Promise.all(walk(a, b).map((id) => this.enter(id)));
     // Somebody opens the doors while the rooms behind them get ready.
-    if (a !== b) for (const id of way) this.things.get(id)?.reach?.(true);
+    const doors = walk(this.inside, b);
+    if (doors.length > 1) for (const id of doors) this.things.get(id)?.reach?.(true);
     this.wake();
-    if (!this.flight) await old?.leave?.();
-    let rooms: Room[];
+    const left = this.leave();
+    if (!this.flight) await left;
     try {
-      rooms = await coming;
+      await coming;
     } catch {
       // No connection, perhaps. A fresh start either works or says what is wrong. But only if they still want to go there.
       if (turn === this.leaving) location.assign(`${this.address(to)}${hash}`);
@@ -394,14 +419,18 @@ export class Casa {
     }
     if (turn !== this.leaving) return;
     for (const t of this.things.values()) t.reach?.(false);
-    this.place(to)?.approach?.();
+    this.approach(to);
     if (!to.includes('/') && this.above(from) === to) this.show(from);
     const goal = this.view(to);
+    // Whoever turns around may not have got through the first door yet.
+    const rooms = walk(this.inside, b).map((id) => this.rooms.get(id)!);
     const room = rooms.at(-1)!;
-    this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), patience: new Patience(0.09), shares: new Map(this.shares), legs: [{ rooms: [room], until: 1 }], share: 0 };
-    if (a === b) {
-      const what = this.place(to) ?? old;
-      this.flight.eye = what?.middle?.() ?? (what ?? this.things.get(to))?.handle.getCenter(new THREE.Vector3());
+    // Then it falls shut behind them, and until then there is something to see in it.
+    const sight = this.flight?.path && this.seen[0] === room ? this.seen : [room];
+    this.flight = { from: this.pose, to, long: 0, gone: 0, last: performance.now(), patience: new Patience(0.09), shares: new Map(this.shares), legs: [{ rooms: sight, until: 1 }], share: 0 };
+    if (rooms.length < 2) {
+      const what = a === b ? (this.place(to) ?? old) : undefined;
+      this.flight.eye = what?.middle?.() ?? (what ?? (a === b ? this.things.get(to) : undefined))?.handle.getCenter(new THREE.Vector3());
       if (this.flight.eye) this.flight.eye = this.flight.eye.clone().setY(this.flight.eye.y + (room.floor ?? 0));
       this.flight.long = 900 + Math.min(1100, this.pose.at.distanceTo(goal.at) * 52);
     } else {
@@ -740,7 +769,8 @@ export class Casa {
     }
     if (landed) {
       this.flight = null;
-      this.settle();
+      // Unless they already want to go somewhere else, and only wait for the room to be ready.
+      if (this.heading === this.here) this.settle();
     }
     return busy ? 0 : soon;
   }
