@@ -48,6 +48,9 @@ test.describe('finding something in the house', () => {
       // The upper half of the window is all there is when the keyboard is up.
       const box = (await field(page).boundingBox())!;
       expect(box.y + box.height).toBeLessThan(664 / 3);
+      // An older Safari would take the keyboard away from the field here, and the list with it, before the finger is up again.
+      const taken = await fits(page).first().evaluate((it) => ['pointerdown', 'mousedown'].filter((kind) => it.dispatchEvent(new MouseEvent(kind, { bubbles: true, cancelable: true }))));
+      expect(taken).toEqual([]);
       await fits(page).first().tap();
       await land(page, 'games/chess');
     });
