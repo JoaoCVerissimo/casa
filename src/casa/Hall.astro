@@ -51,5 +51,5 @@ const quiet = words && !small ? { tabindex: '-1', 'aria-hidden': 'true' as const
       </div>
     </div>
   </div>
-  {words && <div class:list={['lead', { small }]}><slot /></div>}
+  {words && <div class:list={['lead', { floored: small }]}><slot /></div>}
 </section>

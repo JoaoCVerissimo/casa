@@ -395,11 +395,11 @@ button.spot {
  * The doors of the library, one floor above the other like on the wall. They are only written down where not all of them
  * are in the picture, or where nobody can read their signs.
  */
-.lead.small {
+.lead.floored {
   display: none;
 }
 @media (max-aspect-ratio: 8 / 9), (max-width: 960px) and (max-height: 520px) {
-  .live .lead.small {
+  .live .lead.floored {
     display: block;
   }
 }
@@ -433,15 +433,29 @@ button.spot {
   }
 }
 @media (max-height: 520px) and (min-width: 560px) {
+  /* There is little room, so they lie over the carpet. Otherwise the picture would become so small that a finger hits two things at once. */
+  .live .lead.floored {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: calc(8px + env(safe-area-inset-bottom));
+    padding-block: 0 env(safe-area-inset-bottom);
+  }
   .lead .floors {
     display: flex;
-    justify-content: center;
-    gap: 24px;
+    flex-wrap: nowrap;
+    /* Any closer, and what each of them reaches to either side would take room from the next one. */
+    gap: clamp(15px, 2.5vw, 24px);
     max-width: none;
+    margin: 0;
+    font-size: clamp(15px, 2.65vw, 18px);
 
     > div {
       display: flex;
       gap: inherit;
+    }
+    a::after {
+      inset: 0 -7.5px;
     }
   }
 }

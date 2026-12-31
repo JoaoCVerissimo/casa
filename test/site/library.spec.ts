@@ -26,7 +26,7 @@ test.describe('on a small screen', () => {
 
   test('the doors are written down wherever not all of them are in the picture, and nowhere else', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
-    for (const [width, height, written] of [[1440, 900, false], [1024, 768, false], [1280, 1280, false], [900, 1000, false], [860, 1000, true], [768, 1024, true], [402, 714, true], [390, 664, true], [320, 568, true], [844, 390, true]] as const) {
+    for (const [width, height, written] of [[1440, 900, false], [1024, 768, false], [1280, 1280, false], [900, 1000, false], [860, 1000, true], [768, 1024, true], [402, 714, true], [390, 664, true], [320, 568, true], [844, 390, true], [667, 375, true], [568, 320, true]] as const) {
       const size = `${width} by ${height}`;
       await page.setViewportSize({ width, height });
       await expect(names(page), size).toHaveCount(doors.length);
@@ -80,14 +80,16 @@ test.describe('on a small screen', () => {
 
     test('has room for a thumb on every name, down to the smallest one', async ({ visit }) => {
       const page = await visit();
-      for (const [width, height] of [[390, 664], [320, 568], [844, 390]] as const) {
+      for (const [width, height] of [[390, 664], [320, 568], [844, 390], [568, 320]] as const) {
         await page.setViewportSize({ width, height });
         await expect(names(page).first()).toBeInViewport();
         const all = await names(page).evaluateAll((all) => all.map((a) => {
           const { x, y, width, height } = a.getBoundingClientRect();
+          // A short word reaches further than what is written.
+          const more = -parseFloat(getComputedStyle(a, '::after').left);
           // Whatever is there really is what gets touched, also at its edges.
-          const mine = [[x + 1, y + 2], [x + width - 1, y + height - 2], [x - 5, y + height / 2], [x + width + 4, y + height / 2]].every(([px, py]) => document.elementFromPoint(px!, py!) === a);
-          return { name: a.textContent, mine, wide: width + 14, high: height };
+          const mine = [[x + 1, y + 2], [x + width - 1, y + height - 2], [x - more + 1, y + height / 2], [x + width + more - 1, y + height / 2]].every(([px, py]) => document.elementFromPoint(px!, py!) === a);
+          return { name: a.textContent, mine, wide: width + 2 * more, high: height };
         }));
         expect(all.filter((it) => !it.mine || it.wide < 44 || it.high < 44), `${width} by ${height}`).toEqual([]);
       }
