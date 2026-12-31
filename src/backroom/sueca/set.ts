@@ -30,7 +30,9 @@ const NONE_YET = -1;
 /** How thick a card is. They would be thinner, but then nobody could see which one is on top. */
 const THICK = 0.0005;
 /** How far the ones somebody can play move away from the others, and the one they are about to play. */
-const [READY, PICKED] = [0.013, 0.034];
+const READY = 0.013;
+/** On a phone, it says right above them who plays them. */
+const picks = (tall: boolean): number => (tall ? 0.023 : 0.034);
 /** How long a card is on its way, in seconds: from hand to table, to whoever has won it, back into the pack, and only a little. */
 const [LONG, SWEEP, BACK, SHORT] = [0.32, 0.42, 0.25, 0.13];
 /** When the next one gets dealt, in seconds. All forty together take as long as the server thinks they do. */
@@ -201,7 +203,7 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
           const { card } = papers[i]!;
           const j = order.indexOf(card);
           const to = lying(lies[j] ?? lies[0]!, tall ? WIDE.tall : WIDE.own, true, 0.0012 + j * THICK);
-          to.z -= card === picked ? PICKED : may.includes(card) ? READY : 0;
+          to.z -= card === picked ? picks(tall) : may.includes(card) ? READY : 0;
           go(i, to, SHORT);
         }
         continue;
@@ -242,7 +244,7 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
     trumps.hidden = !round || !s;
     if (s && round) {
       const which = suit(s.trump);
-      if (trumps.dataset.is !== String(which)) trumps.replaceChildren(`Trumps: ${SUITS[which]!} `, h('span', { class: red(which) ? 'red' : '' }, sign(which)));
+      if (trumps.dataset.is !== String(which)) trumps.replaceChildren('Trumps', h('i', null, `: ${SUITS[which]!}`), ' ', h('span', { class: red(which) ? 'red' : '' }, sign(which)));
       trumps.dataset.is = String(which);
     }
   }
@@ -259,7 +261,7 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
     const order = sorted(game.hand, suit(s.trump));
     const lies = own(order.length, tall);
     // The ones to the right lie on top of the others.
-    const j = lies.findLastIndex((it, i) => covers(it, tall ? WIDE.tall : WIDE.own, [p.x - X, p.z - Z], order[i] === picked ? PICKED : 0));
+    const j = lies.findLastIndex((it, i) => covers(it, tall ? WIDE.tall : WIDE.own, [p.x - X, p.z - Z], order[i] === picked ? picks(tall) : 0));
     const card = order[j] ?? NONE_YET;
     return game.may.includes(card) ? card : NONE_YET;
   };

@@ -4,7 +4,7 @@ import { own, sorted } from '../../src/backroom/sueca/layout';
 import { legal, SEATS, standing } from '../../src/backroom/sueca/round';
 import type { Ask, Reply, State } from '../../src/backroom/sueca/wire';
 import { suit } from '../../src/games/patience/rules';
-import { asker, bare, button, called, news, open, sheet, soon } from './evening';
+import { asker, bare, button, called, link, news, open, sheet, soon } from './evening';
 import { expect, PATIENT, SILENCE, tab, test } from './kit';
 import { points } from './tables';
 
@@ -267,6 +267,28 @@ test.describe('Sueca', () => {
       expect(await sheet(page).locator('.touch').evaluate((it) => getComputedStyle(it).touchAction)).toBe('manipulation');
     });
 
+    for (const game of ['poker', 'sueca'])
+      test(`whoever opens a table for ${game}, or comes with a code, gets to see it`, async ({ visit }) => {
+        const page = await visit(`backroom/${game}/`);
+        const all = sheet(page);
+        const down = () => all.evaluate((it) => it.scrollTop);
+        const scroll = async () => {
+          await all.evaluate((it) => it.scrollTo(0, 400));
+          expect(await down()).toBeGreaterThan(200);
+        };
+        await called(page, 'Ana');
+        await scroll();
+        await button(page, 'Open a table').evaluate((it) => (it as HTMLElement).click());
+        await expect(link(page)).toBeVisible();
+        await expect.poll(down).toBe(0);
+        // The same for whoever has left the page, and wants to go on.
+        await visit(`backroom/${game}/`);
+        await scroll();
+        await button(page, 'Back to your table').evaluate((it) => (it as HTMLElement).click());
+        await expect(link(page)).toBeVisible();
+        await expect.poll(down).toBe(0);
+      });
+
     test('everything that is written on the table can be read, and nothing lies on top of it', async ({ visit }) => {
       const page = await visit('backroom/sueca/');
       const code = await open(page, 'Wwwwwwwwwwwwww');
@@ -274,17 +296,30 @@ test.describe('Sueca', () => {
       const signs = sheet(page).locator('.who').filter({ visible: true });
       const check = async (many: number) => {
         await expect(signs).toHaveCount(many, later);
-        const boxes = await signs.evaluateAll((all) => all.map((it) => it.getBoundingClientRect().toJSON() as DOMRect));
+        // Safari has its bars above and below, and leaves less of the window. The last one is what it leaves on a small iPhone.
+        for (const [width, height] of [[390, 700], [375, 560], [390, 844]] as const) {
+          await page.setViewportSize({ width, height });
+          await expect(apart).toPass(soon);
+        }
+      };
+      const apart = async () => {
+        const { width, height } = page.viewportSize()!;
+        const boxes = await signs.evaluateAll((all) => all.map((it) => {
+          const { x, y, right, bottom } = it.getBoundingClientRect();
+          return { what: `${it.textContent}, ${[x, right, y, bottom].map(Math.round).join(' ')}`, x, y, right, bottom };
+        }));
         const edge = (await sheet(page).locator('.sheet').boundingBox())!.y;
         const way = (await page.locator('.home').boundingBox())!;
-        boxes.forEach((a, i) => {
-          expect(a.x, `${i}`).toBeGreaterThanOrEqual(0);
-          expect(a.right, `${i}`).toBeLessThanOrEqual(390);
-          expect(a.y, `${i} and the way back`).toBeGreaterThanOrEqual(way.y + way.height);
-          expect(a.bottom, `${i} and the sheet`).toBeLessThanOrEqual(edge);
-          for (const [k, b] of boxes.entries()) if (k > i) expect(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y, `${i} and ${k}`).toBe(true);
-        });
+        const bad = boxes.flatMap((a, i) => [
+          ...(a.x < 0 || a.right > width ? [`${a.what} is not in the window`] : []),
+          ...(a.y < way.y + way.height || a.bottom > edge ? [`${a.what} is under something`] : []),
+          ...boxes.slice(i + 1).filter((b) => a.right > b.x && b.right > a.x && a.bottom > b.y && b.bottom > a.y).map((b) => `${a.what} and ${b.what}`),
+        ]);
+        expect(bad, `${width} by ${height}`).toEqual([]);
       };
+      // Whoever is away has a second line that says so.
+      for (const key of ['1', '2']) await ask(page, { do: 'rest', table: bare(code), key: key.repeat(32) });
+      await expect(sheet(page).locator('.teams')).toContainText('away, so the house plays', soon);
       await check(4);
       await button(page, 'Deal').click();
       await check(5);

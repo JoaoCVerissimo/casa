@@ -88,8 +88,8 @@ export function taken(ours: boolean, trick: number, tall: boolean): Lies {
 }
 
 /** Where it says who somebody is, by place. */
-export const names = (tall: boolean): readonly Spot[] => (tall ? [[-0.16, 0.145], [0.374, -0.212], [0, -0.425], [-0.374, -0.212]] : [[0, 0.424], [0.5, 0], [0, -0.424], [-0.5, 0]]);
-/** And what is written next to both heaps, or right on them if there is no room, and what is trumps. */
-export const notes = (tall: boolean): { ours: Spot; theirs: Spot; trumps: Spot } => (tall ? { ours: [0.232, 0.135], theirs: [-0.22, -0.295], trumps: [0.272, -0.33] } : { ours: [0.2, 0.104], theirs: [-0.2, -0.104], trumps: [0.29, -0.3] });
+export const names = (tall: boolean): readonly Spot[] => (tall ? [[-0.16, 0.136], [0.374, -0.212], [0, -0.425], [-0.374, -0.212]] : [[0, 0.424], [0.5, 0], [0, -0.424], [-0.5, 0]]);
+/** And what is written next to both heaps, and what is trumps. On a phone, the wood of the table is the only place that is left for it. */
+export const notes = (tall: boolean): { ours: Spot; theirs: Spot; trumps: Spot } => (tall ? { ours: [0.232, 0.135], theirs: [-0.4, -0.425], trumps: [0.4, -0.425] } : { ours: [0.2, 0.104], theirs: [-0.2, -0.104], trumps: [0.29, -0.3] });
 /** What has to be in the picture. */
 export const reach = (tall: boolean): { x: number; far: number; near: number } => (tall ? { x: 0.45, far: -0.47, near: 0.53 } : { x: 0.61, far: -0.462, near: 0.462 });

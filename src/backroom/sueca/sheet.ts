@@ -30,7 +30,7 @@ export function mount({ body }: Desk): Hand {
   const door = doorTo(game, nameNow(), (name) => {
     toTable(body);
     void game.at!.sit(name);
-  });
+  }, () => toTable(body));
 
   /* At the table ---------------------------------------------------------------------------------- */
 
@@ -137,7 +137,9 @@ export function mount({ body }: Desk): Hand {
     if (last) fill(before, 'The last trick: ', last.cards.map((c) => card(face(c), suit(c), called(c))), `, to ${nameOf(state, last.winner)}.`);
 
     deals.hidden = !(chair && state.phase === 'before' && !chair.away);
-    leaves.hidden = rests.hidden = !chair;
+    leaves.hidden = !chair;
+    // Before the first card, there is nothing to play for anybody.
+    rests.hidden = !chair || (state.phase === 'before' && !chair.away);
     goes.hidden = !!chair;
     rests.textContent = chair?.away ? 'I’m back' : 'Let the house play for me';
     rests.classList.toggle('quiet', !chair?.away);

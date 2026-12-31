@@ -16,7 +16,8 @@ export interface Door {
   show(room: boolean): void;
 }
 
-export function doorTo<State extends Common, At extends Evening<State>>(game: Host<State, At>, nameNow: string, sit: (name: string) => void): Door {
+/** `up` brings whoever has scrolled down to the door back to the table. */
+export function doorTo<State extends Common, At extends Evening<State>>(game: Host<State, At>, nameNow: string, sit: (name: string) => void, up: () => void): Door {
   const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
   const name = h('input', { type: 'text', autocomplete: 'given-name', maxLength: LONGEST, spellcheck: false, value: nameNow });
   const naming = field('What the others call you', name, 'Any name will do. Only whoever is at your table can read it.');
@@ -30,9 +31,13 @@ export function doorTo<State extends Common, At extends Evening<State>>(game: Ho
     name.focus();
   };
   const code = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: 'k7m-p2x' });
-  const opens = key('Open a table', calls((it) => void game.open(it)));
-  const enters = key('Go to that table', () => game.enter(code.value), true);
-  const goOn = key('Back to your table', () => game.enter(game.left), true);
+  const opens = key('Open a table', calls((it) => void game.open(it).then(up)));
+  const goes = (table: string) => {
+    game.enter(table);
+    up();
+  };
+  const enters = key('Go to that table', () => goes(code.value), true);
+  const goOn = key('Back to your table', () => goes(game.left), true);
   const sits = key('Sit down', calls(sit));
   /** Whoever has written something presses Enter, or the key on a phone that says so. That only works in a form with a single line in it. */
   const form = (name: string, then: () => HTMLButtonElement, ...all: HTMLElement[]) => h('form', { class: name, onsubmit: (e) => {

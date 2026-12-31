@@ -46,7 +46,7 @@ export function mount({ body }: Desk): Hand {
   const door = doorTo(game, nameNow(), (name) => {
     toTable(body);
     void game.at!.sit(name);
-  });
+  }, () => toTable(body));
 
   /* At the table ---------------------------------------------------------------------------------- */
 

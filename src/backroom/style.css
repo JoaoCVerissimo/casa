@@ -108,6 +108,10 @@
     color: inherit;
     font-family: system-ui, sans-serif;
   }
+  i {
+    color: inherit;
+    font-style: normal;
+  }
   .red {
     color: #ff9c82;
   }
@@ -125,6 +129,10 @@
   /* The two at the sides are close to the edge. */
   [data-backroom='sueca'] .who:not(.near, .note) {
     max-width: 96px;
+  }
+  /* The sign next to the word says which one it is, and it stands in full on the sheet. */
+  [data-backroom='sueca'] .who.note i {
+    display: none;
   }
   [data-backroom='sueca'] .who.near:not([hidden]) {
     display: flex;
