@@ -574,9 +574,16 @@ export class Casa {
     this.size = size.join();
     [this.width, this.height, this.dots] = size;
     this.sharp.fit(this.dots, this.width * this.height * this.dots ** 2);
-    this.renderer.setDrawingBufferSize(...size);
+    this.sized();
   }
   private size = '';
+  /** Three.js rounds the size of a picture down, and that of what it draws into it up or down. With half the dots, that can be one row more than there is, and Firefox says so. */
+  private sized(): void {
+    const { renderer, width, height, dots } = this;
+    renderer.setDrawingBufferSize(width, height, dots);
+    const { width: across, height: down } = renderer.domElement;
+    renderer.setViewport(0, 0, across / dots, down / dots);
+  }
 
   private measure(room: Room): void {
     this.halls.get(room.id)!.resize(room.stand, this.width, this.height);
@@ -754,7 +761,10 @@ export class Casa {
 
     // Whoever has arrived wants to see everything as sharp as it gets.
     const dots = this.sharp.dots(!!this.flight && !landed);
-    if (dots !== this.dots) renderer.setDrawingBufferSize(this.width, this.height, (this.dots = dots));
+    if (dots !== this.dots) {
+      this.dots = dots;
+      this.sized();
+    }
 
     const { clock } = rooms[0]!;
     this.aimed(rooms[0]!);
