@@ -61,7 +61,7 @@ export function mount({ body }: Desk): Hand {
   const folds = key('Fold', decide('fold'), true);
   const stays = key('Check', () => decide(game.at?.may?.owes ? 'call' : 'check')());
   const raises = key('Raise', () => decide('raise', much())());
-  const slider = h('input', { type: 'range', step: String(STEP), 'aria-label': 'How much', oninput: () => bids() });
+  const slider = h('input', { type: 'range', class: 'level plain', step: String(STEP), 'aria-label': 'How much', oninput: () => bids() });
   const quick = (text: string, to: () => number) => key(text, () => {
     slider.value = String(to());
     bids();

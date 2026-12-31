@@ -167,12 +167,6 @@
   display: grid;
   gap: 12px;
 }
-[data-backroom] input[type='range'] {
-  width: 100%;
-  height: 34px;
-  margin: 0;
-  accent-color: var(--leather);
-}
 [data-backroom] .door:not([hidden]) {
   display: contents;
 }
