@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Bright } from '../../casa/bright';
 import { SCREEN } from '../../casa/screen';
 import { Shared } from '../../casa/shared';
+import { spot } from '../../casa/spot';
 import { bring } from '../../lib/bring';
 import { hills, skyline, TALL } from '../patterns';
 import { DOME, MIDDLE } from '../plan';
@@ -203,14 +204,7 @@ export class Dome {
     const map = new THREE.CanvasTexture(this.face.canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     this.moon = new Flat(map, 5);
-    const glow = document.createElement('canvas');
-    glow.width = glow.height = 128;
-    const g = glow.getContext('2d')!;
-    const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    for (const [k, a] of [[0, 1], [0.1, 0.94], [0.16, 0.42], [0.32, 0.15], [0.6, 0.04], [1, 0]] as const) light.addColorStop(k, `rgb(255 255 255 / ${a})`);
-    g.fillStyle = light;
-    g.fillRect(0, 0, 128, 128);
-    this.halo = new Flat(new THREE.CanvasTexture(glow), 4, { blending: THREE.AdditiveBlending, color: '#ffdf9c' });
+    this.halo = new Flat(spot(128, [[0, 1], [0.1, 0.94], [0.16, 0.42], [0.32, 0.15], [0.6, 0.04], [1, 0]]), 4, { blending: THREE.AdditiveBlending, color: '#ffdf9c' });
     sky.add(this.halo.mesh, this.moon.mesh);
     group.add(shell, sky, town);
   }
