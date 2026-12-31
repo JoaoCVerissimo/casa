@@ -391,6 +391,61 @@ button.spot {
   }
 }
 
+/*
+ * The doors of the library, one floor above the other like on the wall. They are only written down where not all of them
+ * are in the picture, or where nobody can read their signs.
+ */
+.lead.small {
+  display: none;
+}
+@media (max-aspect-ratio: 8 / 9), (max-width: 960px) and (max-height: 520px) {
+  .live .lead.small {
+    display: block;
+  }
+}
+.lead .floors {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 0 12px;
+  max-width: 480px;
+  font-size: clamp(15px, 4.9vw, 21px);
+
+  > div {
+    display: contents;
+  }
+  a {
+    position: relative;
+    justify-self: start;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-top: 11px;
+    text-transform: capitalize;
+  }
+  a:first-child {
+    grid-column: 1;
+  }
+  /* "Gym" is a short word for a thumb. */
+  a::after {
+    position: absolute;
+    inset: 0 -7px;
+    content: '';
+  }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .lead .floors {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    max-width: none;
+
+    > div {
+      display: flex;
+      gap: inherit;
+    }
+  }
+}
+
 /* Without the room there is still a page: the hall with its links, or the place you asked for. */
 html:not(.live) {
   .postcard img {

@@ -12,19 +12,24 @@ interface Props {
   title: string;
   here: boolean;
   /**
+   * The words are only there on a small screen, where not everything in the room can be seen at once. So the things
+   * themselves stay the links for everybody who cannot see any of it.
+   */
+  small?: boolean;
+  /**
    * `out` is for what leads out of the house. `over` puts the label above the thing instead of below. `only` means that
    * the words at the bottom say nothing about it, so whoever has no mouse needs this link as well. What has a `key` leads
    * nowhere. It opens the search instead, and so does that key.
    */
   things: readonly { id: string; label: string; out?: string; over?: boolean; only?: boolean; key?: string }[];
 }
-const { room, name, title, here, things } = Astro.props;
+const { room, name, title, here, small, things } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const words = Astro.slots.has('default');
-const quiet = words ? { tabindex: '-1', 'aria-hidden': 'true' as const } : {};
+const quiet = words && !small ? { tabindex: '-1', 'aria-hidden': 'true' as const } : {};
 ---
 
-<section class:list={['place', 'hall', { here, bare: !words }]} data-room={room} data-name={name} data-title={title}>
+<section class:list={['place', 'hall', { here, bare: !words || small }]} data-room={room} data-name={name} data-title={title}>
   <slot name="name" />
   <div class="pan">
     <div>
@@ -46,5 +51,5 @@ const quiet = words ? { tabindex: '-1', 'aria-hidden': 'true' as const } : {};
       </div>
     </div>
   </div>
-  {words && <div class="lead"><slot /></div>}
+  {words && <div class:list={['lead', { small }]}><slot /></div>}
 </section>
