@@ -1,6 +1,7 @@
 import { neighbours } from '../../src/data/neighbours';
 import { RULES } from '../../src/library/rules/list';
-import { expect, land, settled, swipe, test, touch } from './kit';
+import type { Page } from '@playwright/test';
+import { expect, land, PATIENT, settled, SILENCE, swipe, test, touch } from './kit';
 
 test.describe('the house rules', () => {
   test('are on a stand in the library, and name everybody the house asks', async ({ visit }) => {
@@ -90,6 +91,118 @@ test.describe('the house rules', () => {
     const box = page.getByRole('checkbox', { name: 'Close my eyes on the way' });
     await expect(box).toBeChecked();
     await expect(box).toBeDisabled();
+  });
+
+  test.describe('for whoever wants to know how well the house runs', () => {
+    const pace = (page: Page) => page.locator('[data-rules] .pace');
+    const ready = (page: Page) => expect(pace(page).getByRole('button', { name: 'Once more' })).toBeEnabled({ timeout: 40_000 * PATIENT });
+    const facts = async (page: Page) => Object.fromEntries(await pace(page).getByRole('row').evaluateAll((rows) => rows.map((row) => [...row.children].map((it) => it.textContent!))));
+
+    test('take them for a walk, and count the pictures on the way', { tag: '@core' }, async ({ visit, page }) => {
+      test.slow();
+      await page.setViewportSize({ width: 402, height: 714 });
+      await visit('rules/', { hash: 'pace' });
+      await settled(page);
+      await expect(pace(page).getByRole('heading', { name: 'How well does it run?' })).toBeInViewport();
+      // Nobody hears about it, and nobody has to press Back four times afterwards.
+      const sent: string[] = [];
+      page.on('request', (it) => it.method() !== 'GET' && sent.push(it.url()));
+      const [at, long] = await page.evaluate(() => [location.href, history.length]);
+      const been = await page.evaluateHandle(() => {
+        const been: string[] = [];
+        window.casa.walks.push((to) => void been.push(to));
+        return been;
+      });
+      // What it is written on afterwards.
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => void (document.body.dataset.copied = text) } }));
+      await pace(page).getByRole('button', { name: 'Take me for a walk' }).click();
+      await ready(page);
+      expect((await been.jsonValue()).filter((it, i, all) => it !== all[i - 1])).toEqual(['', 'gym', 'games', 'rules']);
+      expect(await page.evaluate(() => [location.href, history.length])).toEqual([at, long]);
+      expect(sent).toEqual([]);
+      await land(page, 'rules');
+      await expect(pace(page).getByRole('status')).toHaveText(/\.$/);
+      await expect(pace(page).getByRole('status')).toBeInViewport();
+      const said = await facts(page);
+      const [rate, screen] = /^(\d+) of (\d+)$/.exec(said['Pictures a second']!)!.slice(1).map(Number) as [number, number];
+      expect(rate).toBeGreaterThan(0);
+      expect(rate).toBeLessThanOrEqual(screen);
+      const [late, all] = /^(\d+) of (\d+)$/.exec(said['Too late']!)!.slice(1).map(Number) as [number, number];
+      expect(all).toBeGreaterThan(20);
+      expect(late).toBeLessThanOrEqual(all);
+      expect(said['The longest wait']).toMatch(/^\d+\.\d+ s, on the way to the (library|gym|games room|house rules)$/);
+      expect(said.Open).toMatch(/^after \d+\.\d+ s/);
+      expect(said.Window).toMatch(/^402 by 714, with 1 dot to a pixel/);
+      expect(said.Browser).toMatch(/^(Chrome|Safari|Firefox) \d+/);
+      expect(said.Graphics).toBeTruthy();
+      // The same numbers for whoever wants to send them to me.
+      await pace(page).getByRole('button', { name: 'Copy all of it' }).click();
+      await expect.poll(() => page.evaluate(() => document.body.dataset.copied?.split('\n').slice(1))).toEqual(Object.entries(said).map(([what, much]) => `${what}: ${much}`));
+      // All of it fits on a phone.
+      expect(await pace(page).evaluate((it) => it.scrollWidth - it.clientWidth)).toBeLessThanOrEqual(0);
+    });
+
+    test('let them go wherever else they want to in the middle of it', async ({ visit, page }) => {
+      await visit('rules/');
+      await settled(page);
+      await pace(page).getByRole('button', { name: 'Take me for a walk' }).click();
+      await expect.poll(() => page.evaluate(() => window.casa.heading)).toBe('gym');
+      await page.evaluate(() => window.casa.go('music'));
+      await land(page, 'music');
+      await expect.poll(() => pace(page).getByRole('status', { includeHidden: true }).textContent()).toBe('Something came in between, so that does not count.');
+      // Nobody gets fetched back.
+      expect(await page.evaluate(() => window.casa.heading)).toBe('music');
+      await expect(page).toHaveURL(/\/music\/$/);
+    });
+
+    test('do not count if somebody has looked at something else meanwhile', async ({ visit, page }) => {
+      test.slow();
+      await visit('rules/');
+      await settled(page);
+      await pace(page).getByRole('button', { name: 'Take me for a walk' }).click();
+      await expect.poll(() => page.evaluate(() => window.casa.heading)).toBe('gym');
+      await page.evaluate(() => {
+        for (const hidden of [true, false]) {
+          Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }
+      });
+      await ready(page);
+      await expect(pace(page).getByRole('status')).toHaveText('Something came in between, so that does not count.');
+      expect(await facts(page)).toEqual({});
+      expect(await page.evaluate(() => window.casa.here)).toBe('rules');
+    });
+
+    test('say what there is to say to somebody with their eyes closed, without going anywhere', async ({ visit, page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await visit('rules/');
+      await pace(page).getByRole('button', { name: 'Take me for a walk' }).click();
+      await ready(page);
+      await expect(pace(page).getByRole('status')).toHaveText('You walk with your eyes closed, so there were no pictures to count.');
+      expect(Object.keys(await facts(page))).toEqual(['Open', 'Window', 'Graphics', 'Browser']);
+    });
+
+    test('say so if there is no connection', async ({ visit, page }) => {
+      await visit('rules/', { fine: SILENCE });
+      await page.route(/\/pace\.[^/]*js/, (route) => route.abort());
+      await pace(page).getByRole('button', { name: 'Take me for a walk' }).click();
+      await expect(pace(page).getByRole('status')).toHaveText('That did not arrive. Are you online?');
+      await expect(pace(page).getByRole('button', { name: 'Take me for a walk' })).toBeEnabled();
+    });
+
+    test('can be found, from where they are as well', async ({ visit, page }) => {
+      await visit('rules/');
+      await expect(pace(page)).not.toBeInViewport();
+      for (const word of ['fps', 'how well it runs']) {
+        await page.keyboard.press('/');
+        await page.getByRole('combobox', { name: 'Find something in the house' }).fill(word);
+        await page.getByRole('option').first().click();
+        await expect(page).toHaveURL(/\/rules\/#pace$/);
+        await expect(pace(page).getByRole('button', { name: 'Take me for a walk' })).toBeInViewport();
+        await page.evaluate(() => window.casa.go('gym'));
+        await land(page, 'gym');
+      }
+    });
   });
 
   test('are what somebody finds who gets dizzy', async ({ visit, page }) => {

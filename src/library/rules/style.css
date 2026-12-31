@@ -46,4 +46,39 @@
   [scope='row'] {
     width: 9.2em;
   }
+  .pace {
+    margin-top: 26px;
+    /* Whoever comes straight here lands below the way back, and not underneath it. */
+    scroll-margin-top: 28px;
+
+    &:focus {
+      outline: none;
+    }
+    .key {
+      margin-top: 14px;
+    }
+    .says {
+      margin-top: 18px;
+      font-size: 24px;
+      line-height: 1.2;
+
+      &:empty {
+        display: none;
+      }
+    }
+    table {
+      margin: 14px 0 0;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 12px;
+    }
+  }
+  h4 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 400;
+    line-height: 1.15;
+  }
 }
