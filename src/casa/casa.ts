@@ -6,6 +6,7 @@ import { STACKED } from './dom';
 import { Hall } from './hall';
 import { Hints } from './hints';
 import { walk, wayTo } from './house';
+import { keep } from './keep';
 import { lightAt, type Light } from './light';
 import { Patience } from './patience';
 import { aim, alike, aside, blend, overlook, travel, type Pose } from './pose';
@@ -55,6 +56,12 @@ interface Flight {
 /** Runs the house: who is where, what time it is, and when there is something to draw. */
 export class Casa {
   readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Whoever gets dizzy on the way from one place to another can close their eyes, and be there when they open them again. The house rules ask. */
+  readonly eyes = keep('eyes', { shut: false }, 'casa');
+  /** Nobody sees the way. It would make them dizzy, or this computer cannot show it. */
+  get blinks(): boolean {
+    return this.still || this.eyes.shut || this.sharp.slow;
+  }
   /** A phone, or something like it. */
   readonly small = Math.min(screen.width, screen.height) < 620;
   /** The least time between two pictures, in milliseconds. Whoever moves for half an hour goes easy on the battery with it. */
@@ -99,7 +106,7 @@ export class Casa {
   private patience = new Patience(STEP);
   /** How many dots there are to every pixel of the page right now. */
   private dots = 0;
-  private sharp!: Sharp;
+  private sharp = new Sharp();
   /** The room, behind somebody who draws in front of it. */
   private backdrop: Backdrop;
   private look = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -352,7 +359,7 @@ export class Casa {
     document.documentElement.addEventListener('pointerleave', () => (this.mouse = null));
     addEventListener('pointermove', (e) => {
       this.mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null;
-      if (!this.mouse || this.still) return;
+      if (!this.mouse || this.blinks) return;
       this.look.tx = (e.clientX / this.width) * 2 - 1;
       this.look.ty = (e.clientY / this.height) * 2 - 1;
       if (!this.place(this.here)) this.wake();
@@ -388,6 +395,7 @@ export class Casa {
       this.next();
     }, 1000);
     this.wake();
+    void this.beat();
   }
 
   /** Nobody needs the picture of the room any more, once the room has come out in front of it. A slow computer begins with that late. */
@@ -432,6 +440,7 @@ export class Casa {
       if (turn === this.leaving) location.assign(`${this.address(to)}${hash}`);
       return;
     }
+    if (this.blinks && !this.flight) await this.close();
     if (turn !== this.leaving) return;
     for (const t of this.things.values()) t.reach?.(false);
     this.approach(to);
@@ -463,10 +472,39 @@ export class Casa {
       const far = path.getLengths();
       this.flight.legs = steps.map((step, i) => ({ rooms: step.rooms, until: i + 1 < steps.length ? far[Math.round(((i * 2 + 2.5) / (steps.length * 2 + 1)) * (far.length - 1))]! / long : 1 }));
     }
-    if (this.still) this.flight.long = 0;
+    if (this.blinks) {
+      this.flight.long = 0;
+      // They hold their head still as well.
+      this.look = { x: 0, y: 0, tx: 0, ty: 0 };
+    }
     this.here = to;
     for (const tell of this.walks) tell(to, this.flight.long / 1000);
     this.wake();
+  }
+
+  /** How often this screen shows a new picture when there is nothing to draw. The shortest of a few, because there may be something else to do. */
+  private async beat(): Promise<void> {
+    let [before, least] = [0, Infinity];
+    for (let i = 0; i < 24; i++) {
+      const t = await new Promise<number>(requestAnimationFrame);
+      if (i) least = Math.min(least, t - before);
+      before = t;
+    }
+    this.sharp.beat = least;
+  }
+
+  private lids: Animation | null = null;
+  /** Closes somebody's eyes. */
+  private async close(): Promise<void> {
+    this.lids ??= this.renderer.domElement.animate({ opacity: [1, 0] }, { duration: 170, easing: 'ease-in', fill: 'forwards' });
+    // Somebody may have opened them again before they were shut.
+    await this.lids.finished.catch(() => undefined);
+  }
+  private open(): void {
+    if (!this.lids) return;
+    this.lids.cancel();
+    this.lids = null;
+    this.renderer.domElement.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-out' });
   }
 
   /** Has the hall look at something, so that it is there when you step back from it. */
@@ -481,6 +519,7 @@ export class Casa {
 
   /** Everything that happens once you stand somewhere. */
   private settle(first = false): void {
+    this.open();
     const place = this.place(this.here);
     const root = this.rootOf(this.here);
     for (const r of new Set([...[...this.halls.values()].map((h) => h.root), ...[...this.things.values()].filter(isPlace).map((p) => p.root)])) {
@@ -534,10 +573,17 @@ export class Casa {
     if (size.join() === this.size) return;
     this.size = size.join();
     [this.width, this.height, this.dots] = size;
-    this.sharp = new Sharp(this.dots);
-    this.renderer.setDrawingBufferSize(...size);
+    this.sharp.fit(this.dots, this.width * this.height * this.dots ** 2);
+    this.sized();
   }
   private size = '';
+  /** Three.js rounds the size of a picture down, and that of what it draws into it up or down. With half the dots, that can be one row more than there is, and Firefox says so. */
+  private sized(): void {
+    const { renderer, width, height, dots } = this;
+    renderer.setDrawingBufferSize(width, height, dots);
+    const { width: across, height: down } = renderer.domElement;
+    renderer.setViewport(0, 0, across / dots, down / dots);
+  }
 
   private measure(room: Room): void {
     this.halls.get(room.id)!.resize(room.stand, this.width, this.height);
@@ -687,8 +733,8 @@ export class Casa {
       landed = t >= 1;
       if (landed) this.pose = goal;
       busy = all = true;
-    } else {
-      // Whoever reads may move their head, or turn to something of another size.
+    } else if (!this.blinks || this.heading === this.here) {
+      // Whoever reads may move their head, or turn to something of another size. But not while they close their eyes.
       if (!alike(this.pose, goal)) all = true;
       this.pose = goal;
     }
@@ -715,7 +761,10 @@ export class Casa {
 
     // Whoever has arrived wants to see everything as sharp as it gets.
     const dots = this.sharp.dots(!!this.flight && !landed);
-    if (dots !== this.dots) renderer.setDrawingBufferSize(this.width, this.height, (this.dots = dots));
+    if (dots !== this.dots) {
+      this.dots = dots;
+      this.sized();
+    }
 
     const { clock } = rooms[0]!;
     this.aimed(rooms[0]!);

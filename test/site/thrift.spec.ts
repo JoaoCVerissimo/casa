@@ -289,26 +289,56 @@ test('when pictures keep coming late, they are coarser on the way, and sharp aga
     window.requestAnimationFrame = (then) =>
       next(() => {
         const wide = document.querySelector<HTMLCanvasElement>('.scene')!.width / (innerWidth * devicePixelRatio);
-        setTimeout(() => then(performance.now()), 60 * wide ** 2);
+        setTimeout(() => then(performance.now()), window.casa?.flying ? 60 * wide ** 2 : 0);
       });
   });
   await visit('');
   const wide = () => page.locator('.scene').evaluate((it: HTMLCanvasElement) => it.width);
   const full = await wide();
-  const least = await page.evaluate(async () => {
+  const seen = await page.evaluate(async () => {
     const { casa } = window;
     const scene = document.querySelector<HTMLCanvasElement>('.scene')!;
+    const seen = [scene.width];
     await casa.go('gym');
-    let least = scene.width;
     while (casa.flying) {
-      least = Math.min(least, scene.width);
-      await new Promise((done) => setTimeout(done, 20));
+      if (scene.width !== seen.at(-1)) seen.push(scene.width);
+      await new Promise((done) => setTimeout(done, 5));
     }
-    return least;
+    return seen;
   });
-  expect(least).toBeLessThan(full * 0.8);
   await land(page, 'gym');
   expect(await wide()).toBe(full);
+  // In one step, and never with fewer than half the dots. Whoever sees a house fall apart on their way gets dizzy.
+  const [first, coarse, ...more] = seen;
+  expect(first).toBe(full);
+  expect(coarse! / full).toBeCloseTo(Math.SQRT1_2, 2);
+  expect(more.filter((it) => it !== full)).toEqual([]);
+});
+
+test('on a phone that saves its battery, and only shows 30 pictures a second, all of them are sharp', async ({ visit, page }) => {
+  await page.addInitScript(() => {
+    const next = window.requestAnimationFrame.bind(window);
+    let last = 0;
+    const slowly = (then: FrameRequestCallback): number => next((t) => (t - last < 30 ? slowly(then) : (setTimeout(() => (last = t)), then(t))));
+    window.requestAnimationFrame = slowly;
+  });
+  await visit('');
+  await page.waitForTimeout(1500);
+  const seen = await page.evaluate(async () => {
+    const { casa } = window;
+    const scene = document.querySelector<HTMLCanvasElement>('.scene')!;
+    const seen = new Set([scene.width]);
+    for (const to of ['gym', '']) {
+      await casa.go(to);
+      while (casa.flying) {
+        seen.add(scene.width);
+        await new Promise((done) => setTimeout(done, 5));
+      }
+    }
+    return [...seen];
+  });
+  test.skip(await page.evaluate(() => window.casa['sharp'].slow), 'this computer is slower than that');
+  expect(seen).toHaveLength(1);
 });
 
 /** Without a graphics card there may be two pictures a second, and nobody wants to wait for a hundred of them. See `patience.ts`. */

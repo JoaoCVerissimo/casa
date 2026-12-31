@@ -1,6 +1,6 @@
 import { neighbours } from '../../src/data/neighbours';
 import { RULES } from '../../src/library/rules/list';
-import { expect, land, test, touch } from './kit';
+import { expect, land, settled, swipe, test, touch } from './kit';
 
 test.describe('the house rules', () => {
   test('are on a stand in the library, and name everybody the house asks', async ({ visit }) => {
@@ -19,6 +19,85 @@ test.describe('the house rules', () => {
     for (const to of ['https://www.youtube.com/t/terms', 'https://policies.google.com/privacy']) await expect(sheet.locator(`p a[href="${to}"]`)).toBeVisible();
     await sheet.getByRole('link', { name: 'on a list of its own' }).click();
     await expect(page).toHaveURL(/\/licences\.txt$/);
+  });
+
+  test('can be scrolled with a finger @core', async ({ visit, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chrome lends its fingers to a test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await visit('rules/');
+    const sheet = page.locator('[data-rules]');
+    const far = () => sheet.evaluate((it) => it.scrollTop);
+    // On the paper, and on the picture above it.
+    for (const y of [560, 180]) {
+      await sheet.evaluate((it) => it.scrollTo(0, 0));
+      await swipe(page, { x: 200, y }, { x: 200, y: y - 160 });
+      expect(await far(), `from ${y}`).toBeGreaterThan(100);
+    }
+  });
+
+  test('let somebody close their eyes on the way, and remember that', async ({ visit, page }) => {
+    /** Where somebody has seen themselves on the way, how much of the picture there was, and how it ended. */
+    const walk = (to: string) =>
+      page.evaluate(async (to) => {
+        const { casa } = window;
+        const scene = document.querySelector<HTMLElement>('.scene')!;
+        const [places, shown] = [new Set<string>(), [] as number[]];
+        const look = () => {
+          const { x, y, z } = casa['pose'].at;
+          const much = Number(getComputedStyle(scene).opacity);
+          shown.push(much);
+          if (much > 0.4) places.add([x, y, z].map((v) => v.toFixed(2)).join());
+        };
+        look();
+        const goes = casa.go(to);
+        let gone = false;
+        void goes.then(() => (gone = true));
+        while (!gone || casa.flying || casa.here !== to) {
+          await new Promise(requestAnimationFrame);
+          look();
+        }
+        await Promise.all(scene.getAnimations().map((it) => it.finished.catch(() => undefined)));
+        look();
+        return { places: places.size, least: Math.min(...shown), last: shown.at(-1) };
+      }, to);
+    await visit('rules/');
+    const box = page.getByRole('checkbox', { name: 'Close my eyes on the way' });
+    await expect(box).not.toBeChecked();
+    // The house itself has to come out first.
+    await settled(page);
+    const before = await walk('');
+    expect(before.places).toBeGreaterThan(3);
+    expect(before.least).toBe(1);
+    await page.evaluate(() => window.casa.go('rules'));
+    await land(page, 'rules');
+    await box.check();
+    for (const to of ['', 'gym', 'gym/workout', 'music']) {
+      const { places, least, last } = await walk(to);
+      expect(places, `to /${to}`).toBeLessThanOrEqual(2);
+      expect(least, `to /${to}`).toBeLessThan(0.2);
+      expect(last, `to /${to}`).toBe(1);
+      await land(page, to);
+    }
+    await visit('rules/');
+    await expect(box).toBeChecked();
+    await box.uncheck();
+    expect((await walk('')).places).toBeGreaterThan(3);
+  });
+
+  test('do not ask somebody who has told their computer already', async ({ visit, page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit('rules/');
+    const box = page.getByRole('checkbox', { name: 'Close my eyes on the way' });
+    await expect(box).toBeChecked();
+    await expect(box).toBeDisabled();
+  });
+
+  test('are what somebody finds who gets dizzy', async ({ visit, page }) => {
+    await visit();
+    await touch(page, 'find');
+    await page.getByRole('combobox', { name: 'Find something in the house' }).fill('dizzy');
+    await page.getByRole('option').first().click();
+    await land(page, 'rules');
   });
 
   // "It has been told not to talk to anybody who is not on this list." The kit would notice if anything got through.

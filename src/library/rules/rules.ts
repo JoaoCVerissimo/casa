@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
+import { tick } from '../../casa/dom';
 import { Picture, Spring, type Gadget } from '../../casa/gadget';
 import { Parts } from '../../casa/parts';
 import type { Place } from '../../casa/room';
@@ -40,7 +41,7 @@ function notice(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.lineTo(w / 2 - 20, 356);
   g.fill();
   RULES.forEach((rule, i) => {
-    const y = 474 + i * 110;
+    const y = 462 + i * 94;
     g.textAlign = 'right';
     face(500, 54);
     g.fillText(String(i + 1), 130, y);
@@ -101,14 +102,20 @@ function stand(): Gadget {
 }
 
 /** The house rules: a notice on a brass stand, and next to it what they mean. */
-export const rules = (casa: Casa, stage: Stage): Place =>
-  toolPlace(casa, stage, {
+export function rules(casa: Casa, stage: Stage): Place {
+  const root = casa.root.querySelector<HTMLElement>('[data-rules]')!;
+  // Whoever has told their computer already does not have to say it again.
+  const eyes = tick('Close my eyes on the way', casa.still || casa.eyes.shut, (on) => (casa.eyes.shut = on));
+  eyes.box.disabled = casa.still;
+  root.querySelector('.eyes')!.append(eyes.el);
+  return toolPlace(casa, stage, {
     id: 'rules',
-    root: casa.root.querySelector<HTMLElement>('[data-rules]')!,
+    root,
     spot: { at: [NOTICE.x, 0, NOTICE.z], turn: NOTICE.turn, size: [0.46, 1.52, 0.34] },
     gadget: stand(),
-    // There is nothing to do on this sheet but to read it.
+    // Nothing on this sheet changes anything on the stand.
     listen: () => undefined,
     pickUp: () => undefined,
     putDown: () => undefined,
   });
+}

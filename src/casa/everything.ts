@@ -37,7 +37,7 @@ export const ALSO: Record<string, string> = {
   'reading/': 'ebooks audiobooks',
   'games/': 'play',
   'study/': 'office about me portfolio joao verissimo',
-  'rules/': 'privacy cookies data licences',
+  'rules/': 'privacy cookies data licences settings dizzy motion sickness movement less animation walk eyes',
   'key/': 'app install android iphone phone offline without internet download pwa pocket take along',
   'workshop/random/': 'dice lottery generator coin toss',
   'workshop/pdf/': 'image photo jpg png scan document',

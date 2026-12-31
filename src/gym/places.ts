@@ -210,12 +210,13 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
       } else if (coach.doing !== LOOSE) stood = Math.min(stood, 0);
       coach.playing = plays;
       coach.speed = slow && !training ? 0.45 : 1;
-      mat.swaying &&= plays;
+      // Whoever gets dizzy sees the coach move, and nothing else.
+      mat.swaying &&= plays && !casa.blinks;
       const { busy, moved } = coach.update(dt);
       mat.around(part);
       if (moved) shades = stage.cast(coach.figure.bounds(body), part, shades);
       // From its own sheets the camera walks around the coach. From anywhere else it stands still, and only the coach moves.
-      const turns = (mat.update(dt) || (busy && mat.swaying)) && (casa.here === 'gym/workout' || casa.here === 'gym/exercises');
+      const turns = (mat.update(dt, casa.blinks) || (busy && mat.swaying)) && (casa.here === 'gym/workout' || casa.here === 'gym/exercises');
       const turned = around;
       around = turns;
       // Where the camera has stopped, there is one last picture of everything.
