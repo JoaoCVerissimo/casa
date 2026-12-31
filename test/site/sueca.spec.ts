@@ -68,7 +68,7 @@ test.describe('Sueca', () => {
     for (const page of [ana, rui]) expect(JSON.stringify(heard)).not.toContain(await keyOf(page));
   });
 
-  test('alone with the house, with nothing but a keyboard, and without ever losing the place', async ({ visit }) => {
+  test('alone with the house, with nothing but a keyboard, and without ever losing the place', async ({ visit, context }) => {
     test.slow();
     const page = await visit('backroom/sueca/');
     await open(page);
@@ -85,6 +85,10 @@ test.describe('Sueca', () => {
 
     for (let i = 0; i < 40 && !(await able(page).first().evaluate((it) => it === document.activeElement)); i++) await tab(page);
     await expect(able(page).first()).toBeFocused();
+    // Whoever wins a trick is next at once. So for a moment, the server keeps to itself how it goes on.
+    let goOn = () => {};
+    const held = new Promise<void>((go) => (goOn = go));
+    await context.route('**/api/sueca/', (route) => held.then(() => route.continue()));
     await page.keyboard.press('Enter');
     await expect(cards(page)).toHaveCount(8);
     // Theirs is gone, and they are still among the cards.
@@ -93,6 +97,7 @@ test.describe('Sueca', () => {
     await page.keyboard.press('Enter');
     await expect(sheet(page).getByRole('alert')).toHaveText('It is not your turn yet.');
     await expect(cards(page)).toHaveCount(8);
+    goOn();
     await turn(page);
     await expect(sheet(page).getByRole('alert')).toHaveCount(0);
   });
