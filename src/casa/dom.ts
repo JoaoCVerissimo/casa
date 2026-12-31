@@ -110,8 +110,27 @@ export function copier(text: () => string, label = 'Copy'): HTMLButtonElement {
 export const calmly = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** When there is no room for a sheet next to the thing it belongs to, so that it goes underneath. `sheet.css` says the same. */
 export const STACKED = '(max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait)';
-/** Back up to where a page begins. */
-export const rise = (page: Element | null | undefined): void => page?.scrollTo({ top: 0, behavior: calmly() ? 'auto' : 'smooth' });
+/**
+ * Back up to where a page begins. If the page gets shorter in the same moment, Firefox only goes as far as its new end,
+ * and forgets the rest. So whoever stands still on the way gets sent on, unless they have taken it into their own hands.
+ */
+export function rise(page: Element | null | undefined): void {
+  if (!page) return;
+  const up = (smooth: boolean) => page.scrollTo({ top: 0, behavior: smooth && !calmly() ? 'smooth' : 'auto' });
+  const own = new AbortController();
+  for (const it of ['wheel', 'touchstart', 'pointerdown', 'keydown']) page.addEventListener(it, () => own.abort(), { passive: true, signal: own.signal });
+  let was = page.scrollTop;
+  const look = (left: number) => setTimeout(() => {
+    const now = page.scrollTop;
+    if (own.signal.aborted) return;
+    if (now <= 0 || !left) return own.abort();
+    if (now === was) up(left > 6);
+    was = now;
+    look(left - 1);
+  }, 250);
+  up(true);
+  look(8);
+}
 
 /** Waits until nobody has called it for a while. */
 export function calm(ms: number, then: () => void): () => void {

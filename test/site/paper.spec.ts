@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import { called, moves, play } from '../../src/games/patience/rules';
 import { dayOf, dealOfDay } from '../../src/games/patience/today';
-import { expect, land, PATIENT, photo, settled, tab, test, touch } from './kit';
+import { expect, land, PATIENT, photo, settled, SILENCE, tab, test, touch } from './kit';
 import { binance, GOLD } from './market';
 import { NIGHT } from './space';
 import { world } from './world';
@@ -79,7 +79,7 @@ test('asks nobody before somebody opens it, and then only once', async ({ visit,
 });
 
 test('gets printed even if nobody answers', async ({ visit }) => {
-  const page = await visit('paper/', { at: NIGHT, answers: { 'fapi.binance.com': () => null, 'll.thespacedevs.com': () => null }, fine: /ERR_FAILED|Failed to load/ });
+  const page = await visit('paper/', { at: NIGHT, answers: { 'fapi.binance.com': () => null, 'll.thespacedevs.com': () => null }, fine: SILENCE });
   await expect(story(page, 'planetarium').getByRole('heading')).toHaveText('No word from the launch pads');
   await expect(story(page, 'finance').getByRole('heading')).toHaveText('Tokyo and Sydney are open');
   await expect(story(page, 'finance').locator('.costs')).toBeHidden();
@@ -87,7 +87,7 @@ test('gets printed even if nobody answers', async ({ visit }) => {
 });
 
 test('says what it can about prices if only some of them come', async ({ visit }) => {
-  const page = await visit('paper/', { at: NIGHT, answers: { ...world, 'fapi.binance.com': (url) => (url.searchParams.get('symbol') === 'BTCUSDT' ? null : binance(url)) }, fine: /ERR_FAILED|Failed to load/ });
+  const page = await visit('paper/', { at: NIGHT, answers: { ...world, 'fapi.binance.com': (url) => (url.searchParams.get('symbol') === 'BTCUSDT' ? null : binance(url)) }, fine: SILENCE });
   await expect(story(page, 'finance').locator('.costs dt')).toHaveText(['S&P 500, as a fund', 'Gold, an ounce', 'Euro']);
 });
 
