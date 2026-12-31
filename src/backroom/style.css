@@ -2,11 +2,15 @@
 [data-backroom] {
   --free: 54dvh;
 }
-/* There is nothing to touch on the table, so a finger that starts there can scroll. */
+/* A finger that starts on a table can scroll. At the one for poker, there is nothing else to do there. */
 [data-backroom] .touch {
   overflow: clip;
   pointer-events: none;
   touch-action: auto;
+}
+[data-backroom='sueca'] .touch {
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
 /* Who sits where. It is written over the picture, so it stays sharp at any size. */
@@ -88,6 +92,51 @@
 [data-backroom] .who[hidden] {
   display: none;
 }
+/* What a side has taken, and what is trumps. */
+[data-backroom] .who.note {
+  display: block;
+  min-width: 0;
+  max-width: none;
+  padding: 1px 10px 4px;
+  color: #f3d692;
+
+  &[hidden] {
+    display: none;
+  }
+  span {
+    display: inline;
+    color: inherit;
+    font-family: system-ui, sans-serif;
+  }
+  .red {
+    color: #ff9c82;
+  }
+}
+/* There are only names in here, and fewer than half as many people as around the large table. */
+[data-backroom='sueca'] .who:not(.note) {
+  min-width: 84px;
+
+  span:has(i:empty) {
+    display: none;
+  }
+}
+/* Right above one's own cards, there is only room for a single line. */
+@media (max-width: 760px) {
+  /* The two at the sides are close to the edge. */
+  [data-backroom='sueca'] .who:not(.near, .note) {
+    max-width: 96px;
+  }
+  [data-backroom='sueca'] .who.near:not([hidden]) {
+    display: flex;
+    gap: 7px;
+    min-width: 0;
+    max-width: none;
+
+    &:has(.tap) b {
+      display: none;
+    }
+  }
+}
 @media (max-width: 760px) {
   [data-backroom] .who {
     min-width: 76px;
@@ -160,6 +209,112 @@
     font-size: 0.82em;
     font-style: normal;
   }
+}
+/* One's own cards, once more. They are large enough for a finger. */
+[data-backroom] .hand:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .card {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    padding: 7px 0 9px;
+    font-size: 24px;
+    transition: translate 0.15s;
+
+    i {
+      margin: 0;
+    }
+  }
+  button:hover .card,
+  button:focus-visible .card {
+    translate: 0 -4px;
+  }
+  /* Not now. It stays easy to read, because somebody has to think about it. */
+  [aria-disabled='true'] {
+    cursor: default;
+
+    .card {
+      background: #e9dcc0;
+      box-shadow: inset 0 0 0 1px #c5b189;
+      translate: none;
+    }
+  }
+}
+@media (max-width: 760px) {
+  [data-backroom] .hand:not([hidden]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+[data-backroom] .before {
+  color: var(--soft);
+  font-size: 18px;
+}
+[data-backroom] .teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  b {
+    font-weight: 500;
+  }
+  .won {
+    margin-left: 8px;
+    color: var(--soft);
+    font-size: 17px;
+  }
+  ul {
+    display: grid;
+    gap: 6px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  ul li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    align-items: center;
+    min-height: 34px;
+  }
+  .free {
+    color: var(--soft);
+  }
+  i {
+    color: var(--soft);
+    font-size: 17px;
+    font-style: normal;
+  }
+  .tight {
+    margin-left: auto;
+    padding: 3px 12px 5px;
+    font-size: 17px;
+  }
+}
+[data-backroom] .worth ol {
+  display: grid;
+  gap: 7px;
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
 }
 [data-backroom] .saying {
   margin: 0;

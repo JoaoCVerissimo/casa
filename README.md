@@ -91,12 +91,13 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 
 ### What needs a server
 
-Two people who play chess or pool through a link need somewhere to put their moves, whoever plays poker needs somebody to deal, and so do the ten best at pinball, pool and the patience of the day. Whatever goes from one device to another needs somebody in between as well. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
+Two people who play chess or pool through a link need somewhere to put their moves, whoever plays poker or Sueca needs somebody to deal, and so do the ten best at pinball, pool and the patience of the day. Whatever goes from one device to another needs somebody in between as well. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
 
 | Function | What it keeps | How long |
 | --- | --- | --- |
 | `table.ts` | The moves of two people, and nothing about who they are | a week after the last move |
 | `poker.ts` | The cards, the chips, and what everybody at the table wants to be called. It shuffles, and tells nobody what they may not see. | a day after the last card |
+| `sueca.ts` | The same for four people, or for as many as there are and the house | a day after the last card |
 | `scores.ts` | Three letters and a number, ten times for each list. It plays every game once more before it believes anybody. | pinball and pool for good, the cards of the day for three days |
 | `mine.ts` | What I keep in the house, for my other devices. It gets there locked, and nothing in there can open it. | a year after something in it has changed |
 | `post.ts` | A note, locked as well, or where two devices can find each other. The files themselves never come by. | until somebody has read it, a week at most. For files, a quarter of an hour |
@@ -104,7 +105,7 @@ Two people who play chess or pool through a link need somewhere to put their mov
 
 - The database comes from Upstash, by way of Vercel: in the project, under Storage, connect “Upstash for Redis” to Production and Preview. The free plan is enough. Switch off “Auto Upgrade”, which is on at first, so that it stays free. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and the next deployment finds them there. They belong nowhere else, and never in this repository.
 - `mine.ts` and `post.ts` only let somebody put something in who has the password of the house. It is not written down anywhere. What the server knows is `HOUSE_LOCK`, a fingerprint of something that is made out of it. As long as there is none, the trunk in the workshop asks for a password, makes the line out of it, and says where at Vercel it belongs. The same goes for a new password. Everything is still on the devices then, so nothing gets lost.
-- Without them everything else works. The sheets next to the boards and the poker table say that nobody can play there at the moment, and the lists are not there.
+- Without them everything else works. The sheets next to the boards and the tables in the back room say that nobody can play there at the moment, and the lists are not there.
 - `pnpm dev`, `pnpm preview` and the tests keep all of it in memory, so nobody needs a database to work on this. `HOUSE_LOCK=… pnpm dev` gives that copy of the house a lock. The one of the tests, and its password, are in `test/lock.ts`.
 - The free plans allow half a million questions a month at Upstash, and a million at Vercel. If it is ever too much, the database is the first one to stop. Then the pages stop asking, and the rest of the house stays open.
 
@@ -118,7 +119,7 @@ Two people who play chess or pool through a link need somewhere to put their mov
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
 | `src/library/`, `src/study/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/`, `src/backroom/` | The rooms. |
 | `src/pages/` | The addresses. |
-| `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/backroom/poker/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
+| `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/backroom/poker/`, `src/backroom/sueca/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
 | `src/mine/` | The trunk: what goes along from one device to the next, how it gets locked, and what happens when two devices have both changed something. |
 | `src/post/` | The tube post: notes that can be read once, and the tube between two devices. |
 | `src/server/` | What all of them need: the door that only lets in what makes sense, the lock of the house, and the line to the database. |

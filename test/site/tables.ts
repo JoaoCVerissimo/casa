@@ -5,11 +5,11 @@ import { seenAt } from '../../src/games/fit';
 import { CHESS } from '../../src/games/plan';
 
 /** Where something on a table is in the window, for whoever stands in front of it. */
-export async function points(page: Page, id: string): Promise<(x: number, y: number, z: number) => { x: number; y: number }> {
+export async function points(page: Page, id: string, room = 'games'): Promise<(x: number, y: number, z: number) => { x: number; y: number }> {
   const { at, turn, lens, shift, width, height } = await page.evaluate((id) => {
     const { at, turn, lens, shift } = (window.casa['things'].get(id) as unknown as { pose(w: number, h: number): Pose }).pose(innerWidth, innerHeight);
     return { at: at.toArray(), turn: turn.toArray(), lens, shift, width: innerWidth, height: innerHeight };
-  }, `games/${id}`);
+  }, `${room}/${id}`);
   const pose: Pose = { at: new Vector3(...at), turn: new Quaternion(...turn), lens, shift, exposure: 1 };
   return (x, y, z) => {
     const [a, b] = seenAt(pose, new Vector3(x, y, z), width, height);

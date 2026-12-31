@@ -47,7 +47,7 @@ describe('what there is to find in the house', () => {
     ['silver', 'finance/gold/'], ['etf', 'finance/stocks/'], ['compound interest', 'finance/savings/'], ['iss', 'planetarium/orbit/'], ['stars', 'planetarium/sky/'], ['voyager', 'planetarium/missions/'], ['teletext', 'study/tv/'],
     ['gym', 'gym/'], ['music', 'music/'], ['home', ''], ['privacy', 'rules/'], ['squat', 'gym/exercises/#squat'], ['push up', 'gym/exercises/#push-up'], ['deadlift', 'gym/exercises/#romanian-deadlift'],
     ['marcus aurelius', 'reading/book/#meditations'], ['sherlock', 'reading/book/#sherlock-holmes'], ['doctor who', 'music/player/#doctor-who'], ['chainlab', 'study/shelf/#chainlab'],
-    ['poker', 'backroom/poker/'], ['texas hold', 'backroom/poker/'], ['secret room', 'backroom/'],
+    ['poker', 'backroom/poker/'], ['texas hold', 'backroom/poker/'], ['sueca', 'backroom/sueca/'], ['portuguese cards', 'backroom/sueca/'], ['secret room', 'backroom/'],
     // In a hurry.
     ['chese', 'games/chess/'], ['conv', 'workshop/convert/'], ['pinbal', 'games/pinball/'], ['televison', 'study/tv/'],
   ])('knows what somebody means by “%s”', (text, to) => expect(first(text)).toBe(to));

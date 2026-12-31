@@ -4,17 +4,17 @@ import type { Casa } from '../../casa/casa';
 import { h } from '../../casa/dom';
 import { ease } from '../../casa/gadget';
 import type { Place } from '../../casa/room';
-import { fitted, seenAt } from '../../games/fit';
 import { FLAT, Front, NONE, put } from '../../games/front';
-import { ACROSS, back, DOWN, faces } from '../../games/patience/faces';
-import { frame, sheet, soft } from '../../games/patience/paper';
+import { ACROSS, DOWN } from '../../games/patience/faces';
+import { sheet } from '../../games/patience/paper';
 import { sound } from '../../games/sounds';
 import { plain } from '../../lib/numbers';
 import { LIFT } from '../backroom';
 import { pickUp, putDown } from '../desk';
 import { chipFaces } from '../patterns';
-import { ROOM } from '../plan';
 import { made, probe } from '../stuff';
+import { pictures } from '../table/pictures';
+import { layerOf, rootOf, view } from '../table/view';
 import { piles, WORTH } from './chips';
 import { TURN, type Said } from './game';
 import { host } from './host';
@@ -22,8 +22,6 @@ import { CARD, CHIP, DECK, PAIR, PILES, POT, reach, seats, seen, SPOTS, TABLE, t
 import type { State } from './wire';
 
 const { x: X, z: Z, top: TOP } = TABLE;
-/** How much of a narrow window belongs to the table. The same number is in `style.css`. */
-const SHARE = 0.54;
 /** How long a card and a few chips are on their way, and how far apart they set out, in seconds. */
 const [LONG, SLIDE, APART] = [0.32, 0.42, 0.11];
 const CHIPS = 340;
@@ -76,28 +74,28 @@ const wideOf = (size: Size) => CARD[size][0];
 export function poker(casa: Casa, renderer: THREE.WebGLRenderer, lamp: THREE.Object3D): Place {
   const game = host();
   const front = new Front(renderer);
-  const root = casa.root.querySelector<HTMLElement>('[data-backroom="poker"]')!;
-  const layer = root.querySelector<HTMLElement>('.touch')!;
+  const layer = layerOf(casa, 'poker');
 
   /* What there is ------------------------------------------------------------------------------ */
 
   const lit = probe('poker');
   const paper = { colour: '#ffffff', grain: 'mottled', depth: 0, gloss: 0.3 } as const;
   const tiles = (many: number) => new THREE.InstancedBufferAttribute(new Float32Array(many * 4), 4);
+  const { faces, back, soft, frame } = pictures(casa.small);
   const shape = sheet(1);
   const tile = tiles(17);
   shape.setAttribute('tile', tile);
-  const fronts = front.many(shape, made({ map: faces(casa.small), tiles: true, colour: WHITE, skin: paper, lit }), 17);
+  const fronts = front.many(shape, made({ map: faces, tiles: true, colour: WHITE, skin: paper, lit }), 17);
   /** The pack is made of the same ones. */
-  const backs = front.many(sheet(-1), made({ map: back(), colour: WHITE, skin: paper, lit }), 17 + 14);
+  const backs = front.many(sheet(-1), made({ map: back, colour: WHITE, skin: paper, lit }), 17 + 14);
   const chip = disc();
   const kinds = tiles(CHIPS);
   chip.setAttribute('tile', kinds);
   const chips = front.many(chip, made({ map: chipFaces(), tiles: true, colour: WHITE, skin: { colour: '#ffffff', grain: 'mottled', depth: 0, gloss: 0.42 }, lit }), CHIPS);
-  const shades = front.many(FLAT, new Bright({ color: '#050302', map: soft(), transparent: true, opacity: 0.42, depthWrite: false }), 24, -1);
+  const shades = front.many(FLAT, new Bright({ color: '#050302', map: soft, transparent: true, opacity: 0.42, depthWrite: false }), 24, -1);
   const under = front.shades(80, 0.5, -1);
   /** Around the cards that have won. */
-  const rings = front.many(FLAT, new Bright({ map: frame(), color: '#ffcf5a', transparent: true, depthWrite: false }), 19, 2);
+  const rings = front.many(FLAT, new Bright({ map: frame, color: '#ffcf5a', transparent: true, depthWrite: false }), 19, 2);
 
   const cards: Card[] = Array.from({ length: 17 }, () => ({ card: 0, x: DECK[0], z: DECK[1], wide: wideOf('theirs'), tilt: 0, up: 0, there: false, from: { x: 0, z: 0, wide: 0, tilt: 0, up: 0 }, goals: [], gone: 1, wait: 0 }));
   /** What lies in every place, without what is still on its way there. */
@@ -391,19 +389,8 @@ export function poker(casa: Casa, renderer: THREE.WebGLRenderer, lamp: THREE.Obj
 
   /* As a place ---------------------------------------------------------------------------------- */
 
-  let size = '';
-  let pose!: ReturnType<Place['pose']>;
   const low = lamp.position.y;
-  const v = new THREE.Vector3();
   const box = new THREE.Box3(new THREE.Vector3(X - 1.25, TOP - 0.02, Z - 0.68), new THREE.Vector3(X + 1.25, TOP + 0.16, Z + 0.68));
-  /** Puts the names where the chairs are. */
-  function write(width: number, height: number): void {
-    const names = [...seats(tall).map((s) => s.name), [POT[0], POT[1] + 0.095] as Spot];
-    [...signs.map((s) => s.el), pot].forEach((el, i) => {
-      const [x, y] = seenAt(pose, v.set(X + names[i]![0], TOP, Z + names[i]![1]), width, height);
-      el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
-    });
-  }
   const clock = () => {
     const { state, at } = game;
     if (state?.phase !== 'play' || !at) return;
@@ -413,26 +400,19 @@ export function poker(casa: Casa, renderer: THREE.WebGLRenderer, lamp: THREE.Obj
 
   const place: Place = {
     id: 'backroom/poker',
-    root,
+    root: rootOf(casa, 'poker'),
     handle: new THREE.Box3(new THREE.Vector3(X - TABLE.half - TABLE.r, TOP - 0.12, Z - TABLE.r), new THREE.Vector3(X + TABLE.half + TABLE.r, TOP + 0.05, Z + TABLE.r)),
-    pose(width, height) {
-      const now = `${width} ${height} ${casa.stacked}`;
-      if (now === size) return pose;
-      size = now;
-      const [top, far] = [width > 760 ? 66 : 58, reach(casa.stacked)];
-      const free = casa.stacked
-        ? { x: 6, y: top + 4, w: width - 12, h: height * SHARE - top - 12 }
-        : { x: 24, y: Math.min(top, height * 0.12), w: width - root.querySelector<HTMLElement>('.sheet')!.offsetWidth - 28 - 48, h: height * 0.97 - Math.min(top, height * 0.12) };
-      const points = [[-far.x, far.far], [far.x, far.far], [far.x, far.near], [-far.x, far.near]].map(([x, z]) => new THREE.Vector3(X + x!, TOP, Z + z!));
-      // Eyes get used to a table that is brighter than the room around it.
-      pose = { ...fitted({ points, turn: 0, nod: casa.stacked ? 1.26 : 1.16, lens: 0.34 }, free, width, height, ROOM.top - 0.3), exposure: 0.74 };
-      if (tall !== casa.stacked) {
+    pose: view(casa, 'poker', {
+      on: TABLE,
+      reach,
+      nod: { tall: 1.26, wide: 1.16 },
+      exposure: 0.74,
+      turned() {
         tall = casa.stacked;
         follow(true);
-      }
-      write(width, height);
-      return pose;
-    },
+      },
+      signs: (tall) => [...signs.map(({ el }, i) => [el, seats(tall)[i]!.name] as const), [pot, [POT[0], POT[1] + 0.095]]],
+    }),
     approach() {
       game.arrive();
       void pickUp('poker');

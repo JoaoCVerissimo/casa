@@ -14,8 +14,8 @@ import { carved, decal, litBy, shell, slab } from '../casa/shell';
 import { Stage } from '../casa/stage';
 import type { Sun } from '../lib/sun';
 import { CARD, SPOTS } from './poker/layout';
-import { damask, felt, four, royal, stained } from './patterns';
-import { BEAM, CLOCK, FELT, FIELD, knobs, LAMP, OAK, OPENINGS, oval, plan, PRINTS, READING, ROOM, RUG, SCONCES, TABLE, X } from './plan';
+import { baize, damask, felt, four, royal, stained } from './patterns';
+import { BAIZE, BEAM, CLOCK, FELT, FIELD, knobs, LAMP, OAK, OPENINGS, oval, plan, PRINTS, READING, ROOM, RUG, SCONCES, TABLE, X } from './plan';
 import { air, made, probe } from './stuff';
 
 const boxOf = (tag: string) => plan.boxes.findIndex((b) => b.tag === tag);
@@ -27,7 +27,7 @@ export const stand: Stand = { x: X, eye: 1.95, z: BACK, up: 0.25, down: 0.47, fa
 export const LIFT = 0.88;
 
 /** Everything in the shell that has a picture on it. */
-const APART = ['floor', 'rug', 'north', 'west', 'east', 'felt', ...PRINTS.map((p) => p.tag as string)];
+const APART = ['floor', 'rug', 'north', 'west', 'east', 'felt', 'baize', ...PRINTS.map((p) => p.tag as string)];
 
 /** The room behind the bookcase, before anybody sits down. */
 export class Backroom {
@@ -76,11 +76,12 @@ export class Backroom {
     }
   }
 
-  /** The floor, the rug, and the cloth on the table. */
+  /** The floor, the rug, and the cloth on both tables. */
   private flat(): void {
     const flat = (m: THREE.Mesh) => (this.stage.large(this.stage.solid(m)).castShadow = false);
     flat(new THREE.Mesh(slab(plan, boxOf('floor')), made({ skin: OAK, parquet: 'herringbone' })));
     flat(new THREE.Mesh(slab(plan, boxOf('rug')), made({ map: rug(RUG.wide, RUG.deep, 'blue'), colour: '#e0d8ca' })));
+    flat(new THREE.Mesh(slab(plan, boxOf('baize')), made({ map: baize(), skin: { ...BAIZE, colour: '#ffffff' } })));
     const cloth = new THREE.ShapeGeometry(new THREE.Shape(oval(FIELD.r + 0.004).map(([x, y]) => new THREE.Vector2(x, y))));
     const uv = cloth.attributes.uv!;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / FIELD.x / 2 + 0.5, uv.getY(i) / FIELD.r / 2 + 0.5);

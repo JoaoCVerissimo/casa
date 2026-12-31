@@ -1,28 +1,13 @@
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import type { Ask, Reply, State } from '../../src/backroom/poker/wire';
+import { asker, bare, button, called, link, news, open, sheet, soon } from './evening';
 import { address, expect, land, PATIENT, photo, SILENCE, tab, test, touch } from './kit';
 
-/** Everybody at the table has a browser of their own: the one from `visit` opens it, and the `friend` comes by. */
-const sheet = (page: Page) => page.locator('[data-backroom].here');
-const news = (page: Page) => sheet(page).locator('.news');
-const button = (page: Page, name: string | RegExp) => sheet(page).getByRole('button', { name, exact: true });
-const link = (page: Page) => sheet(page).getByLabel('Send this link to whoever you want to play with');
+/** The one from `visit` opens the table, and the `friend` comes by. */
 const chairs = (page: Page) => sheet(page).locator('.chairs li');
 const mine = (page: Page) => sheet(page).locator('.mine');
-const called = (page: Page, name: string) => sheet(page).getByLabel('What the others call you').fill(name);
-/** It takes a few seconds until somebody finds out what the others have done. */
-const soon = { timeout: 14_000 * PATIENT };
 
-/** Opens a table, and says what its code is. */
-async function open(page: Page, name = 'Ana'): Promise<string> {
-  await called(page, name);
-  await button(page, 'Open a table').click();
-  await expect(link(page)).toHaveValue(/\/backroom\/poker\/#[a-z2-9]{3}-[a-z2-9]{3}$/);
-  const { hash } = new URL(await link(page).inputValue());
-  expect(new URL(page.url()).hash).toBe(hash);
-  return hash.slice(1);
-}
 /** Two people at one table, both of them ready. */
 async function two(visit: (path: string) => Promise<Page>, friend: (path: string, how: { hash: string }) => Promise<Page>): Promise<[ana: Page, rui: Page, code: string]> {
   const ana = await visit('backroom/poker/');
@@ -34,9 +19,7 @@ async function two(visit: (path: string) => Promise<Page>, friend: (path: string
   await expect(news(ana)).toHaveText('There are two of you. Whoever wants to can deal.', soon);
   return [ana, rui, code];
 }
-/** Somebody who has no browser, and asks the server all by themselves. */
-const ask = (page: Page, it: Ask): Promise<Reply> => page.evaluate(async (it) => (await fetch('/api/poker/', { method: 'POST', body: JSON.stringify(it) })).json() as Promise<Reply>, it);
-const bare = (code: string) => code.replace('-', '');
+const ask = asker<Ask, Reply>('poker');
 /** How things are, for whoever only watches. */
 const look = async (page: Page, code: string): Promise<State> => (await ask(page, { do: 'look', table: bare(code), key: 'e'.repeat(32) })) as State;
 /** Whose turn it is, and who waits. */

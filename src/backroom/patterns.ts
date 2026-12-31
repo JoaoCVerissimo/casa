@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { lettering } from '../casa/shell';
 import { court } from '../games/patience/faces';
 import { suit, type Suit } from '../games/suits';
-import { FIELD } from './plan';
+import { BAIZE, FIELD } from './plan';
 
 /** Everything in the back room that is printed, painted, or made of coloured glass. */
 
@@ -97,6 +97,29 @@ export function felt(spots: readonly (readonly [x: number, z: number])[], [wide,
       g.roundRect(W / 2 + (x - wide / 2) * k, H / 2 + (z - high / 2) * k, wide * k, high * k, 11);
       g.stroke();
     }
+  });
+}
+
+/** The cloth on the small table: two thin lines all around, and one of the four suits in every corner. */
+export function baize(): THREE.CanvasTexture {
+  const S = 900;
+  return lettering(S, S, (g) => {
+    g.fillStyle = BAIZE.colour;
+    g.fillRect(0, 0, S, S);
+    const glow = g.createRadialGradient(S / 2, S / 2, 40, S / 2, S / 2, S * 0.72);
+    glow.addColorStop(0, 'rgb(176 74 66 / 0.3)');
+    glow.addColorStop(1, 'rgb(28 6 5 / 0.34)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, S, S);
+    g.strokeStyle = g.fillStyle = '#c9ab63';
+    g.globalAlpha = 0.62;
+    for (const [out, wide, round] of [[30, 4, 26], [40, 1.6, 18]] as const) {
+      g.lineWidth = wide;
+      g.beginPath();
+      g.roundRect(out, out, S - out * 2, S - out * 2, round);
+      g.stroke();
+    }
+    for (const [i, [x, y]] of ([[82, 82], [S - 82, 82], [S - 82, S - 82], [82, S - 82]] as const).entries()) suit(g, i as Suit, x, y, 42);
   });
 }
 

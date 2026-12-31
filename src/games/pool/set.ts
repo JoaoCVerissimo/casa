@@ -9,7 +9,8 @@ import { FLAT, Front, NONE, put } from '../front';
 import { BANK, HIDES, LAMP, TABLE } from '../plan';
 import { open } from '../sounds';
 import { made, probe } from '../stuff';
-import { layerOf, pointer, table } from '../table';
+import { pointer } from '../point';
+import { layerOf, table } from '../table';
 import { match } from './match';
 import { aimed, BALL, BED, POCKETS } from './physics';
 

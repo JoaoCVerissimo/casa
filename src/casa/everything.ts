@@ -82,6 +82,7 @@ export const ALSO: Record<string, string> = {
   'games/books/': 'rules learn teach tutorial',
   'backroom/': 'secret hidden bookcase bar',
   'backroom/poker/': 'cards texas holdem hold em chips friends link bluff casino',
+  'backroom/sueca/': 'cards portuguese portugal bisca tricks trumps partners friends link',
   'study/cv/': 'resume curriculum vitae print pdf jobs experience work hire',
   'study/shelf/': 'projects portfolio github work chart',
   'study/book/': 'story life career path',
