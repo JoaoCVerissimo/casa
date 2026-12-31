@@ -35,7 +35,7 @@ While somebody reaches for a door, the library and the room behind it get drawn 
 
 ## Light
 
-Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. What it does work out by itself is the sun, with real shadows, because that moves.
+Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. It is the largest thing a room sends, so it gets packed as small as it goes without any number in it being off by more than one of 255. What the browser does work out by itself is the sun, with real shadows, because that moves.
 
 - `Plan.box`, `Plan.piece` and the others put something into the plan, and with it into that light. After moving any of it, `pnpm bake <room>`.
 - Things that move can't be in there. They take their light from a `probe`: a spot in the plan where it was measured from all sides. Whoever walks around, like the cat, mixes a few of them (`Probe.set` in `src/casa/probe.ts`).
