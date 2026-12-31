@@ -329,3 +329,28 @@ test.describe('the light', () => {
     });
   }
 });
+
+test.describe('with half the dots, there may be half a row of them', () => {
+  test.use({ drawn: true, viewport: { width: 1500, height: 680 } });
+  test('and nothing gets drawn where there is no picture', async ({ visit }) => {
+    const page = await visit('');
+    const seen = await page.evaluate(async () => {
+      const { casa } = window;
+      const gl = casa.renderer.getContext();
+      const seen = new Set<string>();
+      const look = () => seen.add(`${[...(gl.getParameter(gl.VIEWPORT) as Int32Array)].slice(2)} in ${gl.drawingBufferWidth},${gl.drawingBufferHeight}`);
+      look();
+      casa['sharp']['share'] = Math.SQRT1_2;
+      casa['sharp']['settled'] = true;
+      await casa.go('gym');
+      while (casa.flying) {
+        look();
+        await new Promise(requestAnimationFrame);
+      }
+      return [...seen];
+    });
+    // 1060.66 and 480.83 of them.
+    expect(seen).toContain('1060,480 in 1060,480');
+    expect(seen.filter((it) => it.split(' in ')[0] !== it.split(' in ')[1])).toEqual([]);
+  });
+});
