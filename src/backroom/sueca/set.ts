@@ -19,7 +19,7 @@ import { pictures } from '../table/pictures';
 import { layerOf, rootOf, view } from '../table/view';
 import { HOUSE, THINK } from './game';
 import { host } from './host';
-import { covers, HIGH, names, notes, own, PACK, played, reach, seen, sorted, taken, theirs, turned, WIDE, type Lies } from './layout';
+import { covers, HELD, HIGH, names, notes, own, PACK, played, reach, seen, sorted, taken, theirs, turned, under, WIDE, type Lies } from './layout';
 import { CARDS, next, SEATS, sideOf, who } from './round';
 import { many } from './words';
 
@@ -202,7 +202,7 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
         for (const i of rest) {
           const { card } = papers[i]!;
           const j = order.indexOf(card);
-          const to = lying(lies[j] ?? lies[0]!, tall ? WIDE.tall : WIDE.own, true, 0.0012 + j * THICK);
+          const to = lying(lies[j] ?? lies[0]!, tall ? WIDE.tall : WIDE.own, true, HELD + j * THICK);
           to.z -= card === picked ? picks(tall) : may.includes(card) ? READY : 0;
           go(i, to, SHORT);
         }
@@ -211,7 +211,7 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
       const place = seen(seat, me);
       const hidden = rest.filter((i) => papers[i]!.card === NONE_YET);
       const lies = theirs(place, hidden.length);
-      hidden.forEach((i, j) => go(i, lying(lies[j]!, WIDE.theirs, false, 0.0012 + j * THICK), LONG));
+      hidden.forEach((i, j) => go(i, lying(lies[j]!, WIDE.theirs, false, HELD + j * THICK), LONG));
       for (const i of rest) if (papers[i]!.card !== NONE_YET) go(i, lying(turned(place), WIDE.trump, true, 0.0012 + CARDS * THICK), LONG);
     }
   }
@@ -254,7 +254,7 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
 
   const where = pointer(casa, () => place, new THREE.Vector3(X, TOP, Z));
   /** The card they point at, if they could play it now. */
-  const under = (e: MouseEvent): Card => {
+  const pointed = (e: MouseEvent): Card => {
     const p = where(e);
     const s = game.state;
     if (!p || !s || !game.may.length) return NONE_YET;
@@ -274,14 +274,14 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
   layer.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     finger = false;
-    const card = under(e);
+    const card = pointed(e);
     layer.style.cursor = card === NONE_YET ? '' : 'pointer';
     pick(card);
   });
   layer.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && pick(NONE_YET));
   layer.addEventListener('click', (e) => {
     open();
-    const card = under(e);
+    const card = pointed(e);
     // A finger covers what it touches. So it picks a card first, and plays it when it touches that again.
     if (card !== NONE_YET && (!finger || card === picked)) game.play(card);
     else pick(card);
@@ -304,7 +304,7 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
       turn.setFromAxisAngle(upright, it.tilt);
       // A pack throws one shadow, and so do cards in somebody's hand.
       const [high, lone] = [Math.max(0, it.y - 0.012), it.up > 0 || goals.length > 0 || !(Math.floor(k / SEATS) % 4)];
-      if (lone) put(shades, dark++, X + it.x + 0.002 + high * 0.2, TOP + 0.0005, Z + it.z + 0.003 + high * 0.4, turn, it.wide * 1.18 + high, 1, it.wide * HIGH * 1.13 + high);
+      if (lone) put(shades, dark++, X + it.x + 0.002 + high * 0.2, TOP + 0.0005 + under({ at: [it.x, it.z], tilt: it.tilt }, it.wide), Z + it.z + 0.003 + high * 0.4, turn, it.wide * 1.18 + high, 1, it.wide * HIGH * 1.13 + high);
       if (it.up === 1 && card !== NONE_YET && (card === best || card === picked) && ring < 2) put(rings, ring++, X + it.x, TOP + it.y + 0.0004, Z + it.z, turn, it.wide * 1.07, 1, it.wide * HIGH * 1.05);
     });
     [shades.count, rings.count] = [dark, ring];

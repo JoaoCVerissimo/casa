@@ -38,7 +38,7 @@ describe('where things lie on the poker table', () => {
         expect(a >= -x && b <= x && c >= far && d <= near, `${what} is in the picture`).toBe(true);
         // The table is round at both ends.
         const end = Math.max(0, Math.max(-a, b) - (FIELD.x - FIELD.r));
-        expect(Math.hypot(end, Math.max(-c, d)), `${what} is on the cloth`).toBeLessThan(FIELD.r + 0.055);
+        expect(Math.hypot(end, Math.max(-c, d)), `${what} is on the cloth`).toBeLessThan(FIELD.r);
       }
     });
 

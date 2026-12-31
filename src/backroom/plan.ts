@@ -237,9 +237,10 @@ box([RUG.x - RUG.wide / 2, 0, RUG.z - RUG.deep / 2], [RUG.x + RUG.wide / 2, 0.01
 /* The small table --------------------------------------------------------------------------------- */
 
 /** Square, the way every café in Portugal has them: for four people, forty cards, and something to drink. `cloth` is how far that goes. */
-export const SMALL = { x: X - 2.64, z: -26.98, top: 0.74, half: 0.45, cloth: 0.372 } as const;
+/** The `rim` is how much higher the wood around the cloth is. */
+export const SMALL = { x: X - 2.64, z: -26.98, top: 0.74, half: 0.45, cloth: 0.372, rim: 0.006 } as const;
 {
-  const { x, z, top: high, half, cloth } = SMALL;
+  const { x, z, top: high, half, cloth, rim } = SMALL;
   const square = (r: number, round: number) => {
     const k = r - round;
     return ([[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]] as const).flatMap(([a, b, q]) =>
@@ -253,7 +254,7 @@ export const SMALL = { x: X - 2.64, z: -26.98, top: 0.74, half: 0.45, cloth: 0.3
   for (let k = 0; k < 4; k++) {
     const [a, b] = [k * 5, ((k + 1) % 4) * 5];
     const board = [...outer.slice(a + 2, a + 5), ...outer.slice(b, b + 3), ...inner.slice(b, b + 3).reverse(), ...inner.slice(a + 2, a + 5).reverse()];
-    piece(slab(board, 0.032, 0.005), [x, high - 0.026, z], { skin: PANEL, along: k % 2 ? 2 : 0 });
+    piece(slab(board, 0.032, 0.005), [x, high + rim - 0.032, z], { skin: PANEL, along: k % 2 ? 2 : 0 });
   }
   piece(slab(square(half - 0.012, 0.045), 0.014, 0.004), [x, high - 0.04, z], { skin: DARK, along: 0 });
   const [low, in_] = [high - 0.115, half - 0.055];

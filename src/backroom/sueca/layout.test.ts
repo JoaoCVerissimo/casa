@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SMALL } from '../plan';
-import { covers, HIGH, own, played, reach, seen, sorted, taken, theirs, turned, WIDE, type Lies, type Spot } from './layout';
+import { covers, HELD, HIGH, own, played, reach, seen, sorted, taken, theirs, turned, under, WIDE, type Lies, type Spot } from './layout';
 
 /** The four corners of a card. */
 const corners = ({ at: [x, z], tilt }: Lies, wide: number): Spot[] =>
@@ -42,6 +42,21 @@ describe('where things lie on the small table', () => {
       // The one that says what is trumps lies in front of whoever has dealt, and nobody plays a card on top of it.
       for (const k of [1, 2, 3]) for (const a of cards('turned', [turned(k)], WIDE.trump)) for (const b of cards('trick', [0, 1, 2, 3].map(played), WIDE.played)) expect(apart(a.at, b.at), `${k}`).toBe(true);
     });
+
+  it('knows which cards lie on the wood, and holds every hand above that', () => {
+    for (const tall of [false, true])
+      for (let many = 1; many <= 10; many++) {
+        const hands = [...own(many, tall).map((it) => [it, tall ? WIDE.tall : WIDE.own] as const), ...[1, 2, 3].flatMap((k) => theirs(k, many).map((it) => [it, WIDE.theirs] as const))];
+        for (const [it, wide] of hands) {
+          const out = Math.max(...corners(it, wide).flat().map(Math.abs));
+          expect(under(it, wide), `${out}`).toBe(out > SMALL.cloth ? SMALL.rim : 0);
+          expect(HELD).toBeGreaterThan(under(it, wide));
+        }
+      }
+    // Everything else is on the cloth.
+    for (const place of [0, 1, 2, 3]) for (const [it, wide] of [[played(place), WIDE.played], [turned(place), WIDE.trump]] as const) expect(under(it, wide)).toBe(0);
+    for (const tall of [false, true]) for (const ours of [false, true]) for (let i = 0; i < 10; i++) expect(under(taken(ours, i, tall), WIDE.theirs)).toBe(0);
+  });
 
   it('shows the corner of every card somebody has, and enough of it for a finger', () => {
     // On a phone, a metre is about 410 pixels. Nothing smaller than 44 is easy to touch.

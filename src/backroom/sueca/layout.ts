@@ -1,4 +1,5 @@
 import { suit, type Card } from '../../games/patience/rules';
+import { SMALL } from '../plan';
 import { power, SEATS } from './round';
 
 /**
@@ -17,6 +18,13 @@ export interface Lies {
 export const WIDE = { own: 0.106, tall: 0.132, played: 0.098, trump: 0.082, theirs: 0.062 } as const;
 /** And how much higher than that. */
 export const HIGH = 1.4024;
+/** How high it is where a card lies like that: some of it may be on the wood around the cloth. */
+export const under = ({ at: [x, z], tilt }: Lies, wide: number): number => {
+  const [c, s, high] = [Math.abs(Math.cos(tilt)), Math.abs(Math.sin(tilt)), wide * HIGH];
+  return Math.max(Math.abs(x) + (wide * c + high * s) / 2, Math.abs(z) + (wide * s + high * c) / 2) > SMALL.cloth ? SMALL.rim : 0;
+};
+/** What somebody holds is above all of that, or the wood would cover the ends of it. */
+export const HELD = SMALL.rim + 0.0008;
 /** Where the pack is, before anybody has got a card. */
 export const PACK: Spot = [0, 0];
 

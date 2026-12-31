@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { books } from '../../src/games/books';
 import { games, TITLES, type GameId } from '../../src/games/pages';
+import { BOOKS } from '../../src/games/plan';
 import { address, expect, land, swipe, test, touch } from './kit';
+import { points } from './tables';
 
 /** The books in the games room that teach how to play. What their pictures show is checked in `src/games/books/books.test.ts`. */
 
@@ -36,6 +38,46 @@ test('a book comes off the shelf, its pages turn, and it goes back again', { tag
   // The browser says that a book has been closed a moment after it is gone.
   await expect.poll(() => address(page)).toBe('/games/books/');
   await expect(page.locator('.casa')).toHaveAttribute('data-here', 'games/books');
+});
+
+/** The middle of each of the four, on the picture of the shelf. */
+const spines = async (page: Page) => {
+  const at = await points(page, 'books');
+  return games.map(({ id }, i) => ({ id, ...at(BOOKS.x + (i - 1.5) * (BOOKS.thick + 0.002), BOOKS.y + BOOKS.high / 2, BOOKS.z) }));
+};
+
+test('a book can be taken by its back as well', async ({ visit }) => {
+  const page = await visit('games/books/');
+  expect(Object.keys(BOOKS.colours)).toEqual(games.map(({ id }) => id));
+  const layer = page.locator('[data-games="books"] .touch');
+  for (const { id, x, y } of await spines(page)) {
+    await page.mouse.move(x, y);
+    await expect(layer).toHaveCSS('cursor', 'pointer');
+    await page.mouse.click(x, y);
+    await expect(book(page, id)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(book(page, id)).toBeHidden();
+  }
+  // Next to them there is only the wood of the shelf.
+  const { x, y } = (await spines(page))[0]!;
+  await page.mouse.move(x, y - 400);
+  await expect(layer).toHaveCSS('cursor', 'auto');
+  await page.mouse.click(x, y - 400);
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+});
+
+test.describe('with a finger', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test('a book can be taken by its back, and the page still scrolls from there', async ({ visit }) => {
+    const page = await visit('games/books/');
+    const { id, x, y } = (await spines(page))[2]!;
+    await swipe(page, { x, y }, { x, y: y - 160 });
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    expect(await page.locator('.place.here').evaluate((it) => Math.max(it.scrollTop, scrollY))).toBeGreaterThan(90);
+    const back = (await spines(page)).find((it) => it.id === id)!;
+    await page.touchscreen.tap(back.x, back.y);
+    await expect(book(page, 'patience')).toBeVisible();
+  });
 });
 
 test('whoever is in a hurry does not have to wait for a page to turn', async ({ visit }) => {
