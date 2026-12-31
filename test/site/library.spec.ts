@@ -72,7 +72,12 @@ test.describe('on a small screen', () => {
         await turn(width, 700);
         await expect.poll(where, `${width}`).toBe(0.5);
       }
-      await pan.evaluate((it) => it.scrollTo(it.scrollWidth, 0));
+      // A browser says that somebody has scrolled with the next picture, and nobody turns their phone that fast.
+      await pan.evaluate(async (it) => {
+        const scrolled = new Promise((go) => it.addEventListener('scroll', go, { once: true }));
+        it.scrollTo(it.scrollWidth, 0);
+        await scrolled;
+      });
       await expect.poll(where).toBe(1);
       await turn(500, 800);
       await expect.poll(where).toBe(1);

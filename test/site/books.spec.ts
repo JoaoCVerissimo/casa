@@ -68,7 +68,8 @@ test('a book can be taken by its back as well', async ({ visit }) => {
 
 test.describe('with a finger', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  test('a book can be taken by its back, and the page still scrolls from there', async ({ visit }) => {
+  test('a book can be taken by its back, and the page still scrolls from there', async ({ visit, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chrome lends its fingers to a test');
     const page = await visit('games/books/');
     const { id, x, y } = (await spines(page))[2]!;
     await swipe(page, { x, y }, { x, y: y - 160 });
