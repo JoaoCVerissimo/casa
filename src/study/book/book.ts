@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
+import { swiped } from '../../casa/dom';
 import type { Place } from '../../casa/room';
 import type { Stage } from '../../casa/stage';
 import { aim, type Pose } from '../../casa/pose';
@@ -70,6 +71,7 @@ export function book(casa: Casa, stage: Stage): Place {
       turn(ids.indexOf(a.hash.slice(1)));
     } else if (!(e.target as Element).closest('.words, .marks')) turn(here + (e.clientX > casa.width / 2 || !here ? 1 : -1));
   });
+  swiped(root, (way) => turn(here + way));
   addEventListener('keydown', (e) => {
     if (!open || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowRight') turn(here + 1);

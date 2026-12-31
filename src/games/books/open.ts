@@ -1,4 +1,4 @@
-import { calmly, dress, h, key, type Kid, svg } from '../../casa/dom';
+import { calmly, dress, h, key, type Kid, svg, swiped } from '../../casa/dom';
 import { comeIn, knock } from '../../casa/knock';
 import { type GameId, games, TITLES } from '../pages';
 import type { Picture } from './draw/ink';
@@ -22,8 +22,6 @@ const LOAD: Record<GameId, () => Promise<Ready[]>> = {
 };
 const isGame = (id: string): id is GameId => games.some((g) => g.id === id);
 
-/** A finger that has gone this far to the side wants to turn the page, in pixels. */
-const FAR = 56;
 /** How long a page takes to turn, in milliseconds. */
 const TURNS = 620;
 
@@ -74,23 +72,11 @@ export class Reader {
       e.preventDefault();
       this.turn(to);
     });
-    this.swipe();
+    swiped(this.cover, (way) => this.turn(this.at + way));
   }
 
   private side(by: 1 | -1): HTMLButtonElement {
     return h('button', { type: 'button', class: 'key quiet', 'aria-label': by > 0 ? 'The next page' : 'The page before', onclick: () => this.turn(this.at + by) }, svg('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' }, svg('path', { d: by > 0 ? 'M5.5 3 15 10l-9.5 7z' : 'M14.5 3 5 10l9.5 7z' })));
-  }
-
-  private swipe(): void {
-    let from: PointerEvent | null = null;
-    this.cover.addEventListener('pointerdown', (e) => (from = e.pointerType === 'mouse' || (e.target as Element).closest('input, button') ? null : e));
-    this.cover.addEventListener('pointerup', (e) => {
-      if (!from) return;
-      const [dx, dy] = [e.clientX - from.clientX, e.clientY - from.clientY];
-      from = null;
-      if (Math.abs(dx) > FAR && Math.abs(dx) > Math.abs(dy) * 2) this.turn(this.at + (dx < 0 ? 1 : -1));
-    });
-    this.cover.addEventListener('pointercancel', () => (from = null));
   }
 
   /** Somebody takes it off the shelf, or follows a link into it, or tries it `again`. */

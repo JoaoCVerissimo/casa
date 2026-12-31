@@ -108,6 +108,25 @@ export function copier(text: () => string, label = 'Copy'): HTMLButtonElement {
 
 /** Whether somebody would rather not have things move. Browsers do not take care of that when a page scrolls by itself. */
 export const calmly = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * Turns pages with one finger, sideways: 1 is on, and -1 is back. What it happens on needs `touch-action: pan-y pinch-zoom`,
+ * or the browser keeps the finger to itself. A mouse has other ways, and marks words with this one.
+ */
+export function swiped(it: HTMLElement, turn: (way: 1 | -1) => void): void {
+  let from: PointerEvent | null = null;
+  it.addEventListener('pointerdown', (e) => {
+    // A second finger wants to have a closer look.
+    from = !e.isPrimary || e.pointerType === 'mouse' || (e.target as Element).closest('input, button') ? null : e;
+  });
+  it.addEventListener('pointerup', (e) => {
+    if (!from) return;
+    const [dx, dy] = [e.clientX - from.clientX, e.clientY - from.clientY];
+    from = null;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 2) turn(dx < 0 ? 1 : -1);
+  });
+  it.addEventListener('pointercancel', () => (from = null));
+}
+
 /** When there is no room for a sheet next to the thing it belongs to, so that it goes underneath. `sheet.css` says the same. */
 export const STACKED = '(max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait)';
 /**
