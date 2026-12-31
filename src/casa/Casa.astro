@@ -23,6 +23,7 @@ import musicLight from '../music/light.webp?url';
 import Music from '../music/Music.astro';
 import { wayTo } from './house';
 import { postcards } from './postcards';
+import Paper from '../library/paper/Paper.astro';
 import Rules from '../library/rules/Rules.astro';
 import Key from '../pocket/Key.astro';
 import readingLight from '../reading/light.webp?url';
@@ -131,6 +132,7 @@ const post = at === room ? postcards(room) : null;
       <Library here={!at} />
       <Rules here={at === 'rules'} />
       <Key here={at === 'key'} />
+      <Paper here={at === 'paper'} />
       <Workshop at={at} />
       <Gym at={at} />
       <Music at={at} />

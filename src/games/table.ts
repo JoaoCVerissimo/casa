@@ -1,6 +1,6 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import type { Casa } from '../casa/casa';
-import { aim, type Pose } from '../casa/pose';
+import type { Pose } from '../casa/pose';
 import type { Place } from '../casa/room';
 import { pickUp, putDown } from './desk';
 import { fitted, type Look } from './fit';
@@ -61,17 +61,3 @@ export function table(casa: Casa, { id, handle, front, look, update, here, share
 
 export const rootOf = (casa: Casa, id: SheetId): HTMLElement => casa.root.querySelector<HTMLElement>(`[data-games="${id}"]`)!;
 export const layerOf = (casa: Casa, id: SheetId): HTMLElement => rootOf(casa, id).querySelector<HTMLElement>('.touch')!;
-
-/** Finds out where somebody points on something flat. `up` is which way it faces. */
-export function pointer(casa: Casa, place: () => Place, on: THREE.Vector3, up = new THREE.Vector3(0, 1, 0)): (e: { clientX: number; clientY: number }) => THREE.Vector3 | null {
-  const camera = new THREE.PerspectiveCamera();
-  const flat = new THREE.Plane().setFromNormalAndCoplanarPoint(up, on);
-  const ray = new THREE.Ray();
-  return ({ clientX, clientY }) => {
-    const { width, height } = casa;
-    aim(camera, place().pose(width, height), width / height);
-    ray.origin.copy(camera.position);
-    ray.direction.set((clientX / width) * 2 - 1, 1 - (clientY / height) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
-    return ray.intersectPlane(flat, new THREE.Vector3());
-  };
-}

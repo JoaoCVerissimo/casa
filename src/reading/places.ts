@@ -29,6 +29,14 @@ export function forget(id: string): void {
   if (kept.open === id) kept.open = '';
 }
 
+/** How much of a book has to be behind somebody before they have begun it, and how little is left once they are through. */
+export const inside = (share: number): boolean => share > 0.004 && share < 0.995;
+/** The book somebody has read in last, if they are in the middle of it. */
+export function lately(): string | null {
+  const begun = Object.entries(kept.all).filter(([, { letter, of }]) => inside(letter / of));
+  return begun.sort(([, a], [, b]) => b.when - a.when)[0]?.[0] ?? null;
+}
+
 /** The book that lies on the table. */
 export const lying = {
   get id(): string {

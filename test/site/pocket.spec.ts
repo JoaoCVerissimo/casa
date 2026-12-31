@@ -20,7 +20,7 @@ const button = (page: Page, name: string) => sheet(page).getByRole('button', { n
 test.describe('without the internet', () => {
   for (const room of rooms) {
     test(`everything in ${room ? `the ${room}` : 'the library'} opens`, { tag: room === 'gym' ? '@core' : [] }, async ({ visit, copy, page }) => {
-      const here = pages.filter((id) => (room ? id.split('/')[0] === room : ['', 'rules', 'key'].includes(id)));
+      const here = pages.filter((id) => (room ? id.split('/')[0] === room : ['', 'rules', 'key', 'paper'].includes(id)));
       test.setTimeout(test.info().timeout + here.length * 15_000 * PATIENT);
       await visit('key/', OFF);
       await takes(page);
@@ -32,7 +32,7 @@ test.describe('without the internet', () => {
           await visit(id && `${id}/`, { ...ways(id), ...OFF });
           await expect(page.locator('.casa')).toHaveAttribute('data-here', id);
           // What was sent for when somebody went there has arrived as well.
-          await expect(page.locator('.casa')).not.toContainText(/(page|tool|book|This) did not arrive/);
+          await expect(page.locator('.casa')).not.toContainText(/(page|paper|tool|book|This) did not arrive/);
         });
       }
       // What needs a server can't be here, and the sheet asks how large everything is by now. The browser also wants to know whether there is a new keeper.

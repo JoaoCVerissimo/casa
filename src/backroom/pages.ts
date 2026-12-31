@@ -8,5 +8,6 @@ export interface Sheet {
 
 export const sheets = [
   { id: 'poker', name: 'Poker', text: 'Texas hold’em for two to six. Open a table and send the others its link, or sit down at one of theirs. The chips are only chips: nobody can buy any, and nobody can take them home.' },
+  { id: 'sueca', name: 'Sueca', text: 'The card game everybody in Portugal knows: two against two, with forty cards. Send the others a link, or play with the house, which takes every chair that is free.' },
 ] as const satisfies Sheet[];
 export type SheetId = (typeof sheets)[number]['id'];

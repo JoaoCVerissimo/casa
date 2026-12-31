@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { solid } from '../../casa/shadow';
 import { lettering } from '../../casa/shell';
+import { wrapped } from '../../lib/wrapped';
 import { dated } from '../../lib/written';
 import type { Story } from '../live/news';
 import { LINE, LINES, onPaper, PAPER } from '../plan';
@@ -8,25 +9,6 @@ import { made } from '../stuff';
 
 const [W, H] = [1024, Math.round((1024 * PAPER.high) / PAPER.wide)];
 const FONT = '"EB Garamond Variable", Garamond, serif';
-
-/** Breaks a text into lines, and leaves out what there is no room for. */
-function lines(g: CanvasRenderingContext2D, text: string, wide: number, most: number): string[] {
-  const all: string[] = [];
-  let line = '';
-  for (const word of text.split(' ')) {
-    const longer = line ? `${line} ${word}` : word;
-    if (g.measureText(longer).width <= wide) line = longer;
-    else {
-      if (line) all.push(line);
-      line = word;
-    }
-  }
-  all.push(line);
-  if (all.length <= most) return all;
-  let last = all[most - 1]!;
-  while (g.measureText(`${last}…`).width > wide) last = last.replace(/\s*\S+$/, '');
-  return [...all.slice(0, most - 1), `${last.replace(/[,.;:]$/, '')}…`];
-}
 
 /** The paper on its stand, with what people really write today. It imitates no paper there is. */
 export class Paper {
@@ -101,7 +83,7 @@ export class Paper {
     }
     const block = (s: Story, x: number, y: number, wide: number, size: number, most: number, text: number, low: number): number => {
       g.font = `600 ${size}px ${FONT}`;
-      for (const l of lines(g, s.title, wide, most)) g.fillText(l, x, (y += size * 1.03));
+      for (const l of wrapped(g, s.title, wide, most)) g.fillText(l, x, (y += size * 1.03));
       g.font = `700 23px ${FONT}`;
       g.save();
       g.globalAlpha = 0.8;
@@ -113,7 +95,7 @@ export class Paper {
         // Thin letters would get lost in the light.
         g.font = `500 ${text}px ${FONT}`;
         const room = Math.max(0, Math.floor((low - y) / (text * 1.16)));
-        if (room > 1) for (const l of lines(g, s.text, wide, room)) g.fillText(l, x, (y += text * 1.16));
+        if (room > 1) for (const l of wrapped(g, s.text, wide, room)) g.fillText(l, x, (y += text * 1.16));
       }
       return y;
     };

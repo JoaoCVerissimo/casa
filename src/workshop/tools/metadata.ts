@@ -17,6 +17,7 @@ import { everything, know, sections, story, telling, type Known, type Row } from
 import { bytes, many, plain } from '../../lib/numbers';
 import { close, draw, open, PICTURES, type Opened } from '../kit/picture';
 import { Plainly, told } from '../../lib/plainly';
+import { and } from '../../lib/written';
 import { an, fingerprint, inWords, map, named, raw, savedHere, shape, table } from '../kit/sheets';
 import { films, magick, old, own } from '../kit/workers';
 import type { MetadataNews } from '../things/metadata';
@@ -44,7 +45,6 @@ function holds(b: Uint8Array, word: string): boolean {
 }
 
 /** One, two and three. */
-const listed = (it: string[]): string => (it.length > 1 ? `${it.slice(0, -1).join(', ')} and ${it.at(-1)}` : it[0]!);
 const signature = (): Kid => [h('h3', null, 'Signed'), h('p', null, 'It carries Content Credentials (C2PA): a signed note about where it comes from and what was done to it. '), h('p', { class: 'source' }, 'Whether the signature is right, I do not check.')];
 
 export function mount({ body, tell }: Desk<MetadataNews>): Hand {
@@ -165,7 +165,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       go.disabled = false;
     });
     const what = it.strands.some((s) => s.sort === 'video') ? 'Picture and sound stay' : 'The sound stays';
-    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${listed(gone)}. ${what} the same, bit by bit.` : 'There is hardly anything to clean.')), progress.el, out);
+    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${and(gone)}. ${what} the same, bit by bit.` : 'There is hardly anything to clean.')), progress.el, out);
   }
 
   /* Pictures ----------------------------------------------------------------------------------- */
@@ -221,7 +221,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       go.disabled = false;
     });
     const gone = [notes > 0 && many(notes, 'note'), known.place && 'the place', known.serial && 'the serial number', extra && 'what comes after the picture'].filter(Boolean) as string[];
-    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${listed(gone)}. ${same ? 'The picture itself stays the same, to the last pixel.' : drawn ? 'It looks the same.' : 'This format cannot be cleaned as it is.'}` : 'There is hardly anything to clean.')), out);
+    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${and(gone)}. ${same ? 'The picture itself stays the same, to the last pixel.' : drawn ? 'It looks the same.' : 'This format cannot be cleaned as it is.'}` : 'There is hardly anything to clean.')), out);
   }
 
   function looks(it: Opened, about: Facts, tags: ExpandedTags): Row[] {

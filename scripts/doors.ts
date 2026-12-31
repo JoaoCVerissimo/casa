@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AstroIntegration } from 'astro';
 import { answer as poker } from '../src/backroom/poker/service.ts';
+import { answer as sueca } from '../src/backroom/sueca/service.ts';
 import { answer as scores } from '../src/games/scores/service.ts';
 import { answer as table } from '../src/games/together/service.ts';
 import { answer as mine } from '../src/mine/service.ts';
@@ -13,6 +14,7 @@ const house = houseOf(process.env);
 /** Everything that needs a server. At Vercel, the files of the same names in `api/` are what answers there. */
 const DOORS = {
   poker,
+  sueca,
   scores,
   table,
   mine: (ask: Request, line: Line) => mine(ask, line, house),

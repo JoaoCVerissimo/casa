@@ -39,6 +39,7 @@ export const ALSO: Record<string, string> = {
   'study/': 'office about me portfolio joao verissimo',
   'rules/': 'privacy cookies data licences settings dizzy motion sickness movement less animation walk eyes',
   'key/': 'app install android iphone phone offline without internet download pwa pocket take along',
+  'paper/': 'news newspaper today daily front page headlines sunrise sunset',
   'workshop/random/': 'dice lottery generator coin toss',
   'workshop/pdf/': 'image photo jpg png scan document',
   'workshop/crop/': 'trim resize image photo cut square',
@@ -81,6 +82,7 @@ export const ALSO: Record<string, string> = {
   'games/books/': 'rules learn teach tutorial',
   'backroom/': 'secret hidden bookcase bar',
   'backroom/poker/': 'cards texas holdem hold em chips friends link bluff casino',
+  'backroom/sueca/': 'cards portuguese portugal bisca tricks trumps partners friends link',
   'study/cv/': 'resume curriculum vitae print pdf jobs experience work hire',
   'study/shelf/': 'projects portfolio github work chart',
   'study/book/': 'story life career path',
@@ -96,7 +98,7 @@ const called: Record<string, string> = { ...Object.fromEntries(library.map(({ id
 
 export const EVERYTHING: readonly Thing[] = [
   // What is well known comes first. That counts when two of them fit equally well.
-  ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, it.id === 'rules' || it.id === 'key' ? 'the library' : 'a room'))),
+  ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, ['rules', 'key', 'paper'].includes(it.id) ? 'the library' : 'a room'))),
   thing('', 'The library', 'a room'),
   // Nobody finds this one by looking around in the library. Whoever knows its name may as well be let in.
   thing('backroom/', 'The back room', 'behind the games room'),

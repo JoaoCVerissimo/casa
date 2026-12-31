@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { shortened } from './written';
+import { and, shortened } from './written';
 
 it('ends where a sentence ends, if there is enough left', () => {
   expect(shortened('It flies. It lands.', 40)).toBe('It flies. It lands.');
@@ -11,3 +11,4 @@ it('or else where a word ends, with three dots', () => {
   expect(shortened('One, two, three, four', 9)).toBe('One, two…');
   for (const most of [10, 25, 60]) expect(shortened('word '.repeat(50).trim(), most).length).toBeLessThanOrEqual(most + 1);
 });
+it('puts words in a row the way people do', () => expect([and([]), and(['Ana']), and(['Ana', 'Rui']), and(['Ana', 'Rui', 'Eva'])]).toEqual(['', 'Ana', 'Ana and Rui', 'Ana, Rui and Eva']));

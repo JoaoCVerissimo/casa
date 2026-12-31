@@ -1,3 +1,4 @@
+import type { Shuffle } from '../table/server.ts';
 import { best } from './hands.ts';
 
 /**
@@ -92,8 +93,6 @@ export interface Game {
   /** The number of the next piece of news. */
   next: number;
 }
-
-export type Shuffle = () => number[];
 
 export const fresh = (): Game => ({ seats: Array.from({ length: CHAIRS }, () => null), phase: 'before', hand: 0, step: 0, button: -1, big: -1, turn: -1, deck: [], board: [], high: 0, raise: BIG, until: 0, shown: false, won: [], former: [], news: [], next: 1 });
 

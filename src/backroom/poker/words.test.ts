@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cards } from '../../../test/poker';
 import { best } from './hands';
-import { holding, listed, standing, told } from './words';
+import { holding, standing, told } from './words';
 import type { Chair, State } from './wire';
 
 const chair = (name: string, more: Partial<Chair> = {}): Chair => ({ name, chips: 990, bet: 0, plays: true, folded: false, away: false, cards: [], bought: 1, ...more });
@@ -61,6 +61,4 @@ describe('how things are', () => {
     expect(holding(at({ chairs, board: cards('Ad 9c 4s') }))).toBe('a pair of aces');
     expect(holding(at({ chairs, me: -1, board: cards('Ad 9c 4s') }))).toBe('');
   });
-
-  it('puts names together the way people do', () => expect([listed([]), listed(['Ana']), listed(['Ana', 'Rui']), listed(['Ana', 'Rui', 'Eva'])]).toEqual(['', 'Ana', 'Ana and Rui', 'Ana, Rui and Eva']));
 });

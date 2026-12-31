@@ -485,7 +485,8 @@ if (!isMainThread) {
   points.forEach((_, i) => put(i % SHEET, plan.row + Math.floor(i / SHEET), loose + i));
 
   const out = (name: string) => `${src}${room}/${name}`;
-  const { size } = await sharp(pixels, { raw: { width: SHEET, height: SHEET_HIGH * 2, channels: 3 } }).webp({ lossless: true, effort: 6 }).toFile(out('light.webp'));
+  // No number is off by more than one, and the looks around are not that exact either. It saves a fifth of what has to be sent.
+  const { size } = await sharp(pixels, { raw: { width: SHEET, height: SHEET_HIGH * 2, channels: 3 } }).webp({ nearLossless: true, quality: 80, effort: 6 }).toFile(out('light.webp'));
   const round = (v: number) => Number(v.toPrecision(4));
   writeFileSync(out('light.json'), `${JSON.stringify({ scale: scale.map(round), probes: Object.fromEntries(Object.entries(probes).map(([k, v]) => [k, v.map((s) => s.map(round))])) }, null, 1).replace(/\n\s{3,}/g, ' ')}\n`);
   console.log(`light.webp ${SHEET} by ${SHEET_HIGH * 2}, ${Math.round(size / 1024)} KB, brightest ${scale.map(round).join(', ')}`);

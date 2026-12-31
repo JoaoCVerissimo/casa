@@ -12,6 +12,7 @@ export const things = [
   { id: 'study', label: 'The study' },
   { id: 'rules', label: 'House rules' },
   { id: 'key', label: 'The key' },
+  { id: 'paper', label: 'The morning paper' },
   { id: 'cat', label: 'GitHub', out: links.github },
   { id: 'owl', label: 'LinkedIn', out: links.linkedin, over: true },
 ] as const satisfies { id: string; label: string; out?: string; over?: boolean }[];

@@ -1,0 +1,24 @@
+---
+import { person } from '../../data/profile';
+import './style.css';
+
+interface Props {
+  /** This is the page somebody asked for. */
+  here: boolean;
+}
+---
+
+<section class:list={['place', 'tool', { here: Astro.props.here }]} data-paper data-title={`The morning paper, ${person.name}`}>
+  <div class="sheet">
+    <h2 tabindex="-1">The Morning Paper</h2>
+    <p class="what">One story from every room that has something to say today</p>
+    <div class="body">
+      <noscript>
+        <p>
+          It says what is due in the gym, how the cards of the day lie, what flies next, which stock exchanges are open, and
+          where you have stopped reading. It gets printed in your browser, and that needs JavaScript.
+        </p>
+      </noscript>
+    </div>
+  </div>
+</section>

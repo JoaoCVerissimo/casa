@@ -1,16 +1,18 @@
 import type { Desk, Hand } from '../../casa/desk';
-import { field, fill, h, key } from '../../casa/dom';
+import { fill, h, key } from '../../casa/dom';
 import { twice } from '../../casa/twice';
 import { keys, news, say, toTable } from '../../games/sheets/kit';
 import { caller, invitation } from '../../games/sheets/together';
 import { listen, open, sound, switched } from '../../games/sounds';
 import { plain } from '../../lib/numbers';
+import { card, corner } from '../table/cards';
+import { doorTo } from '../table/door';
+import { spelled } from '../table/wire';
 import { STEP, stepped } from './chips';
 import { nameNow } from './evening';
 import { BIG, THINK, type Move } from './game';
 import { best, cardName, handName, rankOf, suitOf } from './hands';
 import { host } from './host';
-import { LONGEST, NAME, named, spelled } from './wire';
 import { holding, standing, told } from './words';
 
 /** What beats what, the best one first, and an example of each. */
@@ -26,11 +28,8 @@ const RANKING: readonly (readonly [name: string, cards: string, what: string])[]
   ['High card', 'Ah Jc 8d 5s 2h', 'Nothing of the above. Then the highest card counts.'],
 ];
 const FACES = ['', '', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-const SIGNS = ['♠', '♥', '♦', '♣'];
-/** A card in the middle of some text. Whoever can't see it gets its name. */
-const small = (rank: string, suit: number): HTMLElement => h('span', { class: suit === 1 || suit === 2 ? 'card red' : 'card' }, rank, h('i', null, `${SIGNS[suit]!}\uFE0E`));
-const shown = (cards: readonly number[]): HTMLElement[] => cards.map((c) => h('span', { role: 'img', 'aria-label': cardName(c) }, small(FACES[rankOf(c)]!, suitOf(c))));
-const example = (text: string): HTMLElement => h('span', { class: 'cards', 'aria-hidden': 'true' }, text.split(' ').map((it) => small(it[0] === 'T' ? '10' : it[0]!, 'shdc'.indexOf(it[1]!))));
+const shown = (cards: readonly number[]): HTMLElement[] => cards.map((c) => card(FACES[rankOf(c)]!, suitOf(c), cardName(c)));
+const example = (text: string): HTMLElement => h('span', { class: 'cards', 'aria-hidden': 'true' }, text.split(' ').map((it) => corner(it[0] === 'T' ? '10' : it[0]!, 'shdc'.indexOf(it[1]!))));
 
 /** After every change, the keys take a moment, in milliseconds. Whoever taps twice would decide about cards they have not seen yet. */
 const LOOK = 400;
@@ -44,37 +43,10 @@ export function mount({ body }: Desk): Hand {
     toTable(body);
   };
 
-  const problem = h('p', { class: 'problem', role: 'alert', hidden: true });
-
-  /* Coming in ----------------------------------------------------------------------------------- */
-
-  const name = h('input', { type: 'text', autocomplete: 'given-name', maxLength: LONGEST, spellcheck: false, value: nameNow() });
-  const naming = field('What the others call you', name, 'Any name will do. Only whoever is at your table can read it.');
-  const calls = (then: (name: string) => void) => () => {
-    open();
-    const it = named(name.value);
-    const good = NAME.test(it);
-    problem.hidden = good;
-    if (good) return then(it);
-    problem.textContent = it ? 'A name begins with a letter or a number, and has nothing but those, spaces, dots and dashes in it.' : 'The others have to call you something.';
-    name.focus();
-  };
-  const code = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: 'k7m-p2x' });
-  const opens = key('Open a table', calls((it) => void game.open(it)));
-  const enters = key('Go to that table', () => game.enter(code.value), true);
-  const goOn = key('Back to your table', () => game.enter(game.left), true);
-  const sits = key('Sit down', calls((it) => {
+  const door = doorTo(game, nameNow(), (name) => {
     toTable(body);
-    void game.at!.sit(it);
-  }));
-  /** Whoever has written something presses Enter, or the key on a phone that says so. That only works in a form with a single line in it. */
-  const form = (name: string, then: () => HTMLButtonElement, ...all: HTMLElement[]) => h('form', { class: name, onsubmit: (e) => {
-    e.preventDefault();
-    then().click();
-  } }, all);
-  const joining = form('join', () => (sits.hidden ? opens : sits), naming, h('div', { class: 'row' }, opens, sits));
-  const coding = form('code', () => enters, field('Or somebody has given you a code', code), h('div', { class: 'row' }, enters, goOn));
-  const door = h('div', { class: 'door' }, joining, coding);
+    void game.at!.sit(name);
+  }, () => toTable(body));
 
   /* At the table ---------------------------------------------------------------------------------- */
 
@@ -146,7 +118,7 @@ export function mount({ body }: Desk): Hand {
 
   const { el: heard, here: listens } = switched();
   // Whoever has come by a link reads who is there, and right below that they can sit down.
-  fill(body, status, problem, hurry, door, table, heard,
+  fill(body, status, door.problem, hurry, door.el, table, heard,
     keys([['F', 'Fold'], ['C', 'Check or call'], ['R', 'Raise to what the slider says'], ['↑ ↓', 'Raise more or less'], ['D', 'Deal']]),
     h('details', { class: 'ranking' }, h('summary', null, 'What beats what'), h('ol', null, RANKING.map(([title, cards, what]) => h('li', null, h('b', null, title), example(cards), h('span', null, what))))),
     h('details', null, h('summary', null, 'How a hand goes'),
@@ -164,21 +136,12 @@ export function mount({ body }: Desk): Hand {
   /** What they have decided about last, and at which table. */
   let step = '';
   const show = () => {
-    const { at, state, problem: trouble } = game;
+    const { at, state } = game;
     const chair = at?.chair ?? null;
     const held = document.activeElement;
-    problem.hidden = !trouble;
-    problem.textContent = trouble;
-
-    table.hidden = !state;
-    door.hidden = !!chair || (!!at && !state && !trouble);
-    opens.hidden = coding.hidden = !!state;
-    opens.disabled = game.opening;
-    goOn.hidden = !game.left;
     const free = state?.chairs.includes(null) ?? false;
-    sits.hidden = !state;
-    // Whoever only watches has nothing to do here, until somebody gets up.
-    joining.hidden = !!state && !free;
+    door.show(free);
+    table.hidden = !state;
     call(!!at?.may);
     status.hidden = !state;
     if (!state || !at) return;
@@ -230,7 +193,7 @@ export function mount({ body }: Desk): Hand {
     fill(lately, (game.turning ? state.news.filter((n) => n.what !== 'wins') : state.news).slice().reverse().map((n) => h('li', null, told(n, me))));
 
     // Whoever has just pressed a key that is gone now goes on with the next thing there is.
-    if (held && body.contains(held) && held.closest('[hidden]')) [stays, deals, link.el.querySelector('button')!, rests, name].find((it) => it.offsetParent)?.focus({ preventScroll: true });
+    if (held && body.contains(held) && held.closest('[hidden]')) [stays, deals, link.el.querySelector('button')!, rests, door.name].find((it) => it.offsetParent)?.focus({ preventScroll: true });
   };
   game.hear(show);
 

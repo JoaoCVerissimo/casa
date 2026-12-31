@@ -90,9 +90,10 @@ function kingCake(party: Party): void {
   const at = party.table('middle');
   const [x, y, z] = at;
   const random = dice(6);
+  // Whoever reads the paper on the same table gets close enough to count the corners of a plate.
   party.heap(probe('lamp'), (lay) => {
-    lay(turned([[0, 0], [0.12, 0], [0.19, 0.012], [0.192, 0.016], [0.12, 0.006], [0, 0.006]], 36), CREAM, at);
-    lay(ring(0.108, 0.046, 40, 12).rotateX(Math.PI / 2).scale(1, 0.86, 1).translate(0, 0.044, 0), CRUST, at);
+    lay(turned([[0, 0], [0.12, 0], [0.19, 0.012], [0.192, 0.016], [0.12, 0.006], [0, 0.006]], 96), CREAM, at);
+    lay(ring(0.108, 0.046, 80, 18).rotateX(Math.PI / 2).scale(1, 0.86, 1).translate(0, 0.044, 0), CRUST, at);
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * Math.PI * 2 + random() * 0.12;
       const r = 0.108 + (random() - 0.5) * 0.04;

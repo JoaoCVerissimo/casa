@@ -46,6 +46,8 @@ export function namesOf(volume: { chapters: readonly Chapter[] }): Name[] {
   return some;
 }
 
+/** Letters somebody reads in a second if they do not move their lips. */
+export const SILENT = 24;
 /** How long something takes, in words that fit on a line. */
 export function lasts(seconds: number): string {
   const minutes = Math.round(seconds / 60);

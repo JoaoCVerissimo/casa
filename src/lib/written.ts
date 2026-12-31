@@ -26,6 +26,9 @@ export function shortened(text: string, most: number): string {
   return whole.length > most / 2 && whole.length <= most ? whole : `${some.replace(/\s+\S*$/, '').replace(/[.,;:…]+$/, '')}…`;
 }
 
+/** Puts words in a row, the way people say them: one, two and three. */
+export const and = (words: readonly string[]): string => (words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+
 /** Numbers, with a comma for thousands: 1,234.5. */
 export function numbered(v: number, how: Intl.NumberFormatOptions): string {
   const name = JSON.stringify(how);

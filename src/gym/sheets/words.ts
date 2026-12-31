@@ -1,10 +1,11 @@
 /** How the gym says things. */
+import { and } from '../../lib/written';
 import type { Phase } from '../training/session';
 import { MOVES } from '../coach/moves/index';
 import { exercise, MUSCLE_NAMES, type Id, type Need } from '../training/exercises';
 import { daysAgo } from '../training/diary';
 
-export const and = (words: readonly string[]): string => (words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+export { and };
 export const many = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 
 const NEEDS: Record<Need, string> = { dumbbells: 'dumbbells', chair: 'a chair', table: 'a heavy table', door: 'a solid door', towel: 'a towel', wall: 'a wall' };

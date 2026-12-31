@@ -7,8 +7,8 @@ import { ways } from './world';
 test.describe('every page', { tag: '@core' }, () => {
   for (const id of pages) {
     test(`/${id}`, async ({ visit, page }) => {
-      // Only the finance room and the planetarium ask other people for something, all by themselves.
-      await visit(id && `${id}/`, /^(finance|planetarium)/.test(id) ? ways(id) : {});
+      // Only the finance room, the planetarium and the paper on the table ask other people for something, all by themselves.
+      await visit(id && `${id}/`, /^(finance|planetarium|paper)/.test(id) ? ways(id) : {});
       await expect(page.locator('.casa')).toHaveAttribute('data-here', id);
       await expect(page.locator('.place.here')).toHaveCount(1);
       // The way back leads one step up. From the library there is none.

@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import poker from '../../../api/poker';
 import { pack } from '../../../test/poker';
 import { DAY, memory, type Line } from '../../server/line';
+import { TABLES, type Dealer } from '../table/server';
+import { CODE, coded, named, NAME, spelled } from '../table/wire';
 import { PAUSE, THINK } from './game';
-import { answer, deal, dealer, isAsk, TABLES, type Dealer } from './service';
-import { CODE, coded, named, NAME, spelled, type Ask, type State } from './wire';
+import { answer, deal, dealer, isAsk } from './service';
+import type { Ask, State } from './wire';
 
 const [ANA, RUI, EVA, TOM] = ['a', 'b', 'c', 'd'].map((c) => c.repeat(32)) as [string, string, string, string];
 let now = 0;

@@ -83,7 +83,7 @@ The light of the first room is what takes longest, so the page asks for it befor
 
 If a file gets lost on the way, `bring` asks for it again, a few times. If a script gets lost, the page loads once more, and if that doesn't help, it becomes a plain page with everything there is to read.
 
-What is on a sheet of paper is only sent for when somebody goes there (`src/casa/desk.ts`). If that gets lost, the sheet says so and has a key to try again. Safari never asks twice for the same script within one visit, so if it still doesn't come, the key leaves the house and comes in again, right to the same sheet.
+What is on a sheet of paper is only sent for when somebody goes there (`src/casa/desk.ts`). If it needs a style sheet that nobody else needs, it asks for that with `?inline` and puts it on with `dress` from `src/casa/dom.ts`. With a plain `import`, Astro would link it on every page, and everybody would wait for it. If that gets lost, the sheet says so and has a key to try again. Safari never asks twice for the same script within one visit, so if it still doesn't come, the key leaves the house and comes in again, right to the same sheet.
 
 The same thing happens when a new version goes online while somebody is inside: every script is called after what is in it, so the old ones that have changed are gone. `src/casa/knock.ts` finds out by looking at the page once more. Then the sheet says that the house has been rebuilt, and asks them to come in again. It doesn't do that by itself, because the music would stop and files on the other sheets would be gone. Walking into a room that is only in the new house simply opens its address.
 
@@ -110,6 +110,8 @@ Escape leads back to the room, and the house listens for it on `window`. Whateve
 ## Finding something
 
 In the library, the search is a piece of furniture: the card catalogue between two of the doors. It is a thing like any other, but it leads nowhere, so in front of it there is a button instead of a link. It has a line of its own in `src/library/pages.ts`, because everything in `things` is a page. In all the other rooms there is a magnifying glass next to the way back. `/` does the same everywhere, and so does Ctrl+K, or Command+K on a Mac. All of that is in `src/casa/seek.ts`, and `casa.seeking` keeps the drawer open for as long as somebody is looking.
+
+**The morning paper** is in `src/library/paper/`. `edition.ts` writes it: one story from each room, made of what that room knows anyway, so there is nothing in it that could be out of date, and nobody has to write anything. The sheet next to it (`sheet.ts`) gathers what it needs once somebody goes there. Until then the paper on the table only has its name, the date and grey lines, because nobody can read more than that from the door, and no neighbour gets asked for somebody who only walks past. Then the sheet tells the paper what to print (`print.ts`). It asks for prices once, and not every 15 seconds like the board in the finance room: a paper does not change after it has been printed. The cards are those of the real day even if somebody looks at the house at another moment, because the games room deals those.
 
 `src/casa/everything.ts` is a list of everything that has an address: rooms, tools, games, books, records, projects, exercises. It is made of the lists that the rooms have anyway, so whatever is added to one of them can be found without anybody thinking of it. `ALSO` in there has the words that people use for something with another name, like “resume” for the CV or “solitaire” for patience. A test complains if a page is missing, or has no other words.
 
@@ -237,18 +239,25 @@ Two people play at a table that lies on a server, see `src/games/together/`. The
 - **Pool sends the shot, and not where the balls end up.** Three computers work that out: both players' and the server. They have to agree to the last digit, or the next shot would be a different one. Browsers may round a sine as they like, but adding, multiplying and square roots are the same everywhere. So the balls only use those, and `games/exact.ts` makes the rest out of them. A test reads the files and complains about any other sum.
 - **There is an end to everything**: 100 new tables a day, 600 moves in a game of chess and 200 shots at pool, and a week until a table that nobody touches gets cleared away.
 
-### Poker
+### The back room
 
-Up to six people sit at a table in the back room, see `src/backroom/poker/`. It borrows from the other tables how often to ask (`Asker` in `games/together/asker.ts`). The rest is different, because here somebody has secrets.
+Up to six people sit at the table for poker, and four at the one for Sueca, see `src/backroom/`. Both borrow from the other tables how often to ask (`Asker` in `games/together/asker.ts`). The rest is different, because here somebody has secrets. What both have in common is in `table/`: how somebody gets a chair and keeps it, and how a slip gets written.
 
-- **The server is the dealer.** `game.ts` has the rules, and only runs there. It shuffles with dice that nobody can predict, and `seen` in `service.ts` is the only place that decides who gets sent which card. A browser never gets one that its owner may not see, so there is nothing to find for whoever looks behind the scenes. A test listens to everything that both of them are told.
+- **The server is the dealer.** `game.ts` in each of the two folders has the rules, and only runs there. It shuffles with dice that nobody can predict, and `seen` in the `service.ts` next to it is the only place that decides who gets sent which card. A browser never gets one that its owner may not see, so there is nothing to find for whoever looks behind the scenes. A test listens to everything that both of them are told.
 - **One slip at a time.** There is no list of moves, because that would give the cards away. The whole table is one slip with a number, and whoever does something writes the next one (`write`). If two do so at the same moment, one of them finds that number taken, and looks again.
 - **Nothing happens by itself.** No clock runs on the server between two questions. Whoever asks next makes up for what should have happened meanwhile (`tick`): somebody was too slow, or it is time for the next hand.
 - **Everybody sees the table from their own chair.** `layout.ts` turns it around, and has two sizes: the whole table, and a closer one for a phone. A test makes sure that nothing in there lies on top of anything else.
-- **`hands.ts` says which hand wins.** The tests go through all 2,598,960 hands of five cards and compare how many there are of each kind with the numbers everybody can look up.
+- **`hands.ts` says which hand of poker wins.** The tests go through all 2,598,960 hands of five cards and compare how many there are of each kind with the numbers everybody can look up.
 - **There is an end to everything** here as well: 45 seconds to decide, ten minutes until the chair of somebody who does not answer is free again, 60 new tables a day, and a day until one that nobody touches gets cleared away.
-- **What somebody had waits for them** (`former`), or getting up would be a way to get new chips. And whoever gets up right after a hand keeps the chair until the next one, because it still says there who has won.
+- **At poker, what somebody had waits for them** (`former`), or getting up would be a way to get new chips. And whoever gets up right after a hand keeps the chair until the next one, because it still says there who has won.
 - **One bad answer is not the end.** The server says that it is closed whenever something goes wrong behind it, and that may only have been this one question. So a browser in the middle of a game asks a few more times before it believes it (`STUMBLES` in `asker.ts`).
+
+Sueca has a few things of its own:
+
+- **The house takes every chair that is free.** Four people are hard to find, so one is enough. Whoever comes later takes over from the house, cards and all, and whoever leaves gives them back. But nobody gets to see two hands in one round: until it is over, somebody can only come back to the chair they had (`bound`).
+- **The house doesn't cheat.** `house.ts` gets what somebody on that chair could know, and nothing else. It imagines ways the other cards could lie that fit everything that has been played, a few dozen of them, plays each to the end, and takes the card that does best. A test gives it other cards behind its back and expects the same answer. It wins about two games out of three against somebody who follows good habits without counting cards.
+- **The server is ahead of everybody.** It plays for the house as soon as somebody has put down a card, and sends all of it at once. `host.ts` in the browser puts one card after the other on the table, with a moment to look at each trick. The time that takes is in `round.ts`, because the server has to know it as well: it is not taken off the 45 seconds of whoever comes next.
+- **There is no clock for whoever is alone.** It only runs if somebody else would have to wait.
 
 ### The lists of the best
 
@@ -303,7 +312,8 @@ All of this was made in Chrome, and GitHub also tries it in Safari's engine and 
 - **Nobody imports the file a worker starts with.** Safari then starts it a second time, and every job is done twice. What a worker shares with others gets a file of its own. A test looks at the finished site for that.
 - **Not everybody can write everything.** Safari writes no FLAC and no MP3 by itself, for example. The sheets fetch what is missing, and say so.
 - **A sound may never begin.** On a computer without a loudspeaker, Firefox neither plays nor says why. So the record player only hopes for eight seconds, and then turns in silence until there is one.
-- **An iPhone does not scroll what is not there for fingers.** If something that scrolls has `pointer-events: none`, a finger cannot move it, not even on something inside of it that has `auto`. That is [a mistake in Safari](https://bugs.webkit.org/show_bug.cgi?id=183870) from 2018, and every browser on an iPhone is Safari underneath. Nothing but a real iPhone shows it, so `test/site/everybody.spec.ts` looks for the combination on every page.
+- **An iPhone does not scroll what is not there for fingers.** If something that scrolls has `pointer-events: none`, a finger cannot move it, not even on something inside of it that has `auto`. That is [a mistake in Safari](https://bugs.webkit.org/show_bug.cgi?id=183870) from 2018, and every browser on an iPhone is Safari underneath. No browser of the tests shows it, only a real iPhone or the one that comes with Xcode, so `test/site/everybody.spec.ts` looks for the combination on every page.
+- **Firefox gives up on its way when a page gets shorter.** Whoever is being scrolled up in the same moment ends up at the new end of the page, and stays there. So nothing calls `scrollTo` for that by itself: `rise()` in `src/casa/dom.ts` looks whether somebody has arrived, and sends them on if not.
 - **On a Mac, Tab passes by links in Safari**, unless somebody holds Option down. So the tests do.
 
 ## Whether it all still works
