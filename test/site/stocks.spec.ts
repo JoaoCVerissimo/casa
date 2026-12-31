@@ -79,6 +79,20 @@ test.describe('stock prices', () => {
     await expect(sheet.locator('tv-mini-chart')).toHaveAttribute('symbol', 'XETR:ABCD');
   });
 
+  test('says so when its list does not get here, still asks for what somebody knows, and tries again', async ({ visit, page }) => {
+    let gone = true;
+    await page.route(/\/names\.[^/]*\.txt$/, (route) => (gone ? route.abort() : route.fallback()));
+    await visit('finance/stocks/', { answers: everybody, fine: /./ });
+    const field = stocks(page).getByRole('combobox');
+    await field.fill('coca cola');
+    await expect(stocks(page).getByText('The list did not get here. Is there a connection?')).toBeVisible();
+    await field.fill('xetr:abcd');
+    await expect(stocks(page).getByRole('option')).toHaveText('Ask TradingView for XETR:ABCD');
+    gone = false;
+    await field.fill('coca col');
+    await expect(stocks(page).getByRole('option').first()).toContainText('Coca-Cola');
+  });
+
   test('keeps a list, the first ten of it on the wall', async ({ visit }) => {
     const page = await visit('finance/stocks/', { answers: everybody });
     const sheet = stocks(page);

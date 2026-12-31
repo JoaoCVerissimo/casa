@@ -200,7 +200,7 @@ test.describe('finding something in the house', () => {
 
   test('says so when the list does not get here, and tries again', async ({ visit, page }) => {
     let gone = true;
-    await page.route(/everything[^/]*\.js/, (route) => (gone ? route.abort() : route.fallback()));
+    await page.route('**/everything.json', (route) => (gone ? route.abort() : route.fallback()));
     await visit('', { fine: /./ });
     await page.keyboard.press('/');
     await page.keyboard.type('crop');
@@ -212,6 +212,18 @@ test.describe('finding something in the house', () => {
       await page.keyboard.type('p');
       await expect(fits(page).first()).toContainText('Crop', { timeout: 2000 });
     }).toPass();
+  });
+
+  test('has the list as soon as there is a connection again, without anybody writing it once more', async ({ visit, context }) => {
+    const page = await visit('', { fine: /./ });
+    await context.setOffline(true);
+    await page.keyboard.press('/');
+    await page.keyboard.type('crop');
+    await expect(page.getByText('The list did not get here. Is there a connection?')).toBeVisible();
+    await context.setOffline(false);
+    await expect(fits(page).first()).toContainText('Crop');
+    await page.keyboard.press('Enter');
+    await land(page, 'workshop/crop');
   });
 
   test('costs nothing until somebody looks for something', async ({ visit, page }) => {
@@ -340,7 +352,7 @@ test.describe('the card catalogue in the library', () => {
     expect(seen.sort((a, b) => a - b)).toEqual([0, 340]);
   });
 
-  for (const [name, width, height] of [['small phone', 320, 568], ['phone', 390, 844], ['phone on its side', 844, 390]] as const) {
+  for (const [name, width, height] of [['small phone', 320, 568], ['phone', 390, 844], ['phone on its side', 844, 390], ['small phone on its side', 667, 375]] as const) {
     test.describe(`on a ${name}`, () => {
       test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
       test('is there without a search for it, and one touch is enough', async ({ visit }) => {

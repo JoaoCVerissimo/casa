@@ -2,14 +2,15 @@
 import type { Casa } from './casa';
 import { follow, h } from './dom';
 import { finder } from './finder';
+import { everything, look } from './things';
 
-const everything = () => import('./everything');
 const typing = (at: EventTarget | null) => at instanceof Element && !!at.closest('input, textarea, select, [contenteditable]');
 /** On a Mac, Control and K cut off the rest of a line. */
 const apple = /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function seek(root: HTMLElement, casa: Pick<Casa, 'seeking' | 'next'>): void {
   const base = root.dataset.base!;
+  const all = everything(base);
   let box: HTMLDialogElement | null = null;
   const seeking = (on: boolean) => {
     casa.seeking = on;
@@ -28,8 +29,8 @@ export function seek(root: HTMLElement, casa: Pick<Casa, 'seeking' | 'next'>): v
 
   function build(): HTMLDialogElement {
     const field = finder('Find something in the house', 'Crop, chess, squat …', {
-      ready: () => void everything().catch(() => undefined),
-      look: async (text) => (await everything()).look(text, innerHeight < 620 ? 5 : 8).map(({ to, name, where }) => ({
+      ready: () => void all().catch(() => undefined),
+      look: async (text) => look(await all(), text, innerHeight < 620 ? 5 : 8).map(({ to, name, where }) => ({
         says: [h('span', null, name), h('small', null, where)],
         take: () => go(to),
       })),

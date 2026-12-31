@@ -1,6 +1,7 @@
 /**
  * Everything in the house that has an address, for whoever looks for it by name. The rooms say what is in them, so
- * whatever gets added to one of their lists is in here as well. This only comes along once somebody looks for something.
+ * whatever gets added to one of their lists is in here as well. This gets written down when the site is built, and
+ * `things.ts` looks through it.
  */
 import { sheets as backroom } from '../backroom/pages';
 import { chapters, projects, writing } from '../data/profile';
@@ -9,7 +10,7 @@ import { sheets as games, TITLES } from '../games/pages';
 import { sheets as gym } from '../gym/sheets';
 import { EXERCISES } from '../gym/training/exercises';
 import { things as library } from '../library/pages';
-import { findable, search, type Findable } from '../lib/search';
+import { plainly } from '../lib/search';
 import { ALBUMS } from '../music/records';
 import { sheets as music } from '../music/pages';
 import { sheets as planetarium } from '../planetarium/pages';
@@ -17,14 +18,7 @@ import { BOOKS } from '../reading/books';
 import { sheets as reading } from '../reading/pages';
 import { things as study } from '../study/pages';
 import { tools } from '../workshop/tools';
-
-export interface Thing extends Findable {
-  /** Its address, without the slash in front. Whatever is outside of the house has all of it. */
-  to: string;
-  name: string;
-  /** Where it is, for whoever sees two of the same name. */
-  where: string;
-}
+import type { Line } from './things';
 
 /** What people call things that have another name in here. */
 export const ALSO: Record<string, string> = {
@@ -89,14 +83,14 @@ export const ALSO: Record<string, string> = {
   'study/tv/': 'teletext ceefax tv remote',
 };
 
-const thing = (to: string, name: string, where: string, more = ''): Thing => ({ to, name, where, ...findable(name, `${ALSO[to] ?? ''} ${more}`) });
+const thing = (to: string, name: string, where: string, more = ''): Line => [to, name, where, `${ALSO[to] ?? ''} ${more}`.trim()];
 /** A name in plain letters, to be found by. */
-const plain = (...names: (string | undefined)[]) => findable(names.join(' ')).plain;
+const plain = (...names: (string | undefined)[]) => plainly(names.join(' '));
 
 const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study, backroom };
 const called: Record<string, string> = { ...Object.fromEntries(library.map(({ id, label }) => [id, label.replace(/^The /, 'the ')])), backroom: 'the back room' };
 
-export const EVERYTHING: readonly Thing[] = [
+export const EVERYTHING: readonly Line[] = [
   // What is well known comes first. That counts when two of them fit equally well.
   ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, ['rules', 'key', 'paper'].includes(it.id) ? 'the library' : 'a room'))),
   thing('', 'The library', 'a room'),
@@ -111,5 +105,3 @@ export const EVERYTHING: readonly Thing[] = [
   ...writing.map((w) => thing(`study/shelf/#${w.id}`, w.title, 'an article on the shelf', plain(w.short, 'article'))),
   ...Object.entries(EXERCISES).map(([id, { name }]) => thing(`gym/exercises/#${id}`, name, 'an exercise')),
 ];
-
-export const look = (text: string, most: number): Thing[] => search(EVERYTHING, text, most);

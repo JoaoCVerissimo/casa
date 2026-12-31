@@ -70,6 +70,8 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
       fits = await look(text);
     } catch {
       says = 'The list did not get here. Is there a connection?';
+      // It comes by itself as soon as there is one, for whoever is still waiting for it.
+      addEventListener('online', () => mine === turn && document.activeElement === input && void type(), { once: true });
     }
     // Somebody may have gone on writing, or gone away.
     if (mine !== turn || document.activeElement !== input) return;

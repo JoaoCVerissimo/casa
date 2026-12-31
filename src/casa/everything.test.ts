@@ -5,8 +5,12 @@ import { EXERCISES } from '../gym/training/exercises';
 import { games } from '../games/pages';
 import { ALBUMS } from '../music/records';
 import { BOOKS } from '../reading/books';
-import { ALSO, EVERYTHING, look } from './everything';
+import { ALSO, EVERYTHING as LINES } from './everything';
+import { look as lookIn, read } from './things';
 
+/** The way it arrives. */
+const EVERYTHING = read(JSON.parse(JSON.stringify(LINES)));
+const look = (text: string, most: number) => lookIn(EVERYTHING, text, most);
 const first = (text: string) => look(text, 8)[0]?.to;
 
 describe('what there is to find in the house', () => {
