@@ -21,7 +21,7 @@ describe('what there is to find in the house', () => {
     // What is on a page: only names that this page knows.
     const known: Record<string, string[]> = {
       'reading/book/': BOOKS.map((b) => b.id), 'music/player/': ALBUMS.map((a) => a.id), 'games/books/': games.map((g) => g.id), 'study/book/': chapters.map((c) => c.id),
-      'study/shelf/': [...projects, ...writing].map((p) => p.id), 'gym/exercises/': Object.keys(EXERCISES),
+      'study/shelf/': [...projects, ...writing].map((p) => p.id), 'gym/exercises/': Object.keys(EXERCISES), 'rules/': ['pace'],
     };
     const parts = inside.filter((it) => it.to.includes('#')).map((it) => it.to);
     expect(parts.sort()).toEqual(Object.entries(known).flatMap(([page, ids]) => ids.map((id) => `${page}#${id}`)).sort());
@@ -33,7 +33,9 @@ describe('what there is to find in the house', () => {
   });
 
   it('has another word for every page, and no word for a page that is gone', () => {
-    expect(Object.keys(ALSO).sort()).toEqual(pages.map((p) => (p ? `${p}/` : '')).sort());
+    const [parts, whole] = [true, false].map((part) => Object.keys(ALSO).filter((it) => it.includes('#') === part)) as [string[], string[]];
+    expect(whole.sort()).toEqual(pages.map((p) => (p ? `${p}/` : '')).sort());
+    for (const part of parts) expect(EVERYTHING.map((it) => it.to)).toContain(part);
     // They are looked up in plain letters.
     for (const [to, words] of Object.entries(ALSO)) expect(words, to).toMatch(/^[a-z0-9]+( [a-z0-9]+)*$/);
   });
@@ -49,7 +51,7 @@ describe('what there is to find in the house', () => {
     ['crop', 'workshop/crop/'], ['Chess', 'games/chess/'], ['solitaire', 'games/patience/'], ['billiards', 'games/pool/'], ['resume', 'study/cv/'], ['cv', 'study/cv/'], ['Curriculum', 'study/cv/'],
     ['exif', 'workshop/metadata/'], ['mp3', 'workshop/convert/'], ['heic', 'workshop/convert/'], ['encrypt', 'workshop/lock/'], ['merge', 'workshop/pages/'], ['dice', 'workshop/random/'], ['btc', 'finance/bitcoin/'],
     ['silver', 'finance/gold/'], ['etf', 'finance/stocks/'], ['compound interest', 'finance/savings/'], ['iss', 'planetarium/orbit/'], ['stars', 'planetarium/sky/'], ['voyager', 'planetarium/missions/'], ['teletext', 'study/tv/'],
-    ['gym', 'gym/'], ['music', 'music/'], ['home', ''], ['privacy', 'rules/'], ['squat', 'gym/exercises/#squat'], ['push up', 'gym/exercises/#push-up'], ['deadlift', 'gym/exercises/#romanian-deadlift'],
+    ['gym', 'gym/'], ['music', 'music/'], ['home', ''], ['privacy', 'rules/'], ['dizzy', 'rules/'], ['fps', 'rules/#pace'], ['how fast', 'rules/#pace'], ['squat', 'gym/exercises/#squat'], ['push up', 'gym/exercises/#push-up'], ['deadlift', 'gym/exercises/#romanian-deadlift'],
     ['marcus aurelius', 'reading/book/#meditations'], ['sherlock', 'reading/book/#sherlock-holmes'], ['doctor who', 'music/player/#doctor-who'], ['chainlab', 'study/shelf/#chainlab'],
     ['poker', 'backroom/poker/'], ['texas hold', 'backroom/poker/'], ['sueca', 'backroom/sueca/'], ['portuguese cards', 'backroom/sueca/'], ['secret room', 'backroom/'],
     // In a hurry.
