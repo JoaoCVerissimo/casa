@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { DOOR, DOORS, WALL } from '../../src/casa/house';
-import { doors, rooms } from './addresses';
+import { doors, inside, pages, rooms } from './addresses';
 import { address, expect, land, PATIENT, photo, tab, test, touch } from './kit';
 import { world } from './world';
 
@@ -146,6 +146,58 @@ test.describe('walking around', () => {
       await land(page, id);
     }
   });
+});
+
+test.describe('whoever turns their phone', () => {
+  test.use({ viewport: { width: 402, height: 714 }, hasTouch: true });
+  /**
+   * On an iPhone, a window first says that it has another size, and only a moment later whether that makes it a narrow one.
+   * Until then, a question that somebody has kept gets the old answer. No other browser does that, so this one has to pretend.
+   */
+  const late = () => {
+    const ask = window.matchMedia.bind(window);
+    window.matchMedia = (what) => {
+      const real = ask(what);
+      const it = Object.assign(new EventTarget(), { media: what, matches: real.matches });
+      real.addEventListener('change', ({ matches }) => setTimeout(() => {
+        it.matches = matches;
+        it.dispatchEvent(new MediaQueryListEvent('change', { matches, media: what }));
+      }, 50));
+      return it as unknown as MediaQueryList;
+    };
+  };
+  // What happens to somebody in the middle of a room is in `library.spec.ts`.
+  const all = Map.groupBy(pages.filter((it) => it && !(it in inside)), (it) => (it.includes('/') ? it.split('/')[0]! : 'the library'));
+  for (const [room, places] of all)
+    test(`and turns it back sees what they saw before, everywhere in ${room}`, async ({ visit, page }) => {
+      await page.addInitScript(late);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await visit(room in inside ? `${room}/` : '', { answers: world });
+      const view = () => page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+        const { casa } = window;
+        const { at, lens, shift } = casa['view'](casa.here);
+        return { narrow: casa.stacked, at: at.toArray(), eye: [lens, ...shift].map((n) => Number(n.toFixed(4))) };
+      });
+      const go = async (id: string) => {
+        await page.evaluate((to) => window.casa.go(to), id);
+        await land(page, id);
+        return view();
+      };
+      // All of it first, because whoever turns their phone in one place turns it in all of them.
+      const before = new Map<string, Awaited<ReturnType<typeof view>>>();
+      for (const id of places) before.set(id, await go(id));
+      for (const [id, { at: [x, y, z], eye }] of before) {
+        await go(id);
+        await page.setViewportSize({ width: 874, height: 402 });
+        await expect.poll(async () => (await view()).narrow, { message: `${id}, on its side` }).toBe(false);
+        await page.setViewportSize({ width: 402, height: 714 });
+        await expect.poll(async () => (await view()).eye, { message: id }).toEqual(eye);
+        // In the gym, somebody walks around the coach.
+        const { at } = await view();
+        expect(Math.hypot(at[0]! - x!, at[1]! - y!, at[2]! - z!), `steps away in ${id}`).toBeLessThan(0.5);
+      }
+    });
 });
 
 test.describe('the clock', () => {

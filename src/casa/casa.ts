@@ -353,6 +353,8 @@ export class Casa {
     this.postcard();
 
     addEventListener('resize', () => this.resize());
+    // Whoever turns an iPhone changes the size first. Whether that makes it a narrow window, Safari only says a moment later.
+    this.narrow.addEventListener('change', () => this.resize());
     addEventListener('popstate', () => void this.go(this.where(), false));
     for (const kind of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(kind, () => (this.touched = performance.now()), { passive: true });
     for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => (this.hand = kind === 'pointerdown'), { capture: true, passive: true });
