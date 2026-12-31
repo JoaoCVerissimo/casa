@@ -4,7 +4,7 @@ João Veríssimo's home on the web: the portfolio, and the place where the next 
 
 It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. Whoever is in a hurry presses `/`, or opens the card catalogue in the library, and types what they want: “crop”, “chess”, “squat”. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
 
-![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the games room, the CV, an open book, the chessboard, the back room, and a hand of poker](docs/the-house.webp)
+![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the games room, the CV, an open book, the chessboard, the back room, a hand of poker, the morning paper, and a round of Sueca](docs/the-house.webp)
 
 | Page | What it is |
 | --- | --- |
@@ -20,7 +20,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
 | `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. |
 | `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to, or against somebody else, who only needs a link. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
-| `/backroom/` | **The back room.** Nobody sees it from the library: one of the books in the games room is loose, and whoever pulls it finds out what it is for. There is a table for Texas hold’em, for two to six people who each have a browser of their own. One of them opens it, and the others come by its link or its code. The chips are worth nothing. |
+| `/backroom/` | **The back room.** Nobody sees it from the library: one of the books in the games room is loose, and whoever pulls it finds out what it is for. There is a table for Texas hold’em, for two to six people who each have a browser of their own. One of them opens it, and the others come by its link or its code. The chips are worth nothing. Next to it stands a small one for Sueca, two against two, the way every café in Portugal has them. The house plays wherever nobody sits, so one person is enough to begin. |
 
 ## Running it
 
