@@ -944,9 +944,6 @@ html:not(.live) .volume[data-reading].here {
   margin-bottom: -100dvh;
   pointer-events: auto;
   touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 html:not(.live) [data-reading] .touch {
@@ -1039,8 +1036,12 @@ html:not(.live) [data-reading] .touch {
       display: block;
       line-height: 1.15;
       text-decoration: none;
+      /* Only what is too long for one line. Safari would rather take every word apart, even somebody's name. */
       hyphens: auto;
       -webkit-hyphens: auto;
+      hyphenate-limit-chars: 11 6 3;
+      -webkit-hyphenate-limit-before: 6;
+      -webkit-hyphenate-limit-after: 3;
     }
     /* Books are not all of the same height, but they stand on the same shelf. */
     i {
@@ -1188,6 +1189,8 @@ html:not(.live) [data-reading] .touch {
       width: var(--thumb);
       height: 100%;
       background: linear-gradient(90deg, transparent calc(50% - 1.25px), #8c1a0c calc(50% - 1.25px) calc(50% + 1.25px), transparent calc(50% + 1.25px)) 50% 50% / 100% 88% no-repeat;
+      /* An iPhone has a shadow for it. That would be the shadow of a square that nobody can see. */
+      box-shadow: none;
       appearance: none;
     }
     input::-moz-range-thumb {

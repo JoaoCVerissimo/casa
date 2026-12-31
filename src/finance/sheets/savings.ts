@@ -43,7 +43,7 @@ export function mount({ body, tell }: Desk<SavingsNews>): Hand {
   const when = h('caption');
   const cell = () => ({ value: h('td', { class: 'number' }), note: h('td') });
   const cells: Record<Name, ReturnType<typeof cell>> = { paid: cell(), worth: cell(), real: cell() };
-  const legend = h('table', { class: 'lines' }, when, h('tbody', null, LINES.map(({ id, name, colour }) => h('tr', null, h('th', { scope: 'row' }, h('i', { style: `background:${colour}` }), name), cells[id].value, cells[id].note))));
+  const legend = h('table', { class: 'lines long' }, when, h('tbody', null, LINES.map(({ id, name, colour }) => h('tr', null, h('th', { scope: 'row' }, h('i', { style: `background:${colour}` }), name), cells[id].value, cells[id].note))));
   const chart = new Chart({
     label: 'What you put in, and what there is, over time',
     high: Math.min(320, Math.max(220, innerHeight * 0.34)),

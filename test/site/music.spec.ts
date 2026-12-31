@@ -4,18 +4,21 @@ import { text, tone } from './files';
 import { address, drag, expect, land, PATIENT, swipe, test } from './kit';
 import { HEARD, player, plays, puts, RECORDS, records, says, sings, state } from './turntable';
 
-/** Where something is, by what it says when a mouse is above it. Somewhere in the middle of it. */
+/** Where something is, by what it says when a mouse is above it: somewhere in the middle of it. And how much of it lies below something else. */
 const find = (layer: Locator, says: string) =>
   layer.evaluate((layer: HTMLElement, says) => {
     const all: { x: number; y: number }[] = [];
+    let hidden = 0;
     for (let y = 5; y < innerHeight; y += 5)
-      for (let x = 5; x < innerWidth * 0.65; x += 5) {
+      for (let x = 5; x < innerWidth; x += 5) {
         layer.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse' }));
-        if (layer.title === says) all.push({ x, y });
+        if (layer.title !== says) continue;
+        all.push({ x, y });
+        if (document.elementFromPoint(x, y) !== layer) hidden++;
       }
     if (!all.length) throw new Error(`Nothing here says "${says}"`);
     const [mx, my] = [all.reduce((n, p) => n + p.x, 0) / all.length, all.reduce((n, p) => n + p.y, 0) / all.length];
-    return all.reduce((a, b) => (Math.hypot(a.x - mx, a.y - my) <= Math.hypot(b.x - mx, b.y - my) ? a : b));
+    return { ...all.reduce((a, b) => (Math.hypot(a.x - mx, a.y - my) <= Math.hypot(b.x - mx, b.y - my) ? a : b)), hidden };
   }, says);
 /** Takes hold of something, and moves it so many pixels. */
 const pull = (page: Page, from: { x: number; y: number }, dx: number, dy: number, act?: () => Promise<unknown>) => drag(page, from, { x: from.x + dx, y: from.y + dy }, act);
@@ -162,6 +165,28 @@ test.describe('the record player', () => {
     await expect.poll(async () => (await state(page)).down).toBe(false);
     await press('Pick another record');
     await land(page, 'music/records');
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+    test('has everything where a finger can get at it', { tag: '@core' }, async ({ visit }) => {
+      const page = await visit('music/player/');
+      const it = player(page);
+      const layer = it.locator('.touch');
+      for (const [width, height] of [[390, 664], [320, 568], [768, 1024]] as const) {
+        await page.setViewportSize({ width, height });
+        for (const what of ['Volume', 'Take the needle somewhere else', 'Hold the record, or turn it by hand', 'Start or stop', '33⅓ turns a minute', '45 turns a minute', 'Lift or lower the needle', 'A little slower or faster']) {
+          // The way back, its shadow or the sheet could lie on top of it.
+          expect((await find(layer, what)).hidden, `${what}, ${width} by ${height}`).toBe(0);
+        }
+      }
+      const knob = await find(layer, 'Volume');
+      await pull(page, knob, 0, 170);
+      await expect.poll(() => page.evaluate(() => window.deck.volume)).toBe(0);
+      const { x, y } = await find(layer, 'Start or stop');
+      await page.touchscreen.tap(x, y);
+      await plays(page);
+    });
   });
 
   test('listens to the space bar', async ({ visit }) => {

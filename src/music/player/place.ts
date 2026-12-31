@@ -33,18 +33,18 @@ export function player(casa: Casa, { stage }: Music): Place {
   /** When it was drawn last, in seconds. */
   let before = 0;
   /** What the sheet leaves free. It only changes with the window. */
-  let free = { w: casa.width, h: casa.height, beside: true };
+  let free = { w: casa.width, h: casa.height, top: 0, beside: true };
 
   const pose = (width: number, height: number) => {
-    const { w, h, beside } = free;
+    const { w, h, top, beside } = free;
     // Next to a sheet there is room for the sleeve as well. On a phone the player takes all of it.
     const left = beside ? EASEL.x - SLEEVE / 2 - 0.035 : PLAYER.x - PLAYER.wide / 2;
     const right = PLAYER.x + PLAYER.wide / 2;
     const wide = right - left;
     const high = PLAYER.deep * Math.sin(NOD) + (AMP.y + AMP.high - DECK) * Math.cos(NOD) + 0.03;
-    const scale = Math.min((w * 0.91) / wide, (h * (beside ? 0.7 : 0.9)) / high);
+    const scale = Math.min((w * 0.91) / wide, (h * (beside ? 0.7 : 0.86)) / high);
     const middle = new THREE.Vector3((left + right) / 2, DECK + 0.03, PLAYER.z - 0.02);
-    return facing(middle, 0, scale, 0.3, width, height, w / 2, h * (beside ? 0.56 : 0.6), NOD);
+    return facing(middle, 0, scale, 0.3, width, height, w / 2, top + h * (beside ? 0.56 : 0.6), NOD);
   };
   hands(casa, root.querySelector<HTMLElement>('.touch')!, deck, table, pose);
   label(casa, deck, root.dataset.player!);
@@ -59,7 +59,9 @@ export function player(casa: Casa, { stage }: Music): Place {
     handle: new THREE.Box3(new THREE.Vector3(PLAYER.x - PLAYER.wide / 2, PLAYER.y, AMP.z), new THREE.Vector3(PLAYER.x + PLAYER.wide / 2, AMP.y + AMP.high, PLAYER.z + PLAYER.deep / 2)),
     resize() {
       const beside = !casa.stacked;
-      free = beside ? { w: casa.width - sheet.offsetWidth - 28, h: casa.height, beside } : { w: casa.width, h: casa.height * 0.42, beside };
+      // On a phone, whatever stands behind the way back cannot be touched. So it only begins below that.
+      const top = beside ? 0 : root.offsetTop;
+      free = beside ? { w: casa.width - sheet.offsetWidth - 28, h: casa.height, top, beside } : { w: casa.width, h: casa.height * 0.5 - top, top, beside };
     },
     pose,
     approach: () => {

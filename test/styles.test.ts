@@ -73,6 +73,19 @@ describe('the looks of a room', () => {
     expect(twice).toEqual([]);
   });
 
+  it('do not leave it to an iPhone how a slide or a date looks', () => {
+    // It gives every slide a shadow, even one that nobody is supposed to see. A field for a date is as wide as it likes.
+    const slides = sheets.flatMap((f) => [...readFileSync(src + f, 'utf8').matchAll(/::-webkit-slider-thumb \{([^}]*)\}/g)].map(([, rule]) => ({ f, rule: rule! }))).filter(({ rule }) => rule.includes('appearance: none'));
+    expect(slides.length).toBeGreaterThan(3);
+    expect(slides.filter(({ rule }) => !rule.includes('box-shadow:')).map(({ f }) => f)).toEqual([]);
+    expect(readFileSync(`${src}casa/sheet.css`, 'utf8')).toMatch(/input\[type='date'\] \{\s+appearance: none;/);
+  });
+
+  it('say it twice when nobody should select something, because Safari only listens to the second one', () => {
+    const missing = sheets.flatMap((f) => [...readFileSync(src + f, 'utf8').matchAll(/(?<!-)user-select: (\w+);\s*([^;]*);/g)].filter(([, how, next]) => next !== `-webkit-user-select: ${how}`).map(([rule]) => `${f}: ${rule}`));
+    expect(missing).toEqual([]);
+  });
+
   it('do not make everybody wait who does not go there', () => {
     const scripts = readdirSync(src, { recursive: true }).map(String).filter((f) => f.endsWith('.ts'));
     // Astro would link it on every page. What comes along later wants `dress` from `casa/dom.ts`.
