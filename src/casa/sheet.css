@@ -4,7 +4,6 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  pointer-events: none;
 }
 .sheet {
   --line: #b89a6a;
@@ -23,7 +22,6 @@
   color: var(--ink);
   font-size: 20px;
   font-variant-numeric: lining-nums;
-  pointer-events: auto;
 
   :focus-visible {
     outline: 3px solid #a3461c;

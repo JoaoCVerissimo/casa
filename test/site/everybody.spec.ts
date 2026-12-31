@@ -24,6 +24,17 @@ async function fair(page: Page): Promise<void> {
     return violations.map(({ id, nodes }) => `${id}: ${nodes.slice(0, 4).map((n) => `${n.target.join(' ')} (${n.any[0]?.message ?? n.none[0]?.message ?? ''})`).join(', ')}`);
   }, RULES);
   expect(broken).toEqual([]);
+  // On an iPhone, a finger cannot scroll what is not there for fingers, not even when it touches something in it that is. See https://bugs.webkit.org/show_bug.cgi?id=183870.
+  const stuck = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((el) => {
+        const { overflowX, overflowY, pointerEvents, visibility } = getComputedStyle(el);
+        const scrolls = (how: string, more: number) => /auto|scroll/.test(how) && more > 1;
+        return pointerEvents === 'none' && visibility === 'visible' && (scrolls(overflowX, el.scrollWidth - el.clientWidth) || scrolls(overflowY, el.scrollHeight - el.clientHeight));
+      })
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className}`),
+  );
+  expect(stuck, 'cannot be scrolled on an iPhone').toEqual([]);
   // Nothing sticks out of the window, or a phone would wobble from side to side.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }

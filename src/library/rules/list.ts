@@ -4,5 +4,6 @@ export const RULES = [
   'What is yours stays with you',
   'Neighbours are named',
   'Nothing here is advice',
+  'Nobody has to walk',
   'Let the cat sleep',
 ] as const;

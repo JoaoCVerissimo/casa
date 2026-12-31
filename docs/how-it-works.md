@@ -69,7 +69,7 @@ Nothing is drawn while nothing moves. When something does, `update` says so:
 
 After something has changed from outside, `casa.next()` has everybody asked once. `casa.wake()` draws all of it, which is rarely necessary.
 
-`src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get a little coarser until somebody arrives. `src/casa/patience.ts` takes care of computers without any: if a single picture takes long, everything waits for it, so that nobody misses anything, but if all of them do, time goes on.
+`src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get half as many dots until somebody arrives. That is one step and never more, because a house that falls apart on the way makes people dizzy. If even that is too slow, nobody walks any more: `casa.blinks` is true, the picture fades out, and it comes back where they wanted to go. The same happens for whoever has asked for less movement, or ticked the box in the house rules. Whatever moves the camera asks `casa.blinks`, and whatever only moves asks `casa.still`. `src/casa/patience.ts` takes care of computers without any: if a single picture takes long, everything waits for it, so that nobody misses anything, but if all of them do, time goes on.
 
 `casa.spare(chore)` is for what can wait until nobody is moving, such as getting something ready that is far away.
 
@@ -303,6 +303,7 @@ All of this was made in Chrome, and GitHub also tries it in Safari's engine and 
 - **Nobody imports the file a worker starts with.** Safari then starts it a second time, and every job is done twice. What a worker shares with others gets a file of its own. A test looks at the finished site for that.
 - **Not everybody can write everything.** Safari writes no FLAC and no MP3 by itself, for example. The sheets fetch what is missing, and say so.
 - **A sound may never begin.** On a computer without a loudspeaker, Firefox neither plays nor says why. So the record player only hopes for eight seconds, and then turns in silence until there is one.
+- **An iPhone does not scroll what is not there for fingers.** If something that scrolls has `pointer-events: none`, a finger cannot move it, not even on something inside of it that has `auto`. That is [a mistake in Safari](https://bugs.webkit.org/show_bug.cgi?id=183870) from 2018, and every browser on an iPhone is Safari underneath. Nothing but a real iPhone shows it, so `test/site/everybody.spec.ts` looks for the combination on every page.
 - **On a Mac, Tab passes by links in Safari**, unless somebody holds Option down. So the tests do.
 
 ## Whether it all still works
@@ -316,3 +317,5 @@ They have no screen and no loudspeaker either. Chrome and Safari's engine don't 
 `test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
 
 `scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true.
+
+What this house is built with sometimes holds on to something with a known hole in it. Then `overrides` in `package.json` puts the repaired version in its place. Once whoever holds on to it has let go, so can we: take the lines out, `pnpm install`, and `pnpm audit` should still find nothing.
