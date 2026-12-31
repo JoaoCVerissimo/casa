@@ -73,6 +73,12 @@ describe('the looks of a room', () => {
     expect(twice).toEqual([]);
   });
 
+  it('do not make everybody wait who does not go there', () => {
+    const scripts = readdirSync(src, { recursive: true }).map(String).filter((f) => f.endsWith('.ts'));
+    // Astro would link it on every page. What comes along later wants `dress` from `casa/dom.ts`.
+    expect(scripts.filter((f) => /^import .*\.css'/m.test(readFileSync(src + f, 'utf8')))).toEqual([]);
+  });
+
   it('do not share the name of an animation', () => {
     const all = sheets.flatMap((f) => outside(readFileSync(src + f, 'utf8')).frames);
     expect(all.filter((name, i) => all.indexOf(name) !== i)).toEqual([]);

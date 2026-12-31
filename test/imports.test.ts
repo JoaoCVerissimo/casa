@@ -6,18 +6,18 @@ import { expect, it } from 'vitest';
 const root = fileURLToPath(new URL('../src', import.meta.url));
 const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => join(root, f));
 
-/** The files that have to be there before this one can start. Types are gone by then. */
-function needs(file: string): string[] {
-  const found: string[] = [];
+/** What a file asks for before it can start, and where that would be. Types are gone by then. */
+function named(file: string): { from: string; at: string }[] {
+  const found: { from: string; at: string }[] = [];
   for (const [, type, names, from] of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(type\s+)?([^;]*?)\s*from\s+'(\.[^']+)'/gm)) {
     const all = names!.replace(/[{}]/g, '').split(',').map((n) => n.trim()).filter(Boolean);
     if (type || all.every((n) => n.startsWith('type '))) continue;
-    const at = join(dirname(file), from!);
-    const it = [at, `${at}.ts`, join(at, 'index.ts')].find((p) => existsSync(p) && statSync(p).isFile());
-    if (it) found.push(it);
+    found.push({ from: from!, at: join(dirname(file), from!) });
   }
   return found;
 }
+/** The files that have to be there before this one can start. */
+const needs = (file: string): string[] => named(file).flatMap(({ at }) => [at, `${at}.ts`, join(at, 'index.ts')].find((p) => existsSync(p) && statSync(p).isFile()) ?? []);
 
 // Whether that works depends on which of them comes first, so it would break one day for no reason anybody can see.
 it('has no files that need each other in a circle', () => {
@@ -33,6 +33,24 @@ it('has no files that need each other in a circle', () => {
   for (const file of files) look(file, []);
   expect([...circles]).toEqual([]);
   expect(files.length).toBeGreaterThan(200);
+});
+
+// Vite finds `./zones` as well, but Node only finds `./zones.ts`, and nobody would notice before the next picture of a room is due.
+it('calls everything that runs without a browser by its full name', () => {
+  const house = fileURLToPath(new URL('..', import.meta.url));
+  const rest = ['scripts', 'api'].flatMap((dir) => readdirSync(join(house, dir), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => join(house, dir, f)));
+  // `scripts/bake.ts` works these out when it gets told a room.
+  rest.push(...files.filter((f) => f.endsWith('/plan.ts')));
+  const seen = new Set(rest);
+  const wrong: string[] = [];
+  for (const file of seen) {
+    for (const { from, at } of named(file)) {
+      if (!existsSync(at) || !statSync(at).isFile()) wrong.push(`${relative(house, file)} asks for ${from}`);
+      else if (at.endsWith('.ts')) seen.add(at);
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(seen.size).toBeGreaterThan(rest.length + 20);
 });
 
 // Browsers glide when a script tells them to, even for people who have asked their computer for less movement.

@@ -81,6 +81,9 @@ export function span(text: string): number {
   return (minus ? -1 : 1) * (+d * 86400 + +h * 3600 + +m * 60 + +s) + 0;
 }
 
+/** What something is called that nobody wants to talk about. */
+export const SECRET = 'Nobody says what it is';
+
 /** The name of a film on YouTube, from its address. */
 const filmIn = (url: string): string | undefined => /^https:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/)|youtu\.be\/)([\w-]{11})(?:[?&#]|$)/.exec(url)?.[1];
 
@@ -100,7 +103,7 @@ export function tidy(l: Theirs): Launch {
   const known = (text?: string | null) => (text && !/^(unknown|n\/a|(details )?tb[da])\b/i.test(text) ? text : undefined);
   return {
     id: l.id,
-    name: m?.name && !/^unknown/i.test(m.name) ? m.name : (known(after) ?? 'Nobody says what it is'),
+    name: m?.name && !/^unknown/i.test(m.name) ? m.name : (known(after) ?? SECRET),
     rocket: plain(l.rocket?.configuration?.name ?? l.name.split(' | ')[0]!),
     who: l.launch_service_provider?.name ?? '',
     letters: (l.launch_service_provider?.name ?? '').length > 28 ? l.launch_service_provider!.abbrev || l.launch_service_provider!.name! : (l.launch_service_provider?.name ?? ''),

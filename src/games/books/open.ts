@@ -1,11 +1,13 @@
-import { calmly, h, key, type Kid, svg } from '../../casa/dom';
+import { calmly, dress, h, key, type Kid, svg } from '../../casa/dom';
 import { comeIn, knock } from '../../casa/knock';
 import { type GameId, games, TITLES } from '../pages';
 import type { Picture } from './draw/ink';
 import { type Player, player } from './draw/player';
 import { type Page, printed } from './film';
 import { emblem } from './signs';
-import './style.css';
+import looks from './style.css?inline';
+
+dress(looks);
 
 /** A page as it is needed here: its words, and somebody who can draw its picture. */
 type Ready = Page & { draw(): Picture };

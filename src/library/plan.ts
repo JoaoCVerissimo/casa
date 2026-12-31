@@ -394,6 +394,9 @@ for (const [dx, dz] of [-1, 0, 1].flatMap((i) => [-1, 1].map((k) => [i * (TABLE.
 /** A key on a stand, for whoever wants to take the house along. Somebody may do that, so it is not part of the plan. */
 export const KEY = { x: TABLE.x + 0.56, y: TABLE.top, z: TABLE.z + 0.3, turn: -0.06 } as const;
 
+/** The paper of the day, folded in half: the middle of the fold. Between the lamp and the middle, where no special day puts anything. */
+export const PAPER = { x: TABLE.x - 0.6, y: TABLE.top + 0.001, z: TABLE.z + 0.27, turn: 0.1 } as const;
+
 /** The rug under it: the middle of it, and how large it is. */
 export const RUG = { x: TABLE.x - 0.25, z: TABLE.z + 0.12, wide: 6.7, deep: 4.7 } as const;
 

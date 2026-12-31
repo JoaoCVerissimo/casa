@@ -3,21 +3,17 @@ import { fill, h, key, rise } from '../../casa/dom';
 import { catching, drop } from '../../casa/drops';
 import { bytes, day, many } from '../../lib/numbers';
 import { heardOf } from '../books';
-import { lasts } from '../book/names';
+import { lasts, SILENT } from '../book/names';
 import { cover, ready } from '../covers/print';
 import type { News } from '../desk';
 import { shelve, TAKES } from '../own/bring';
 import { drop as away, isPassing } from '../own/store';
-import { forget, placeOf } from '../places';
+import { forget, inside, placeOf } from '../places';
 import { type Item, shelf } from '../shelf';
 import { table } from '../table';
 import { teller } from '../tell/teller';
 import { PACE } from '../text/sentences';
 
-/** Letters somebody reads in a second if they do not move their lips. */
-const SILENT = 24;
-/** How far somebody has to be in a book before it is worth a word. */
-const BEGUN = 0.004;
 const SORTS: Record<string, string> = { epub: 'An e-book', pdf: 'A PDF', page: 'A web page', plain: 'A text file', sound: 'A recording' };
 
 /** `About 2 h to read, or 3 h to hear`. */
@@ -82,7 +78,7 @@ export function mount({ body, tell }: Desk<News['books']>): Hand {
     const { id, book, card } = it;
     const been = placeOf(id);
     const share = been ? been.letter / been.of : 0;
-    const begun = share > BEGUN && share < 0.995;
+    const begun = inside(share);
     const listen = h('a', { class: card?.kind === 'sound' ? 'key large' : 'key', href: `${base}reading/radio/`, onclick: () => void table.lay(id).then((it) => it && !teller.on && teller.play()) }, begun ? 'Listen on' : 'Listen');
     const letters = card?.letters ?? book?.letters ?? 0;
     const long = h('p', { class: 'source' });

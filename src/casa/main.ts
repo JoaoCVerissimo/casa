@@ -50,6 +50,7 @@ const room = at! in rooms ? at! : '';
 
 // What is on a sheet of paper does not have to wait for the room around it.
 if (at === 'key') void import('../pocket/desk').then(({ pickUp }) => pickUp('key'));
+if (at === 'paper') void import('../library/paper/desk').then(({ pickUp }) => pickUp('paper'));
 if (room === 'workshop' && sheet) void import('../workshop/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'gym' && sheet) void import('../gym/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'finance' && sheet) void import('../finance/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));

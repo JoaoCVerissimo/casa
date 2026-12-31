@@ -1,0 +1,15 @@
+/* The head of the page. It is there before anybody has sent for the rest, which is in `sheet.css`. */
+[data-paper] .sheet {
+  h2 {
+    padding-bottom: 12px;
+    border-bottom: 5px double var(--ink);
+    font-weight: 700;
+    font-size: min(50px, 12cqi);
+    text-align: center;
+  }
+  .what {
+    max-width: none;
+    font-style: italic;
+    text-align: center;
+  }
+}

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { deal, play, won } from './rules';
 import { solve } from './solve';
-import { dayOf, dealOfDay, isDay, read, seedOfDay, solved, written } from './today';
+import { after, dayOf, dealOfDay, isDay, read, seedOfDay, solved, written } from './today';
 
 const DAY = '2026-12-26';
 
@@ -28,4 +28,11 @@ it('believes nobody who says that they have won, and plays it again', { timeout:
   expect(solved(DAY, [...proof, 'sw1'])).toBeNull();
   expect(solved(DAY, ['ad1', ...proof])).toBeNull();
   expect(solved(DAY, [])).toBeNull();
+});
+
+it('knows how the cards lie after a few moves', () => {
+  const [first, second] = solve(dealOfDay(DAY), 400_000)!;
+  expect(after(DAY, [])).toEqual(dealOfDay(DAY));
+  expect(after(DAY, [written(first!), written(second!)])).toEqual(play(play(dealOfDay(DAY), first!), second!));
+  expect(after(DAY, ['ad1'])).toBeNull();
 });

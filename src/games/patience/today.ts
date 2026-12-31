@@ -22,13 +22,18 @@ export function read(text: string): Move | null {
   return from ? { from: SPOTS[from]!, to: SPOTS[to]!, many: parseInt(many, 36) } : null;
 }
 
-/** With how many moves somebody has won, if that is what these have done. Or null, because anybody can claim anything. */
-export function solved(day: string, moves: readonly string[]): number | null {
+/** How the cards of a day lie after these moves. Or null if nobody can have done that. */
+export function after(day: string, moves: readonly string[]): Table | null {
   let table = dealOfDay(day);
   for (const text of moves) {
     const move = read(text);
     if (!move || won(table) || !may(table, move)) return null;
     table = play(table, move);
   }
-  return won(table) ? moves.length : null;
+  return table;
+}
+/** With how many moves somebody has won, if that is what these have done. Or null, because anybody can claim anything. */
+export function solved(day: string, moves: readonly string[]): number | null {
+  const table = after(day, moves);
+  return table && won(table) ? moves.length : null;
 }

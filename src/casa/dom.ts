@@ -128,3 +128,9 @@ export function follow(a: HTMLAnchorElement): void {
   a.click();
   a.remove();
 }
+
+/**
+ * Puts on the looks of a part that only comes along later. They have to be asked for with `?inline`: Astro puts every
+ * other style sheet into the head of every page, no matter who asks for it, and everybody has to wait for that.
+ */
+export const dress = (css: string): void => document.head.append(h('style', {}, css));

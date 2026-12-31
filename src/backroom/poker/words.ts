@@ -1,12 +1,11 @@
 import { plain } from '../../lib/numbers';
+import { and } from '../../lib/written';
 import type { Said } from './game';
 import { best, handName } from './hands';
 import type { State } from './wire';
 
 /** Everything there is to say about a hand of poker, for whoever can't see the table, or has just looked away. */
 
-/** “Ana”, “Ana and Rui”, “Ana, Rui and Eva”. */
-export const listed = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`);
 const chips = (n: number) => (n === 1 ? 'one chip' : `${plain(n)} chips`);
 
 /** What somebody has done. `me` is the name of whoever reads this. */
@@ -43,8 +42,8 @@ function outcome({ won, chairs, me }: State): string {
     const all = won.filter((w) => w.worth === worth).sort((a, b) => Number(a.seat === me) - Number(b.seat === me));
     const names = all.map(({ seat }, i) => (seat === me ? (i ? 'you' : 'You') : (chairs[seat]?.name ?? 'Somebody')));
     const alone = all.length === 1;
-    const much = alone ? chips(all[0]!.chips) : `${listed(all.map((w) => plain(w.chips)))} chips`;
-    return `${listed(names)} ${alone && all[0]!.seat !== me ? 'wins' : 'win'} ${much}${worth < 0 ? '. Everybody else has folded.' : ` with ${handName(worth)}.`}`;
+    const much = alone ? chips(all[0]!.chips) : `${and(all.map((w) => plain(w.chips)))} chips`;
+    return `${and(names)} ${alone && all[0]!.seat !== me ? 'wins' : 'win'} ${much}${worth < 0 ? '. Everybody else has folded.' : ` with ${handName(worth)}.`}`;
   });
   return lines.join(' ');
 }
@@ -62,7 +61,7 @@ export function standing(state: State): string {
   const mine = chairs[me];
   if (phase === 'over') return outcome(state);
   if (phase === 'before') {
-    if (!mine) return others.length ? `${listed(others.map((c) => c.name))} ${others.length === 1 ? 'is' : 'are'} at this table.${others.length < chairs.length ? ' There is room for you.' : ''}` : 'Nobody is at this table any more.';
+    if (!mine) return others.length ? `${and(others.map((c) => c.name))} ${others.length === 1 ? 'is' : 'are'} at this table.${others.length < chairs.length ? ' There is room for you.' : ''}` : 'Nobody is at this table any more.';
     if (!mine.chips) return 'You have no chips left. There are more where those came from.';
     if (mine.away) return 'You are sitting this one out.';
     const ready = others.filter((c) => c.chips && !c.away);

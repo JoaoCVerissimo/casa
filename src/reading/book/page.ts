@@ -9,13 +9,11 @@ import { BACK, icon, ON, PAUSE, PLAY } from '../icons';
 import { way } from '../way';
 import { type Card, cards, letters } from './cards';
 import { pane } from './format';
-import { called, lasts } from './names';
+import { called, lasts, SILENT } from './names';
 import { open, PEEK } from './open';
 import { reader } from './reader';
 import { typeset } from './type';
 
-/** Letters somebody reads in a second if they do not move their lips. */
-const SILENT = 24;
 /** A finger that has gone this far wants to turn the page, in pixels. */
 const FAR = 9;
 /** Nobody waits for something that takes less than this, in milliseconds. */

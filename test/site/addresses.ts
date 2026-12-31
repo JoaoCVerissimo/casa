@@ -18,4 +18,4 @@ export const rooms = ['', ...Object.keys(inside)] as Room[];
 export const doors = rooms.filter((it) => it && !(it in FURTHER));
 
 /** Every address in the house. */
-export const pages = ['', 'rules', 'key', ...Object.entries(inside).flatMap(([room, all]) => [room, ...all.map((it) => `${room}/${it.id}`)])];
+export const pages = ['', 'rules', 'key', 'paper', ...Object.entries(inside).flatMap(([room, all]) => [room, ...all.map((it) => `${room}/${it.id}`)])];

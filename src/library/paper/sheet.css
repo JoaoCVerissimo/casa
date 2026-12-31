@@ -1,0 +1,145 @@
+/* What is on the sheet next to the paper: the same page once more, for everybody who would like to read it. It only comes along with `sheet.ts`. */
+[data-paper] .sheet {
+  .body {
+    gap: 0;
+    margin-top: 12px;
+  }
+  .dateline {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 18px;
+    padding: 5px 0 6px;
+    border-block: 1px solid var(--line);
+    font-size: 17px;
+  }
+  .special {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-style: italic;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .front {
+    display: grid;
+    gap: 0 30px;
+  }
+  article {
+    position: relative;
+    display: flow-root;
+    padding: 16px 0 18px;
+
+    & + & {
+      border-top: 1px solid var(--line);
+    }
+    > * {
+      margin-block: 0;
+    }
+    svg {
+      float: right;
+      width: 54px;
+      margin: 2px 0 4px 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    h3 {
+      margin: 2px 0 8px;
+      font-weight: 600;
+      font-size: 27px;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    /* The whole story leads there, and not only its headline. */
+    a {
+      color: inherit;
+      text-decoration: none;
+
+      &::after {
+        position: absolute;
+        inset: 0;
+        content: '';
+      }
+    }
+    &:hover a {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+  }
+  .about {
+    color: var(--soft);
+    font-size: 17px;
+  }
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 0 0 10px;
+
+    span {
+      padding: 1px 6px 2px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fffaf0;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+  }
+  .red,
+  .down {
+    color: #9b2c1a;
+  }
+  .up {
+    color: #2c5a34;
+  }
+  .costs {
+    margin: 10px 0 0;
+
+    div {
+      display: flex;
+      gap: 12px;
+      padding: 3px 0;
+      border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    }
+    dt {
+      flex: 1;
+    }
+    dd {
+      margin: 0;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    dd + dd {
+      min-width: 3.6em;
+      text-align: right;
+    }
+  }
+  .source {
+    padding-top: 12px;
+    border-top: 5px double var(--ink);
+  }
+  @container sheet (min-width: 480px) {
+    .front {
+      grid-template-columns: 1fr 1fr;
+    }
+    article:first-child {
+      grid-column: 1 / -1;
+
+      svg {
+        width: 92px;
+      }
+      h3 {
+        font-size: 38px;
+      }
+    }
+    article:nth-child(2) + article {
+      border-top: 0;
+    }
+    article:nth-child(2),
+    article:nth-child(3) {
+      border-top: 1px solid var(--line);
+    }
+  }
+}
