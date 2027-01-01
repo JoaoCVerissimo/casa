@@ -214,13 +214,15 @@ export function mount({ body, tell }: Desk<News['bindery']>): Hand {
   };
   /** What came out can stand on the shelf with the others. */
   const onShelf = (file: File): HTMLElement => {
-    const row = h('div', { class: 'row' });
+    const row = h('div', { class: 'row chips' });
     const put = key('Put it on my shelf', () => {
       put.disabled = true;
       void shelve([file]).then(async ({ cards: [card], wrong: [why] }) => {
         if (!card) throw new Plainly(why ?? 'That did not work.');
         await shelf.look();
         fill(row, h('a', { class: 'key', href: `${base}reading/book/#${card.id}` }, 'Read it'), h('a', { class: 'key quiet', href: `${base}reading/books/#${card.id}` }, 'Show it on the shelf'));
+        // On a phone, they are a little higher than what was there before.
+        row.scrollIntoView({ block: 'nearest' });
       }).catch((why: unknown) => {
         put.disabled = false;
         wrong(why);

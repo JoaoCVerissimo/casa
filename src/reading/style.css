@@ -1114,6 +1114,10 @@ html:not(.live) [data-reading] .touch {
     &:empty {
       display: none;
     }
+    /* One of these is larger than the other, and what they say should still be on one line. */
+    > .row {
+      align-items: baseline;
+    }
   }
 }
 @container sheet (max-width: 430px) {

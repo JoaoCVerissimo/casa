@@ -165,6 +165,22 @@ test('takes a text, and makes of it whatever somebody wants', async ({ visit, pa
   expect(words).toContain('It sends its regards.');
 });
 
+test('takes the words of a web page, and says what stays behind', async ({ visit, page }) => {
+  await visit('reading/bindery/');
+  // The language is nonsense on purpose. Nothing may break because of that.
+  const html = '<!doctype html><html lang=\'e"n\'><head><title>On cats</title></head><body><h1>On cats</h1><p>They sleep a lot.</p><img src="cat.jpg" alt="A cat"><p>And they write to <a href="mailto:cat@example.org">each other</a>.</p></body></html>';
+  await give(page, { name: 'cats.html', mimeType: 'text/html', buffer: Buffer.from(html) });
+  const chosen = bindery(page).locator('.chosen');
+  await expect(chosen).toContainText('Its pictures stay where they are.', LONG);
+  await expect(chosen.locator('.names')).not.toContainText('picture');
+  await expect(bindery(page).getByLabel('Title')).toHaveValue('On cats');
+  await bindery(page).getByRole('radio', { name: 'An e-book' }).check();
+  const { words } = await inside(page, await make(page, 'Make the e-book'));
+  expect(words).toContain('They sleep a lot.');
+  await bindery(page).getByRole('radio', { name: 'A PDF' }).check();
+  expect((await said((await make(page, 'Make the PDF')).buffer)).flat().join(' ')).toContain('They sleep a lot.');
+});
+
 test('makes a book of pictures if there is nothing else in a PDF, and says so', async ({ visit, page }) => {
   const prints = await Promise.all([1, 2, 3].map(async () => {
     const jpeg = new Uint8Array(await painted(600, 850).jpeg().toBuffer());
@@ -231,17 +247,39 @@ test.describe('on a phone', () => {
   });
 });
 
-test('the press shuts while it works, and opens again', async ({ visit, page }) => {
-  await visit('reading/bindery/', { hash: 'the-time-machine' });
-  await expect(button(page, 'Make the PDF')).toBeVisible(LONG);
-  /** How high the plate is that comes down on the book, in millimetres. */
-  const plate = () => page.evaluate(() => {
-    const { rooms } = window.casa as unknown as { rooms: Map<string, import('../../src/casa/room').Room> };
-    return rooms.get('reading')!.stage.scene.getObjectByName('plate')!.position.y * 1000;
+test.describe('saving', () => {
+  for (const [who, vendor, touch, type] of [['an iPhone', 'Apple Computer, Inc.', 5, 'application/octet-stream'], ['a Mac', 'Apple Computer, Inc.', 0, 'application/pdf'], ['another phone', 'Google Inc.', 5, 'application/pdf']] as const)
+    // Its Safari would show a PDF in place of the page, and the book would be gone from the bench.
+    test(`${who} gets a PDF as ${type}`, async ({ visit, page }) => {
+      await page.addInitScript(({ vendor, touch }) => {
+        Object.defineProperties(Navigator.prototype, { vendor: { get: () => vendor }, maxTouchPoints: { get: () => touch } });
+        const made = URL.createObjectURL.bind(URL);
+        const all: string[] = ((window as unknown as { types: string[] }).types = []);
+        URL.createObjectURL = (it: Blob | MediaSource) => (it instanceof Blob && all.push(it.type), made(it));
+      }, { vendor, touch });
+      await visit('reading/bindery/');
+      await give(page, text('short.txt', 'A short one.'));
+      const { name, buffer } = await make(page, 'Make the PDF');
+      expect(name).toBe('short.pdf');
+      expect(buffer.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(await page.evaluate(() => (window as unknown as { types: string[] }).types.at(-1))).toBe(type);
+    });
+});
+
+test.describe('the press', () => {
+  test.use({ drawn: true });
+  test('shuts while it works, and opens again', async ({ visit, page }) => {
+    await visit('reading/bindery/', { hash: 'the-time-machine' });
+    await expect(button(page, 'Make the PDF')).toBeVisible(LONG);
+    /** How high the plate is that comes down on the book, in millimetres. */
+    const plate = () => page.evaluate(() => {
+      const { rooms } = window.casa as unknown as { rooms: Map<string, import('../../src/casa/room').Room> };
+      return rooms.get('reading')!.stage.scene.getObjectByName('plate')!.position.y * 1000;
+    });
+    const open = await plate();
+    await make(page, 'Make the PDF');
+    // Even if the book is done long before the press is.
+    await expect.poll(plate, { ...LONG, intervals: [40] }).toBeLessThan(open - 30);
+    await expect.poll(plate, LONG).toBeGreaterThan(open - 1);
   });
-  const open = await plate();
-  await make(page, 'Make the PDF');
-  // Even if the book is done long before the press is.
-  await expect.poll(plate, { ...LONG, intervals: [40] }).toBeLessThan(open - 30);
-  await expect.poll(plate, LONG).toBeGreaterThan(open - 1);
 });
