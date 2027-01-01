@@ -219,8 +219,8 @@ test.describe('cutting a picture', () => {
 
 test.describe('from one format into another', () => {
   const said = (page: Page) => tool(page, 'convert').locator('.things').innerText();
-  /** Until it knows what everything is, and what is going to happen to it. */
-  const known = (page: Page) => expect.poll(() => said(page), { timeout: 60_000 * PATIENT }).not.toMatch(/Having a look|only once/);
+  /** Until it knows what everything is, and what is going to happen to it. An empty list does not count, because then it grows in the middle of the next click. */
+  const known = (page: Page) => expect.poll(() => said(page), { timeout: 60_000 * PATIENT }).toMatch(/^(?!.*(Having a look|only once)).*\S/s);
   const become = async (page: Page, to: string) => {
     await tool(page, 'convert').locator('section:visible').getByRole('radio', { name: to, exact: true }).first().check();
     await known(page);
