@@ -41,6 +41,23 @@ test.describe('on a small screen', () => {
     await expect.poll(() => outside(page)).toEqual(expect.arrayContaining(['planetarium', 'reading', 'games']));
   });
 
+  test('no sign on a door gets in the way of their names', async ({ visit }) => {
+    const page = await visit();
+    for (const [width, height] of [[390, 664], [320, 568], [768, 1024], [844, 390], [667, 375], [568, 320]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => [window.casa.width, window.casa.height])).toEqual([width, height]);
+      // Without a mouse, one after the other shows up by itself.
+      await expect.poll(() => page.evaluate(() => {
+        const names = [...document.querySelectorAll('.here .lead a')].map((it) => it.getBoundingClientRect());
+        return [...document.querySelectorAll<HTMLElement>('.here [data-spot]')].filter((spot) => {
+          const [at, sign] = [spot.getBoundingClientRect(), spot.querySelector('.label')!.getBoundingClientRect()];
+          if (at.x < 0 || at.x > innerWidth) return false;
+          return sign.top < 0 || sign.bottom > innerHeight || names.some((it) => sign.left < it.right && sign.right > it.left && sign.top < it.bottom && sign.bottom > it.top);
+        }).map((spot) => spot.dataset.spot);
+      }), { message: `${width} by ${height}` }).toEqual([]);
+    }
+  });
+
   test.describe('a phone', () => {
     test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
 

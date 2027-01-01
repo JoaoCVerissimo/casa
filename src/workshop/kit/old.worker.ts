@@ -9,19 +9,14 @@ import { report, serve } from '../../lib/serve';
 
 /**
  * ffmpeg, for the formats browsers have forgotten, or never knew. It is a program of its own, under the GPL:
- * https://github.com/ffmpegwasm/ffmpeg.wasm. Ten megabytes, only sent for when nothing else can do it.
+ * https://github.com/ffmpegwasm/ffmpeg.wasm. Twelve megabytes, only sent for when nothing else can do it.
  */
-let code: Promise<WebAssembly.Module>;
+let code: Promise<string>;
 
 /** Runs ffmpeg once, with a file nobody has to copy. It gets a fresh one every time, because it leaves things lying around. */
 async function run(file: Blob, before: string[], after: string[], out: string | null, seconds = 0): Promise<{ log: string; made: Uint8Array<ArrayBuffer> | null }> {
-  const module = await code;
-  const it = await start({
-    instantiateWasm(imports, done) {
-      void WebAssembly.instantiate(module, imports).then(done);
-      return {};
-    },
-  });
+  // This is how it wants to be told where its program is: behind the address of its own script.
+  const it = await start({ mainScriptUrlOrBlob: `#${btoa(JSON.stringify({ wasmURL: await code }))}` });
   const log: string[] = [];
   it.setLogger(({ message }) => {
     log.push(message);
@@ -104,5 +99,6 @@ const jobs = {
 };
 export type OldJobs = typeof jobs;
 
-code = part(wasm, 'The program that reads old films').then((b) => WebAssembly.compile(b));
+// It wants to fetch its program by itself, every time. So it gets told that this one is already here.
+code = part(wasm, 'The program that reads old films').then((b) => URL.createObjectURL(new Blob([b], { type: 'application/wasm' })));
 serve(jobs, code);

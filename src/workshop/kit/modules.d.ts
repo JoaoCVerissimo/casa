@@ -24,7 +24,7 @@ declare module '@ffmpeg/core' {
       unlink(path: string): void;
     };
   }
-  export default function start(how: { instantiateWasm(imports: WebAssembly.Imports, done: (it: WebAssembly.Instance) => void): object }): Promise<Core>;
+  export default function start(how: { mainScriptUrlOrBlob: string }): Promise<Core>;
 }
 declare module '@ffmpeg/core/wasm?url' {
   const url: string;

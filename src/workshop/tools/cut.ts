@@ -120,7 +120,7 @@ export function mount({ body, tell }: Desk<CutNews>): Hand {
       const terms = facts && (await films.do('terms', [file, kind.id, facts.seconds]));
       if (!terms) {
         if (file.size > LARGE) throw new Plainly('It takes another program to cut this one, and the file is too large for that.');
-        if (mine === turn) fill(note, 'This one takes another program. Getting it (10 MB, only once).');
+        if (mine === turn) fill(note, 'This one takes another program. Getting it (12 MB, only once).');
         facts ??= await old.do('lookAt', [file]);
       }
       if (mine !== turn) return;

@@ -7,6 +7,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # These describe Node itself, and have to be as old as the Node that this house runs on. Whoever moves it to a newer one takes them along.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       # A new version of three.js can change how a room looks. So it comes alone.
       three:
