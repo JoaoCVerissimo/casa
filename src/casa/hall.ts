@@ -11,6 +11,8 @@ export class Hall {
   readonly clock: HTMLButtonElement | null;
   /** How much of the window belongs to the words, in pixels. */
   low = 0;
+  /** How far up from the bottom they reach. On a phone that lies on its side, that is further: there they lie on top of the picture. */
+  private high = 0;
   private pan: HTMLElement;
   /** Where somebody has been standing, from -1 to 1, in a window that was so wide. */
   private stood = 0;
@@ -48,6 +50,7 @@ export class Hall {
     this.told.clear();
     this.labels.clear();
     this.low = this.lead?.offsetHeight ?? 0;
+    this.high = this.low - Math.min(0, this.lead?.querySelector('nav')?.offsetTop ?? 0);
     const walk = aside(stand, width, height, this.low);
     const inner = this.pan.firstElementChild as HTMLElement;
     // Nobody can scroll by half a pixel. So there is an even number of them, or the first picture would not be from the very middle.
@@ -106,11 +109,11 @@ export class Hall {
       const news = `${x} ${y} ${w} ${h} ${less}`;
       if (this.told.get(el) === news) continue;
       this.told.set(el, news);
-      // The label goes below the thing and in its middle, unless that is outside of the window.
+      // The label goes below the thing and in its middle, unless that is outside of the window, or where the words are.
       const [wide, high] = this.labelOf(el);
       const shift = x + w / 2 < 0 || x - w / 2 > width ? 0 : Math.max(wide / 2 + 10, Math.min(width - wide / 2 - 10, x)) - x;
       const away = Math.max(24, h / 2 + 7) + 6 + high + 8;
-      el.classList.toggle('over', el.dataset.over === undefined ? y + away > height : y > away);
+      el.classList.toggle('over', el.dataset.over === undefined ? y + away > height - this.high : y > away);
       el.style.transform = `translate(${x}px, ${y}px)`;
       // Where two of them overlap, the smaller one is on top. Nobody would find it under the other one, like the television in front of a door.
       el.style.zIndex = String(Math.max(1, Math.round(9999 - Math.sqrt(w * h))));
