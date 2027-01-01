@@ -1,3 +1,4 @@
+import { lettersFor } from '../casa/dom';
 import type { Casa } from '../casa/casa';
 import type { Room } from '../casa/room';
 import { sheetFrom } from '../casa/shell';
@@ -14,7 +15,7 @@ import { rules } from './rules/rules';
 /** The library, where the house begins. */
 export async function open(casa: Casa): Promise<Room> {
   const sheet = sheetFrom(sheetUrl);
-  await Promise.all(['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"'].map((f) => document.fonts.load(f, 'João')));
+  await Promise.all(['500 100px "EB Garamond Variable"', 'italic 400 60px "EB Garamond Variable"'].map((f) => lettersFor(f, 'João')));
   const library = new Library(casa.renderer, sheet, casa.small);
   const { stage, clock, sign } = library;
   const party = await celebrate(stage, casa.now(), casa.width < casa.height, casa.small, document.querySelector<HTMLElement>('[data-room=""]')!);

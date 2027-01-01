@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lettersFor } from '../../casa/dom';
 import { Parts } from '../../casa/parts';
 import { rod, sawn, turned } from '../../casa/shapes';
 import { enamel, glass, Spring, type Gadget } from '../../casa/gadget';
@@ -124,7 +125,7 @@ export function bitcoin(): Gadget<TickerNews> {
     due += wide / canvas.width;
     spin.speed = Math.min(26, spin.speed + 9);
   };
-  document.fonts.load('600 60px "EB Garamond Variable"', 'BTC').then(() => {
+  lettersFor('600 60px "EB Garamond Variable"', 'BTC').then(() => {
     // This has been there for a while, so nothing turns.
     ['BTC', '1900', 'BTC', '·', 'BTC'].forEach(feed);
     [due, spin.speed] = [1e-4, 0];

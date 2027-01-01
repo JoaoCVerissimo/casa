@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rise, swiped } from './dom';
+import { lettersFor, rise, swiped } from './dom';
 
 /** A page that goes up 100 pixels in a tenth of a second, and may be stopped on its way. */
 class Page extends EventTarget {
@@ -109,5 +110,25 @@ describe('a finger that swipes', () => {
   });
   it('turns nothing if the browser takes the finger for something else', () => {
     expect(swipe(-120, 0, { ends: 'pointercancel' })).toEqual([]);
+  });
+});
+
+describe('the letters somebody draws with', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('come without a space, because that is in every file of a font', () => {
+    const asked: string[] = [];
+    vi.stubGlobal('document', { fonts: { load: async (_: string, text?: string) => asked.push(text ?? 'nothing') } });
+    void lettersFor('20px Besley', 'Doctor Who\nRon Grainer');
+    void lettersFor('20px Besley');
+    void lettersFor('20px Besley', '  ');
+    expect(asked).toEqual(['DoctorWhoRonGrainer', 'A', 'A']);
+  });
+
+  it('are fetched here and nowhere else', () => {
+    const src = new URL('../', import.meta.url);
+    const all = readdirSync(src, { recursive: true }).map(String).filter((file) => /\.(ts|astro)$/.test(file) && !file.endsWith('.test.ts'));
+    expect(all.length).toBeGreaterThan(200);
+    expect(all.filter((file) => readFileSync(new URL(file, src), 'utf8').includes('fonts.load('))).toEqual(['casa/dom.ts']);
   });
 });

@@ -101,6 +101,20 @@ test.describe('a visitor only waits for what the room needs', { tag: '@core' }, 
     });
 });
 
+test('a book comes without the letters of other alphabets', { tag: '@core' }, async ({ visit, page }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => r.url().includes('.woff2') && sent.push(new URL(r.url()).pathname.replace(/.*\/|\..*/g, '')));
+  await visit('reading/book/', { hash: 'a-christmas-carol' });
+  await expect.poll(() => page.evaluate(() => window.pages?.reader?.pages ?? 0), { timeout: 15_000 * PATIENT }).toBeGreaterThan(0);
+  await page.locator('.volume').getByRole('button', { name: 'The letters' }).click();
+  await page.locator('.volume').getByRole('radio', { name: 'Sturdy', exact: true }).check();
+  await page.waitForTimeout(500);
+  expect(sent.length).toBeGreaterThan(2);
+  expect(sent.filter((name) => !/^(eb-garamond|besley)-latin-wght-/.test(name))).toEqual([]);
+  // The hyphen at the end of a line is not in those, unless somebody says which one to take.
+  expect(await page.locator('.volume .text p').first().evaluate((p) => getComputedStyle(p).getPropertyValue('hyphenate-character') || getComputedStyle(p).getPropertyValue('-webkit-hyphenate-character'))).toBe('"-"');
+});
+
 test('somebody who walks around does not get sent what is there already', async ({ page }) => {
   // This one does not `visit`, because then Chrome would not keep anything. Nobody in the workshop asks a stranger.
   const sent: string[] = [];

@@ -1,3 +1,4 @@
+import { lettersFor } from '../../casa/dom';
 import { dice } from '../../lib/dice';
 import type { Album } from '../records';
 
@@ -9,7 +10,7 @@ export type About = Pick<Album, 'title' | 'artist' | 'year'>;
 const FONT = '"EB Garamond Variable", Georgia, serif';
 
 /** Has the letters ready, which may not be the ones a room needs anyway. */
-export const letters = (text: string): Promise<unknown> => Promise.all(['500 40px', 'italic 500 40px'].map((style) => document.fonts.load(`${style} "EB Garamond Variable"`, text)));
+export const letters = (text: string): Promise<unknown> => Promise.all(['500 40px', 'italic 500 40px'].map((style) => lettersFor(`${style} "EB Garamond Variable"`, text)));
 
 /** Card that has been handled for a while. */
 function worn(g: Draw, size: number, colour: string, seed: number): void {
