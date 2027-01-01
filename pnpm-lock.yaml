@@ -24,8 +24,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/eb-garamond':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@imagemagick/magick-wasm':
         specifier: 0.0.47
         version: 0.0.47
@@ -363,8 +363,8 @@ packages:
   '@fontsource-variable/besley@6.0.0':
     resolution: {integrity: sha512-kNFyw4RbeskYAWcbOHU3XG3R37qHxjh389GRfEqTg0f1JmwFYaDQp6ae3IYjTx9lT0grQJmY6G0RG8iiYF17Nw==}
 
-  '@fontsource-variable/eb-garamond@5.3.1':
-    resolution: {integrity: sha512-OY6UVQUBqX74jfIQaqS2uIYBEd7Qu1nubjHhh8nuZsXrYDNZYwd3yrXCue2t/0P79RgEDZkPGHLYjOmeaU2BRA==}
+  '@fontsource-variable/eb-garamond@6.0.1':
+    resolution: {integrity: sha512-jmKEWk932tM52jyWAQGac0qsMrv6vAqNKAbPYi9N3gTGbd7u63MzBMzx6xrwiL9z6SFrjML23rdnxY0rbHggxA==}
 
   '@imagemagick/magick-wasm@0.0.47':
     resolution: {integrity: sha512-RaFsyqRNx2o6RfLEVdYLoj9HbEG3vO0boZjQoVPBvk4O8rQPjXzeh54ttLDW8RfTj9WGYshtCccs0D+khPsYGQ==}
@@ -2318,7 +2318,7 @@ snapshots:
 
   '@fontsource-variable/besley@6.0.0': {}
 
-  '@fontsource-variable/eb-garamond@5.3.1': {}
+  '@fontsource-variable/eb-garamond@6.0.1': {}
 
   '@imagemagick/magick-wasm@0.0.47': {}
 
