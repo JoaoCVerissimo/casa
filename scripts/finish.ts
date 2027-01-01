@@ -10,7 +10,7 @@ import { bundleOf, type Bundle, type List, type Piece } from '../src/pocket/list
 const pagesIn = (dir: URL) => readdirSync(dir, { recursive: true }).map(String).filter((file) => file.endsWith('.html')).map((file) => new URL(file, dir));
 
 /**
- * The large parts of the workshop (15 and 32 MB) become a third of their size. Many servers would do that by themselves,
+ * The large parts of the workshop (15 and 35 MB) become a third of their size. Many servers would do that by themselves,
  * but not all, and some do not take files of more than 25 MB. `src/lib/part.ts` unpacks them again.
  */
 export const packed: AstroIntegration = {
