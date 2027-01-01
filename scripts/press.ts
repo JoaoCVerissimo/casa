@@ -72,7 +72,7 @@ if (only === 'cover') {
   }
   const run = async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
-      const it = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(import.meta.url), ...job], { stdio: 'inherit' });
+      const it = spawn(process.execPath, [fileURLToPath(import.meta.url), ...job], { stdio: 'inherit' });
       if (await new Promise((done) => it.on('close', done))) process.exitCode = 1;
     }
   };
