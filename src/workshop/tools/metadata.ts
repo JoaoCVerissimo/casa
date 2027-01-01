@@ -94,7 +94,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
     let it = await films.do('notes', [file]).catch(() => null);
     if (!it) {
       if (file.size > LARGE) throw new Plainly('This is an old format, and too large for the program that reads those.');
-      if (mine === turn) fill(note, 'An old format. Getting the program that reads it (10 MB, only once).');
+      if (mine === turn) fill(note, 'An old format. Getting the program that reads it (12 MB, only once).');
       it = await old.do('notes', [file]);
     }
     if (!it) throw new Plainly('I cannot read this one. It may be damaged, or not finished downloading.');
@@ -152,7 +152,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
         let clean = it.facts.old ? null : await films.do('clean', [file, kind.id], progress.at);
         if (!clean) {
           if (file.size > LARGE) throw new Plainly('This file is too large for the program that can do that.');
-          progress.go('Getting a program that can do that (10 MB, only once).');
+          progress.go('Getting a program that can do that (12 MB, only once).');
           clean = await old.do('clean', [file, kind.id, it.facts.seconds], progress.at);
         }
         const again = it.facts.old ? await old.do('notes', [clean]) : await films.do('notes', [clean]);

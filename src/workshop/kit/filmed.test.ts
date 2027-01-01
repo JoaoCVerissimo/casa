@@ -99,9 +99,10 @@ describe('what a film says', () => {
       cpb: bitrate max/min/avg: 0/0/0 buffer size: 49152 vbv_delay: N/A
   Stream #0:1: Audio: wmav2 (a[1][0][0] / 0x0161), 48000 Hz, mono, fltp, 128 kb/s
 At least one output file must be specified`)!;
-    // 1970 is when its clock begins, not when somebody filmed this.
+    // 1970 is when its clock begins, not when somebody filmed this. So that is no note about it, either.
     expect(it).toMatchObject({ made: null, usual: { title: 'A day out', artist: 'Nobody' }, strands: [{ codec: 'wmv2', rate: 30, width: 320 }, { codec: 'wmav2' }] });
-    expect(it.labels.map((l) => l.name)).toEqual(['creation_time', 'title', 'artist', 'encoder']);
+    expect(it.labels.map((l) => l.name)).toEqual(['title', 'artist', 'encoder']);
+    expect(readNotes('  Metadata:\n    creation_time   : 2009-07-04T15:20:11.000000Z\n  Stream #0:0: Video: wmv2, yuv420p, 320x180')).toMatchObject({ made: new Date('2009-07-04T15:20:11Z'), labels: [{ name: 'creation_time' }] });
     expect(said(it)).toContain('It is called “A day out”.');
   });
 });

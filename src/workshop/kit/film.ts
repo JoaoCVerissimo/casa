@@ -178,6 +178,8 @@ export function readNotes(log: string): FilmNotes | null {
     if (/^(Output #|Stream mapping|At least one output)/.test(line)) break;
     if (track) group = `Track ${Number(track[1]) + 1}`;
     const [, name, value] = /^ {4,8}([\w\u00a9@./ -]+?)\s*: (.+)$/.exec(line) ?? [];
+    // A Windows film always has room for a date. If nobody has written one there, its clock has not begun to run.
+    if (name === 'creation_time' && value!.startsWith('1970-01-01T00:00:00')) continue;
     if (name && !track && !/^(Stream|Chapter|Duration|cpb|CPB properties|Side data)\b/.test(name)) labels.push({ group, name, value: value!.trim() });
   }
   const get = (...names: string[]) => labels.find((l) => names.includes(l.name.toLowerCase()))?.value;

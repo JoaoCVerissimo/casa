@@ -202,7 +202,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
       } else {
         it.film = (await films.do('lookAt', [it.file])) ?? undefined;
         if (!it.film) {
-          fill(it.says, 'An old format. Getting the program that reads it (10 MB, only once).');
+          fill(it.says, 'An old format. Getting the program that reads it (12 MB, only once).');
           it.film = (await old.do('lookAt', [it.file])) ?? undefined;
           if (!it.film) throw new Plainly('I cannot read this one. It may be damaged, or not finished downloading.');
           it.older = it.film;
@@ -316,7 +316,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
     // Somebody else may know how, as long as it is not too much for them.
     if (it.file.size > LARGE) return plan ?? { possible: false, loses: ['This file is too large for the program that reads old formats.'] };
     if (it.older === undefined) {
-      fill(it.says, 'Your browser cannot do that by itself. Getting a program that can (10 MB, only once).');
+      fill(it.says, 'Your browser cannot do that by itself. Getting a program that can (12 MB, only once).');
       it.older = await old.do('lookAt', [it.file]);
     }
     const other = it.older && oldPlan(it.older, goal, h_, most);
@@ -333,7 +333,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
       } catch (e) {
         // Some browsers promise more than they can do, like Safari with a FLAC. Before anybody has to read that, somebody else gets a try.
         if (stopped || e instanceof Plainly || it.file.size > LARGE) throw e;
-        progress.go(`${it.file.name}: your browser could not do it after all. Getting a program that can (10 MB, only once).`);
+        progress.go(`${it.file.name}: your browser could not do it after all. Getting a program that can (12 MB, only once).`);
         if (it.older === undefined) it.older = await old.do('lookAt', [it.file]);
         plan = it.older ? oldPlan(it.older, goal, h_, most) : plan;
         if (!it.older || !plan.possible) throw e;
