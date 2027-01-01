@@ -29,7 +29,7 @@
     "@ffmpeg/core": "0.12.10",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/besley": "^5.3.1",
-    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource-variable/eb-garamond": "^6.0.1",
     "@imagemagick/magick-wasm": "0.0.46",
     "@mediabunny/aac-encoder": "1.66.5",
     "@mediabunny/flac-encoder": "1.66.5",
