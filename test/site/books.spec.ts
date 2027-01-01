@@ -74,7 +74,10 @@ test.describe('with a finger', () => {
     const { id, x, y } = (await spines(page))[2]!;
     await swipe(page, { x, y }, { x, y: y - 160 });
     await expect(page.locator('dialog[open]')).toHaveCount(0);
-    expect(await page.locator('.place.here').evaluate((it) => Math.max(it.scrollTop, scrollY))).toBeGreaterThan(90);
+    const sheet = page.locator('.place.here');
+    await expect.poll(() => sheet.evaluate((it) => Math.max(it.scrollTop, scrollY))).toBeGreaterThan(90);
+    // By now, the paper may lie on top of the books. So back up again, as soon as it does not glide on any more.
+    await expect.poll(() => sheet.evaluate((it) => (it.scrollTo({ top: 0, behavior: 'instant' }), scrollTo({ top: 0, behavior: 'instant' }), new Promise((go) => setTimeout(() => go(Math.max(it.scrollTop, scrollY)), 200))))).toBe(0);
     const back = (await spines(page)).find((it) => it.id === id)!;
     await page.touchscreen.tap(back.x, back.y);
     await expect(book(page, 'patience')).toBeVisible();

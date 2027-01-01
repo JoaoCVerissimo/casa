@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { hear, level, listen, note } from './ear';
 import { text, tone } from './files';
-import { address, drag, expect, land, PATIENT, swipe, test } from './kit';
+import { address, drag, expect, land, settled, PATIENT, swipe, test } from './kit';
 import { HEARD, player, plays, puts, RECORDS, records, says, sings, state } from './turntable';
 
 /** Where something is, by what it says when a mouse is above it: somewhere in the middle of it. And how much of it lies below something else. */
@@ -175,12 +175,17 @@ test.describe('the record player', () => {
       const layer = it.locator('.touch');
       for (const [width, height] of [[390, 664], [320, 568], [768, 1024]] as const) {
         await page.setViewportSize({ width, height });
+        // Firefox only tells the house about that with the next picture. Until then, everything is still where it was.
+        await expect.poll(() => page.evaluate(() => [window.casa.width, window.casa.height])).toEqual([width, height]);
+        await settled(page);
         for (const what of ['Volume', 'Take the needle somewhere else', 'Hold the record, or turn it by hand', 'Start or stop', '33⅓ turns a minute', '45 turns a minute', 'Lift or lower the needle', 'A little slower or faster']) {
           // The way back, its shadow or the sheet could lie on top of it.
           expect((await find(layer, what)).hidden, `${what}, ${width} by ${height}`).toBe(0);
         }
       }
       const knob = await find(layer, 'Volume');
+      await page.mouse.move(knob.x, knob.y);
+      await expect(layer, `at ${knob.x}, ${knob.y}`).toHaveAttribute('title', 'Volume');
       await pull(page, knob, 0, 170);
       await expect.poll(() => page.evaluate(() => window.deck.volume)).toBe(0);
       const { x, y } = await find(layer, 'Start or stop');
