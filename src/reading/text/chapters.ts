@@ -35,6 +35,8 @@ export interface Text {
   /** What is in one of its pictures. */
   picture?: (src: string) => Promise<Blob | null>;
   cover?: () => Promise<Blob | null>;
+  /** What the picture on its cover is called. Most books have it once more, on their first page. */
+  front?: string;
 }
 
 /** More letters than this, and nobody wants to lay it out in one piece. */

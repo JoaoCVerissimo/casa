@@ -53,6 +53,10 @@ const STORY = [
   'Everybody was understanding, and the undertaker went home, and there was nothing more to be said. Whoever has a different opinion may write it down.',
   '# Chapter Two',
   'It was somewhere else, and much later. A clergyman walked through the streets, and remembered nothing whatever of all that had happened in the first chapter.',
+  // The way people talk in Portuguese books.
+  '— Quem é?',
+  '— Sou eu, o Jacob Marley, que morreu há sete anos nesta mesma noite.',
+  '— Não acredito.',
   'So he sat down.',
   'And waited for somebody to come along with a better memory, which took a very long time indeed.',
 ];

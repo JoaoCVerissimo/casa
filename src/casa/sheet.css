@@ -156,6 +156,14 @@
     --strip: calc(max(10px, env(safe-area-inset-top)) + 48px);
   }
 }
+@keyframes busy {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
 @keyframes under {
   to {
     opacity: 1;
@@ -244,6 +252,58 @@ html:not(.live) .sheet {
   .chips {
     gap: 8px;
   }
+  /* How far something is that takes a while. */
+  .bar {
+    display: grid;
+    gap: 8px;
+    color: var(--soft);
+  }
+  progress {
+    width: 100%;
+    height: 8px;
+    border: 1px solid var(--line);
+    background: #fbf3e1;
+    appearance: none;
+
+    &::-webkit-progress-bar {
+      background: #fbf3e1;
+    }
+    &::-webkit-progress-value {
+      background: linear-gradient(#d9b35c, #a87b2b);
+    }
+    &::-moz-progress-bar {
+      background: linear-gradient(#d9b35c, #a87b2b);
+    }
+    &:not([value]) {
+      background: linear-gradient(90deg, #fbf3e1 30%, #c99a42 50%, #fbf3e1 70%) 0 0 / 200% 100%;
+      animation: busy 1.4s linear infinite;
+    }
+    &:not([value])::-webkit-progress-bar {
+      background: none;
+    }
+  }
+
+  /* What came out. */
+  .done-with {
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 0 15px;
+    border-block: 1px solid var(--line);
+
+    p {
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    strong {
+      display: block;
+      font-weight: 400;
+    }
+    small {
+      display: block;
+    }
+  }
+
   /* A few words to pick one from. */
   .choice {
     min-width: 0;

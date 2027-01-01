@@ -9,6 +9,7 @@ import { ball, turned } from '../casa/shapes';
 import { carved, litBy, lookOf, sheetAt, shell, slab } from '../casa/shell';
 import { Stage } from '../casa/stage';
 import { Fire, Rain } from './alive';
+import { Screw } from './bindery/screw';
 import { Leaves } from './book/leaves';
 import { Shown } from './covers/shown';
 import { rug, vellum } from './patterns';
@@ -43,6 +44,7 @@ export class Reading {
   private glow: Glow;
   readonly shown = new Shown();
   readonly radio: Radio;
+  readonly press = new Screw();
   /** The book that lies open on the table. */
   readonly leaves: Leaves;
   readonly fire: Fire;
@@ -68,7 +70,7 @@ export class Reading {
     this.rain = new Rain(seen, still);
     this.radio = new Radio(small);
     this.leaves = new Leaves(renderer, small);
-    scene.add(this.clock.group, this.fire.group, this.rain.group, this.shown.group, this.radio.group, this.leaves.group);
+    scene.add(this.clock.group, this.fire.group, this.rain.group, this.shown.group, this.radio.group, this.press.group, this.leaves.group);
   }
 
   /** The two ends of the house, as high as the roof, and the front of the chimney with a hole for the fire. */

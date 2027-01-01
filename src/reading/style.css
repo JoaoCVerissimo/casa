@@ -950,7 +950,7 @@ html:not(.live) [data-reading] .touch {
   display: none;
 }
 
-[data-reading='books'] .sheet {
+:is([data-reading='books'], [data-reading='bindery']) .sheet {
   position: relative;
 
   .chosen {
@@ -1078,9 +1078,47 @@ html:not(.live) [data-reading] .touch {
     gap: 14px;
   }
 }
+[data-reading='bindery'] .sheet {
+  .chosen {
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+  .chosen[hidden],
+  .busy[hidden] {
+    display: none;
+  }
+  /* A cover may have any shape, and a page that was scanned as well. */
+  img.cover {
+    width: 168px;
+    height: auto;
+    max-height: 300px;
+    object-fit: contain;
+    object-position: top;
+  }
+  .busy {
+    flex-wrap: nowrap;
+    align-items: end;
+
+    .bar {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+  .out {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-margin-bottom: 40px;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
 @container sheet (max-width: 430px) {
   /* The cover and its title side by side, and everything else below them. */
-  [data-reading='books'] .sheet .chosen {
+  :is([data-reading='books'], [data-reading='bindery']) .sheet .chosen {
     grid-template-columns: 104px 1fr;
     gap: 14px 18px;
 

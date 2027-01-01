@@ -922,36 +922,6 @@
   .tight {
     gap: 10px;
   }
-  .bar {
-    display: grid;
-    gap: 8px;
-    color: var(--soft);
-  }
-  progress {
-    width: 100%;
-    height: 8px;
-    border: 1px solid var(--line);
-    background: #fbf3e1;
-    appearance: none;
-
-    &::-webkit-progress-bar {
-      background: #fbf3e1;
-    }
-    &::-webkit-progress-value {
-      background: linear-gradient(#d9b35c, #a87b2b);
-    }
-    &::-moz-progress-bar {
-      background: linear-gradient(#d9b35c, #a87b2b);
-    }
-    &:not([value]) {
-      background: linear-gradient(90deg, #fbf3e1 30%, #c99a42 50%, #fbf3e1 70%) 0 0 / 200% 100%;
-      animation: busy 1.4s linear infinite;
-    }
-    &:not([value])::-webkit-progress-bar {
-      background: none;
-    }
-  }
-
   /* Files, one under the other. */
   .files,
   .found {
@@ -1192,27 +1162,6 @@
     }
   }
 
-  /* What came out. */
-  .done-with {
-    justify-content: space-between;
-    align-items: center;
-    padding: 13px 0 15px;
-    border-block: 1px solid var(--line);
-
-    p {
-      min-width: 0;
-      margin: 0;
-      overflow-wrap: anywhere;
-    }
-    strong {
-      display: block;
-      font-weight: 400;
-    }
-    small {
-      display: block;
-    }
-  }
-
   /* Numbers from the drum. */
   .drawn {
     display: flex;
@@ -1245,14 +1194,6 @@
 @container sheet (max-width: 700px) {
   [data-tool] .sheet .cutting {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@keyframes busy {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -50% 0;
   }
 }
 @container sheet (max-width: 460px) {

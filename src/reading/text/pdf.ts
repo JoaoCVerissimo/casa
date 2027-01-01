@@ -2,8 +2,9 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { type Block, textOf } from './blocks.ts';
 import { chaptered, headings, joined, type Mark, type Text } from './chapters.ts';
 import { Shut } from './epub.ts';
+import { called, covers, figures, shapesOn } from './figures.ts';
 import { tidy } from './markup.ts';
-import { lettersOn, printed, type Sheet } from './print.ts';
+import { bodyOf, lettersOn, printed, type Sheet } from './print.ts';
 
 /** What a PDF needs to get opened. In a browser that comes from Mozilla, and is only sent for when somebody has a PDF. */
 export type Reader = (data: Uint8Array) => Promise<PDFDocumentProxy>;
@@ -42,7 +43,7 @@ export async function pdf(data: Uint8Array, name: string, open: Reader, report: 
     const [left, bottom, right, top] = page.view as [number, number, number, number];
     sheets.push({ wide: right - left, high: top - bottom, ink: items.flatMap((it) => ('str' in it && it.str ? [{ text: it.str, x: it.transform[4] - left, y: it.transform[5] - bottom, wide: it.width, size: Math.hypot(it.transform[2], it.transform[3]) || it.height, font: it.fontName }] : [])) });
     page.cleanup();
-    if (n % 8 === 0) report(n / doc.numPages);
+    if (n % 8 === 0) report((n / doc.numPages) * 0.6);
   }
 
   // Somebody has put pages on a scanner. Those are pictures, and all one can do is to look at them.
@@ -51,6 +52,22 @@ export async function pdf(data: Uint8Array, name: string, open: Reader, report: 
     const marks: Mark[] = Array.from({ length: Math.ceil(blocks.length / 20) }, (_, i) => ({ title: `Pages ${i * 20 + 1} to ${Math.min(blocks.length, i * 20 + 20)}`, at: i * 20, level: 1 }));
     return { ...about, ...chaptered({ blocks, places: new Map() }, marks), scanned: true };
   }
+
+  // Where the pictures are. What is written on them is a part of them, and not of the text.
+  const body = bodyOf(sheets.flatMap((s) => s.ink));
+  for (const [i, sheet] of sheets.entries()) {
+    const page = await doc.getPage(i + 1);
+    const found = figures(await shapesOn(page).catch(() => []), sheet.ink, sheet, body);
+    page.cleanup();
+    sheet.pictures = found.map((it) => ({ ...it, src: called(i + 1, it) }));
+    sheet.ink = sheet.ink.filter((it) => !found.some((box) => covers(box, it)));
+    if (i % 8 === 0) report(0.6 + (i / sheets.length) * 0.4);
+  }
+  // The badge of a publisher is on every page, and nobody needs it that often.
+  const spots = new Map<string, number>();
+  const spot = (p: { x: number; y: number }) => `${Math.round(p.x / 6)} ${Math.round(p.y / 6)}`;
+  for (const p of sheets.flatMap((s) => s.pictures!)) spots.set(spot(p), (spots.get(spot(p)) ?? 0) + 1);
+  for (const sheet of sheets) sheet.pictures = sheet.pictures!.filter((p) => p.wide * p.high > sheet.wide * sheet.high * 0.25 || spots.get(spot(p))! < Math.max(3, sheets.length * 0.2));
 
   const strip = printed(sheets);
   const marks: Mark[] = [];

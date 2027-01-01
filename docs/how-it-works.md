@@ -184,6 +184,14 @@ While somebody reads, or the film in the vault is on, `talk.on` in `src/casa/tal
 
 **What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that ever leaves the computer. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
 
+**The bindery** makes a PDF out of an e-book, and an e-book out of a PDF, in a worker of its own, see `src/reading/bindery/`. It opens a book the same way the shelf does, so whatever the reading room understands can be bound:
+
+- **To paper.** `pages.ts` sets the pages itself, because a browser can only print through its own window. `lines.ts` looks at a whole paragraph before it breaks its first line, so that no line ends up full of holes. A page doesn't end with a heading, or with a single line of a paragraph. What comes out has real letters that can be searched and copied, a table of contents, and links that work. The fonts in `letters/` have Latin, Greek and Cyrillic. Everything else, like Chinese, Arabic or a cat, gets drawn by the browser and goes in as a small picture of itself, with the letter behind it, so it can still be searched.
+- **To an e-book.** A PDF doesn't know what a paragraph is. It only knows where each letter is. `src/reading/text/print.ts` and `pdf.ts` work out the rest: paragraphs that go on across pages, headings, what is a footer and not part of the story, and where the pictures were. `write.ts` puts it into an EPUB. `pnpm bind` uses the same one.
+- **A scan** has no letters at all, only photographs of them. Nobody in here can read those, so the e-book gets a picture for every page, and the sheet says so.
+
+Making a book there and back again should change nothing, so a test does just that with two whole books. What is in them has to be the same, letter for letter.
+
 **The fire and the rain** are noise that has been shaped, see `src/reading/noise.ts`. There is no recording, so they belong to nobody.
 
 ## Films

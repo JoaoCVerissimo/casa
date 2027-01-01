@@ -7,7 +7,7 @@ import { epub } from '../../src/reading/text/epub.ts';
 import { type El, every, first, markup, tidy, wordsOf } from '../../src/reading/text/markup.ts';
 import { paragraphs } from '../../src/reading/text/plain.ts';
 import { sheetOf } from '../../src/reading/text/styles.ts';
-import { type Imprint, lettersIn } from './write.ts';
+import { type Imprint, lettersIn } from '../../src/reading/bindery/write.ts';
 
 /**
  * How the first books in the reading room were made. Each of them starts from what somebody else has already typed,

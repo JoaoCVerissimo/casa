@@ -97,7 +97,7 @@ export async function epub(zip: Uint8Array): Promise<Text> {
     lang: say('language').replace(/_/g, '-'),
     ...chaptered(strip, marks, begins),
     picture,
-    ...(front && { cover: () => picture(front) }),
+    ...(front && { cover: () => picture(front), front }),
   };
 }
 

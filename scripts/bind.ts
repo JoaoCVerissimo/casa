@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { RECIPES } from './bind/recipes.ts';
-import { type Imprint, written } from './bind/write.ts';
+import { type Imprint, written } from '../src/reading/bindery/write.ts';
 import { textOf } from '../src/reading/text/blocks.ts';
 import { begins, type Text } from '../src/reading/text/chapters.ts';
 import { epub } from '../src/reading/text/epub.ts';
