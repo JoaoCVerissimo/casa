@@ -173,16 +173,13 @@ test.describe('the record player', () => {
       const page = await visit('music/player/');
       const it = player(page);
       const layer = it.locator('.touch');
-      for (const [width, height] of [[390, 664], [320, 568], [768, 1024]] as const) {
-        await page.setViewportSize({ width, height });
-        // Firefox only tells the house about that with the next picture. Until then, everything is still where it was.
-        await expect.poll(() => page.evaluate(() => [window.casa.width, window.casa.height])).toEqual([width, height]);
-        await settled(page);
+      const reach = async (size: string) => {
         for (const what of ['Volume', 'Take the needle somewhere else', 'Hold the record, or turn it by hand', 'Start or stop', '33⅓ turns a minute', '45 turns a minute', 'Lift or lower the needle', 'A little slower or faster']) {
           // The way back, its shadow or the sheet could lie on top of it.
-          expect((await find(layer, what)).hidden, `${what}, ${width} by ${height}`).toBe(0);
+          expect((await find(layer, what)).hidden, `${what}, ${size}`).toBe(0);
         }
-      }
+      };
+      await reach('390 by 664');
       const knob = await find(layer, 'Volume');
       await page.mouse.move(knob.x, knob.y);
       await expect(layer, `at ${knob.x}, ${knob.y}`).toHaveAttribute('title', 'Volume');
@@ -191,6 +188,13 @@ test.describe('the record player', () => {
       const { x, y } = await find(layer, 'Start or stop');
       await page.touchscreen.tap(x, y);
       await plays(page);
+      for (const [width, height] of [[320, 568], [768, 1024]] as const) {
+        await page.setViewportSize({ width, height });
+        // Firefox only tells the house about that with the next picture. Until then, everything is still where it was.
+        await expect.poll(() => page.evaluate(() => [window.casa.width, window.casa.height])).toEqual([width, height]);
+        await settled(page);
+        await reach(`${width} by ${height}`);
+      }
     });
   });
 
