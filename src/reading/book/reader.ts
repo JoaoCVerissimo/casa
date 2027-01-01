@@ -1,4 +1,4 @@
-import { h } from '../../casa/dom';
+import { h, lettersFor } from '../../casa/dom';
 import { remember } from '../places';
 import { table } from '../table';
 import { teller } from '../tell/teller';
@@ -103,7 +103,7 @@ export class Reader {
     this.names = namesOf(volume);
     open.measure();
     this.style();
-    await Promise.all(['', 'italic ', '600 '].map((f) => document.fonts.load(`${f}20px "EB Garamond Variable"`)));
+    await Promise.all(['', 'italic ', '600 '].map((f) => lettersFor(`${f}20px "EB Garamond Variable"`)));
     if (this.volume !== volume) return;
     await this.go(teller.letter, false);
   }

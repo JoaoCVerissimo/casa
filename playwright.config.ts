@@ -66,5 +66,5 @@ export default defineConfig({
     // All pages with the real neighbours, one after the other, because some of them only answer so often.
     { name: 'live', testDir: 'test/live', ...alone, use: chrome },
   ],
-  ...(!site && { webServer: { command: `node --experimental-strip-types --no-warnings scripts/serve.ts ${port}`, url: `http://127.0.0.1:${port}`, reuseExistingServer: true, stdout: 'ignore', env: { HOUSE_LOCK: LOCK } } }),
+  ...(!site && { webServer: { command: `node scripts/serve.ts ${port}`, url: `http://127.0.0.1:${port}`, reuseExistingServer: true, stdout: 'ignore', env: { HOUSE_LOCK: LOCK } } }),
 });

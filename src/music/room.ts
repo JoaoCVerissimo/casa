@@ -1,3 +1,4 @@
+import { lettersFor } from '../casa/dom';
 import { breather } from '../casa/breath';
 import type { Casa } from '../casa/casa';
 import { doorway, STOREY } from '../casa/house';
@@ -11,7 +12,7 @@ import { player } from './player/place';
 export async function open(casa: Casa): Promise<Room> {
   const fonts = ['600 74px "EB Garamond Variable"', 'italic 400 46px "EB Garamond Variable"'];
   const sheet = sheetFrom(sheetUrl);
-  await Promise.all(fonts.map((f) => document.fonts.load(f, 'XII')));
+  await Promise.all(fonts.map((f) => lettersFor(f, 'XII')));
   const pause = breather();
   await pause();
   const music = new Music(casa.renderer, sheet, casa.small);

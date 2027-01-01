@@ -19,6 +19,9 @@ body {
   color: var(--cream);
   font: 400 21px/1.32 'EB Garamond Variable', Garamond, serif;
   -webkit-font-smoothing: antialiased;
+  /* For words that go on in the next line. Browsers would take a hyphen that the fonts keep in a file I leave out. This one looks the same. */
+  hyphenate-character: '-';
+  -webkit-hyphenate-character: '-';
 }
 .live body {
   position: fixed;

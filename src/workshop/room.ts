@@ -1,3 +1,4 @@
+import { lettersFor } from '../casa/dom';
 import { breather } from '../casa/breath';
 import type { Casa } from '../casa/casa';
 import { doorway } from '../casa/house';
@@ -10,7 +11,7 @@ import { stand, Workshop } from './workshop';
 
 export async function open(casa: Casa): Promise<Room> {
   const sheet = sheetFrom(sheetUrl);
-  await document.fonts.load('600 74px "EB Garamond Variable"', 'XII');
+  await lettersFor('600 74px "EB Garamond Variable"', 'XII');
   const pause = breather();
   await pause();
   const workshop = new Workshop(casa.renderer, sheet, casa.small);

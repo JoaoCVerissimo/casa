@@ -76,6 +76,13 @@ export function choice<T extends string>(label: string, options: readonly (reado
   };
 }
 
+/**
+ * Fetches the letters of a text before somebody draws with them. A font is in several files, and a browser takes every
+ * one that has any of them. A space is in all of them, the Greek and the Cyrillic ones too, so nobody gets to ask for
+ * that. Whoever does not say what they want has asked for a space as well.
+ */
+export const lettersFor = (font: string, text = ''): Promise<unknown> => document.fonts.load(font, text.replace(/\s/g, '') || 'A');
+
 /** Something to fill in, with its name above it. */
 export function field(label: Kid, control: HTMLElement, hint?: Kid): HTMLElement {
   control.id ||= unique('field');

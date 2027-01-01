@@ -45,13 +45,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - id: look
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           WHOLE: ${{ inputs.whole }}
-        run: node --experimental-strip-types --no-warnings scripts/plan.ts | tee -a "$GITHUB_OUTPUT"
+        run: node scripts/plan.ts | tee -a "$GITHUB_OUTPUT"
 
   look:
     name: ${{ matrix.part.name }}
@@ -108,7 +108,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
@@ -122,4 +122,4 @@ jobs:
           SITE: ${{ needs.plan.outputs.site }}
           COPY: ${{ contains(needs.plan.outputs.parts, '"there":false') }}
           JOBS: ${{ toJSON(needs) }}
-        run: mkdir -p reports && node --experimental-strip-types --no-warnings scripts/letter.ts reports ${{ env.MAIN == 'true' && '--send' || '' }} | tee "$GITHUB_STEP_SUMMARY"
+        run: mkdir -p reports && node scripts/letter.ts reports ${{ env.MAIN == 'true' && '--send' || '' }} | tee "$GITHUB_STEP_SUMMARY"

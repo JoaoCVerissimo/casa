@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lettersFor } from '../../casa/dom';
 import { Bright } from '../../casa/bright';
 import type { Stuff } from '../../casa/material';
 import { casts, solid } from '../../casa/shadow';
@@ -277,7 +278,7 @@ export class TelevisionSet {
   /** From across the room nobody can tell what its name is written in, so the right letters only come once somebody gets near. */
   async letters(): Promise<void> {
     if (this.lettered) return;
-    await document.fonts.load(`800 30px ${LETTERS}`, 'casa');
+    await lettersFor(`800 30px ${LETTERS}`, 'casa');
     if (this.lettered) return;
     this.lettered = true;
     this.cabinet!.map!.dispose();

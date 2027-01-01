@@ -1,5 +1,5 @@
 /**
- * Finds out which deals of patience can be won, and writes them down for the games room: `node --experimental-strip-types scripts/deals.ts`.
+ * Finds out which deals of patience can be won, and writes them down for the games room: `node scripts/deals.ts`.
  * It takes about a minute, and only has to run again if somebody changes how the cards are shuffled.
  */
 import { writeFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ if (isMainThread) {
   const all: Record<number, number[]> = { 1: [], 3: [] };
   await Promise.all(
     Array.from({ length: workers }, (_, first) => new Promise<void>((done, fail) => {
-      const it = new Worker(new URL(import.meta.url), { workerData: { first, workers }, execArgv: ['--experimental-strip-types', '--no-warnings'] });
+      const it = new Worker(new URL(import.meta.url), { workerData: { first, workers } });
       it.on('message', ({ draw, seeds }: { draw: number; seeds: number[] }) => all[draw]!.push(...seeds));
       it.on('error', fail);
       it.on('exit', () => done());

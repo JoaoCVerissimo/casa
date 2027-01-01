@@ -24,7 +24,7 @@ export class Copy {
   }
   async connect(): Promise<void> {
     if (this.server) return;
-    const it = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(new URL('../../scripts/serve.ts', import.meta.url)), String(this.port), this.folder], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const it = spawn(process.execPath, [fileURLToPath(new URL('../../scripts/serve.ts', import.meta.url)), String(this.port), this.folder], { stdio: ['ignore', 'pipe', 'inherit'] });
     this.server = it;
     await new Promise<void>((done, fail) => {
       it.stdout!.once('data', () => done());

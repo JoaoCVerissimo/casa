@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lettersFor } from '../../casa/dom';
 import { Bright } from '../../casa/bright';
 import type { Pose } from '../../casa/pose';
 import { casts, solid } from '../../casa/shadow';
@@ -218,7 +219,7 @@ export class PopUp {
 
   /** Prints the cover. */
   async start(): Promise<void> {
-    await Promise.all([700, 850].map((w) => document.fonts.load(`${w} 60px "Besley Variable"`, 'João')));
+    await Promise.all([700, 850].map((w) => lettersFor(`${w} 60px "Besley Variable"`, 'João')));
     const k = this.scale * 1.15;
     const art = await draw(svg(420, 500, k, '0 0 420 500', cover.art), (g, w) => {
       g.scale(w / 420, w / 420);

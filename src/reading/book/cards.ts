@@ -1,4 +1,4 @@
-import { calm, choice, h } from '../../casa/dom';
+import { calm, choice, h, lettersFor } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { teller } from '../tell/teller';
 import { controls } from '../tell/controls';
@@ -141,7 +141,7 @@ const type: Card = {
   make() {
     const change = () => {
       letters();
-      void document.fonts.load(`20px ${FACES[kept.face]}`).then(() => reader.fit());
+      void lettersFor(`20px ${FACES[kept.face]}`).then(() => reader.fit());
     };
     return {
       el: h('div', { class: 'stack' },

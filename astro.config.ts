@@ -17,6 +17,16 @@ const nowhere = {
   load: (id: string) => (id === '\0nowhere' ? 'export {};' : null),
 };
 
+/**
+ * Since version 6, the fonts have arrows, fractions and the thinnest spaces in a file of their own, and a browser takes
+ * all of it (66 KB) for a single one of them. Every book has some. They are in every computer as well, so I leave that file out.
+ */
+const lighter = {
+  name: 'lighter',
+  enforce: 'pre' as const,
+  transform: (code: string, id: string) => (/@fontsource-variable\/.*\.css/.test(id) ? code.replace(/@font-face \{[^}]*-extra-[^}]*\}/g, '') : null),
+};
+
 export default defineConfig({
   ...(site && { site }),
   devToolbar: { enabled: false },
@@ -25,6 +35,7 @@ export default defineConfig({
   compressHTML: true,
   integrations: [packed, straight, guarded, listed, doors],
   vite: {
+    plugins: [lighter],
     // `pnpm dev` works these out before anybody asks for them.
     server: { warmup: { clientFiles: ['./src/casa/main.ts', './src/*/room.ts'] } },
     // Some of the workshop's tools do their work in the background, and load what they need in pieces. What more than one

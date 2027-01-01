@@ -24,7 +24,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 
 ## Running it
 
-It needs Node 22.23.4 or newer, and [pnpm](https://pnpm.io).
+It needs Node 26, and [pnpm](https://pnpm.io). Node no longer brings pnpm along, so a new one needs `npm install --global pnpm` once.
 
 ```bash
 pnpm install

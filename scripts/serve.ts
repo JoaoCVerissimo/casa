@@ -3,7 +3,7 @@
  * for whoever only wants a piece. So whatever would go wrong because of one of those goes wrong here first. The tests
  * use it, and so does `pnpm preview`. What needs a server is in here as well, and remembers everything until it stops.
  *
- * node --experimental-strip-types scripts/serve.ts [port] [folder]
+ * node scripts/serve.ts [port] [folder]
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';

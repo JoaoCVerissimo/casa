@@ -1,3 +1,4 @@
+import { lettersFor } from '../../casa/dom';
 import { dice } from '../../lib/dice';
 import type { Look } from './look';
 
@@ -268,7 +269,7 @@ export function back(g: G, { short, cloth: colour, foil, waiting }: Look, x: num
 }
 
 /** Everything a cover needs has to be here before anybody can print one. */
-export const ready = (): Promise<unknown> => Promise.all([`600 40px ${FACE}`, `italic 500 30px ${FACE}`].map((font) => document.fonts.load(font, 'Aéã')));
+export const ready = (): Promise<unknown> => Promise.all([`600 40px ${FACE}`, `italic 500 30px ${FACE}`].map((font) => lettersFor(font, 'Aéã')));
 
 /** One by itself, so many pixels wide on the page. */
 export function cover(look: Look, wide: number): HTMLCanvasElement {
