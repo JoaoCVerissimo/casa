@@ -12,6 +12,9 @@ export class Hall {
   /** How much of the window belongs to the words, in pixels. */
   low = 0;
   private pan: HTMLElement;
+  /** Where somebody has been standing, from -1 to 1, in a window that was so wide. */
+  private stood = 0;
+  private wide = 0;
   private lead: HTMLElement | null;
 
   /** `held` says whether a place has the focus because somebody went there with the keyboard. */
@@ -19,7 +22,11 @@ export class Hall {
     this.pan = $('.pan', root);
     this.lead = root.querySelector('.lead');
     this.clock = root.querySelector('.clock');
-    this.pan.addEventListener('scroll', moved, { passive: true });
+    this.pan.addEventListener('scroll', () => {
+      // When the window has just changed, that is not somebody who walks.
+      if (this.pan.clientWidth === this.wide) this.stood = this.walk;
+      moved();
+    }, { passive: true });
     for (const spot of root.querySelectorAll<HTMLElement>('[data-spot]')) this.spots.set(spot.dataset.spot!, spot);
     for (const a of root.querySelectorAll<HTMLElement>('[data-spot], [data-to]')) {
       const id = a.dataset.spot ?? a.dataset.to!;
@@ -43,10 +50,11 @@ export class Hall {
     this.low = this.lead?.offsetHeight ?? 0;
     const walk = aside(stand, width, height, this.low);
     const inner = this.pan.firstElementChild as HTMLElement;
-    const middle = !inner.style.width;
     // Nobody can scroll by half a pixel. So there is an even number of them, or the first picture would not be from the very middle.
     inner.style.width = walk > 0.3 ? `${width + Math.round(walk * 31) * 2}px` : '100%';
-    if (middle) this.pan.scrollLeft = (this.pan.scrollWidth - this.pan.clientWidth) / 2;
+    // Whoever turns their phone around still stands in the same spot. At first, that is the middle.
+    this.wide = this.pan.clientWidth;
+    this.pan.scrollLeft = ((this.stood + 1) / 2) * (this.pan.scrollWidth - this.wide);
   }
 
   /** Scrolls until something is in view, for whoever comes back from it. */

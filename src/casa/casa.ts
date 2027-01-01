@@ -62,6 +62,14 @@ export class Casa {
   get blinks(): boolean {
     return this.still || this.eyes.shut || this.sharp.slow;
   }
+  /** It has tried, and even half the dots were too many for this computer. */
+  get slow(): boolean {
+    return this.sharp.slow;
+  }
+  /** On the way from one place to another there are only half as many dots. */
+  get halved(): boolean {
+    return this.sharp.dots(true) < this.sharp.dots(false);
+  }
   /** A phone, or something like it. */
   readonly small = Math.min(screen.width, screen.height) < 620;
   /** The least time between two pictures, in milliseconds. Whoever moves for half an hour goes easy on the battery with it. */
@@ -76,7 +84,7 @@ export class Casa {
   /** Where the visitor is. Empty means the library. */
   here = '';
   /** Where the visitor is going. The same, once there. */
-  private heading = '';
+  heading = '';
   light!: Light;
 
   /** Somebody is looking for something. `seek.ts` says so, and the card catalogue in the library keeps its drawer open for them. */
@@ -350,9 +358,13 @@ export class Casa {
     this.paint(0);
     this.settle(true);
     this.root.classList.add('ready');
+    // The house rules tell whoever wants to know how long that took.
+    performance.mark('open');
     this.postcard();
 
     addEventListener('resize', () => this.resize());
+    // Whoever turns an iPhone changes the size first. Whether that makes it a narrow window, Safari only says a moment later.
+    this.narrow.addEventListener('change', () => this.resize());
     addEventListener('popstate', () => void this.go(this.where(), false));
     for (const kind of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(kind, () => (this.touched = performance.now()), { passive: true });
     for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => (this.hand = kind === 'pointerdown'), { capture: true, passive: true });

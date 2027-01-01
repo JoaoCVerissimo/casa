@@ -35,8 +35,36 @@ async function fair(page: Page): Promise<void> {
       .map((el) => `${el.tagName.toLowerCase()}.${el.className}`),
   );
   expect(stuck, 'cannot be scrolled on an iPhone').toEqual([]);
+  // Whoever holds on to something there wants to turn or to pull it. After a moment, an iPhone would begin to select the words around it, unless somebody says no.
+  const chosen = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((el) => {
+        const { touchAction, userSelect, visibility } = getComputedStyle(el);
+        // Pages with words on them can be made larger, and those are there to be selected as well.
+        return visibility === 'visible' && /^(none|pan-[xy]( pan-[xy])?)$/.test(touchAction) && userSelect !== 'none' && !el.closest('input, .paper') && !el.querySelector('p, input');
+      })
+      .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class')}`),
+  );
+  expect(chosen, 'gets selected by whoever holds on to it').toEqual([]);
   // Nothing sticks out of the window, or a phone would wobble from side to side.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // And nothing out of its sheet of paper, where the window would cut it off without a word. An open book lies on top of that, and is a sheet of its own.
+  const over = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.here .sheet, dialog[open]')].flatMap((sheet) => {
+      const paper = sheet.getBoundingClientRect();
+      /** What can be scrolled, or gets cut off on purpose, is at home in there. */
+      const within = (el: Element): boolean => el !== sheet && (getComputedStyle(el).overflowX !== 'visible' || within(el.parentElement!));
+      return [...sheet.querySelectorAll<HTMLElement>('*')]
+        .filter((el) => {
+          const { left, right, width, height } = el.getBoundingClientRect();
+          // On a phone, the cover of a volume from the shelf opens to where nobody sees it. All that is on it is on the page as well.
+          if (el.matches('dialog') || el.closest('.sheet, dialog') !== sheet || el.closest('.tome > .cover')) return false;
+          return width > 1 && height > 1 && (left < paper.left - 0.5 || right > paper.right + 0.5) && getComputedStyle(el).visibility === 'visible' && !within(el.parentElement!);
+        })
+        .map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${el.textContent?.slice(0, 40)}`);
+    }),
+  );
+  expect(over, 'runs over the edge of its sheet').toEqual([]);
 }
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });

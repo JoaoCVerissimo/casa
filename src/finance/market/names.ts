@@ -1,4 +1,5 @@
 import { type Findable, findable, search as look } from '../../lib/search';
+import { sent } from '../../lib/sent';
 
 /** What everything on a stock exchange is called, and how to find it. The list comes from `pnpm refresh`. */
 
@@ -20,13 +21,8 @@ export const parse = (text: string): Entry[] => text.split('\n').filter(Boolean)
   return { symbol, name, ...findable(name, more, letters), ...(star && { live: star === '*' ? `${letters.replace('.', '')}USDT` : star }) };
 });
 
-let list: Promise<Entry[]> | undefined;
 /** All of them. They only get loaded once somebody looks for something. */
-export const names = (): Promise<Entry[]> => {
-  list ??= import('./names.txt?raw').then((m) => parse(m.default));
-  list.catch(() => (list = undefined));
-  return list;
-};
+export const names = sent(() => new URL('./names.txt', import.meta.url).href, async (it) => parse(await it.text()));
 
 /** The best matches, whether somebody writes the name or the letters, with the exchange in front of them or not. */
 export const search = (all: readonly Entry[], text: string, most = 8): Named[] =>

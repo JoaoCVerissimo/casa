@@ -1,3 +1,7 @@
+/* On a phone, the record player gets more of the window than the others do, because everything on it is there to be touched. `player/place.ts` knows the same number. */
+[data-music='player'] {
+  --free: 50dvh;
+}
 /* Lies over the record player and the crate, for whoever wants to touch them. */
 [data-music] .touch {
   position: sticky;
@@ -6,9 +10,6 @@
   margin-bottom: -100dvh;
   pointer-events: auto;
   touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 html:not(.live) [data-music] .touch {

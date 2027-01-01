@@ -22,6 +22,8 @@ export const DOORS = {
   study: { x: 0, y: 0 },
 } as const;
 export type DoorId = keyof typeof DOORS;
+/** The same doors the way they stand: one floor above the other, and each of them from left to right. */
+export const FLOORS = [STOREY, 0].map((y) => (Object.keys(DOORS) as DoorId[]).filter((id) => DOORS[id].y === y).sort((a, b) => DOORS[a].x - DOORS[b].x));
 export const DOOR = { wide: 0.92, high: 2.06, frame: 0.13, deep: WALL.front - WALL.back } as const;
 
 /** How somebody gets into a room: from which other one, and through what. `front` is where the opening begins, and `back` where it ends. */

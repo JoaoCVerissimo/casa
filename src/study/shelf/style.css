@@ -49,6 +49,9 @@
   .months {
     cursor: pointer;
     touch-action: pan-x pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   .years {
     height: calc(0.03px * var(--s));
@@ -193,6 +196,7 @@
   max-height: none;
   padding: 0;
   overflow: hidden;
+  touch-action: pan-y pinch-zoom;
   border: 0;
   background: none;
   color: var(--ink);
@@ -231,6 +235,8 @@
     inset: 0;
     padding: 54px 48px 40px;
     overflow: auto;
+    /* It scrolls by itself, so it has to say it by itself as well. */
+    touch-action: pan-y pinch-zoom;
     background: #fdf7e8;
     box-shadow:
       inset 34px 0 34px -34px rgb(60 30 0 / 0.5),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOORS, doorway, FURTHER, walk, WALL, wayTo } from './house';
+import { DOORS, doorway, FLOORS, FURTHER, walk, WALL, wayTo } from './house';
 
 describe('the way through the house', () => {
   it('leads through the library, except for what lies behind another room', () => {
@@ -18,6 +18,11 @@ describe('the way through the house', () => {
     expect(wayTo('')).toBeNull();
     for (const id of Object.keys(DOORS)) expect(wayTo(id), id).toMatchObject({ from: '', front: WALL.front });
     for (const [id, way] of Object.entries(FURTHER)) expect(wayTo(id), id).toEqual(way);
+  });
+
+  it('has every door on one of the floors, in the order they stand there', () => {
+    expect(FLOORS.flat().sort()).toEqual(Object.keys(DOORS).sort());
+    expect(FLOORS).toEqual([['reading', 'music', 'finance', 'planetarium'], ['workshop', 'study', 'gym', 'games']]);
   });
 
   it('goes in from the south, a step in front of the door and one behind it', () => {

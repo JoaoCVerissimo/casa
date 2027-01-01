@@ -5,7 +5,7 @@ import { Parts } from '../../casa/parts';
 import type { Vec } from '../../casa/plan';
 import type { Place } from '../../casa/room';
 import { ball as sphere, bent, rod, sawn, turned } from '../../casa/shapes';
-import { lettering } from '../../casa/shell';
+import { spot } from '../../casa/spot';
 import type { Skin, SkinName } from '../../casa/skins';
 import { FLAT, Front, NONE, put } from '../front';
 import { BACKGLASS, DARK, MACHINE, onBoard, PANEL } from '../plan';
@@ -318,9 +318,4 @@ export function pinball(casa: Casa, renderer: THREE.WebGLRenderer): Place {
 }
 
 /** Light that is even up to a point, and fades from there. */
-const glowing = (even: number) => lettering(64, 64, (g) => {
-  const it = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  for (const [t, a] of [[0, 1], [even, 0.86], [even + (1 - even) * 0.3, 0.3], [even + (1 - even) * 0.65, 0.08], [1, 0]] as const) it.addColorStop(t, `rgb(255 255 255 / ${a})`);
-  g.fillStyle = it;
-  g.fillRect(0, 0, 64, 64);
-});
+const glowing = (even: number) => spot(64, [[0, 1], [even, 0.86], [even + (1 - even) * 0.3, 0.3], [even + (1 - even) * 0.65, 0.08], [1, 0]]);

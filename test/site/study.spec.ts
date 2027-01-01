@@ -3,7 +3,7 @@ import { spreads } from '../../src/study/book/scenes';
 import { newest, work } from '../../src/study/cv/facts';
 import { volumes } from '../../src/study/shelf/volumes';
 import { said } from './files';
-import { address, expect, land, test, touch } from './kit';
+import { address, expect, land, swipe, test, touch } from './kit';
 
 test.describe('the CV', () => {
   const sheet = '[data-study="cv"]';
@@ -101,6 +101,21 @@ test.describe('the shelf', () => {
     // Escape puts a book back first, and only then leaves the shelf.
     await page.keyboard.press('Escape');
     await land(page, 'study');
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    test('has the next book for whoever swipes across this one', async ({ visit, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Only Chrome lends its fingers to a test');
+      const page = await visit('study/shelf/', { hash: volumes[1]!.id });
+      await land(page, 'study/shelf');
+      const title = page.locator('.reader h3');
+      await expect(title).toHaveText(volumes[1]!.title);
+      await swipe(page, { x: 320, y: 420 }, { x: 80, y: 428 });
+      await expect(title).toHaveText(volumes[2]!.title);
+      await swipe(page, { x: 80, y: 420 }, { x: 320, y: 412 });
+      await expect(title).toHaveText(volumes[1]!.title);
+    });
   });
 
   test('does not keep anybody who is in a hurry', async ({ visit }) => {
@@ -212,6 +227,28 @@ test.describe('the pop-up book', () => {
       const chapter = chapters.find((c) => c.id === s.id);
       if (chapter) await expect(page.getByRole('heading', { name: chapter.title, exact: true })).toBeInViewport();
     }
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    test('has its pages turned by a finger, whichever way it swipes', { tag: '@core' }, async ({ visit, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Only Chrome lends its fingers to a test');
+      const page = await visit('study/book/');
+      await land(page, 'study/book');
+      const book = page.locator('.place.book');
+      const on = (n: number) => expect(book).toHaveAttribute('data-page', String(n));
+      await on(0);
+      // Across the cover, across the picture, and across the words below it.
+      await swipe(page, { x: 330, y: 300 }, { x: 90, y: 310 });
+      await on(1);
+      await swipe(page, { x: 330, y: 300 }, { x: 90, y: 290 });
+      await on(2);
+      await swipe(page, { x: 90, y: 700 }, { x: 330, y: 705 });
+      await on(1);
+      // Up and down is the way it has always been.
+      await swipe(page, { x: 200, y: 640 }, { x: 205, y: 140 });
+      await on(2);
+    });
   });
 
   test('opens at a chapter, for whoever got a link to it', async ({ visit }) => {

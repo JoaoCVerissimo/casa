@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
+import sharp from 'sharp';
 import { SMALL } from '../../src/backroom/plan';
-import { own, sorted } from '../../src/backroom/sueca/layout';
+import { HIGH, own, sorted, WIDE } from '../../src/backroom/sueca/layout';
 import { legal, SEATS, standing } from '../../src/backroom/sueca/round';
 import type { Ask, Reply, State } from '../../src/backroom/sueca/wire';
 import { suit } from '../../src/games/patience/rules';
 import { asker, bare, button, called, link, news, open, sheet, soon } from './evening';
-import { expect, PATIENT, SILENCE, tab, test } from './kit';
+import { expect, PATIENT, photo, SILENCE, tab, test } from './kit';
 import { points } from './tables';
 
 /** One's own cards on the sheet, the ones that can be played now, and who sits where. */
@@ -225,8 +226,35 @@ test.describe('Sueca', () => {
     return { can: spot(i), not: order.findIndex((c) => !may.includes(c)), spot };
   };
 
+  /** The end of every card that is closest to whoever holds it: the wood of the table begins right there, and cards are much brighter. */
+  const held = async (page: Page, tall: boolean) => {
+    await open(page);
+    await button(page, 'Deal').click();
+    await turn(page);
+    // Usually, a picture of the room will do, and only the cards get drawn. Once they have come to rest, all of it does.
+    await page.waitForTimeout(900);
+    await page.evaluate(() => {
+      window.casa['backdrop'].good = false;
+      window.casa.next();
+    });
+    await expect.poll(() => page.evaluate(() => window.casa['backdrop'].good)).toBe(true);
+    const at = await points(page, 'sueca', 'backroom');
+    const { data, info } = await sharp(await photo(page, { scale: 'css' })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const lies = own(10, tall);
+    // On a phone there are two rows, and all of the second one lies across the wood. Nothing is printed on the edge of a card.
+    // Elsewhere there is one row, and only its ends reach that far. Whatever can be played lies a little further away.
+    const ends = tall
+      ? lies.slice(5).map(({ at: [x] }) => [x - WIDE.tall / 2 + 0.006, (SMALL.cloth + SMALL.half) / 2] as const)
+      : lies.map(({ at: [x, z] }) => [x - 0.02, z + (WIDE.own * HIGH) / 2 - 0.02] as const);
+    for (const [x, z] of ends) {
+      const p = at(SMALL.x + x, SMALL.top, SMALL.z + z);
+      expect(data[(Math.round(p.y) * info.width + Math.round(p.x)) * 3 + 1], `the card at ${x.toFixed(2)}`).toBeGreaterThan(125);
+    }
+  };
+
   test.describe('at the table itself', () => {
     test.use({ drawn: true });
+    test('nothing of a hand is under the wood around the cloth', async ({ visit }) => held(await visit('backroom/sueca/'), false));
     test('a mouse plays the card it points at', async ({ visit }) => {
       const page = await visit('backroom/sueca/');
       const code = await open(page);
@@ -250,6 +278,7 @@ test.describe('Sueca', () => {
 
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, drawn: true });
+    test('nothing of a hand is under the wood around the cloth, although it reaches far across it', async ({ visit }) => held(await visit('backroom/sueca/'), true));
     test('a finger picks a card, and plays it when it touches that again', async ({ visit }) => {
       const page = await visit('backroom/sueca/');
       const code = await open(page);

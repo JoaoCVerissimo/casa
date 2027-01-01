@@ -325,6 +325,13 @@ test.describe('the open book', () => {
     await page.mouse.click(all.x + all.width * 0.5, all.y + all.height / 2);
     await expect(volume(page).locator('.status')).toContainText(/page \d+ of \d+/);
     await expect.poll(async () => (await at(page)).c).toBeGreaterThan(c + 2);
+    // With a key it is one page at a time, as everywhere else in the book.
+    const there = await page.evaluate(() => window.pages.reader.from);
+    await volume(page).getByRole('slider', { name: 'Where in the book' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => page.evaluate(() => window.pages.reader.from)).toBeGreaterThan(there);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => page.evaluate(() => window.pages.reader.from)).toBeLessThanOrEqual(there);
   });
 
   test('finds words in all of its chapters', async ({ visit, page }) => {
@@ -616,6 +623,35 @@ test.describe('the voice of the computer', () => {
 });
 
 test.describe('the radio', () => {
+  test('has a scale that leads through the whole book', { tag: '@core' }, async ({ visit, page }) => {
+    await lips(page, { word: 60 });
+    await byVoice(page);
+    await visit('reading/radio/');
+    await expect(radio(page).locator('h3')).toHaveText('A Christmas Carol');
+    const scale = radio(page).getByRole('slider', { name: 'Where in the book' });
+    const letter = () => page.evaluate(() => window.teller.letter);
+    const { x, y, width, height } = (await scale.boundingBox())!;
+    const all = Number(await scale.getAttribute('max'));
+    // Whatever it says while somebody holds it is where it stays when they let go.
+    const at = async (share: number) => ({ x: x + 13 + (width - 26) * share, y: y + height / 2 });
+    const now = await at((await letter()) / all);
+    await drag(page, now, await at(0.8), () => expect(radio(page).locator('.where')).toContainText('Stave IV'));
+    await expect.poll(letter).toBeGreaterThan(all * 0.78);
+    expect(await letter()).toBeLessThan(all * 0.81);
+    await expect(radio(page).locator('.where')).toContainText('Stave IV');
+    await expect(scale).toHaveValue(String(await letter()));
+    // One line for every key, and back again. A large step for a large key.
+    const was = await letter();
+    await scale.focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await letter()).toBeGreaterThan(was);
+    expect(await letter()).toBeLessThan(was + 1500);
+    await page.keyboard.press('ArrowLeft');
+    expect(await letter()).toBe(was);
+    await page.keyboard.press('PageDown');
+    expect(Math.abs(await letter() - was)).toBeGreaterThan(all * 0.05);
+  });
+
   test('can be used with a hand', async ({ visit, page }) => {
     await lips(page, { word: 60 });
     await byVoice(page);

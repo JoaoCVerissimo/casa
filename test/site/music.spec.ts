@@ -1,21 +1,24 @@
 import type { Locator, Page } from '@playwright/test';
 import { hear, level, listen, note } from './ear';
 import { text, tone } from './files';
-import { address, drag, expect, land, PATIENT, swipe, test } from './kit';
+import { address, drag, expect, land, settled, PATIENT, swipe, test } from './kit';
 import { HEARD, player, plays, puts, RECORDS, records, says, sings, state } from './turntable';
 
-/** Where something is, by what it says when a mouse is above it. Somewhere in the middle of it. */
+/** Where something is, by what it says when a mouse is above it: somewhere in the middle of it. And how much of it lies below something else. */
 const find = (layer: Locator, says: string) =>
   layer.evaluate((layer: HTMLElement, says) => {
     const all: { x: number; y: number }[] = [];
+    let hidden = 0;
     for (let y = 5; y < innerHeight; y += 5)
-      for (let x = 5; x < innerWidth * 0.65; x += 5) {
+      for (let x = 5; x < innerWidth; x += 5) {
         layer.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse' }));
-        if (layer.title === says) all.push({ x, y });
+        if (layer.title !== says) continue;
+        all.push({ x, y });
+        if (document.elementFromPoint(x, y) !== layer) hidden++;
       }
     if (!all.length) throw new Error(`Nothing here says "${says}"`);
     const [mx, my] = [all.reduce((n, p) => n + p.x, 0) / all.length, all.reduce((n, p) => n + p.y, 0) / all.length];
-    return all.reduce((a, b) => (Math.hypot(a.x - mx, a.y - my) <= Math.hypot(b.x - mx, b.y - my) ? a : b));
+    return { ...all.reduce((a, b) => (Math.hypot(a.x - mx, a.y - my) <= Math.hypot(b.x - mx, b.y - my) ? a : b)), hidden };
   }, says);
 /** Takes hold of something, and moves it so many pixels. */
 const pull = (page: Page, from: { x: number; y: number }, dx: number, dy: number, act?: () => Promise<unknown>) => drag(page, from, { x: from.x + dx, y: from.y + dy }, act);
@@ -162,6 +165,53 @@ test.describe('the record player', () => {
     await expect.poll(async () => (await state(page)).down).toBe(false);
     await press('Pick another record');
     await land(page, 'music/records');
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+    test('has everything where a finger can get at it', { tag: '@core' }, async ({ visit }) => {
+      const page = await visit('music/player/');
+      const it = player(page);
+      const layer = it.locator('.touch');
+      const reach = async (size: string) => {
+        for (const what of ['Volume', 'Take the needle somewhere else', 'Hold the record, or turn it by hand', 'Start or stop', '33⅓ turns a minute', '45 turns a minute', 'Lift or lower the needle', 'A little slower or faster']) {
+          // The way back, its shadow or the sheet could lie on top of it.
+          expect((await find(layer, what)).hidden, `${what}, ${size}`).toBe(0);
+        }
+      };
+      await reach('390 by 664');
+      const { x, y } = await find(layer, 'Start or stop');
+      await page.touchscreen.tap(x, y);
+      await plays(page);
+      for (const [width, height] of [[320, 568], [768, 1024]] as const) {
+        await page.setViewportSize({ width, height });
+        // Firefox only tells the house about that with the next picture. Until then, everything is still where it was.
+        await expect.poll(() => page.evaluate(() => [window.casa.width, window.casa.height])).toEqual([width, height]);
+        await settled(page);
+        await reach(`${width} by ${height}`);
+      }
+    });
+
+    // A mouse would not do. Firefox does not pass it on to a page that believes it is on a phone.
+    test('a finger on the knob turns it, and does not move the page', async ({ visit, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Only Chrome lends its fingers to a test.');
+      const page = await visit('music/player/');
+      const volume = () => page.evaluate(() => window.deck.volume);
+      /** How far down somebody is. It is the room that moves, and not the window. */
+      const down = () => page.locator('.here').evaluate((room) => room.scrollTop);
+      const knob = await find(player(page).locator('.touch'), 'Volume');
+      const before = await volume();
+      await swipe(page, knob, { x: knob.x, y: knob.y - 38 });
+      expect(await volume()).toBeCloseTo(before + 0.2, 1);
+      await swipe(page, knob, { x: knob.x, y: knob.y + 250 });
+      expect(await volume()).toBe(0);
+      await swipe(page, knob, { x: knob.x, y: knob.y - 100 });
+      expect(await volume()).toBeGreaterThan(0.4);
+      expect(await down()).toBe(0);
+      // Next to the player, the same finger moves the page.
+      await swipe(page, { x: 195, y: 600 }, { x: 195, y: 350 });
+      await expect.poll(down).toBeGreaterThan(100);
+    });
   });
 
   test('listens to the space bar', async ({ visit }) => {

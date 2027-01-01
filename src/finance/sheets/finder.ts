@@ -12,10 +12,12 @@ export const finder = (label: string, hint: string, pick: (it: Named) => void): 
     // The list is on its way before anybody has thought of a name.
     ready: () => void names().catch(() => undefined),
     async look(text) {
-      // Without the list, whoever knows how something is called on its exchange can still get there.
-      const known = search(await names().catch(() => []), text, MOST);
+      let lost: unknown;
+      const known = search(await names().catch((e: unknown) => ((lost = e), [])), text, MOST);
       // There is more in the world than on the list.
       const symbol = known.length && !text.includes(':') ? null : symbolic(text);
+      // Without the list, whoever knows how something is called on its exchange can still get there. Nobody else can.
+      if (lost && !symbol) throw lost;
       return [
         ...known.map((it) => ({ says: [h('span', { class: it.live ? 'on' : '' }, it.name), h('small', null, `${letters(it.symbol)}, ${where(it.symbol)}`)], take: () => pick(it) })),
         ...(symbol && !known.some((it) => it.symbol === symbol) ? [{ says: h('span', null, `Ask TradingView for ${symbol}`), take: () => pick({ symbol, name: symbol }) }] : []),

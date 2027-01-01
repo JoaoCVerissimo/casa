@@ -131,6 +131,7 @@
     inset: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
     scroll-snap-type: y mandatory;
     scrollbar-width: none;
     cursor: pointer;

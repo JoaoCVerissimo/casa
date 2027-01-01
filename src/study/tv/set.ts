@@ -3,6 +3,7 @@ import { Bright } from '../../casa/bright';
 import type { Stuff } from '../../casa/material';
 import { casts, solid } from '../../casa/shadow';
 import { lettering } from '../../casa/shell';
+import { spot } from '../../casa/spot';
 import { made, probe } from '../stuff';
 import { SET } from '../plan';
 import { doily } from './doily';
@@ -153,12 +154,7 @@ export class TelevisionSet {
     this.halo = new Bright({
       color: STANDBY,
       faces: true,
-      map: lettering(64, 64, (g) => {
-        const glow = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-        for (const [at, a] of [[0, 1], [0.18, 0.5], [0.45, 0.12], [1, 0]] as const) glow.addColorStop(at, `rgb(255 255 255 / ${a})`);
-        g.fillStyle = glow;
-        g.fillRect(0, 0, 64, 64);
-      }),
+      map: spot(64, [[0, 1], [0.18, 0.5], [0.45, 0.12], [1, 0]]),
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       transparent: true,

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rise } from './dom';
+import { rise, swiped } from './dom';
 
 /** A page that goes up 100 pixels in a tenth of a second, and may be stopped on its way. */
 class Page extends EventTarget {
@@ -74,5 +74,40 @@ describe('back up to where a page begins', () => {
     go(page);
     expect(page.scrollTop).toBe(0);
     expect(page.asked).toEqual(['auto']);
+  });
+});
+
+describe('a finger that swipes', () => {
+  /** What comes of a finger going from the middle to somewhere else. */
+  const swipe = (dx: number, dy: number, { pointerType = 'touch', isPrimary = true, on = null as string | null, ends = 'pointerup' } = {}) => {
+    const [page, turned] = [new EventTarget(), [] as number[]];
+    swiped(page as HTMLElement, (way) => turned.push(way));
+    const e = (type: string, clientX: number, clientY: number) => {
+      const it = Object.assign(new Event(type), { pointerType, isPrimary, clientX, clientY });
+      Object.defineProperty(it, 'target', { value: { closest: () => on } });
+      page.dispatchEvent(it);
+    };
+    e('pointerdown', 200, 300);
+    e(ends, 200 + dx, 300 + dy);
+    e('pointerup', 200 + dx, 300 + dy);
+    return turned;
+  };
+
+  it('turns one page, on or back', () => {
+    expect(swipe(-120, 10)).toEqual([1]);
+    expect(swipe(120, -10)).toEqual([-1]);
+  });
+  it('turns nothing if it only taps, or scrolls', () => {
+    expect(swipe(-20, 0)).toEqual([]);
+    expect(swipe(-90, 70)).toEqual([]);
+    expect(swipe(0, 300)).toEqual([]);
+  });
+  it('turns nothing if it is a mouse, the second finger, or on a button', () => {
+    expect(swipe(-120, 0, { pointerType: 'mouse' })).toEqual([]);
+    expect(swipe(-120, 0, { isPrimary: false })).toEqual([]);
+    expect(swipe(-120, 0, { on: 'a button' })).toEqual([]);
+  });
+  it('turns nothing if the browser takes the finger for something else', () => {
+    expect(swipe(-120, 0, { ends: 'pointercancel' })).toEqual([]);
   });
 });

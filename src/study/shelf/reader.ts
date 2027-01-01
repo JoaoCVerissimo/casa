@@ -1,3 +1,5 @@
+import { swiped } from '../../casa/dom';
+
 const $ = <T extends HTMLElement>(q: string, root: ParentNode) => root.querySelector<T>(q)!;
 const copy = (el: Node) => [...el.childNodes].map((n) => n.cloneNode(true));
 
@@ -41,6 +43,7 @@ export class Reader {
       const at = e.target as HTMLElement;
       if (at === box || at.classList.contains('desk')) void this.putBack();
     });
+    swiped(box, (way) => void this.turn(way));
     box.addEventListener('keydown', (e) => {
       // Whoever holds the key down goes from one to the next, and stops when they let go of it.
       if (e.repeat && this.busy) return;

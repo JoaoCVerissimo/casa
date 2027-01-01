@@ -8,19 +8,31 @@ import type { Games } from './games';
 import { cards } from './patience/set';
 import { pinball } from './pinball/set';
 import { BOOKS } from './plan';
+import { pointer } from './point';
 import { pool } from './pool/set';
-import { rootOf } from './table';
+import { layerOf, rootOf } from './table';
 
 /** Nobody stands further away from the books than this, or the armchair would be in the way. In metres. */
 const NEAR = 1.2;
 
-/** The books on how to play. Nothing about them moves: whoever goes there takes one off the shelf, and that happens on the page. */
+/** The books on how to play. Nothing about them moves: whoever goes there takes one off the shelf, by its back or from the list, and that happens on the page. */
 function books(casa: Casa): Place {
-  const { x, y, z, thick, high } = BOOKS;
+  const { x, y, z, thick, high, colours } = BOOKS;
   const half = thick * 2 + 0.01;
   const middle = new THREE.Vector3(x, y + high / 2, z);
   const root = rootOf(casa, 'books');
-  return {
+  const [layer, where] = [layerOf(casa, 'books'), pointer(casa, () => place, middle.clone().setZ(z), new THREE.Vector3(0, 0, 1))];
+  /** The one that somebody points at. */
+  const pointed = (e: MouseEvent) => {
+    const p = where(e);
+    return p && Math.abs(p.y - middle.y) < high / 2 ? Object.keys(colours)[Math.floor((p.x - x) / (thick + 0.002) + 2)] : undefined;
+  };
+  layer.addEventListener('pointermove', (e) => (layer.style.cursor = pointed(e) ? 'pointer' : ''));
+  layer.addEventListener('click', (e) => {
+    const id = pointed(e);
+    if (id) location.hash = id;
+  });
+  const place: Place = {
     id: 'games/books',
     root,
     handle: new THREE.Box3(new THREE.Vector3(x - half - 0.06, y, z - 0.2), new THREE.Vector3(x + half + 0.06, y + high + 0.03, z)),
@@ -33,6 +45,7 @@ function books(casa: Casa): Place {
     approach: () => void pickUp('books'),
     leave: () => putDown('books'),
   };
+  return place;
 }
 
 /** All the places in the games room. */

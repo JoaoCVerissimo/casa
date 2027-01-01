@@ -108,7 +108,32 @@ export function rules(casa: Casa, stage: Stage): Place {
   const eyes = tick('Close my eyes on the way', casa.still || casa.eyes.shut, (on) => (casa.eyes.shut = on));
   eyes.box.disabled = casa.still;
   root.querySelector('.eyes')!.append(eyes.el);
-  return toolPlace(casa, stage, {
+
+  // Whoever wants to know how well the house runs has to have one that runs.
+  const pace = root.querySelector<HTMLElement>('.pace')!;
+  const [go, says, out] = [pace.querySelector('button')!, pace.querySelector<HTMLElement>('.says')!, pace.querySelector<HTMLElement>('.out')!];
+  pace.hidden = false;
+  const show = () => {
+    pace.scrollIntoView();
+    pace.focus({ preventScroll: true });
+  };
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    says.textContent = '';
+    out.replaceChildren();
+    try {
+      await (await import('./pace')).pace(casa, says, out);
+      go.textContent = 'Once more';
+    } catch {
+      says.textContent = 'That did not arrive. Are you online?';
+    }
+    go.disabled = false;
+    if (casa.heading === 'rules') show();
+  });
+  const asked = () => casa.here === 'rules' && location.hash === '#pace' && show();
+  addEventListener('hashchange', asked);
+
+  const place = toolPlace(casa, stage, {
     id: 'rules',
     root,
     spot: { at: [NOTICE.x, 0, NOTICE.z], turn: NOTICE.turn, size: [0.46, 1.52, 0.34] },
@@ -118,4 +143,5 @@ export function rules(casa: Casa, stage: Stage): Place {
     pickUp: () => undefined,
     putDown: () => undefined,
   });
+  return { ...place, arrive: () => void asked() };
 }

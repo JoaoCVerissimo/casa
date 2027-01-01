@@ -48,7 +48,7 @@ export function mount({ body }: Desk): Hand {
   const where = way((letter) => {
     reader.jump(letter, teller.on || reader.volume?.sound);
     write();
-  });
+  }, (way) => void reader.turn(way));
 
   /* Cards ------------------------------------------------------------------------------------- */
 

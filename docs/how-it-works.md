@@ -35,7 +35,7 @@ While somebody reaches for a door, the library and the room behind it get drawn 
 
 ## Light
 
-Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. What it does work out by itself is the sun, with real shadows, because that moves.
+Computers can't work out in a sixtieth of a second how light bounces around in a room. So `pnpm bake` does it beforehand: it follows the light from the sky and from every lamp, a few bounces far, and writes down how much of it gets to each point. The browser looks that up. It is the largest thing a room sends, so it gets packed as small as it goes without any number in it being off by more than one of 255. What the browser does work out by itself is the sun, with real shadows, because that moves.
 
 - `Plan.box`, `Plan.piece` and the others put something into the plan, and with it into that light. After moving any of it, `pnpm bake <room>`.
 - Things that move can't be in there. They take their light from a `probe`: a spot in the plan where it was measured from all sides. Whoever walks around, like the cat, mixes a few of them (`Probe.set` in `src/casa/probe.ts`).
@@ -115,9 +115,22 @@ In the library, the search is a piece of furniture: the card catalogue between t
 
 `src/casa/everything.ts` is a list of everything that has an address: rooms, tools, games, books, records, projects, exercises. It is made of the lists that the rooms have anyway, so whatever is added to one of them can be found without anybody thinking of it. `ALSO` in there has the words that people use for something with another name, like “resume” for the CV or “solitaire” for patience. A test complains if a page is missing, or has no other words.
 
-The list only comes along once somebody looks for something. How close two words have to be is up to `src/lib/search.ts`, which the finance room and the planetarium use as well.
+The list gets written down when the site is built, in `src/pages/everything.json.ts`, and only comes along once somebody looks for something (`src/casa/things.ts`). It travels as a list and not as a script, because of `sent` in `src/lib/sent.ts`: an older Safari never asks twice for a script that got lost, and whoever was without a connection for a moment would find nothing any more. How close two words have to be is up to `src/lib/search.ts`, which the finance room and the planetarium use as well.
 
 What is found gets opened like any other link. If it is only a part of a page, that is what comes after the `#`, and the page has to listen to `hashchange` as well, because somebody may be there already.
+
+## On a phone
+
+`casa.stacked` is true when there is no room for a sheet next to the thing it belongs to, and `STACKED` in `src/casa/dom.ts` is the same question for whoever has no `casa`. A few things are only like that on a phone, and most of them only on an iPhone:
+
+- **Not all of the library fits into the window**, so all of its doors are written down at the bottom, the way they stand: one floor above the other. On a computer nobody sees that, because there they see the doors. `FLOORS` in `src/casa/house.ts` puts them in order.
+- **Whoever turns their phone** changes the size of the window first, and only a moment later does Safari say whether that makes it a narrow one. So the house asks where to stand both times.
+- **A finger that goes sideways turns a page**, in every book. `swiped` in `src/casa/dom.ts` does that, and what it happens on needs `touch-action: pan-y pinch-zoom`.
+- **A finger that stays where it is** begins to select words, however far away they are. Whatever somebody holds on to lies under something with the class `touch`, which says that it is not to be read.
+- **Slides, dates and menus look like Apple’s own** unless somebody has dressed them: white, round and with a shadow. A slide is a `level`, and `test/styles.test.ts` complains about any that is not.
+- **Safari adds a little noise to every gradient on a canvas**, to each colour on its own. Where something fades until almost nothing is left, that comes out as red and green dots. `spot` in `src/casa/spot.ts` works out such a thing pixel by pixel.
+
+How well the house runs on somebody’s phone is something I can’t find out, because nobody gets counted. So the house rules have a place where they can find out by themselves, at `/rules/#pace`, and tell me if they like. `pace.ts` in `src/library/rules/` walks through four doors with them and counts the pictures on the way, and `stroll.ts` says what the numbers mean. Nothing gets sent.
 
 ## Workouts
 
@@ -258,6 +271,7 @@ Sueca has a few things of its own:
 - **The house doesn't cheat.** `house.ts` gets what somebody on that chair could know, and nothing else. It imagines ways the other cards could lie that fit everything that has been played, a few dozen of them, plays each to the end, and takes the card that does best. A test gives it other cards behind its back and expects the same answer. It wins about two games out of three against somebody who follows good habits without counting cards.
 - **The server is ahead of everybody.** It plays for the house as soon as somebody has put down a card, and sends all of it at once. `host.ts` in the browser puts one card after the other on the table, with a moment to look at each trick. The time that takes is in `round.ts`, because the server has to know it as well: it is not taken off the 45 seconds of whoever comes next.
 - **There is no clock for whoever is alone.** It only runs if somebody else would have to wait.
+- **A hand is held above the edge of the table.** The table is small, so the cards reach over the edge of the cloth, and the wood around it is a bit higher. Lying lower than that, part of a hand would be gone whenever the whole room gets drawn. `HELD` in `sueca/layout.ts` says how high.
 
 ### The lists of the best
 
