@@ -66,8 +66,8 @@ importers:
         specifier: 6.5.438
         version: 6.5.438
       qr:
-        specifier: 0.7.2
-        version: 0.7.2
+        specifier: 0.7.3
+        version: 0.7.3
       satellite.js:
         specifier: 7.2.0
         version: 7.2.0
@@ -1523,8 +1523,8 @@ packages:
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
-  qr@0.7.2:
-    resolution: {integrity: sha512-yovYRuacJBJkG9fWSwcB2bKZhr58c04DpOXguDU+rAAoJZdi6/J3DtlomkKqdd1MutIptIK+kigWmT7LKz8y7A==}
+  qr@0.7.3:
+    resolution: {integrity: sha512-+qegIu09374TZnkVJL2ABO2j+vxTVC5Kdf0pb8OP27nAIckRaewMEvNKnMCZJlYmf5Tphs7hEThfwZQ6MMvPmQ==}
     engines: {node: '>= 20.19.0'}
 
   radix3@1.1.2:
@@ -3320,7 +3320,7 @@ snapshots:
 
   property-information@7.2.0: {}
 
-  qr@0.7.2: {}
+  qr@0.7.3: {}
 
   radix3@1.1.2: {}
 

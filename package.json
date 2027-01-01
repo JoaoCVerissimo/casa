@@ -43,7 +43,7 @@
     "gifenc": "1.0.3",
     "mediabunny": "1.66.8",
     "pdfjs-dist": "6.5.438",
-    "qr": "0.7.2",
+    "qr": "0.7.3",
     "satellite.js": "7.2.0",
     "three": "^0.188.0"
   },
