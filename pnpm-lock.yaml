@@ -18,8 +18,8 @@ importers:
         specifier: 0.12.10
         version: 0.12.10
       '@fontsource-variable/archivo':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource-variable/besley':
         specifier: ^5.3.1
         version: 5.3.1
@@ -357,8 +357,8 @@ packages:
     resolution: {integrity: sha512-dzNplnn2Nxle2c2i2rrDhqcB19q9cglCkWnoMTDN9Q9l3PvdjZWd1HfSPjCNWc/p8Q3CT+Es9fWOR0UhAeYQZA==}
     engines: {node: '>=16.x'}
 
-  '@fontsource-variable/archivo@5.3.1':
-    resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
+  '@fontsource-variable/archivo@6.0.1':
+    resolution: {integrity: sha512-e28Wt+ngitAEXLJ71rhouPdTuZx9NPD7rN8jOwEk4Y5ptb7dkXnnK6jsU3tGoN8HcGiFSBiSwPtW4UL7CQHyXw==}
 
   '@fontsource-variable/besley@5.3.1':
     resolution: {integrity: sha512-DEOf6CiIKUJfkiq8CRxTryBik7EYlaSRySL+84daXJv5JUYLVtkpNkzVIO6gyjTdwkVu0OZq6a+gn/U6ViJ2/g==}
@@ -2319,7 +2319,7 @@ snapshots:
 
   '@ffmpeg/core@0.12.10': {}
 
-  '@fontsource-variable/archivo@5.3.1': {}
+  '@fontsource-variable/archivo@6.0.1': {}
 
   '@fontsource-variable/besley@5.3.1': {}
 
