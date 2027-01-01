@@ -180,11 +180,6 @@ test.describe('the record player', () => {
         }
       };
       await reach('390 by 664');
-      const knob = await find(layer, 'Volume');
-      await page.mouse.move(knob.x, knob.y);
-      await expect(layer, `at ${knob.x}, ${knob.y}`).toHaveAttribute('title', 'Volume');
-      await pull(page, knob, 0, 170);
-      await expect.poll(() => page.evaluate(() => window.deck.volume)).toBe(0);
       const { x, y } = await find(layer, 'Start or stop');
       await page.touchscreen.tap(x, y);
       await plays(page);
@@ -195,6 +190,27 @@ test.describe('the record player', () => {
         await settled(page);
         await reach(`${width} by ${height}`);
       }
+    });
+
+    // A mouse would not do. Firefox does not pass it on to a page that believes it is on a phone.
+    test('a finger on the knob turns it, and does not move the page', async ({ visit, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Only Chrome lends its fingers to a test.');
+      const page = await visit('music/player/');
+      const volume = () => page.evaluate(() => window.deck.volume);
+      /** How far down somebody is. It is the room that moves, and not the window. */
+      const down = () => page.locator('.here').evaluate((room) => room.scrollTop);
+      const knob = await find(player(page).locator('.touch'), 'Volume');
+      const before = await volume();
+      await swipe(page, knob, { x: knob.x, y: knob.y - 38 });
+      expect(await volume()).toBeCloseTo(before + 0.2, 1);
+      await swipe(page, knob, { x: knob.x, y: knob.y + 250 });
+      expect(await volume()).toBe(0);
+      await swipe(page, knob, { x: knob.x, y: knob.y - 100 });
+      expect(await volume()).toBeGreaterThan(0.4);
+      expect(await down()).toBe(0);
+      // Next to the player, the same finger moves the page.
+      await swipe(page, { x: 195, y: 600 }, { x: 195, y: 350 });
+      await expect.poll(down).toBeGreaterThan(100);
     });
   });
 
