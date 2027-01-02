@@ -225,6 +225,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
     h('div', { class: 'row' }, dumbbells.el, impact.el),
     gentle,
     h('div', { class: 'off' }, start, sum),
+    h('p', null, 'By the end of each set it should be hard, with about two or three more left in you.'),
     list,
     h('div', { class: 'low sounds' }),
     h('p', { class: 'source' }, 'I’m neither a coach nor a doctor, and these plans are the same for everybody. If something hurts, stop, and ask somebody who knows your body.'),

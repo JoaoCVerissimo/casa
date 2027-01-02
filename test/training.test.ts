@@ -135,6 +135,19 @@ describe('a workout', () => {
     });
     expect(bad).toEqual([]);
   });
+  it('only comes back to an exercise after two minutes, as it says next to the sources', () => {
+    const bad: string[] = [];
+    everyPlan(({ steps }, _, says) => {
+      const ended = new Map<Id, number>();
+      let at = 0;
+      for (const { phase, id, seconds, side } of steps) {
+        if (phase === 'work' && side !== 'right' && at - (ended.get(id) ?? -Infinity) < 120) bad.push(`${says}: ${id} after ${at - ended.get(id)!} s`);
+        at += seconds;
+        if (phase === 'work') ended.set(id, at);
+      }
+    });
+    expect(bad).toEqual([]);
+  });
   it('gives every part of the day enough to do, however short it is', () => {
     const parts = { push: ['chest', 'shoulders', 'triceps'], pull: ['back', 'rear', 'biceps'], legs: ['quads', 'hamstrings', 'glutes', 'core'] } as const;
     everyPlan(({ blocks }, wish, says) => {
