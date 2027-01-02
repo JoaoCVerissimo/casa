@@ -16,6 +16,13 @@ describe('looking for something', () => {
   const all = [findable('Orion', 'hunter orionte'), findable('Great Bear', 'plough ursa', 'UMa'), findable('Little Bear', 'ursa', 'UMi'), findable('Great Dog'), findable('Bear Watcher')];
   const names = (text: string, most?: number) => search(all, text, most).map((it) => it.plain);
 
+  test('small words say nothing, unless there is nothing else', () => {
+    expect(names('a bear in the plough')).toEqual(['great bear']);
+    expect(names('the hunter')).toEqual(['orion']);
+    // Nothing in here begins with one of these.
+    expect(names('in the')).toEqual([]);
+  });
+
   test('the whole name comes first, then how it begins, then the words in it', () => {
     expect(names('Orion')).toEqual(['orion']);
     expect(names('great')).toEqual(['great bear', 'great dog']);

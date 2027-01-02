@@ -61,7 +61,7 @@ describe('what there is to find in the house', () => {
     ['poker', 'backroom/poker/'], ['texas hold', 'backroom/poker/'], ['sueca', 'backroom/sueca/'], ['portuguese cards', 'backroom/sueca/'], ['secret room', 'backroom/'],
     ['bisca', 'backroom/bisca/'], ['briscola', 'backroom/bisca/'], ['cards for two', 'backroom/bisca/'], ['chess analysis', 'games/chess/'], ['blunder', 'games/chess/'],
     // In a hurry.
-    ['chese', 'games/chess/'], ['conv', 'workshop/convert/'], ['pinbal', 'games/pinball/'], ['televison', 'study/tv/'],
+    ['chese', 'games/chess/'], ['conv', 'workshop/convert/'], ['words in a photo', 'workshop/scan/'], ['pinbal', 'games/pinball/'], ['televison', 'study/tv/'],
   ])('knows what somebody means by “%s”', (text, to) => expect(first(text)).toBe(to));
 
   it('finds the two friends who live somewhere else', () => {
