@@ -1427,5 +1427,24 @@
     .swatches {
       flex-wrap: wrap;
     }
+    /* A fingerprint is long, and has no spaces. So whatever is next to it has to make room. */
+    .prints {
+      th {
+        width: 5.2em;
+        padding-right: 10px;
+        font-size: 18px;
+        white-space: normal;
+      }
+      td:last-child {
+        padding-left: 10px;
+      }
+    }
+    .takes li > .row {
+      flex-wrap: wrap;
+
+      > p {
+        flex: 1 1 100%;
+      }
+    }
   }
 }
