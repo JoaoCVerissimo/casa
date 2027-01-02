@@ -71,6 +71,31 @@ test.describe('a note', () => {
     }
   });
 
+  test('is still there for whoever has opened it, if the answer got lost', async ({ visit, friend, page }) => {
+    await visit('workshop/post/');
+    const secret = await write(page);
+    const other = await friend('workshop/post/', { fine: SILENCE });
+    await look(other, secret);
+    await expect(it(other).getByText('There is a note for you.')).toBeVisible(soon);
+    // The house has answered, but nobody has heard it.
+    let lost = 0;
+    await other.route('**/api/post/', async (route) => {
+      if (lost || !route.request().postData()!.includes('"open"')) return route.continue();
+      lost++;
+      await route.fetch();
+      await route.abort();
+    });
+    await press(other, 'Read it');
+    await expect(it(other).getByRole('alert')).toHaveText('Nobody answers. Are you online? Try it again within two minutes. After that, the note may be gone.', soon);
+    expect(lost).toBe(1);
+    // To everybody else, it is gone already.
+    await press(page, 'Something else');
+    await look(page, secret);
+    await expect(it(page).getByRole('alert').first()).toHaveText(GONE, soon);
+    await press(other, 'Read it');
+    await expect(it(other).locator('blockquote')).toHaveText(TEXT, { useInnerText: true, ...soon });
+  });
+
   test('comes with a link, which does not stay in the address, and can be taken back', async ({ visit, friend, page }) => {
     await visit('workshop/post/');
     const secret = await write(page, 'An hour');

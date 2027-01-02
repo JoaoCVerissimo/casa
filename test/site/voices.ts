@@ -30,6 +30,8 @@ export interface Lips {
 interface Mouth {
   name: string;
   lang: string;
+  /** It does not live in this computer. */
+  far?: boolean;
 }
 const EVERYBODY: Mouth[] = [{ name: 'Ann', lang: 'en-GB' }, { name: 'Ben', lang: 'en-US' }, { name: 'Clara', lang: 'pt-PT' }];
 
@@ -50,7 +52,7 @@ export async function lips(page: Page, { voices = EVERYBODY, word = 30 }: { voic
       onboundary?: (e: object) => void;
       constructor(readonly text = '') {}
     }
-    const all = voices.map((v, i) => ({ ...v, voiceURI: `made-up:${v.name}`, localService: true, default: !i }));
+    const all = voices.map((v, i) => ({ ...v, voiceURI: `made-up:${v.name}`, localService: !v.far, default: !i }));
     let waiting: Utterance[] = [];
     let now: Utterance | null = null;
     let timer = 0;

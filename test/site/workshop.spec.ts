@@ -559,6 +559,20 @@ test.describe('what a picture knows', () => {
     expect(await shades(clean!.data)).toBeGreaterThan(40_000);
   });
 
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    test('says that the original may know more about the place', async ({ visit }) => {
+      const page = await visit('workshop/metadata/');
+      const it = tool(page, 'metadata');
+      await give(page, 'metadata', await picture('photo.jpg', painted(300, 200)));
+      await expect(it.locator('.story')).toContainText('so the original may still know where that was.');
+      await expect(it).toContainText('There is hardly anything to clean in the file that got here.');
+      await give(page, 'metadata', await picture('other.jpg', painted(300, 200).withExif(note)));
+      await expect(it.locator('.story')).toContainText('It knows exactly where that was.');
+      await expect(it.locator('.story')).not.toContainText('the original may still know');
+    });
+  });
+
   test('notices when it is not what it says it is', async ({ visit }) => {
     const page = await visit('workshop/metadata/');
     const it = tool(page, 'metadata');

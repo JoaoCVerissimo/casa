@@ -1,4 +1,4 @@
-import { lock, unlock } from '../mine/secret';
+import { chance, letters, lock, unlock } from '../mine/secret';
 import { keysTo } from './code';
 import type { Ask, Reply, Wait, What, Why } from './wire';
 
@@ -37,12 +37,20 @@ export async function leave(code: string, text: string, wait: Wait, proof: strin
   const { shown, key } = await keysTo(code);
   await ask({ do: 'leave', proof, id: shown, text: await lock(key, text, 'note'), wait });
 }
-/** Reads a note, and nobody can ever do that again. */
+/** What this page has made up for every note it has tried to open. Nobody else ever hears it. */
+const words = new Map<string, string>();
+/** Reads a note, and nobody else can ever do that. If the answer gets lost, the same page can ask once more. */
 export async function open(code: string): Promise<string> {
   const { shown, key } = await keysTo(code);
-  const got = await ask({ do: 'open', id: shown });
+  const word = words.get(code) ?? letters(chance(32));
+  words.set(code, word);
+  const got = await ask({ do: 'open', id: shown, word });
   if (!('text' in got) || got.text === null) throw new No('gone');
-  return String(await unlock(key, got.text, 'note'));
+  const text = String(await unlock(key, got.text, 'note'));
+  // It is here, so nobody needs the copy any more. If this gets lost, its time is up soon anyway.
+  words.delete(code);
+  void away(code).catch(() => {});
+  return text;
 }
 /** Takes back whatever the code leads to. */
 export async function away(code: string): Promise<void> {

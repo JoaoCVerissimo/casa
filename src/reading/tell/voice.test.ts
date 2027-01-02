@@ -157,4 +157,7 @@ it('knows who can read a language, and leaves the jokers out', () => {
   expect(speakers(all, 'en-GB').map((s) => s.name)).toEqual(['Daniel', 'Samantha', 'Fred', 'UK English Female']);
   expect(speakers(all, 'pt-PT').map((s) => s.name)).toEqual(['Joana', 'Luciana']);
   expect(speakers(all, 'de')).toEqual([]);
+  // However good the ones from the internet are, the worst in this computer comes before them.
+  const online = { ...v('Microsoft Sonia Online (Natural) - English (United Kingdom)', 'en-GB', false), default: true };
+  expect(speakers([online, v('Flo', 'en-US')], 'en-GB').map((s) => s.far)).toEqual([false, true]);
 });

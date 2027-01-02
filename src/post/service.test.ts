@@ -5,7 +5,7 @@ import { memory, type Command, type Line } from '../server/line.ts';
 import { houseOf, TRIES, Wrong, type House } from '../server/lock.ts';
 import { codeIn, keysTo, newCode } from './code.ts';
 import { answer, isAsk } from './service.ts';
-import { LONG, RINGS, WAITS, type Ask, type Reply } from './wire.ts';
+import { AGAIN, LONG, RINGS, WAITS, type Ask, type Reply } from './wire.ts';
 
 const house = houseOf({ HOUSE_LOCK: LOCK })!;
 const ID = 'n'.repeat(43);
@@ -37,6 +37,47 @@ describe('a note', () => {
     expect(await ask({ do: 'peek', id: ID })).toEqual({ why: 'gone' });
   });
 
+  const [MINE, OTHER] = ['m'.repeat(43), 'o'.repeat(43)];
+  const leave = () => ask({ do: 'leave', proof, id: ID, text: 'locked', wait: 'week' });
+
+  it('comes again for whoever has opened it, if the answer got lost, and for nobody else', async () => {
+    await leave();
+    expect(await ask({ do: 'open', id: ID, word: MINE })).toEqual({ text: 'locked' });
+    for (const it of [{ word: OTHER }, {}]) expect(await ask({ do: 'open', id: ID, ...it })).toEqual({ why: 'gone' });
+    expect(await ask({ do: 'peek', id: ID })).toEqual({ why: 'gone' });
+    now += AGAIN * 1000 - 1;
+    expect(await ask({ do: 'open', id: ID, word: MINE })).toEqual({ text: 'locked' });
+    // Asking again does not give anybody more time.
+    now += 2;
+    expect(await ask({ do: 'open', id: ID, word: MINE })).toEqual({ why: 'gone' });
+  });
+
+  it('has one reader, however many come at once', async () => {
+    await leave();
+    const all = await Promise.all([MINE, OTHER, MINE, OTHER, undefined].map((word) => ask({ do: 'open', id: ID, word })));
+    expect(all.filter((it) => 'text' in it).length).toBeGreaterThan(0);
+    const [mine, others] = await Promise.all([MINE, OTHER].map((word) => ask({ do: 'open', id: ID, word })));
+    expect([mine, others]).toEqual([{ text: 'locked' }, { why: 'gone' }]);
+    expect([all[1], all[3], all[4]]).toEqual(Array(3).fill({ why: 'gone' }));
+  });
+
+  it('is gone for good once it has arrived, and when somebody takes it back', async () => {
+    await leave();
+    await ask({ do: 'open', id: ID, word: MINE });
+    await ask({ do: 'away', id: ID });
+    expect(await ask({ do: 'open', id: ID, word: MINE })).toEqual({ why: 'gone' });
+    expect(await line(['EXISTS', `post:copy:${ID}`])).toEqual([0]);
+  });
+
+  it('gets to whoever opens it even if there is no room for the copy, and the word is not written down', async () => {
+    await leave();
+    const all: Command[] = [];
+    const full: Line = (...list) => (all.push(...list), list.some(([does]) => does === 'SET') ? Promise.reject(new Error('full')) : line(...list));
+    expect(await (await answer(post({ do: 'open', id: ID, word: MINE }), full, house, wrong)).json()).toEqual({ text: 'locked' });
+    expect(all.some(([does]) => does === 'SET')).toBe(true);
+    expect(JSON.stringify(all)).not.toContain(MINE);
+  });
+
   it('is thrown away when its time is up, and when somebody takes it back', async () => {
     for (const wait of ['hour', 'day', 'week'] as const) {
       await ask({ do: 'leave', proof, id: ID, text: 'locked', wait });
@@ -53,7 +94,7 @@ describe('a note', () => {
   it('never stays forever, whatever else happens', async () => {
     const all: Command[] = [];
     const watched: Line = (...list) => (all.push(...list), line(...list));
-    for (const it of [{ do: 'leave', proof, id: ID, text: 'locked', wait: 'week' }, { do: 'ring', proof, id: ID }, { do: 'say', id: ID, as: 'guest', text: 'here' }] as Ask[]) await answer(post(it), watched, house, wrong);
+    for (const it of [{ do: 'leave', proof, id: ID, text: 'locked', wait: 'week' }, { do: 'ring', proof, id: ID }, { do: 'say', id: ID, as: 'guest', text: 'here' }, { do: 'open', id: ID, word: MINE }] as Ask[]) await answer(post(it), watched, house, wrong);
     for (const [does, key] of all.filter(([does]) => does === 'SET' || does === 'HSET')) expect(does === 'SET' ? all.some((it) => it[1] === key && it.includes('EX')) : all.some((it) => it[0] === 'EXPIRE' && it[1] === key), String(key)).toBe(true);
     now += WAITS.week * 1000 + 1000;
     expect(await line(['EXISTS', `post:note:${ID}`], ['EXISTS', `post:line:${ID}`])).toEqual([0, 0]);
@@ -102,7 +143,7 @@ describe('the office', () => {
   it('does not touch anything that makes no sense', async () => {
     const good: Ask = { do: 'leave', proof, id: ID, text: 'locked', wait: 'day' };
     expect(isAsk(good)).toBe(true);
-    for (const bad of [{ ...good, id: 'x' }, { ...good, id: 7 }, { ...good, wait: 'year' }, { ...good, wait: 'toString' }, { ...good, text: '' }, { ...good, text: 'two words' }, { ...good, text: 'a'.repeat(LONG + 1) }, { ...good, proof: 'me' }, { do: 'say', id: ID, as: 'open', text: 'x' }, { do: 'hear', id: ID, from: 'open' }, { do: 'dance', id: ID }]) expect(isAsk(bad), JSON.stringify(bad).slice(0, 90)).toBe(false);
+    for (const bad of [{ ...good, id: 'x' }, { ...good, id: 7 }, { ...good, wait: 'year' }, { ...good, wait: 'toString' }, { ...good, text: '' }, { ...good, text: 'two words' }, { ...good, text: 'a'.repeat(LONG + 1) }, { ...good, proof: 'me' }, { do: 'say', id: ID, as: 'open', text: 'x' }, { do: 'hear', id: ID, from: 'open' }, { do: 'open', id: ID, word: 'me' }, { do: 'dance', id: ID }]) expect(isAsk(bad), JSON.stringify(bad).slice(0, 90)).toBe(false);
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await answer(post([]), line, house, wrong)).status).toBe(400);
     expect(await (await answer(post(good), () => Promise.reject(new Error('no line')), house, wrong)).json()).toEqual({ why: 'closed' });

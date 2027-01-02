@@ -4,7 +4,7 @@ import { type Line, lineAt, linesOf, PACE } from '../text/sentences';
 import type { Reads, Says } from './says';
 import type { Speaker } from './speakers';
 
-/** The computer reads, with one of the voices it has anyway. Nothing gets downloaded, and the text stays where it is. */
+/** The computer reads, with one of the voices it has anyway. Nothing gets downloaded, and the text stays where it is, unless somebody has let a voice read that lives somewhere else. */
 
 /** What is needed of `speechSynthesis`, so that a test can bring its own. */
 export interface Synth {
