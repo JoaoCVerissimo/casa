@@ -22,8 +22,8 @@ export function hush(): void {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
-/** Set while somebody trains, because then there is something to hear already. */
-export const training = { on: false };
+/** Set while somebody trains, because then there is something to hear already. `now` is what the voice would say about it. */
+export const training = { on: false, now: '' };
 
 /** There is only one of these. It goes wherever it is needed. */
 export const settings = h('div', { class: 'row noise' },
@@ -35,9 +35,10 @@ export const settings = h('div', { class: 'row noise' },
     sound.hush();
     (['tick', 'tick', 'soon', 'go'] as const).forEach((cue, i) => sound.play(cue, 0.12 + i * 0.6));
   }, true).el,
-  'speechSynthesis' in window && tick('Say what comes next', kept.voice, (on) => {
+  'speechSynthesis' in window && tick('Say what to do', kept.voice, (on) => {
     kept.voice = on;
-    if (on) say('Next: push-ups.');
+    // Never an example. Whoever lies on the floor does what they hear.
+    if (on) say(training.on ? training.now : 'I will tell you what to do.');
     else hush();
   }).el,
 );

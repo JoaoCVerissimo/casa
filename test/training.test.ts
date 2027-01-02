@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MUSCLES, type Muscle } from '../src/gym/coach/body';
+import { mirrored, MUSCLES, PARTS, solve, type Muscle } from '../src/gym/coach/body';
+import { lengthOf, poseAt } from '../src/gym/coach/move';
 import { MOVES } from '../src/gym/coach/moves';
+import { WARM_UP } from '../src/gym/coach/moves/ends';
 import { BEST, every, exercise, EXERCISES, ZONES, type Group, type Id, type Zone } from '../src/gym/training/exercises';
 import { choices, instead, lasts, main, MINUTES, plan, suits, type Plan, type Wish } from '../src/gym/training/session';
 
@@ -68,9 +70,49 @@ describe('exercises', () => {
   });
 });
 
+describe('left and right', () => {
+  /** Whether both sides do the same at the same time, or the same one after the other. */
+  const even = (id: Id) => {
+    const move = MOVES[id];
+    const long = lengthOf(move);
+    return Array.from({ length: 16 }, (_, i) => (i / 16) * long).every((t) => {
+      const now = solve(poseAt(move, t));
+      // Who turns from one side to the other does it the other way round half of the time.
+      return [t, t + long / 2].some((other) => {
+        const then = solve(mirrored(poseAt(move, other)));
+        return PARTS.every((part) => now[part].at.distanceTo(then[part].at) < 0.12);
+      });
+    });
+  };
+  it('both get their turn in every exercise', () => {
+    const only = (Object.keys(EXERCISES) as Id[]).filter((id) => !even(id) && !exercise(id).sides && !MOVES[id].alternate);
+    // Here the feet or the hands go one after the other, and who begins does not matter.
+    expect(only).toEqual(['hamstring-walkout', 'inchworm']);
+  });
+  it('are not done twice by something that changes by itself', () => {
+    for (const id of Object.keys(EXERCISES) as Id[]) if (exercise(id).sides) expect(MOVES[id].alternate, id).toBeUndefined();
+  });
+  it('are spoken of wherever somebody has to change by themselves', () => {
+    for (const id of Object.keys(EXERCISES) as Id[]) if (MOVES[id].alternate && !WARM_UP[id]) expect(exercise(id).how.join(' '), id).toMatch(/change|then the other|march|one at a time|one pulls|to the other|other arm/i);
+  });
+});
+
 describe('a workout', () => {
   it('lasts exactly as long as it should', () => {
     for (const wish of wishes) expect(lasts(plan(wish).steps), name(wish)).toBe(wish.minutes * 60);
+  });
+  it('says when to change, for everything that has a left and a right or goes two ways round', () => {
+    everyPlan(({ steps }, _, says) => {
+      steps.forEach(({ id, side, back, phase, seconds }, i) => {
+        const { sides, turns } = exercise(id);
+        if (phase === 'ready' || phase === 'rest') return;
+        expect(!!side, `${says}: ${id}`).toBe(!!sides);
+        if (side === 'left') expect(steps[i + 1], `${says}: ${id}`).toMatchObject({ id, phase, side: 'right' });
+        if (turns && !back) expect(steps[i + 1], `${says}: ${id}`).toMatchObject({ id, phase, back: true });
+        // And nobody gets more of one than of the other.
+        if (side === 'left' || (turns && !back)) expect(Math.abs(seconds - steps[i + 1]!.seconds), `${says}: ${id}`).toBeLessThanOrEqual(1);
+      });
+    });
   });
   it('has time to rest, but not to fall asleep', () => {
     for (const wish of wishes) {

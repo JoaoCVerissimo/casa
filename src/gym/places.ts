@@ -61,11 +61,11 @@ export function places(casa: Casa, { stage, door }: Gym, mat: Mat, board: Board)
       board.time(news.time);
     } else if ('cheer' in news) glad = 3.2;
     else if (news.show) {
-      const { show: id, side } = news;
+      const { show: id, side, back } = news;
       const mirrored = otherWay(id, side);
-      const name = `${id} ${mirrored}`;
+      const name = `${id} ${mirrored} ${!!back}`;
       // Whoever does it already goes on with it.
-      if (name !== doing) mat.show({ move: MOVES[id], work: workOf(id), mirrored });
+      if (name !== doing) mat.show({ move: MOVES[id], work: workOf(id), mirrored, back });
       doing = name;
     } else if (news.muscle) {
       doing = '';

@@ -23,6 +23,8 @@ export interface Exercise {
   rough?: true;
   /** First one side, and then the other. */
   sides?: true;
+  /** First one way round, and then the other. */
+  turns?: true;
   /** Nothing moves. */
   still?: true;
   /** How to do it. Short enough to be read while lying on the floor. */
@@ -71,7 +73,7 @@ export const EXERCISES = {
   'pike-hold': { name: 'Pike hold', works: ['shoulders'], helps: ['triceps', 'core'], level: 1, still: true, how: ['Hips up high, like a roof.', 'Push the floor away and stay there.', 'Bend the knees if the back gets round.'], care: 'Keep the elbows a touch soft.' },
   'overhead-press': { name: 'Overhead press', works: ['shoulders'], helps: ['triceps', 'core'], needs: ['dumbbells'], level: 2, how: ['Start with the weights next to the shoulders.', 'Press them up without leaning back.', 'Take your time on the way down.'], care: 'Only as high as the shoulders like it, and don’t lock the elbows.' },
   'side-raise': { name: 'Side raise', works: ['shoulders'], needs: ['dumbbells'], level: 1, how: ['Lift to the side, and a little ahead of you.', 'Stop at shoulder height.', 'Light weights are plenty.'], care: 'Stop a bit below shoulder height.' },
-  'shoulder-taps': { name: 'Shoulder taps', works: ['core', 'shoulders'], helps: ['triceps', 'chest'], level: 2, how: ['Feet wide apart.', 'Touch one shoulder with the other hand.', 'The hips don’t move. That’s the hard part.'], care: 'Keep the elbow you lean on a touch soft.' },
+  'shoulder-taps': { name: 'Shoulder taps', works: ['core', 'shoulders'], helps: ['triceps', 'chest'], level: 2, how: ['Feet wide apart.', 'Touch one shoulder with the other hand, then change.', 'The hips don’t move. That’s the hard part.'], care: 'Keep the elbow you lean on a touch soft.' },
   'close-push-up': { name: 'Close push-up', works: ['triceps', 'chest'], helps: ['shoulders', 'core'], level: 3, how: ['Hands close together under the chest.', 'The elbows stay near the body.', 'Straight from head to heels.'], care: ALMOST },
   'close-knee-push-up': { name: 'Close push-up on the knees', works: ['triceps', 'chest'], helps: ['shoulders'], level: 2, how: ['Hands close together under the chest.', 'The elbows stay near the body.', 'Straight from the head to the knees.'], care: ALMOST },
   'chair-dip': { name: 'Chair dip', works: ['triceps'], helps: ['chest', 'shoulders'], needs: ['chair'], level: 2, rough: true, how: ['Hands on the edge of a chair that can’t slide.', 'Down until the upper arms are level, and no further.', 'The further away the feet, the harder it gets.'] },
@@ -98,7 +100,7 @@ export const EXERCISES = {
   'door-curl': { name: 'Towel curl at a door', works: ['biceps'], helps: ['back', 'forearms'], needs: ['door', 'towel'], level: 2, how: ['Towel around both handles of an open, solid door.', 'Palms up, lean back, body straight.', 'Pull the hands to the shoulders, elbows ahead.'], care: 'Keep the elbows a little bent when you lean back.' },
   'towel-curl': { name: 'Curl against your own leg', works: ['biceps'], helps: ['forearms'], needs: ['chair', 'towel'], level: 1, sides: true, how: ['Sit down with a towel under one foot.', 'Pull up with the arms and push down with the leg.', 'The leg decides how heavy it is.'] },
   superman: { name: 'Superman', works: ['lower'], helps: ['glutes', 'rear'], level: 1, rough: true, how: ['On your belly, arms ahead.', 'Lift arms and legs together, and wait a moment.', 'Look at the floor, not ahead.'] },
-  'bird-dog': { name: 'Bird dog', works: ['lower', 'core'], helps: ['glutes', 'shoulders'], level: 1, how: ['On hands and knees.', 'Stretch one arm and the other leg.', 'Imagine a cup of coffee on your back.'], care: 'Keep the elbow you lean on a touch soft.' },
+  'bird-dog': { name: 'Bird dog', works: ['lower', 'core'], helps: ['glutes', 'shoulders'], level: 1, how: ['On hands and knees.', 'Stretch one arm and the other leg, then change.', 'Imagine a cup of coffee on your back.'], care: 'Keep the elbow you lean on a touch soft.' },
   'suitcase-march': { name: 'Marching with weights', works: ['forearms', 'core'], helps: ['sides', 'quads'], needs: ['dumbbells'], level: 1, how: ['Hold the heaviest dumbbells you have.', 'Stand tall and march on the spot.', 'Don’t lean to either side.'], care: 'Hold them with the shoulders, don’t just let them hang.' },
 
   /* Legs and core */
@@ -114,7 +116,7 @@ export const EXERCISES = {
   'split-squat': { name: 'Split squat', works: ['quads', 'glutes'], helps: ['hamstrings'], level: 1, sides: true, how: ['One foot ahead, one behind, and they stay there.', 'Straight down until the back knee almost touches the floor.', 'Push up with the front heel.'], care: KNEES },
   'loaded-split-squat': { name: 'Split squat with weights', works: ['quads', 'glutes'], helps: ['hamstrings', 'forearms'], needs: ['dumbbells'], level: 2, sides: true, how: ['One foot ahead, one behind, and they stay there.', 'Straight down until the back knee almost touches the floor.', 'Push up with the front heel.'], care: KNEES },
   'bench-split-squat': { name: 'Bulgarian split squat', works: ['quads', 'glutes'], helps: ['hamstrings'], needs: ['chair'], level: 3, rough: true, sides: true, how: ['The back foot on a chair that can’t slide.', 'Down until the front thigh is level.', 'Hop the front foot ahead if the knee goes too far.'] },
-  'reverse-lunge': { name: 'Reverse lunge', works: ['quads', 'glutes'], helps: ['hamstrings', 'core'], level: 1, how: ['A big step back, then down.', 'The back knee almost touches the floor.', 'Push yourself back up with the front leg.'], care: 'Hold on to a wall, and don’t go down all the way.' },
+  'reverse-lunge': { name: 'Reverse lunge', works: ['quads', 'glutes'], helps: ['hamstrings', 'core'], level: 1, how: ['A big step back, then down.', 'The back knee almost touches the floor.', 'Push yourself back up with the front leg, then change.'], care: 'Hold on to a wall, and don’t go down all the way.' },
   'jumping-lunge': { name: 'Jumping lunge', works: ['quads', 'glutes'], helps: ['calves', 'hamstrings'], level: 3, impact: true, how: ['Jump up from a lunge and change legs in the air.', 'Land softly and go straight down.', 'Upper body up.'] },
   'step-up': { name: 'Step-up', works: ['quads', 'glutes'], helps: ['calves'], needs: ['chair'], level: 2, sides: true, how: ['A chair against the wall. No wheels, please.', 'The whole foot on it, and push up with that leg.', 'Step down slowly.'], care: 'Use something lower, like the first step of the stairs.' },
   bridge: { name: 'Bridge', works: ['glutes'], helps: ['hamstrings', 'lower'], level: 1, how: ['On your back, feet close to the hips.', 'Lift the hips until shoulders, hips and knees are in line.', 'Squeeze, wait a moment, come down slowly.'], care: 'Don’t push the lower back further than straight.' },
@@ -124,16 +126,16 @@ export const EXERCISES = {
   skipping: { name: 'Skipping without a rope', works: ['calves'], helps: ['quads', 'shoulders'], level: 1, impact: true, how: ['Small jumps on the balls of the feet.', 'Turn the rope that isn’t there.', 'It’s hard to trip over it.'] },
   plank: { name: 'Plank', works: ['core'], helps: ['shoulders', 'glutes'], level: 1, still: true, how: ['Elbows under the shoulders.', 'Straight from head to heels. Squeeze everything.', 'Breathe. Holding the breath doesn’t count.'] },
   'knee-plank': { name: 'Plank on the knees', works: ['core'], helps: ['shoulders'], level: 1, still: true, how: ['Elbows under the shoulders.', 'Straight from the head to the knees.', 'Breathe.'] },
-  'dead-bug': { name: 'Dead bug', works: ['core'], helps: ['sides'], level: 1, how: ['On your back, arms up, knees above the hips.', 'Lower one arm and the other leg, slowly.', 'The lower back never leaves the floor.'] },
+  'dead-bug': { name: 'Dead bug', works: ['core'], helps: ['sides'], level: 1, how: ['On your back, arms up, knees above the hips.', 'Lower one arm and the other leg, slowly, then change.', 'The lower back never leaves the floor.'] },
   'leg-lowers': { name: 'Leg lowers', works: ['core'], level: 2, how: ['On your back, legs up.', 'Lower them as far as the back stays on the floor.', 'The knees may bend a little.'], care: 'Bend the knees. That’s easier on the back.' },
   'hollow-hold': { name: 'Hollow hold', works: ['core'], helps: ['sides'], level: 3, still: true, how: ['Press the lower back into the floor.', 'Lift the shoulders and the legs a little.', 'If the back comes up, lift the legs higher.'], care: 'Keep the knees bent above the hips.' },
   crunch: { name: 'Crunch', works: ['core'], level: 1, how: ['Fingers at the ears. Don’t pull the head.', 'Roll up until the shoulder blades leave the floor.', 'Slowly down again.'] },
-  bicycle: { name: 'Bicycle crunch', works: ['core', 'sides'], level: 2, how: ['Bring one elbow and the other knee together.', 'Stretch the other leg out, low.', 'Slow is harder. Go slow.'] },
+  bicycle: { name: 'Bicycle crunch', works: ['core', 'sides'], level: 2, how: ['Bring one elbow and the other knee together, then change.', 'Stretch the other leg out, low.', 'Slow is harder. Go slow.'] },
   'side-plank': { name: 'Side plank', works: ['sides'], helps: ['core', 'shoulders', 'glutes'], level: 2, still: true, sides: true, how: ['The elbow right under the shoulder.', 'Hips up, straight from head to feet.', 'Don’t let them sink.'], care: 'Push the floor away, so you don’t hang in the shoulder.' },
   'knee-side-plank': { name: 'Side plank on the knee', works: ['sides'], helps: ['core', 'shoulders'], level: 1, still: true, sides: true, how: ['The elbow right under the shoulder, knees bent.', 'Hips up, straight from the head to the knees.', 'Breathe.'], care: 'Push the floor away, so you don’t hang in the shoulder.' },
   'russian-twist': { name: 'Russian twist', works: ['sides', 'core'], needs: ['dumbbells'], level: 2, rough: true, how: ['Sit down and lean back with a long back.', 'Turn the chest, not just the arms.', 'Heels on the floor. Lift them if it’s too easy.'] },
   'slide-out': { name: 'Slide-out', works: ['core'], helps: ['back', 'shoulders'], needs: ['towel'], level: 3, rough: true, how: ['Knees on something soft, hands on a towel that slides.', 'Slide out as far as the back stays straight.', 'Pull yourself back with straight arms.'] },
-  'slow-climbers': { name: 'Slow climbers', works: ['core'], helps: ['shoulders', 'quads'], level: 1, how: ['Hands under the shoulders, body straight.', 'Bring one knee to the chest, wait, and take it back.', 'The hips stay low.'], care: 'Keep the elbows a touch soft.' },
+  'slow-climbers': { name: 'Slow climbers', works: ['core'], helps: ['shoulders', 'quads'], level: 1, how: ['Hands under the shoulders, body straight.', 'Bring one knee to the chest, wait, take it back, and change.', 'The hips stay low.'], care: 'Keep the elbows a touch soft.' },
   'mountain-climbers': { name: 'Mountain climbers', works: ['core'], helps: ['shoulders', 'quads'], level: 2, impact: true, how: ['Hands under the shoulders.', 'Run with your knees to the chest.', 'The hips stay low.'] },
   burpee: { name: 'Burpee', works: ['quads', 'core'], helps: ['chest', 'shoulders', 'calves'], level: 3, impact: true, how: ['Hands down, jump back, jump in, jump up.', 'Don’t let the hips sink when you land.', 'Nobody likes them. They work anyway.'] },
   'jumping-jacks': { name: 'Jumping jacks', works: ['calves', 'shoulders'], helps: ['quads'], level: 1, impact: true, how: ['Jump the feet apart, arms up.', 'Land on the balls of the feet.', 'Find a rhythm and stay in it.'] },
@@ -141,8 +143,8 @@ export const EXERCISES = {
 
   /* To warm up */
   march: { name: 'March on the spot', works: ['quads'], helps: ['core'], level: 1, how: ['Knees up, arms along.', 'Start easy and get a little faster.'] },
-  'step-jacks': { name: 'Step to the side', works: ['shoulders'], helps: ['glutes', 'calves'], level: 1, how: ['One step to the side, arms up.', 'A jumping jack without the jump.'] },
-  'arm-circles': { name: 'Arm circles', works: ['shoulders'], helps: ['rear'], level: 1, how: ['Big circles, up in front and down behind.', 'Change direction halfway.'], care: 'Small circles do as well.' },
+  'step-jacks': { name: 'Step to the side', works: ['shoulders'], helps: ['glutes', 'calves'], level: 1, how: ['One step to the side, arms up. Then to the other side.', 'A jumping jack without the jump.'] },
+  'arm-circles': { name: 'Arm circles', works: ['shoulders'], helps: ['rear'], level: 1, turns: true, how: ['Big circles, up in front and down behind.', 'Halfway they go the other way round.'], care: 'Small circles do as well.' },
   'cat-cow': { name: 'Cat and cow', works: ['lower'], helps: ['core'], level: 1, how: ['Round the back, chin to the chest.', 'Then let it sink and look ahead.', 'Slowly, with your breath.'], care: 'Halfway is far enough.' },
   inchworm: { name: 'Inchworm', works: ['hamstrings', 'shoulders'], helps: ['core'], level: 1, rough: true, how: ['Hands to the floor, and walk them out.', 'Stay there for a breath, then walk back.', 'Bend the knees as much as you need.'] },
   'good-morning': { name: 'Good morning', works: ['hamstrings'], helps: ['lower', 'glutes'], level: 1, how: ['Hands on the hips, knees soft.', 'Push the hips back, with a flat back.', 'Up again. Good morning.'] },

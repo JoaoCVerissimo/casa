@@ -53,6 +53,8 @@ export interface Step {
   /** What to do, or what comes next. */
   id: Id;
   side?: 'left' | 'right';
+  /** The second half of something that goes the other way round by then. */
+  back?: true;
   /** Where in the workout it is. Counted from 0. */
   block?: number;
   round?: number;
@@ -197,6 +199,14 @@ const share = (ids: readonly Id[], seconds: number, each: number, wish: Wish, la
   return chosen.map((id, i) => ({ id, seconds: long + (i < seconds - long * chosen.length ? 1 : 0) }));
 };
 
+/** Before and after the work: one step, or two if something has to change halfway. Nobody can look at a clock while they stretch. */
+function halves(phase: 'warm' | 'cool', { id, seconds }: { id: Id; seconds: number }): Step[] {
+  const { sides, turns } = exercise(id);
+  const [first, second]: Step[] = [{ phase, seconds: Math.ceil(seconds / 2), id }, { phase, seconds: Math.floor(seconds / 2), id }];
+  if (sides) return [{ ...first!, side: 'left' }, { ...second!, side: 'right' }];
+  return turns ? [first!, { ...second!, back: true }] : [{ phase, seconds, id }];
+}
+
 export function plan(wish: Wish, habits: Habits = {}): Plan {
   const minutes = Math.min(MINUTES.most, Math.max(MINUTES.least, Math.round(wish.minutes / MINUTES.step) * MINUTES.step));
   const shape = SHAPES[minutes]!;
@@ -222,7 +232,7 @@ export function plan(wish: Wish, habits: Habits = {}): Plan {
   const rest = Math.floor(spare / rests);
 
   const steps: Step[] = [{ phase: 'ready', seconds: READY, id: warm[0]!.id }];
-  for (const { id, seconds } of warm) steps.push({ phase: 'warm', seconds, id });
+  for (const it of warm) steps.push(...halves('warm', it));
   // Seconds that cannot be shared out evenly go to the first rest, where there are things to be fetched.
   let extra = spare - rest * rests;
   blocks.forEach((block, b) => {
@@ -237,10 +247,7 @@ export function plan(wish: Wish, habits: Habits = {}): Plan {
     }
   });
   if (cool.length) steps.push({ phase: 'rest', seconds: rest, id: cool[0]!.id });
-  for (const { id, seconds } of cool) {
-    if (exercise(id).sides) steps.push({ phase: 'cool', seconds: Math.ceil(seconds / 2), id, side: 'left' }, { phase: 'cool', seconds: Math.floor(seconds / 2), id, side: 'right' });
-    else steps.push({ phase: 'cool', seconds, id });
-  }
+  for (const it of cool) steps.push(...halves('cool', it));
   return { wish: { ...wish, minutes }, blocks, warm, cool, work, side, rest, steps };
 }
 

@@ -3,6 +3,7 @@ import { BEST, exercise, EXERCISES, type Id } from '../../src/gym/training/exerc
 import { plan, suits, type Plan, type Wish } from '../../src/gym/training/session';
 import { beeps, hear, listen, note, part } from './ear';
 import { expect, PATIENT, saves, test } from './kit';
+import { lips } from './voices';
 
 const sheet = (page: Page, id: string) => page.locator(`[data-gym=${id}]`);
 const name = (id: Id) => exercise(id).name;
@@ -238,6 +239,93 @@ test.describe('a workout', () => {
     await it.getByRole('button', { name: 'Pause' }).click();
     await page.waitForTimeout(200);
     expect(beeps(await hear(page, 2.5))).toHaveLength(0);
+  });
+
+  const wish: Wish = { zone: 'pull', minutes: 20, dumbbells: true, impact: false };
+  const said = (page: Page) => page.evaluate(() => window.lips.said);
+  const voice = (page: Page) => sheet(page, 'workout').getByLabel('Say what to do');
+  /** The first set that has two sides, and the rest before it. */
+  const sided = ({ steps }: Plan) => steps.findIndex((s) => s.phase === 'work' && s.side === 'left');
+
+  test('has a voice that only ever names what there is to do', async ({ visit, page }) => {
+    await lips(page);
+    const it = await halfway(page, wish, (p) => begins(p, sided(p) - 1) + 1);
+    const at = sided(it);
+    const one = name(it.steps[at]!.id);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    // Nobody trains yet, so there is no exercise to talk about, not even as an example.
+    await voice(page).check();
+    await expect.poll(() => said(page)).toEqual(['I will tell you what to do.']);
+    await voice(page).uncheck();
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run h3')).toHaveText(one);
+    await voice(page).check();
+    await expect.poll(() => said(page)).toEqual(['I will tell you what to do.', `Rest. Next: ${one}, left side first.`]);
+    // Once more as it begins, and then in the middle.
+    await gym.getByRole('button', { name: 'Skip' }).click();
+    await expect.poll(async () => (await said(page)).slice(2)).toEqual([`${one}, left side.`]);
+    expect((await said(page)).join(' ')).not.toMatch(/push-up/i);
+  });
+
+  test('says in the middle when it is time for the other side', async ({ visit, page }) => {
+    await lips(page);
+    await page.addInitScript(() => localStorage.setItem('gym:sound', JSON.stringify({ voice: true })));
+    const it = await halfway(page, wish, (p) => begins(p, sided(p) + 1) - 3);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run .now')).toContainText('Left side');
+    await expect(gym.locator('.run .now')).toContainText('Right side', { timeout: 8000 * PATIENT });
+    await expect(gym.locator('.run h3')).toHaveText(name(it.steps[sided(it)]!.id));
+    await expect.poll(async () => (await said(page)).at(-1)).toBe('Other side.');
+  });
+
+  test('says in the middle when it goes the other way round', async ({ visit, page }) => {
+    await lips(page);
+    await page.addInitScript(() => localStorage.setItem('gym:sound', JSON.stringify({ voice: true })));
+    const turns = (p: Plan) => p.steps.findIndex((s) => s.back);
+    const it = await halfway(page, { ...wish, zone: 'push' }, (p) => begins(p, turns(p)) - 3);
+    expect(name(it.steps[turns(it)]!.id)).toBe('Arm circles');
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run h3')).toHaveText('Arm circles');
+    await expect(gym.locator('.run .now')).not.toContainText('The other way round');
+    await expect(gym.locator('.run .now')).toContainText('The other way round', { timeout: 8000 * PATIENT });
+    await expect.poll(async () => (await said(page)).at(-1)).toBe('The other way round.');
+  });
+
+  test('does not write down what somebody has left out', async ({ visit, page }) => {
+    // The first two sets are done, and the third has only a few seconds left.
+    const third = (p: Plan) => p.steps.findIndex((s) => s.phase === 'work' && s.place === 2);
+    const before = (p: Plan) => p.steps.flatMap((s, i) => (s.phase === 'work' && i < third(p) ? [i] : []));
+    const it = await halfway(page, { ...wish, zone: 'push' }, (p) => begins(p, third(p) + 1) - 5, before);
+    const [one, two, three] = it.blocks[0]!.picks.map((p) => p.id);
+    expect([one, two, three].filter((id) => exercise(id!).sides)).toEqual([]);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run h3')).toHaveText(name(three!));
+    await gym.getByRole('button', { name: 'Skip' }).click();
+    await expect(gym.locator('.run .head')).toContainText('Rest');
+    await gym.getByRole('button', { name: 'Stop' }).click();
+    await gym.getByRole('button', { name: 'Write it down' }).click();
+    await expect(gym.locator('.after')).toContainText('2 sets');
+    const [entry] = await page.evaluate(() => JSON.parse(localStorage.getItem('gym:diary')!) as { sets: object }[]);
+    expect(entry!.sets).toEqual({ [one!]: 1, [two!]: 1 });
+  });
+
+  test('leaves out both sides of what somebody leaves out', async ({ visit, page }) => {
+    const it = await halfway(page, wish, (p) => begins(p, sided(p)) + 1);
+    const at = sided(it);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run .now')).toContainText('Left side');
+    await gym.getByRole('button', { name: 'Skip' }).click();
+    await expect(gym.locator('.run h3')).toHaveText(name(it.steps[at + 2]!.id));
+    await expect(gym.locator('.run .head')).toContainText('Rest');
   });
 
   test('gets written down when it is over', async ({ visit, page }) => {
