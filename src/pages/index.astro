@@ -1,5 +1,6 @@
 ---
 import Casa from '../casa/Casa.astro';
+import { person } from '../data/profile';
 ---
 
-<Casa title="Tardis" description="The library of João Veríssimo: what I have made so far, and doors to everything else. It is bigger on the inside." />
+<Casa title={`The library, ${person.name}`} description={`The house of ${person.name}, seen from its library. Behind the doors are a workshop, a gym, a games room and more, and what I have made so far is in the study. It is bigger on the inside.`} />

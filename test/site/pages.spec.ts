@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { wayTo } from '../../src/casa/house';
+import { person } from '../../src/data/profile';
 import { pages, rooms } from './addresses';
 import { expect, land, PATIENT, test, touch } from './kit';
 import { ways } from './world';
@@ -58,6 +59,14 @@ test.describe('without JavaScript', () => {
       for (const to of within) await expect(page.locator(`[id="${to.slice(1)}"]`), to).toHaveCount(1);
     });
   }
+});
+
+test('whoever gets no room still reads whose house it is', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`${baseURL}/`);
+  await expect(page.locator('.here').getByText(person.name)).toBeVisible();
+  await context.close();
 });
 
 test.describe('without a graphics card', () => {

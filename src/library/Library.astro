@@ -1,6 +1,7 @@
 ---
 import Hall from '../casa/Hall.astro';
 import { FLOORS } from '../casa/house';
+import { person } from '../data/profile';
 import { catalogue, things } from './pages';
 
 interface Props {
@@ -9,11 +10,13 @@ interface Props {
 
 // Nothing in the room explains what can be touched. That is for whoever visits to find out. But on a phone, some of the
 // doors are outside of the picture, and nobody can read what it says above the others. So there it says it once more.
+// And whoever gets no room at all, like most search engines, reads whose house this is.
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
-<Hall room="" name="the library" title="Tardis" here={Astro.props.here} things={[catalogue, ...things]} small>
+<Hall room="" name="the library" title={`The library, ${person.name}`} here={Astro.props.here} things={[catalogue, ...things]} small>
   <h1 slot="name" class="aside">Tardis</h1>
+  <p slot="name" class="whose">I am {person.name}, and this is my house. {person.line}</p>
   <nav class="floors" aria-hidden="true">
     {FLOORS.map((doors) => <div>{doors.map((id) => <a data-to={id} href={`${base}${id}/`} tabindex="-1">{id}</a>)}</div>)}
   </nav>
