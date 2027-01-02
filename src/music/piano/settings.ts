@@ -7,7 +7,7 @@ export const likes = keep('piano-likes', { names: 'letters' as Names, loud: 0.8,
 /** What somebody knows about a piece by now. */
 export interface Known {
   when: string;
-  /** The fastest it has gone well with the beat, and with which hands. */
+  /** The fastest all of it has gone well with the beat, with both hands. */
   pace?: number;
   /** Bars that would like another look, the way people count them. */
   weak?: number[];
