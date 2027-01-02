@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { address, expect, land, PATIENT, SILENCE, test } from './kit';
-import { everybody, SHARE, SHARES, tradingview, without } from './market';
+import { binance, everybody, SHARE, SHARES, tradingview, without } from './market';
 
 const TV = 'widgets.tradingview-widget.com';
 
@@ -177,6 +177,19 @@ test.describe('stock prices', () => {
     await expect(sheet.locator('.one .hero')).toHaveText(`$${SHARE}.00`, { timeout: 30_000 * PATIENT });
     await expect(sheet.locator('.one tv-symbol-info')).toHaveCount(0);
     await expect(apple).toContainText(`AAPL$${SHARE}.00+1.00%`);
+    await expect(sheet.getByText('Nobody is telling me')).toBeHidden();
+  });
+
+  test('does not call a price live when its contract has ended', async ({ visit }) => {
+    // Binance still answers for it, with the last price from a few days ago.
+    const ended = (url: URL) => ({ ...(binance(url) as object), ...(url.searchParams.get('symbol') === 'AAPLUSDT' && { closeTime: Date.now() - 4 * 86_400_000 }) });
+    const page = await visit('finance/stocks/', { answers: { ...everybody, 'fapi.binance.com': ended } });
+    const sheet = stocks(page);
+    await expect(rows(page).filter({ hasText: 'Tesla' })).toContainText('$');
+    await expect(rows(page).filter({ hasText: 'Apple' }).locator('tv-ticker-tag')).toHaveAttribute('symbol', 'NASDAQ:AAPL');
+    await look(page, 'apple', 'Apple');
+    await expect(sheet.locator('.one tv-symbol-info')).toHaveAttribute('symbol', 'NASDAQ:AAPL');
+    await expect(sheet.locator('.one .now')).toBeHidden();
     await expect(sheet.getByText('Nobody is telling me')).toBeHidden();
   });
 

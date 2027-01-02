@@ -4,12 +4,12 @@ import { choice, field, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { dated } from '../../lib/written';
 import { change, money, plain, read, short, type Currency } from '../../lib/numbers';
-import { inCurrency, metalPast, metals, OUNCE, RANGES, rates, type Metal, type Range, type Rates, type Series } from '../market/prices';
+import { inCurrency, KITCHEN, metalPast, metals, OUNCE, RANGES, rates, type Metal, type Range, type Rates, type Series } from '../market/prices';
 import type { GoldNews } from '../things/gold';
 
-type Unit = 'ounce' | 'gram' | 'kilo';
-/** How many ounces that is. */
-const UNITS: Record<Unit, number> = { ounce: 1, gram: 1 / OUNCE, kilo: 1000 / OUNCE };
+type Unit = 'ounce' | 'gram' | 'kilo' | 'kitchen';
+/** How many troy ounces that is. Whoever takes the ounce of a kitchen scale for one of those gets a tenth too much. */
+const UNITS: Record<Unit, number> = { ounce: 1, gram: 1 / OUNCE, kilo: 1000 / OUNCE, kitchen: KITCHEN / OUNCE };
 /** How much of it is really gold or silver, in thousandths. The first one is what most things at home are made of. */
 const PURE: Record<Metal, [parts: number, name: string][]> = {
   gold: [[999, '24 carat (999)'], [916, '22 carat (916)'], [800, '19.2 carat (Portugal)'], [750, '18 carat (750)'], [585, '14 carat (585)'], [375, '9 carat (375)']],
@@ -63,13 +63,14 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     for (const m of ['gold', 'silver'] as const) {
       prices[m].textContent = money(now[m] * rate * UNITS[my.unit], my.currency);
       const d = days[m];
-      moves[m].textContent = d === undefined ? ' ' : `${change(d)} in a day`;
+      // That one is worked out in dollars, whatever the price above it is in. On a quiet day it may have another sign in euros.
+      moves[m].textContent = d === undefined ? ' ' : `${change(d)} in a day${my.currency === 'USD' ? '' : ', in dollars'}`;
     }
     ratio.textContent = `An ounce of gold buys ${plain(now.gold / now.silver, 1)} ounces of silver.`;
     const amount = read(weight.value);
     weight.classList.toggle('wrong', amount === null || amount < 0);
     total.textContent = amount === null || amount < 0 ? '…' : money(worth(amount, my.weighed, my[my.metal], now[my.metal]) * rate, my.currency);
-    fill(source, `Updated at ${dated(now.at, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. Prices from ${now.from}${!lost && shown.from ? `, the chart from ${shown.from},` : ''} and exchange rates from ${money_.from}.`);
+    fill(source, `Updated at ${dated(now.at, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. Prices from ${now.from}${!lost && shown.from ? `, the chart from ${shown.from},` : ''} and exchange rates${money_.day ? ` of ${dated(Date.parse(money_.day), { day: 'numeric', month: 'long', timeZone: 'UTC' })}` : ''} from ${money_.from}.`);
   }
 
   let turn = 0;
@@ -126,10 +127,11 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     ratio,
     h('h3', null, 'What is yours worth?'),
     h('div', { class: 'row yours' },
-      field('It weighs', h('div', { class: 'joined' }, weight, choice<Unit>('Unit', [['gram', 'grams'], ['ounce', 'ounces']], my.weighed, (u) => ((my.weighed = u), write())).el)),
+      field('It weighs', h('div', { class: 'joined' }, weight, choice<Unit>('Unit', [['gram', 'grams'], ['ounce', 'troy ounces'], ['kitchen', 'kitchen ounces']], my.weighed, (u) => ((my.weighed = u), write())).el)),
       field('It says', purity),
     ),
     h('p', { class: 'answer' }, total, h('span', null, 'for the metal alone. A shop will offer less.')),
+    h('p', { class: 'source' }, `Gold and silver are weighed in troy ounces, of ${plain(OUNCE, 1)} grams. An ounce on a kitchen scale only has ${plain(KITCHEN)}.`),
     source,
   );
   weight.id = 'gold-weight';

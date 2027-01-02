@@ -14,8 +14,10 @@ export const RANGES = [['1D', 'Day'], ['1W', 'Week'], ['1M', 'Month'], ['1Y', 'Y
 export type Range = (typeof RANGES)[number][0];
 
 const DAY = 86_400_000;
-/** An ounce of the kind gold is weighed in, in grams. */
+/** An ounce of the kind gold is weighed in, in grams: a troy ounce. */
 export const OUNCE = 31.1034768;
+/** The other kind, which a kitchen scale knows. */
+export const KITCHEN = 28.349523125;
 
 /** The first of them that works. */
 export async function first<T>(...ways: (() => Promise<T>)[]): Promise<T> {
@@ -45,12 +47,15 @@ export function remember<T>(minutes: number, get: () => Promise<T>): () => Promi
 
 /* Currencies --------------------------------------------------------------------------------- */
 
-export type Rates = Record<Currency, number> & { from?: string };
+export type Rates = Record<Currency, number> & { from?: string; /** The day they are of, like 2026-12-31. Nobody sets new ones at a weekend. */ day?: string };
 
 /** What a dollar is worth in the others. */
 export const rates = remember(30, () =>
   first<Rates>(
-    async () => ({ USD: 1, ...(await ask<{ rates: { EUR: number; GBP: number } }>('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP')).rates, from: 'the European Central Bank' }),
+    async () => {
+      const { date, rates } = await ask<{ date: string; rates: { EUR: number; GBP: number } }>('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP');
+      return { USD: 1, ...rates, from: 'the European Central Bank', day: date };
+    },
     async () => {
       const { data } = await ask<{ data: { rates: Record<string, string> } }>('https://api.coinbase.com/v2/exchange-rates?currency=USD');
       return { USD: 1, EUR: Number(data.rates.EUR), GBP: Number(data.rates.GBP), from: 'Coinbase' };

@@ -43,7 +43,7 @@ test.describe('Gold and silver', () => {
   const sheet = (page: Page) => page.locator('[data-finance=gold]');
   /** Prices change, but nobody expects them to have another number of digits. Then somebody has started to count in something else. */
   async function makesSense(page: Page): Promise<void> {
-    await sheet(page).getByRole('radio', { name: 'Dollar' }).check();
+    await sheet(page).getByRole('radio', { name: 'Dollar', exact: true }).check();
     await sheet(page).getByRole('radio', { name: 'Ounce', exact: true }).check();
     const [gold, silver] = [await amount(sheet(page).locator('.tiles strong').nth(0)), await amount(sheet(page).locator('.tiles strong').nth(1))];
     between(gold, 1000, 30_000, 'dollars for an ounce of gold');
@@ -90,7 +90,7 @@ test.describe('Dollars, euros and pounds', () => {
   const euros = async (page: Page) => {
     const tiles = page.locator('[data-finance=gold]');
     const price = async (name: string) => {
-      await tiles.getByRole('radio', { name }).check();
+      await tiles.getByRole('radio', { name, exact: true }).check();
       return amount(tiles.locator('.tiles strong').first());
     };
     const rate = (await price('Euro')) / (await price('Dollar'));

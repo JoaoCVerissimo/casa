@@ -1,7 +1,8 @@
 // Brings up to date what the finance room has to know before anybody asks for a price:
 //   names.txt  everything its search can find: the list written by hand (scripts/names.txt), and after that the companies
 //              in New York that Wikipedia knows about, the ones with the most articles first
-//   days.json  the holidays in Hong Kong. All others can be worked out, see hours.ts
+//   days.json  the holidays in Hong Kong, as all others can be worked out, see hours.ts. And the day of all this, so that
+//              somebody gets told when it was long ago, see test/live/soon.spec.ts
 // It also tells which lines of the list written by hand belong to something that is not traded there any more.
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -129,7 +130,9 @@ const year = new Date().getUTCFullYear();
 /** The way it would stand in the middle of a sentence. */
 const spoken = (name) => name.replace(/'/g, '’').replace('The first day of January', 'New Year’s Day').replace('Hong Kong Special Administrative Region ', '').replace('The day following', 'the day after').replace('the Chinese Mid', 'the Mid')
   .replace(/(day after) (Ching|Chung)/, '$1 the $2').replace(/^The (?=\w+ (day|weekday)|Birthday)/, 'the ');
-const days = Object.fromEntries(vcalendar[0].vevent.map(({ dtstart: [d], summary }) => [`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`, spoken(summary)]).filter(([d]) => Number(d.slice(0, 4)) >= year));
+/** What the list says already. The years that are over stay: every address takes a day, and the tests compare them. */
+const old = Object.entries(JSON.parse(await readFile(to('days.json'), 'utf8')).hongKong.days).filter(([d]) => Number(d.slice(0, 4)) < year);
+const days = Object.fromEntries([...old, ...vcalendar[0].vevent.map(({ dtstart: [d], summary }) => [`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`, spoken(summary)]).filter(([d]) => Number(d.slice(0, 4)) >= year)]);
 const until = Number(Object.keys(days).at(-1).slice(0, 4));
-await writeFile(to('days.json'), `${JSON.stringify({ hongKong: { until, days } }, null, 2)}\n`);
+await writeFile(to('days.json'), `${JSON.stringify({ asked: new Date().toISOString().slice(0, 10), hongKong: { until, days } }, null, 2)}\n`);
 console.log(`${Object.keys(days).length} holidays in Hong Kong, until the end of ${until}`);
