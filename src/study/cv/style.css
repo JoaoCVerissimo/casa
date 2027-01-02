@@ -63,6 +63,10 @@
   ul {
     padding-left: 1.1em;
   }
+  li {
+    /* The address of the paper has no place to break, and is wider than a small phone. */
+    overflow-wrap: anywhere;
+  }
   li::marker {
     color: var(--line);
   }

@@ -119,6 +119,10 @@ In the library, the search is a piece of furniture: the card catalogue between t
 
 The list gets written down when the site is built, in `src/pages/everything.json.ts`, and only comes along once somebody looks for something (`src/casa/things.ts`). It travels as a list and not as a script, because of `sent` in `src/lib/sent.ts`: an older Safari never asks twice for a script that got lost, and whoever was without a connection for a moment would find nothing any more. How close two words have to be is up to `src/lib/search.ts`, which the finance room and the planetarium use as well.
 
+**Whoever doesn't know what to write** leafs through the drawers below the empty field: one for each room, and one for the exercises. They are made of the same list (`drawers` in `src/casa/things.ts`), and a new room brings its own. What a card says is the sentence on the page it leads to. The back room has no drawer, because it wants to be found. Everything that can be pressed there is in `src/casa/drawers.ts`, and `finder.ts` knows nothing about it, since the finance room and the planetarium use that as well.
+
+Whoever gets to an address that isn't there sees what comes closest to its last word, if anything does. That page looks through the same list.
+
 What is found gets opened like any other link. If it is only a part of a page, that is what comes after the `#`, and the page has to listen to `hashchange` as well, because somebody may be there already.
 
 ## On a phone

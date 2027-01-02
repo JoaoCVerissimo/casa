@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { DOOR, DOORS, WALL } from '../../src/casa/house';
+import { person } from '../../src/data/profile';
 import { doors, inside, pages, rooms } from './addresses';
 import { address, expect, land, PATIENT, photo, tab, test, touch } from './kit';
 import { world } from './world';
@@ -18,7 +19,7 @@ test.describe('walking around', () => {
       await page.locator('.home').click();
       await land(page, '');
       expect(address(page)).toBe('/');
-      await expect(page).toHaveTitle('Tardis');
+      await expect(page).toHaveTitle(`The library, ${person.name}`);
     });
   }
 

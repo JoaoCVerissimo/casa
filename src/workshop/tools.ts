@@ -39,3 +39,8 @@ export const tools = [
 ] as const satisfies Tool[];
 
 export type ToolId = (typeof tools)[number]['id'];
+
+/** These are there to send something. The pages of all the others promise that they don't. */
+export const SENDS: readonly string[] = ['post', 'trunk'] satisfies ToolId[];
+/** What a tool is for, for whoever only sees a link to it and does not know yet how things are done in here. */
+export const about = ({ id, text }: Tool): string => (SENDS.includes(id) ? text : `${text} It works in your browser, and nothing leaves your computer.`);

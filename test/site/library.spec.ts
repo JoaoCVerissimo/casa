@@ -1,4 +1,4 @@
-import { links } from '../../src/data/profile';
+import { links, person } from '../../src/data/profile';
 import type { Page } from '@playwright/test';
 import { doors } from './addresses';
 import { address, expect, land, PATIENT, test, touch } from './kit';
@@ -6,10 +6,10 @@ import { world } from './world';
 
 test('the library has a name, and nothing to read', async ({ visit }) => {
   const page = await visit();
-  await expect(page).toHaveTitle('Tardis');
+  await expect(page).toHaveTitle(`The library, ${person.name}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tardis');
   // Whatever there is to find out, people find out by themselves.
-  await expect(page.locator('.here p')).toHaveCount(0);
+  await expect(page.locator('.here p').filter({ visible: true })).toHaveCount(0);
   await expect(page.locator('.here .lead')).toBeHidden();
 });
 

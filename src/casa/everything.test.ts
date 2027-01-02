@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pages } from '../../test/site/addresses';
+import { doors, pages } from '../../test/site/addresses';
 import { chapters, projects, writing } from '../data/profile';
 import { EXERCISES } from '../gym/training/exercises';
 import { games } from '../games/pages';
@@ -9,7 +9,7 @@ import { HOUSE } from '../kitchen/recipes/house';
 import { ALBUMS } from '../music/records';
 import { BOOKS } from '../reading/books';
 import { ALSO, EVERYTHING as LINES } from './everything';
-import { look as lookIn, read } from './things';
+import { drawers, look as lookIn, read } from './things';
 
 /** The way it arrives. */
 const EVERYTHING = read(JSON.parse(JSON.stringify(LINES)));
@@ -52,6 +52,12 @@ describe('what there is to find in the house', () => {
     }
   });
 
+  it('finds every page by the last word of its address, for whoever remembers that', () => {
+    const inner = EVERYTHING.filter((it) => /^\w+\/[\w-]+\/$/.test(it.to)).map((it) => it.to);
+    expect(inner.length).toBeGreaterThan(40);
+    expect(inner.filter((to) => !look(to.split('/')[1]!, 3).some((it) => it.to === to))).toEqual([]);
+  });
+
   it.each([
     ['crop', 'workshop/crop/'], ['Chess', 'games/chess/'], ['solitaire', 'games/patience/'], ['billiards', 'games/pool/'], ['resume', 'study/cv/'], ['cv', 'study/cv/'], ['Curriculum', 'study/cv/'],
     ['exif', 'workshop/metadata/'], ['mp3', 'workshop/convert/'], ['heic', 'workshop/convert/'], ['encrypt', 'workshop/lock/'], ['merge', 'workshop/pages/'], ['dice', 'workshop/random/'], ['btc', 'finance/bitcoin/'],
@@ -63,6 +69,23 @@ describe('what there is to find in the house', () => {
     // In a hurry.
     ['chese', 'games/chess/'], ['conv', 'workshop/convert/'], ['words in a photo', 'workshop/scan/'], ['pinbal', 'games/pinball/'], ['televison', 'study/tv/'],
   ])('knows what somebody means by “%s”', (text, to) => expect(first(text)).toBe(to));
+
+  it('has a drawer for every room with a door in the library, and everything is in one of them', () => {
+    const all = drawers(EVERYTHING);
+    // The first card in each of them is the room itself.
+    expect(all.slice(0, -1).map(({ cards }) => cards[0]!.to).sort()).toEqual(['', ...doors.map((id) => `${id}/`)].sort());
+    expect(all.at(-1)!.cards).toHaveLength(Object.keys(EXERCISES).length);
+    const inside = all.flatMap(({ cards }) => cards.map((it) => it.to));
+    expect(new Set(inside).size).toBe(inside.length);
+    // Nobody finds the back room by leafing. Whoever gets there has touched the right book, or knows its name.
+    const left = EVERYTHING.filter((it) => !inside.includes(it.to)).map((it) => it.to);
+    expect(left.sort()).toEqual(pages.filter((it) => it.startsWith('backroom')).map((it) => `${it}/`).sort());
+  });
+
+  it('says on the card of every page what it is for', () => {
+    const silent = EVERYTHING.filter((it) => /^\w+\/[\w-]+\/$|^(rules|key|paper)\/$/.test(it.to) && !it.text).map((it) => it.to);
+    expect(silent).toEqual([]);
+  });
 
   it('finds the two friends who live somewhere else', () => {
     expect(first('github')).toMatch(/^https:\/\/github\.com\//);

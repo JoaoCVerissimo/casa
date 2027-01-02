@@ -763,6 +763,7 @@ html:not(.live) .sheet {
   min-height: 0;
   /* High up, because a phone needs the rest for its keyboard. */
   margin: max(12px, 11dvh) auto auto;
+  max-height: none;
   padding: 26px 30px 24px;
   border: 0;
   overflow: visible;
@@ -774,11 +775,147 @@ html:not(.live) .sheet {
   &::backdrop {
     background: rgb(20 10 4 / 0.55);
   }
+
+  /* The drawers of the card catalogue, out of the same oak. */
+  .chest {
+    margin-top: 16px;
+    padding: 6px;
+    background: #4f3823;
+    box-shadow: inset 0 1px 6px rgb(20 10 4 / 0.7);
+  }
+  .fronts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 5px;
+
+    /* The one that is open has all of the width for its cards. */
+    &:has([aria-expanded='true']) {
+      display: block;
+    }
+  }
+  .front {
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    width: 100%;
+    padding: 10px 6px 8px;
+    border: 0;
+    border-radius: 0;
+    background:
+      repeating-linear-gradient(90.4deg, rgb(58 34 14 / 0.13) 0 1px, transparent 1px 5px, rgb(58 34 14 / 0.07) 5px 7px, transparent 7px 12px),
+      linear-gradient(#a5835d, #8c6c4d);
+    box-shadow:
+      inset 0 1px 0 rgb(255 232 196 / 0.4),
+      inset 0 -1px 0 rgb(40 22 8 / 0.45),
+      0 1px 3px rgb(20 10 4 / 0.7);
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+    line-height: 1.15;
+    cursor: pointer;
+
+    /* A card in a brass holder. */
+    span {
+      min-width: 98px;
+      padding: 2px 6px 4px;
+      background: #fbf3e1;
+      box-shadow:
+        inset 0 1px 3px rgb(84 54 18 / 0.4),
+        0 0 0 3px #c29a4e,
+        0 0 0 4px #6f5221;
+    }
+    /* What one pulls it out by. */
+    &::after {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 36% 30%, #f5dc9c, #b98f4d 45%, #6b4c1c);
+      box-shadow: 0 2px 3px rgb(30 15 4 / 0.6);
+      content: '';
+    }
+    &:hover,
+    &[aria-expanded='true'] {
+      background:
+        repeating-linear-gradient(90.4deg, rgb(58 34 14 / 0.13) 0 1px, transparent 1px 5px, rgb(58 34 14 / 0.07) 5px 7px, transparent 7px 12px),
+        linear-gradient(#b79268, #9a7856);
+    }
+    &:focus-visible {
+      outline-color: var(--gold);
+    }
+  }
+  .cards {
+    max-height: max(150px, 89dvh - 320px);
+    margin: 0;
+    padding: 0 8px 2px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #b98f4d transparent;
+    list-style: none;
+
+    a {
+      display: block;
+      padding: 8px 14px 10px;
+      background: #fbf3e1;
+      color: var(--ink);
+      line-height: 1.2;
+      text-decoration: none;
+    }
+    li + li a {
+      border-top: 1px solid #cdb68a;
+    }
+    small {
+      display: block;
+      margin-top: 2px;
+    }
+    a:hover {
+      background: #f1e1bb;
+    }
+    /* Further out, the drawer would cut it off. */
+    a:focus-visible {
+      outline-offset: -4px;
+    }
+  }
+  /* What there is to find makes room for the way back to all the drawers. */
+  &:has(.cards:not([hidden])) .source {
+    display: none;
+  }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 520px) {
   .live .sheet.seek {
     margin-top: 12px;
     padding: 20px 20px 18px;
+
+    .chest {
+      margin-top: 12px;
+      padding: 4px;
+    }
+    /* Flat ones, so that all of them fit below the field. */
+    .front {
+      min-height: 44px;
+      padding: 8px 6px;
+      align-content: center;
+
+      &::after {
+        content: none;
+      }
+    }
+    .cards {
+      max-height: max(150px, 100dvh - 290px);
+    }
+  }
+}
+@media (max-height: 520px) {
+  .live .sheet.seek {
+    margin-top: 8px;
+    padding-block: 14px;
+
+    /* There is only room for one of them: the field, or the cards. */
+    &:has(.cards:not([hidden])) .finder {
+      display: none;
+    }
+    .cards {
+      max-height: max(120px, 100dvh - 170px);
+    }
   }
 }
 

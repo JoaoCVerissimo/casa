@@ -153,7 +153,7 @@ A book that still belongs to somebody can have a place on the shelf, but there c
 
 A tool is something on a bench in the workshop, and a sheet of paper next to it that does the work.
 
-1. **Its name.** Give it a line in `src/workshop/tools.ts`. That gives it a page, `/workshop/<id>/`, and a link in the workshop.
+1. **Its name.** Give it a line in `src/workshop/tools.ts`. That gives it a page, `/workshop/<id>/`, and a link in the workshop. What search engines show of that page says that nothing leaves the computer. If sending something is what the tool is for, its name belongs in `SENDS` in the same file, and then it doesn't.
 2. **What it does.** `src/workshop/tools/<id>.ts` exports `mount({ body, tell })` and fills the sheet. It only gets loaded when somebody picks the tool up. Tell `src/workshop/desk.ts` where it is.
 3. **What it looks like.** `src/workshop/things/<id>.ts` builds the thing. Its place is in `SPOTS` in `src/workshop/plan.ts`, and `src/workshop/things/index.ts` has to know it.
 4. **The light on it.** `pnpm bake workshop`, then `pnpm postcards workshop`.
