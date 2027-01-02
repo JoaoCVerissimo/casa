@@ -14,6 +14,8 @@ import { better, isBoard, MANY, NAME, rude, type Best, type BoardName, type Clai
 export const CLAIMS = 200;
 /** The page never sends anything that comes out differently. So after this many of them on one day, somebody is playing with the server, and that is not one of the games. */
 export const LIES = 20;
+/** So often in a day somebody may only ask. A round that has to try everything four times needs twenty. */
+export const TRIALS = 40;
 /** A long game of pinball has a few thousand touches. */
 const LONG = 120_000;
 
@@ -38,10 +40,16 @@ export function isClaim(it: unknown): it is Claim {
 }
 
 export async function claim(it: Claim, line: Line, now = Date.now()): Promise<Reply> {
-  const { board, name: who, value } = it;
+  const { board, value } = it;
+  const who = it.name.slice(0, 3);
   if (rude(who)) return { why: 'rude' };
   // Whoever has begun before midnight may finish.
   if (board.startsWith('patience') && Math.abs(Date.parse(board.slice(9)) + (DAY * 1000) / 2 - now) > DAY * 1500) return { why: 'wrong' };
+  if (it.name.endsWith('?')) {
+    // These are counted by themselves, so nobody can close the lists for the others like this. And there is nothing to find out: whoever asks only gets back what they have brought.
+    if ((await count(line, 'trials', now)) > TRIALS) return { why: 'full' };
+    return judge(it) === value ? { best: [{ name: who, value }] } : { why: 'wrong' };
+  }
   const before = await best(line, board);
   const last = before.length < MANY ? null : before.at(-1)!;
   const own = before.find((b) => b.name === who);

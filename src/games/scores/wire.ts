@@ -25,8 +25,12 @@ export interface Claim {
 export type Why = 'closed' | 'full' | 'rude' | 'wrong';
 export type Reply = { best: Best[] } | { why: Why };
 
-/** Three letters, like on the old machines. */
-export const NAME = /^[A-Z]{3}$/;
+/**
+ * Three letters, like on the old machines. With a question mark behind them, somebody only asks: their game gets played
+ * again like any other, and nothing is written down. That is for the tests that go through the real house, because nobody
+ * who is made up belongs on a list. The page never sends one, so no visitor hears of a place they have not got.
+ */
+export const NAME = /^[A-Z]{3}\??$/;
 /** With so few of them there are not many ways to be rude, in English or in Portuguese. */
 const RUDE = new Set('ASS AZZ CNT COC COK CRL CUM CUZ DIC DIK DIX FAG FAP FCK FDP FKU FUC FUK FUQ GFY JIZ KKK KYS MRD NAZ NGA NGR NIG PAU PIC PIS PNS PQP PUT RAP SEX SHT SLT STD SUC SUK TIT TWT VAG VSF VTC WTF XXX'.split(' '));
 export const rude = (name: string): boolean => RUDE.has(name);

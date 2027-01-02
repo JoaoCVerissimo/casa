@@ -285,6 +285,7 @@ Sueca has a few things of its own:
 
 - **Nobody is believed.** Whoever wants to be on a list sends what they have done: every shot, every move of a card, or at which step of the machine which flipper went up. The server plays all of that once more, and only takes the number that comes out (`games/scores/service.ts`). None of it is kept, only three letters and the number.
 - **What does not get onto the list costs nothing.** The server looks at that first, and plays the game again only if it would be good enough.
+- **The tests only ask.** Every Monday they go through the real house, and nobody in them is real. So there they put a question mark behind their three letters: the server plays the game again like any other, says what comes out, and writes nothing down. `onlyAsks` in `test/site/house.ts` sees to that for everybody who comes in by `visit`, whatever the test is about.
 - **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
 - **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
 

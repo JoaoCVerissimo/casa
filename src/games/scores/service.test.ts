@@ -6,7 +6,7 @@ import { solve } from '../patience/solve.ts';
 import { dealOfDay, written } from '../patience/today.ts';
 import { Play } from '../pinball/play.ts';
 import { cleared } from '../pool/alone.ts';
-import { answer, best, claim, CLAIMS, LIES } from './service.ts';
+import { answer, best, claim, CLAIMS, LIES, TRIALS } from './service.ts';
 import { MANY, rude, type BoardName, type Claim } from './wire.ts';
 
 const DAY = '2026-12-26';
@@ -94,6 +94,26 @@ describe('the lists of the best', () => {
     expect(await claim({ ...real.pool, name: 'ANA' }, line, now)).toHaveProperty('best');
   });
 
+  it('play a game again for whoever only asks, and write nothing down', async () => {
+    for (const it of Object.values(real)) {
+      await line(['ZADD', `best:${it.board}`, 'LT', it.board === 'pinball' ? -1 : 900, 'EVA']);
+      const before = await best(line, it.board);
+      expect(await claim({ ...it, name: 'ANA?' }, line, now), it.board).toEqual({ best: [{ name: 'ANA', value: it.value }] });
+      expect(await claim({ ...it, name: 'ANA?', proof: it.proof.slice(1) }, line, now), it.board).toEqual({ why: 'wrong' });
+      // Nor can anybody spoil it for whoever has that name.
+      expect(await claim({ ...it, name: 'EVA?' }, line, now), it.board).toEqual({ best: [{ name: 'EVA', value: it.value }] });
+      expect(await best(line, it.board), it.board).toEqual(before);
+    }
+    expect(await claim({ ...real.pool, name: 'WTF?' }, line, now)).toEqual({ why: 'rude' });
+  });
+
+  it('have enough of whoever only asks, and stay open for everybody else', async () => {
+    const asks = { ...real.pool, name: 'ANA?', proof: [] };
+    for (let i = 0; i < TRIALS; i++) expect(await claim(asks, line, now)).toEqual({ why: 'wrong' });
+    expect(await claim(asks, line, now)).toEqual({ why: 'full' });
+    expect(await claim({ ...real.pool, name: 'ANA' }, line, now)).toHaveProperty('best');
+  });
+
   it('do not take every word', async () => {
     expect(await claim({ ...real.pool, name: 'WTF' }, line, now)).toEqual({ why: 'rude' });
     for (const fine of ['ANA', 'RUI', 'JCV', 'AAA', 'ZZZ']) expect(rude(fine)).toBe(false);
@@ -115,7 +135,7 @@ describe('the door to them', () => {
   it('takes a game, and nothing that makes no sense', async () => {
     const good = { ...real.pool, name: 'ANA' };
     expect(await (await answer(post(good), line)).json()).toHaveProperty('best');
-    for (const bad of [{ ...good, name: 'ana' }, { ...good, name: 'ANAS' }, { ...good, board: 'chess' }, { ...good, value: 1.5 }, { ...good, value: '20' }, { ...good, proof: 'all of it' }, { ...good, proof: [1, 2] }, { ...good, proof: Array.from({ length: 60_000 }, () => 'a') }]) expect((await answer(post(bad), line)).status, JSON.stringify(bad).slice(0, 80)).toBe(400);
+    for (const bad of [{ ...good, name: 'ana' }, { ...good, name: 'ANAS' }, { ...good, name: 'AN?' }, { ...good, name: 'ANA??' }, { ...good, board: 'chess' }, { ...good, value: 1.5 }, { ...good, value: '20' }, { ...good, proof: 'all of it' }, { ...good, proof: [1, 2] }, { ...good, proof: Array.from({ length: 60_000 }, () => 'a') }]) expect((await answer(post(bad), line)).status, JSON.stringify(bad).slice(0, 80)).toBe(400);
   });
 
   it('says that it is closed when there is no database, or it does not answer', async () => {
