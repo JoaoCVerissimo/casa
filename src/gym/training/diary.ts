@@ -72,7 +72,7 @@ export function load(all: readonly Entry[], now = new Date()): Partial<Record<Mu
   }
   return sum;
 }
-/** With so many sets a week every muscle has had enough to grow. See Iversen and others, 2021. */
+/** With so many hard sets a week every muscle has had enough to get somewhere. See Iversen and others, 2021. */
 export const ENOUGH = 4;
 
 /* Where it is kept ---------------------------------------------------------------------------- */

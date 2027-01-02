@@ -49,7 +49,7 @@ export function mount({ body }: Desk<News>): Hand {
     return [
       h('h3', null, 'The last seven days'),
       h('div', { class: 'row week' }, people.el, h('table', { class: 'bars', style: `--enough: ${share(ENOUGH)}` },
-        h('caption', null, `Sets for each muscle. The line is at ${ENOUGH}, which is enough to get somewhere.`),
+        h('caption', null, `Sets for each muscle. The line is at ${ENOUGH} hard ones, which is enough to get somewhere. Ten or more are better for growing.`),
         h('tbody', null, MUSCLES.map((m) => h('tr', null, h('th', { scope: 'row' }, MUSCLE_NAMES[m]), h('td', null, h('i', { style: `--share: ${share(had[m] ?? 0)}` }), h('span', null, String(had[m] ?? 0).replace('.5', '½').replace(/^0½/, '½')))))),
       )),
     ];

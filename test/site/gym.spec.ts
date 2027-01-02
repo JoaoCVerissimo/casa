@@ -54,6 +54,8 @@ test.describe('the plan for today', () => {
     for (const zone of ['Push', 'Pull', 'Legs']) {
       await it.locator('.zones label', { hasText: zone }).click();
       await expect(it.locator('.sum')).not.toContainText('dumbbells');
+      // Nobody has a weight here that would tell them.
+      await expect(it.getByText('By the end of each set it should be hard, with about two or three more left in you.')).toBeVisible();
       const all = await it.locator('.plan .who > span').allTextContents();
       expect(all.length).toBeGreaterThan(8);
       for (const one of all) expect(suits(ids[one]!, { dumbbells: false, impact: false }), one).toBe(true);
@@ -272,6 +274,7 @@ test.describe('the diary', () => {
     await expect(it.locator('.sum')).toContainText('and 3 in all. That makes 1 hour and 33 minutes.');
     await expect(it.locator('.past tbody tr')).toHaveCount(3);
     await expect(it.locator('.past tbody tr').first()).toContainText('Legs');
+    await expect(it.locator('.bars caption')).toHaveText('Sets for each muscle. The line is at 4 hard ones, which is enough to get somewhere. Ten or more are better for growing.');
     const [file] = await saves(page, () => it.getByRole('button', { name: 'Save it as a file' }).click());
     expect(JSON.parse(file!.data.toString())).toHaveLength(3);
 
