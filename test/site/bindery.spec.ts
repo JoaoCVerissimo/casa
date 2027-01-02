@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
 import sharp from 'sharp';
 import { written } from '../../src/reading/bindery/write';
 import { layout, printJpeg, writePdf } from '../../src/workshop/kit/pdf';
 import { type Given, kept, painted, said, text } from './files';
-import { address, expect, land, PATIENT, test } from './kit';
+import { address, expect, land, PATIENT, saves, test } from './kit';
 
 /** The press in the attic, which makes an e-book into a PDF, and a PDF into an e-book. */
 
@@ -17,8 +16,8 @@ const LONG = { timeout: 25_000 * PATIENT };
 /** Presses the button, and takes what comes out. */
 async function make(page: Page, name: 'Make the PDF' | 'Make the e-book'): Promise<Given> {
   await expect(button(page, name)).toBeEnabled(LONG);
-  const [it] = await Promise.all([page.waitForEvent('download', LONG), button(page, name).click()]);
-  return { name: it.suggestedFilename(), mimeType: name === 'Make the PDF' ? 'application/pdf' : 'application/epub+zip', buffer: readFileSync(await it.path()) };
+  const [it] = await saves(page, () => button(page, name).click());
+  return { name: it!.name, mimeType: name === 'Make the PDF' ? 'application/pdf' : 'application/epub+zip', buffer: it!.data };
 }
 /** What is in an e-book, once a browser has looked at every page of it and found nothing to complain about. */
 async function inside(page: Page, { buffer }: Given) {
