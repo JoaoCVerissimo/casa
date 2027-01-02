@@ -43,10 +43,21 @@ function read(file: string, letters: boolean): Buffer {
   return data;
 }
 
+/** What somebody asks for, or nothing if it can't be read, like `/%`. */
+function asked(url = '/'): { pathname: string; search: string; path: string } | null {
+  try {
+    const { pathname, search } = new URL(url, 'http://localhost');
+    return { pathname, search, path: normalize(decodeURIComponent(pathname)) };
+  } catch {
+    return null;
+  }
+}
+
 createServer((ask, answer) => {
   if (opens(ask, answer)) return;
-  const { pathname, search } = new URL(ask.url ?? '/', 'http://localhost');
-  const path = normalize(decodeURIComponent(pathname));
+  const what = asked(ask.url);
+  if (!what) return void answer.writeHead(400, { 'content-type': 'text/plain' }).end('Nobody can read this address.');
+  const { pathname, search, path } = what;
   const headers: Record<string, string | number> = { 'cache-control': 'public, max-age=0, must-revalidate', 'access-control-allow-origin': '*', 'accept-ranges': 'bytes' };
   for (const rule of rules) if (rule.fits.test(path)) Object.assign(headers, rule.headers);
 

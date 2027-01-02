@@ -75,6 +75,15 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: reports/${{ matrix.part.id }}-1.json
         run: pnpm exec playwright test ${{ matrix.part.tests }} --reporter=list,json
+      # Also of whatever only worked the second time. The next step empties this folder before it begins. And nobody gets a
+      # letter because a picture was lost.
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: pictures-${{ matrix.part.id }}-1
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 14
       # Somebody may just have been away for a moment.
       - id: second
         if: steps.first.outcome == 'failure'
@@ -90,7 +99,7 @@ jobs:
       - if: steps.second.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
-          name: pictures-${{ matrix.part.id }}
+          name: pictures-${{ matrix.part.id }}-2
           path: test-results
           retention-days: 14
 
