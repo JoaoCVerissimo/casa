@@ -22,6 +22,8 @@ const knowsWhere = ({ data }: { data: Buffer }) => placed(new Uint8Array(data));
 const HALF = 'The end of this picture is missing. It may not have finished downloading.';
 /** What is left of a file when the download stops too soon. */
 const half = (it: Given): Given => ({ ...it, name: `half ${it.name}`, buffer: it.buffer.subarray(0, Math.floor(it.buffer.length * 0.6)) });
+/** Firefox says so as well, whenever it draws one of those. */
+const HALVES = { fine: /Image corrupt or truncated/ };
 const unzip = async (data: Buffer) => Promise.all((await readZip(new Blob([new Uint8Array(data)]))).map(async (e) => ({ name: e.name, data: Buffer.from(await (await e.blob()).arrayBuffer()) })));
 
 test.describe('the workshop', () => {
@@ -133,7 +135,7 @@ test.describe('pictures into a PDF', () => {
   });
 
   test('says which of them is only half there', async ({ visit }) => {
-    const page = await visit('workshop/pdf/');
+    const page = await visit('workshop/pdf/', HALVES);
     const it = tool(page, 'pdf');
     await give(page, 'pdf', await picture('whole.jpg', painted(320, 200)), half(await picture('one.jpg', painted(320, 200))), half(await picture('two.tiff', painted(320, 200))));
     await expect(it).toContainText(`half one.jpg: ${HALF}`);
@@ -227,7 +229,7 @@ test.describe('cutting a picture', () => {
   });
 
   test('says when only half of it is there', async ({ visit }) => {
-    const page = await visit('workshop/crop/');
+    const page = await visit('workshop/crop/', HALVES);
     const it = tool(page, 'crop');
     await give(page, 'crop', await picture('photo.jpg', painted(300, 200)));
     await expect(it.locator('.frame')).toBeVisible();
@@ -351,7 +353,7 @@ test.describe('from one format into another', () => {
   });
 
   test('says when only half of a picture has arrived, in words that somebody understands', async ({ visit }) => {
-    const page = await visit('workshop/convert/');
+    const page = await visit('workshop/convert/', HALVES);
     const it = tool(page, 'convert');
     const all = await Promise.all(['photo.jpg', 'photo.png', 'photo.webp', 'photo.gif', 'photo.tiff'].map((name) => picture(name, painted(300, 200))));
     await give(page, 'convert', ...all.map(half));
