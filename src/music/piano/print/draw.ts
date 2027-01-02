@@ -15,8 +15,12 @@ export interface Page {
   instead(hand: Hand, moment: number, pitch: Pitch | null): void;
   /** Everything looks the way it did at first. */
   clean(): void;
+  /** Which line a moment is on, and where that is, as shares of the whole height. */
+  lineOf(moment: number): { line: number; top: number; bottom: number } | null;
 }
 
+/** For whoever cannot tell the colours apart. */
+const SIGNS: Record<string, string> = { early: '‹', late: '›', missed: '×' };
 const round = (v: number) => Math.round(v * 1000) / 1000;
 const bow = ({ from: [a, b], to: [c, d], bow }: Extract<Mark, { kind: 'curve' }>) => {
   if (Math.abs(d - b) > 1) return `M${round(a)} ${round(b)}C${round(a - 1)} ${round(b)} ${round(a + 0.3)} ${round(d)} ${round(c)} ${round(d)}C${round(a + 0.6)} ${round(d)} ${round(a - 0.5)} ${round(b)} ${round(a)} ${round(b)}Z`;
@@ -38,7 +42,7 @@ export function draw(sheet: Sheet, gap: number, says: string): Page {
   const notes = new Map<string, SVGGElement>();
   const rest = svg('g');
   const light = svg('rect', { class: 'now', rx: 0.5, width: 2.6 });
-  light.toggleAttribute('hidden', true);
+  light.style.display = 'none';
   const other = svg('g', { class: 'instead' });
   const all = svg('g');
   for (const m of marks) {
@@ -59,7 +63,12 @@ export function draw(sheet: Sheet, gap: number, says: string): Page {
       for (const [k, v] of Object.entries({ x: it.x - 1.3, y: top + 0.1, height: bottom - top })) light.setAttribute(k, String(round(v)));
     },
     mark(hand, moment, how) {
-      notes.get(`${hand}-${moment}`)?.setAttribute('class', how);
+      const it = notes.get(`${hand}-${moment}`);
+      it?.setAttribute('class', how);
+      const where = moments.get(moment);
+      const staff = where && systems[where.system]!.staves[hand];
+      if (!it || !SIGNS[how] || staff === undefined) return;
+      it.append(svg('text', { class: 'sign', x: round(where!.x), y: round(staff + (hand === 'right' ? 6.3 : -1.2)) }, SIGNS[how]!));
     },
     instead(hand, moment, pitch) {
       other.replaceChildren();
@@ -75,8 +84,13 @@ export function draw(sheet: Sheet, gap: number, says: string): Page {
     },
     clean() {
       for (const it of notes.values()) it.removeAttribute('class');
+      for (const it of el.querySelectorAll('.sign')) it.remove();
       other.replaceChildren();
       light.style.display = 'none';
+    },
+    lineOf(moment) {
+      const line = moments.get(moment)?.system;
+      return line === undefined ? null : { line, top: systems[line]!.top / height, bottom: systems[line]!.bottom / height };
     },
   };
 }

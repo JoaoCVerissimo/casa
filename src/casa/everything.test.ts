@@ -3,6 +3,8 @@ import { pages } from '../../test/site/addresses';
 import { chapters, projects, writing } from '../data/profile';
 import { EXERCISES } from '../gym/training/exercises';
 import { games } from '../games/pages';
+import { LESSONS } from '../music/piano/course/lessons.ts';
+import { PIECES } from '../music/piano/pieces';
 import { ALBUMS } from '../music/records';
 import { BOOKS } from '../reading/books';
 import { ALSO, EVERYTHING as LINES } from './everything';
@@ -22,6 +24,7 @@ describe('what there is to find in the house', () => {
     const known: Record<string, string[]> = {
       'reading/book/': BOOKS.map((b) => b.id), 'music/player/': ALBUMS.map((a) => a.id), 'games/books/': games.map((g) => g.id), 'study/book/': chapters.map((c) => c.id),
       'study/shelf/': [...projects, ...writing].map((p) => p.id), 'gym/exercises/': Object.keys(EXERCISES), 'rules/': ['pace'],
+      'music/piano/': [...PIECES, ...LESSONS].map((it) => it.id),
     };
     const parts = inside.filter((it) => it.to.includes('#')).map((it) => it.to);
     expect(parts.sort()).toEqual(Object.entries(known).flatMap(([page, ids]) => ids.map((id) => `${page}#${id}`)).sort());
@@ -52,7 +55,7 @@ describe('what there is to find in the house', () => {
     ['exif', 'workshop/metadata/'], ['mp3', 'workshop/convert/'], ['heic', 'workshop/convert/'], ['encrypt', 'workshop/lock/'], ['merge', 'workshop/pages/'], ['dice', 'workshop/random/'], ['btc', 'finance/bitcoin/'],
     ['silver', 'finance/gold/'], ['etf', 'finance/stocks/'], ['compound interest', 'finance/savings/'], ['iss', 'planetarium/orbit/'], ['stars', 'planetarium/sky/'], ['voyager', 'planetarium/missions/'], ['teletext', 'study/tv/'],
     ['gym', 'gym/'], ['music', 'music/'], ['home', ''], ['privacy', 'rules/'], ['dizzy', 'rules/'], ['fps', 'rules/#pace'], ['how fast', 'rules/#pace'], ['squat', 'gym/exercises/#squat'], ['push up', 'gym/exercises/#push-up'], ['deadlift', 'gym/exercises/#romanian-deadlift'],
-    ['marcus aurelius', 'reading/book/#meditations'], ['sherlock', 'reading/book/#sherlock-holmes'], ['doctor who', 'music/player/#doctor-who'], ['chainlab', 'study/shelf/#chainlab'],
+    ['marcus aurelius', 'reading/book/#meditations'], ['sherlock', 'reading/book/#sherlock-holmes'], ['doctor who', 'music/player/#doctor-who'], ['learn piano', 'music/piano/'], ['piano lessons', 'music/piano/'], ['beethoven', 'music/piano/#ode-to-joy'], ['chainlab', 'study/shelf/#chainlab'],
     ['poker', 'backroom/poker/'], ['texas hold', 'backroom/poker/'], ['sueca', 'backroom/sueca/'], ['portuguese cards', 'backroom/sueca/'], ['secret room', 'backroom/'],
     // In a hurry.
     ['chese', 'games/chess/'], ['conv', 'workshop/convert/'], ['pinbal', 'games/pinball/'], ['televison', 'study/tv/'],

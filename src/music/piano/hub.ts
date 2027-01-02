@@ -2,7 +2,8 @@
  * Which keys of the piano are down at the moment, and who has pressed them. The keys in the room, the ones on paper, a
  * wire, a microphone and the house itself all tell it here, and whoever wants to know listens.
  */
-export type From = 'hand' | 'house' | 'ear';
+/** A `wire` is a piano that makes its own sound, and so does the one that an `ear` hears. */
+export type From = 'hand' | 'house' | 'ear' | 'wire';
 export interface Pressed {
   key: number;
   /** From 0 to 1. */
