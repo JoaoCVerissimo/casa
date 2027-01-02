@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calmed, evened, grain, type Grey, slant, turned } from './light';
-import { surprise } from './scan';
+import { seems, surprise } from './scan';
 import { type Answer, DOUBT, kept, type Read, sheetsOf, understood, written } from './words';
 
 /** A page with rows of something like letters: dark boxes that stand on lines. */
@@ -119,6 +119,13 @@ describe('what was read', () => {
 });
 
 describe('the language', () => {
+  it('can be told from a few lines, and even if all the accents are wrong', () => {
+    expect(seems('A casa ficava no fim de uma rua estreita, e ninguem abria as janelas desde o outono. Margarida pousou a mala e procurou a chave.')).toBe('pt');
+    expect(seems('The house stood at the end of a narrow lane, and nobody had opened its shutters since the autumn.')).toBe('en');
+    expect(seems('La casa estaba al final de una calle estrecha, y nadie abría las ventanas desde el otoño. Margarita dejó la maleta y buscó la llave.')).toBe('');
+    expect(seems('Das Haus stand am Ende einer engen Gasse, und niemand hatte seit dem Herbst die Fenster geöffnet.')).toBe('');
+    expect(seems('Total 14,90')).toBe('');
+  });
   it('is only a surprise if nobody expected it', () => {
     expect(surprise('pt', 'eng+por')).toBeNull();
     expect(surprise('en-GB', 'eng')).toBeNull();

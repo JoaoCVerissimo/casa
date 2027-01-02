@@ -5,7 +5,7 @@ import { keep } from '../../casa/keep';
 import type { Opens } from '../../lib/mozilla';
 import { many } from '../../lib/numbers';
 import { Plainly, told } from '../../lib/plainly';
-import { halt, read, readAll, surprise, type Tongue, TONGUES, USUAL } from '../../lib/scan/scan';
+import { halt, read, readAll, seems, surprise, type Tongue, TONGUES, USUAL } from '../../lib/scan/scan';
 import { type Doubt, kept, type Read, written } from '../../lib/scan/words';
 import { languageOf } from '../../reading/text/language';
 import { carry, type Desk, type Hand } from '../desk';
@@ -377,7 +377,7 @@ export function mount({ body, tell }: Desk<ScanNews>): Hand {
     else keeps.disabled = copy.disabled = !all();
   }
   function tells(text: string): void {
-    const it = surprise(languageOf(text), my.tongue);
+    const it = surprise(languageOf(text) || seems(text), my.tongue);
     if (!it) return;
     const { says, better } = it;
     fill(other, h('p', null, says), better && key(`Read it as ${TONGUES.find(([t]) => t === better)![1]}`, () => {
