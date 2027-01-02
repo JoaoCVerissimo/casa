@@ -46,12 +46,13 @@ export function bundleOf(file: string, bytes: number): Bundle | null {
 export const wanted = (list: List, bundles: readonly Bundle[]): Piece[] => BUNDLES.filter((b) => b === 'house' || bundles.includes(b)).flatMap((b) => list.parts[b]);
 export const weight = (pieces: readonly Piece[]): number => pieces.reduce((sum, { bytes }) => sum + bytes, 0);
 
-/** What somebody asks for: a `page` to go to, a `part` of the house, or something that is none of our business. */
+/** What somebody asks for: a `page`, where the newest one counts, a `part` of the house, or something that is none of our business. */
 export function wayOf({ method, mode, url }: { method: string; mode: string; url: string }, { base }: Pick<List, 'base'>, origin: string): 'page' | 'part' | null {
   const { origin: from, pathname } = new URL(url);
   // Whatever needs a server has to come from there, or not at all.
   if (method !== 'GET' || from !== origin || !pathname.startsWith(base) || pathname.startsWith(`${base}api/`)) return null;
-  if (mode === 'navigate') return 'page';
+  // What can be found in here keeps its address as well. An old keeper stays until the last window is closed, and its list knows none of the new rooms.
+  if (mode === 'navigate' || pathname === `${base}everything.json`) return 'page';
   // The page itself asks for a page when it wants to know whether the house has been rebuilt. Only the real one knows that.
   return /\.\w+$/.test(pathname) ? 'part' : null;
 }

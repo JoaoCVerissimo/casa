@@ -197,6 +197,24 @@ test.describe('the key', () => {
     expect(await keeper(page)).toBe(0);
   });
 
+  test('finds what is new right away, and without the internet what was there before', async ({ visit, page, copy }) => {
+    await visit('key/', OFF);
+    await takes(page);
+    const finds = async (text: string) => {
+      await page.keyboard.press('/');
+      await page.getByRole('combobox', { name: 'Find something in the house' }).fill(text);
+      return page.getByRole('option').first();
+    };
+    copy.rebuild('everything.json', 'Caldo verde', 'Stone soup');
+    // The old keeper is still at work, because somebody is in the house all the time.
+    await visit('', OFF);
+    await expect(await finds('stone soup')).toContainText('Stone soup');
+    expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.active)).toBe(true);
+    await copy.cut();
+    await visit('', OFF);
+    await expect(await finds('caldo verde')).toContainText('Caldo verde');
+  });
+
   test('brings along what is new, all of it or nothing', { tag: '@core' }, async ({ visit, page, copy }) => {
     await visit('key/', OFF);
     await takes(page);
