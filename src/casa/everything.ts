@@ -9,10 +9,14 @@ import { sheets as finance } from '../finance/pages';
 import { sheets as games, TITLES } from '../games/pages';
 import { sheets as gym } from '../gym/sheets';
 import { EXERCISES } from '../gym/training/exercises';
+import { sheets as kitchen } from '../kitchen/pages';
+import { HOUSE } from '../kitchen/recipes/house';
 import { things as library } from '../library/pages';
 import { plainly } from '../lib/search';
 import { ALBUMS } from '../music/records';
 import { sheets as music } from '../music/pages';
+import { LESSONS } from '../music/piano/course/lessons.ts';
+import { PIECES } from '../music/piano/pieces';
 import { sheets as planetarium } from '../planetarium/pages';
 import { BOOKS } from '../reading/books';
 import { sheets as reading } from '../reading/pages';
@@ -49,12 +53,16 @@ export const ALSO: Record<string, string> = {
   'workshop/slim/': 'compress shrink reduce size',
   'workshop/qr/': 'barcode scan scanner wifi link generator',
   'workshop/post/': 'send share transfer airdrop secret message note code',
+  'workshop/scan/': 'ocr text recognition read scan scanner photo image page extract letters copy transcribe receipt',
   'workshop/trunk/': 'sync backup devices password',
+  'workshop/drawer/': 'json format formatter pretty print validate minify compare diff difference text base64 url encode decode percent hash checksum sha256 sha sha1 sha512 md5 unix timestamp epoch date time zone converter developer',
+  'workshop/recorder/': 'record recording screen screencast capture webcam camera video film yourself voice memo microphone mic audio dictaphone',
   'gym/workout/': 'training plan timer coach push pull legs exercise',
   'gym/exercises/': 'muscles list training',
   'gym/diary/': 'history progress weights sets log',
   'music/player/': 'turntable vinyl youtube mp3 listen gramophone',
   'music/records/': 'vinyl albums crate',
+  'music/piano/': 'learn lessons teacher course keyboard keys notes sheet music midi instrument practise beginner grand',
   'finance/stocks/': 'shares etf funds indices currencies ticker quotes exchange rate euro dollar tradingview',
   'finance/markets/': 'stock exchanges open hours clocks new york london tokyo lisbon',
   'finance/gold/': 'metals ounce coins',
@@ -62,23 +70,28 @@ export const ALSO: Record<string, string> = {
   'finance/cycles/': 'btc crypto realized balanced terminal price',
   'finance/savings/': 'invest investment compound interest calculator inflation money coins',
   'finance/vault/': 'video film movie youtube watch this is financial advice andrei jikh important reminder safe',
-  'planetarium/sky/': 'stars planets constellations moon night map',
+  'planetarium/sky/': 'stars planets constellations moon night map point hold up phone compass augmented what is that star',
   'planetarium/missions/': 'probes voyager mars nasa esa spacecraft solar system',
   'planetarium/launches/': 'rockets spacex nasa esa start',
   'planetarium/orbit/': 'iss space station satellites starlink hubble',
   'planetarium/news/': 'articles astronomy',
   'reading/books/': 'library epub pdf ebooks upload own',
-  'reading/book/': 'read page',
+  'reading/book/': 'read page dictionary dicionario meaning definition look up word',
   'reading/radio/': 'audiobook listen aloud voice podcast',
-  'reading/bindery/': 'convert converter epub pdf ebook kindle print press',
-  'games/chess/': 'board computer friend link',
+  'reading/bindery/': 'convert converter epub pdf ebook kindle print press scan ocr',
+  'games/chess/': 'board computer friend link analysis analyse review mistakes blunders',
   'games/pool/': 'billiards snooker balls friend link',
   'games/patience/': 'solitaire klondike cards',
   'games/pinball/': 'flipper arcade',
   'games/books/': 'rules learn teach tutorial',
   'backroom/': 'secret hidden bookcase bar',
   'backroom/poker/': 'cards texas holdem hold em chips friends link bluff casino',
-  'backroom/sueca/': 'cards portuguese portugal bisca tricks trumps partners friends link',
+  'backroom/sueca/': 'cards portuguese portugal tricks trumps partners friends link',
+  'backroom/bisca/': 'briscola brisca cards portuguese portugal tricks trumps for two friend link',
+  'kitchen/': 'cook cooking food cozinha receitas',
+  'kitchen/recipes/': 'cook cooking food dish meal portuguese receitas ingredients servings scale convert cups grams ounces',
+  'kitchen/list/': 'groceries supermarket buy basket lista compras',
+  'kitchen/timers/': 'countdown alarm minutes cook boil kitchen timer stopwatch',
   'study/cv/': 'resume curriculum vitae print pdf jobs experience work hire',
   'study/shelf/': 'projects portfolio github work chart',
   'study/book/': 'story life career path',
@@ -89,7 +102,7 @@ const thing = (to: string, name: string, where: string, more = ''): Line => [to,
 /** A name in plain letters, to be found by. */
 const plain = (...names: (string | undefined)[]) => plainly(names.join(' '));
 
-const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study, backroom };
+const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study, kitchen, backroom };
 const called: Record<string, string> = { ...Object.fromEntries(library.map(({ id, label }) => [id, label.replace(/^The /, 'the ')])), backroom: 'the back room' };
 
 export const EVERYTHING: readonly Line[] = [
@@ -102,7 +115,10 @@ export const EVERYTHING: readonly Line[] = [
   ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!))),
   ...BOOKS.map((b) => thing(`reading/book/#${b.id}`, b.title, `a book by ${b.author}`, plain(b.author, b.by, b.more))),
   ...ALBUMS.map((a) => thing(`music/player/#${a.id}`, a.title, 'a record', plain(a.artist))),
+  ...PIECES.map((p) => thing(`music/piano/#${p.id}`, p.title, 'a piece for the piano', plain(p.composer, 'piano'))),
+  ...LESSONS.map((l) => thing(`music/piano/#${l.id}`, l.title, 'a piano lesson', 'piano')),
   ...Object.entries(TITLES).map(([id, { title }]) => thing(`games/books/#${id}`, title, 'a book about a game')),
+  ...HOUSE.map((r) => thing(`kitchen/recipes/#${r.id}`, r.title, 'a recipe', plain(r.about, ...r.words))),
   ...chapters.map((c) => thing(`study/book/#${c.id}`, c.title, 'the pop-up book', plain(c.org, c.place))),
   ...projects.map((p) => thing(`study/shelf/#${p.id}`, p.name, 'a project on the shelf', plain(p.language, 'project'))),
   ...writing.map((w) => thing(`study/shelf/#${w.id}`, w.title, 'an article on the shelf', plain(w.short, 'article'))),

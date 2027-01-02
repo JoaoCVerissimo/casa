@@ -449,6 +449,169 @@ test.describe('the open book on a phone', () => {
   });
 });
 
+/* What a word means ------------------------------------------------------------------------------- */
+
+const paper = (page: Page) => page.getByRole('group', { name: 'What this word means' });
+/** Where a word is on the open pages, line by line. */
+const wordOn = (page: Page, word: string) => page.evaluate((word) => {
+  const { reader } = window.pages;
+  const text = reader.volume!.chapters.flatMap((c) => c.blocks.map((b) => `${b.runs.map((r) => r.text).join('')}\n`)).join('');
+  const from = text.indexOf(word, reader.from);
+  if (from < 0 || from >= reader.to) throw new Error(`“${word}” is not on this page.`);
+  return reader.rects(from, from + word.length).map(({ x, y, w, h }) => ({ x: x + w / 2, y: y + h / 2 }));
+}, word);
+/** The first place where a word is, opened. */
+const turnTo = async (page: Page, words: string) => {
+  await page.evaluate((words) => {
+    const { reader } = window.pages;
+    const text = reader.volume!.chapters.flatMap((c) => c.blocks.map((b) => `${b.runs.map((r) => r.text).join('')}\n`)).join('');
+    reader.jump(text.indexOf(words));
+  }, words);
+  await expect.poll(() => page.evaluate(() => window.pages.open.leaf)).toBeNull();
+};
+
+test.describe('a word in the book', () => {
+  test('says what it means when somebody clicks on it, and turns no page', { tag: '@core' }, async ({ visit, page }) => {
+    const asked: string[] = [];
+    page.on('request', (r) => /words-|dictionary/.test(r.url()) && asked.push(r.url()));
+    await visit('reading/book/', { hash: 'the-time-machine' });
+    await opened(page, 'the-time-machine');
+    await chapter(page, 4);
+    const before = await at(page);
+    expect(asked, 'nobody needs a dictionary before the first word').toEqual([]);
+    const [spot] = await wordOn(page, 'showed you');
+    await page.mouse.click(spot!.x - 12, spot!.y);
+    // “Showed” is in no dictionary, and “show” is.
+    await expect(paper(page).getByRole('heading', { name: 'show', exact: true })).toBeVisible();
+    await expect(paper(page)).toContainText('verb');
+    await expect(paper(page).getByRole('link', { name: 'Open English WordNet' })).toHaveAttribute('href', /^https:\/\/en-word\.net\//);
+    await expect(volume(page).locator('.marks .found')).toHaveCount(1);
+    expect(await at(page)).toEqual(before);
+    // One page of the dictionary, or two if the word and its ending are on different ones.
+    expect(asked.filter((url) => /words-en/.test(url)).length).toBeLessThan(4);
+    await page.keyboard.press('Escape');
+    await expect(paper(page)).toBeHidden();
+    await expect(volume(page).locator('.marks .found')).toHaveCount(0);
+  });
+
+  test('says so if nobody knows it', async ({ visit, page }) => {
+    await visit('reading/book/', { hash: 'the-time-machine' });
+    await opened(page, 'the-time-machine');
+    await turnTo(page, 'Filby');
+    const [spot] = await wordOn(page, 'Filby');
+    await page.mouse.click(spot!.x, spot!.y);
+    await expect(paper(page)).toContainText('None of my dictionaries has this word.');
+  });
+
+  test('is one word, even if it goes on in the next line', async ({ visit, page }) => {
+    await visit('reading/book/', { hash: 'the-time-machine' });
+    await opened(page, 'the-time-machine');
+    await chapter(page, 4);
+    // The browser has broken one somewhere on these pages. Which one depends on the browser.
+    const broken = await page.evaluate(() => {
+      const { reader } = window.pages;
+      const text = reader.volume!.chapters.flatMap((c) => c.blocks.map((b) => `${b.runs.map((r) => r.text).join('')}\n`)).join('');
+      for (const { index, 0: word } of text.slice(reader.from, reader.to).matchAll(/\p{Ll}{6,}/gu)) {
+        const from = reader.from + index;
+        const rects = reader.rects(from, from + word.length);
+        if (rects.length === 2) return { word, spot: { x: rects[1]!.x + rects[1]!.w / 2, y: rects[1]!.y + rects[1]!.h / 2 } };
+      }
+      return null;
+    });
+    test.skip(!broken, 'no word is broken on these two pages');
+    await page.mouse.click(broken!.spot.x, broken!.spot.y);
+    await expect(paper(page)).toBeVisible();
+    await expect(volume(page).locator('.marks .found')).toHaveCount(2);
+  });
+
+  test('can be reached with the keyboard, one after the other', async ({ visit, page }) => {
+    await visit('reading/book/', { hash: 'banqueiro-anarquista' });
+    await opened(page, 'banqueiro-anarquista');
+    await turnTo(page, 'Tínhamos acabado de jantar');
+    const before = await at(page);
+    await volume(page).getByRole('button', { name: 'Words, and what they mean' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(paper(page)).toBeFocused();
+    // So many words come before that one on this page, and the slip begins with the first.
+    const many = await page.evaluate(() => {
+      const { reader } = window.pages;
+      const text = reader.volume!.chapters.flatMap((c) => c.blocks.map((b) => `${b.runs.map((r) => r.text).join('')}\n`)).join('');
+      return text.slice(reader.from, text.indexOf('acabado de jantar')).match(/\p{L}[\p{L}-]*/gu)!.length;
+    });
+    for (let i = 0; i < many; i++) await page.keyboard.press('ArrowRight');
+    await expect(paper(page).getByRole('heading', { name: 'acabar' })).toBeVisible();
+    await expect(paper(page)).toContainText('verbo');
+    await page.keyboard.press('ArrowLeft');
+    await expect(paper(page).getByRole('heading', { name: 'ter', exact: true })).toBeVisible();
+    expect(await at(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(volume(page).getByRole('button', { name: 'Words, and what they mean' })).toBeFocused();
+    // From here on, the arrows turn pages again.
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await at(page)).from).not.toBe(before.from);
+  });
+
+  test('says so when its page of the dictionary does not arrive, and looks again the next time', async ({ visit, page }) => {
+    await visit('reading/book/', { hash: 'the-time-machine', fine: /Failed to load|ERR_FAILED|TypeError|NetworkError|access control|JSHandle@object/i });
+    await opened(page, 'the-time-machine');
+    await chapter(page, 4);
+    await page.route(/words-en/, (route) => route.abort());
+    const [spot] = await wordOn(page, 'principles');
+    await page.mouse.click(spot!.x, spot!.y);
+    await expect(paper(page)).toContainText('did not arrive');
+    await page.unroute(/words-en/);
+    await page.keyboard.press('Escape');
+    await page.mouse.click(spot!.x, spot!.y);
+    await expect(paper(page).getByRole('heading', { name: 'principle', exact: true })).toBeVisible();
+  });
+});
+
+test.describe('a word in the book, on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a touch in the middle says what it means, and one at the edge still turns the page', { tag: '@core' }, async ({ visit, page }) => {
+    await visit('reading/book/', { hash: 'the-time-machine' });
+    await opened(page, 'the-time-machine');
+    await chapter(page, 4);
+    // Any word in the middle third will do. Which one it is depends on how the browser breaks the lines.
+    const spot = await page.evaluate(() => {
+      const { reader } = window.pages;
+      const text = reader.volume!.chapters.flatMap((c) => c.blocks.map((b) => `${b.runs.map((r) => r.text).join('')}\n`)).join('');
+      for (const { index, 0: word } of text.slice(reader.from + 200, reader.to).matchAll(/\p{Ll}{5,}/gu)) {
+        const all = reader.rects(reader.from + 200 + index, reader.from + 200 + index + word.length);
+        const x = all[0]!.x + all[0]!.w / 2;
+        if (all.length === 1 && x > 150 && x < 240) return { x, y: all[0]!.y + all[0]!.h / 2 };
+      }
+      throw new Error('There is no word in the middle.');
+    });
+    await page.touchscreen.tap(spot.x, spot.y);
+    await expect(paper(page).locator('ol').first()).toBeVisible();
+    await shows(page, 4, 0);
+    const box = (await paper(page).boundingBox())!;
+    expect(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844, 'it lies in the window').toBe(true);
+    expect(spot.y < box.y || spot.y > box.y + box.height, 'and not on the word').toBe(true);
+    await page.touchscreen.tap(360, 300);
+    await shows(page, 4, 1);
+    await expect(paper(page)).toBeHidden();
+  });
+
+  test('whoever holds a word gets to know it, wherever it stands', async ({ visit, page }) => {
+    await visit('reading/book/', { hash: 'the-time-machine' });
+    await opened(page, 'the-time-machine');
+    await chapter(page, 4);
+    // A finger that stays on a word selects it. No test can hold anything for that long, so this one selects it itself.
+    await page.evaluate(() => {
+      const { reader } = window.pages;
+      const text = document.querySelector('.volume .pane.on .text p')!.firstChild as globalThis.Text;
+      const from = text.data.indexOf('principles');
+      getSelection()!.setBaseAndExtent(text, from, text, from + 'principles'.length);
+      return reader.from;
+    });
+    await expect(paper(page).getByRole('heading', { name: 'principle', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => String(getSelection())), 'and it stays selected').toBe('principles');
+  });
+});
+
 /* Reading aloud ----------------------------------------------------------------------------------- */
 
 /** The computer reads, although somebody has recorded this one. */

@@ -29,6 +29,9 @@ export function close(a: string, b: string): boolean {
   return rest(a, i + 1) === rest(b, i + 1) || rest(a, i + 1) === rest(b, i) || rest(a, i) === rest(b, i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(a, i + 2) === rest(b, i + 2));
 }
 
+/** Words that say nothing about what somebody is looking for: “cards for two”, “convert to PDF”. */
+const SMALL = new Set(['a', 'an', 'the', 'for', 'of', 'to', 'in', 'on', 'with', 'and', 'my']);
+
 /** How well something fits what somebody has typed. Zero is perfect, and null is not at all. `whole` is the same without spaces. */
 function fits(it: Findable, text: string, words: string[], whole: string): number | null {
   if (it.plain === text || it.words.join('') === whole) return 0;
@@ -39,11 +42,11 @@ function fits(it: Findable, text: string, words: string[], whole: string): numbe
   if (it.words.some((w) => w.startsWith(text))) return 5;
   if (it.letters.startsWith(whole)) return 6;
   if (it.more.some((w) => w.startsWith(text))) return 7;
-  // All of the words, in any order.
-  if (words.length > 1 && words.every((w) => it.letters === w || it.words.some((v) => v.startsWith(w)) || it.more.some((v) => v.startsWith(w)))) return 8;
+  // All of the words that count, in any order.
+  if (text.includes(' ') && words.every((w) => it.letters === w || it.words.some((v) => v.startsWith(w)) || it.more.some((v) => v.startsWith(w)))) return 8;
   if (text.length > 2 && it.plain.includes(text)) return 9;
   // Somebody has mistyped it, or does not know how it is written.
-  if (text.length > 4 && words.length === 1 && it.words.some((w) => w.length > 4 && (close(w, text) || (w.length > text.length && close(w.slice(0, text.length), text))))) return 10;
+  if (text.length > 4 && !text.includes(' ') && it.words.some((w) => w.length > 4 && (close(w, text) || (w.length > text.length && close(w.slice(0, text.length), text))))) return 10;
   return null;
 }
 
@@ -51,8 +54,10 @@ function fits(it: Findable, text: string, words: string[], whole: string): numbe
 export function search<T extends Findable>(all: readonly T[], text: string, most = 8): T[] {
   const t = plainly(text);
   if (!t) return [];
-  const words = t.split(' ');
-  const whole = words.join('');
+  const typed = t.split(' ');
+  const some = typed.filter((w) => !SMALL.has(w));
+  const words = some.length ? some : typed;
+  const whole = typed.join('');
   const found: [rank: number, it: T][] = [];
   all.forEach((it, i) => {
     const rank = fits(it, t, words, whole);

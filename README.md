@@ -4,7 +4,7 @@ João Veríssimo's home on the web: the portfolio, and the place where the next 
 
 It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. Whoever is in a hurry presses `/`, or opens the card catalogue in the library, and types what they want: “crop”, “chess”, “squat”. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
 
-![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the games room, the CV, an open book, the chessboard, the back room, a hand of poker, the morning paper, and a round of Sueca](docs/the-house.webp)
+![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the kitchen, the games room, the CV, an open book, the piano, the chessboard, the back room, a hand of poker, the morning paper, and a round of Sueca](docs/the-house.webp)
 
 | Page | What it is |
 | --- | --- |
@@ -13,14 +13,15 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/rules/` | The house rules, on a brass stand: whom the house asks for something, and what stays in the browser. Whoever wants to know how well the house runs on their phone can find out there as well. |
 | `/key/` | The key to the house, on the table. Whoever takes it can open every room without the internet, and make an app out of the house. |
 | `/paper/` | The morning paper, folded on the same table. It has one story from every room that has something to say today: the workout that is due, how the cards of the day lie, what flies next, which exchanges are open, and the book somebody is in the middle of. |
-| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, one cuts films without making them any worse, one puts PDFs together and takes them apart, one fills them in and signs them, one makes them smaller, one makes and reads QR codes, and an X-ray shows what is hidden in a picture. Files never leave the computer, apart from the tube post, which is there to send them: straight to another device, or a note that can be read once. And a trunk takes what I keep in the house along to my other devices. |
+| `/workshop/` | **The workshop.** Every thing in it is a tool: random numbers, and everything one may want to do with pictures, videos and files. One of them says what a picture, a film or a sound knows about itself, one cuts films without making them any worse, one puts PDFs together and takes them apart, one fills them in and signs them, one makes them smaller, one makes and reads QR codes, one reads what is written on photos and scans, one records the screen, the camera or only a voice, and an X-ray shows what is hidden in a picture. A cabinet has drawers for developers: JSON, two texts next to each other, Base64, fingerprints and Unix time. Files never leave the computer, apart from the tube post, which is there to send them: straight to another device, or a note that can be read once. And a trunk takes what I keep in the house along to my other devices. |
 | `/gym/` | **The gym.** A wooden coach puts a workout together out of what to train, how long there is for it, and what to go easy on, and then does all of it along. |
-| `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. |
+| `/music/` | **The music room.** A crate of records, and a player where everything works: the needle, the speed, the volume, even pushing the record with a finger. It also plays links from YouTube. The grand piano teaches how to play it, from how to sit down to pieces with both hands. It waits for the right note and says what went wrong, and it can listen to a real piano, with a cable or with the microphone. |
 | `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles, and stacks of coins that show what comes of saving a little every month. Behind the round steel door is the one film I want to be reminded of. |
-| `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
-| `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. On the table is a press that makes a PDF out of an e-book, and an e-book out of a PDF. |
-| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to, or against somebody else, who only needs a link. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
-| `/backroom/` | **The back room.** Nobody sees it from the library: one of the books in the games room is loose, and whoever pulls it finds out what it is for. There is a table for Texas hold’em, for two to six people who each have a browser of their own. One of them opens it, and the others come by its link or its code. The chips are worth nothing. Next to it stands a small one for Sueca, two against two, the way every café in Portugal has them. The house plays wherever nobody sits, so one person is enough to begin. |
+| `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Whoever holds up their phone sees what is behind it. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
+| `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. Touch a word and a slip of paper says what it means, in English or in Portuguese. On the table is a press that makes a PDF out of an e-book, and an e-book out of a PDF, even if that is only pictures of pages. |
+| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to, or against somebody else, who only needs a link. Once a game is over, the house goes through it again and shows where it turned. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
+| `/kitchen/` | **The kitchen.** A box of recipes that work out their amounts for two or for nine, in grams or in cups, and go through every step in letters that can be read from the stove. Six of them came with the house, and everybody can write down their own: paste the lines, and the house reads them, in English and in Portuguese. There are as many timers as there are pots, and they ring wherever in the house somebody is. What several recipes need ends up on one shopping list, in the order of a shop. |
+| `/backroom/` | **The back room.** Nobody sees it from the library: one of the books in the games room is loose, and whoever pulls it finds out what it is for. There is a table for Texas hold’em, for two to six people who each have a browser of their own. One of them opens it, and the others come by its link or its code. The chips are worth nothing. Next to it stands a small one for Sueca, two against two, the way every café in Portugal has them. The house plays wherever nobody sits, so one person is enough to begin. In the other corner, there is one for Bisca, for two people with three cards each. |
 
 ## Running it
 
@@ -91,13 +92,14 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 
 ### What needs a server
 
-Two people who play chess or pool through a link need somewhere to put their moves, whoever plays poker or Sueca needs somebody to deal, and so do the ten best at pinball, pool and the patience of the day. Whatever goes from one device to another needs somebody in between as well. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
+Two people who play chess or pool through a link need somewhere to put their moves, whoever plays poker, Sueca or Bisca needs somebody to deal, and so do the ten best at pinball, pool and the patience of the day. Whatever goes from one device to another needs somebody in between as well. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
 
 | Function | What it keeps | How long |
 | --- | --- | --- |
 | `table.ts` | The moves of two people, and nothing about who they are | a week after the last move |
 | `poker.ts` | The cards, the chips, and what everybody at the table wants to be called. It shuffles, and tells nobody what they may not see. | a day after the last card |
 | `sueca.ts` | The same for four people, or for as many as there are and the house | a day after the last card |
+| `bisca.ts` | The same for two people, or for one and the house | a day after the last card |
 | `scores.ts` | Three letters and a number, ten times for each list. It plays every game once more before it believes anybody. | pinball and pool for good, the cards of the day for three days |
 | `mine.ts` | What I keep in the house, for my other devices. It gets there locked, and nothing in there can open it. | a year after something in it has changed |
 | `post.ts` | A note, locked as well, or where two devices can find each other. The files themselves never come by. | until somebody has read it, a week at most. For files, a quarter of an hour |
@@ -117,9 +119,9 @@ Two people who play chess or pool through a link need somewhere to put their mov
 | `src/data/neighbours.ts` | Everybody the house asks for something. No page gets through to anybody else. |
 | `src/data/contributions.json` | The GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months. |
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
-| `src/library/`, `src/study/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/`, `src/backroom/` | The rooms. |
+| `src/library/`, `src/study/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/`, `src/kitchen/`, `src/backroom/` | The rooms. |
 | `src/pages/` | The addresses. |
-| `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/backroom/poker/`, `src/backroom/sueca/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
+| `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/backroom/poker/`, `src/backroom/sueca/`, `src/backroom/bisca/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
 | `src/mine/` | The trunk: what goes along from one device to the next, how it gets locked, and what happens when two devices have both changed something. |
 | `src/post/` | The tube post: notes that can be read once, and the tube between two devices. |
 | `src/server/` | What all of them need: the door that only lets in what makes sense, the lock of the house, and the line to the database. |
@@ -157,14 +159,20 @@ Most of what this is built on is under the MIT licence: [three.js](https://three
 | [ExifReader](https://github.com/mattiasw/ExifReader) | MPL 2.0 | What a photo knows about itself. |
 | [magick-wasm](https://github.com/dlemstra/magick-wasm) | Apache 2.0 | Picture formats. |
 | [PDF.js](https://github.com/mozilla/pdf.js) | Apache 2.0 | Reading somebody's PDF, filling in its forms, and bringing its pages into another order. It only gets loaded for that. |
+| [Tesseract](https://github.com/tesseract-ocr/tesseract), by way of [tesseract.js-core](https://github.com/naptha/tesseract.js-core), and [what it knows](https://github.com/naptha/tessdata) about English and Portuguese | Apache 2.0 | Reading scans. It only gets loaded for that. There are eight small libraries inside of it, and their words are in `src/data/licences/tesseract-parts.txt`. |
 | [age-encryption](https://github.com/FiloSottile/typage) | BSD | Locking files. |
 | [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD | The stars, their names, the lines between them and the Milky Way. |
 | [world-atlas](https://github.com/topojson/world-atlas) | ISC | The coasts on the globe. |
+| [Open English WordNet](https://github.com/globalwordnet/english-wordnet) | CC BY 4.0 | What English words mean. What it doesn't know is from Webster's dictionary of 1913, which belongs to everybody. |
+| [Wikcionário](https://pt.wiktionary.org), by way of [Wiktextract](https://kaikki.org/dictionary/rawdata.html) | CC BY-SA 4.0 | What Portuguese words mean. `src/reading/words/pt/` stays under this licence and the next one, and not under the one of the house. |
+| [Dicionário Aberto](https://github.com/ambs/Dicionario-Aberto) | CC BY-SA 2.5 PT | The Portuguese words that Wikcionário doesn't have. It is Cândido de Figueiredo's dictionary of 1913. |
 | EB Garamond, Besley, Archivo | OFL 1.1 | Everything there is to read. |
 
 All of them want their own words to go along. The build puts these together at `/licences.txt`, see `src/lib/licences.ts`, and a test complains when something new comes without any.
 
-Every record says in its `record.json` whom the music belongs to, and why it may be here. Every book does the same in its `book.json`.
+Every record says in its `record.json` whom the music belongs to, and why it may be here. Every book does the same in its `book.json`, and every piece for the piano in its `piece.json`.
+
+How much a cup of flour weighs is from [FoodData Central](https://fdc.nal.usda.gov) of the US Department of Agriculture, which is in the public domain (CC0). The recipes in the kitchen are in my own words, and each of them says which pages I have compared the amounts with.
 
 ## The five that came before
 

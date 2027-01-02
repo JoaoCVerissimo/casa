@@ -86,7 +86,7 @@ export const test = plain.extend<{ copy: Copy }>({
 /** Without the internet, none of the neighbours answers either. */
 export const nobody: Answers = Object.fromEntries([...Object.keys(world), ...neighbours.flatMap((it) => it.answers ?? []).map((at) => new URL(at).host)].map((host) => [host, () => null]));
 /** What browsers say when there is nobody at the other end. Here that is the idea. */
-export const QUIET = /ERR_CONNECTION_REFUSED|ERR_FAILED|Failed to load resource|Failed to fetch|Could not connect|access control checks|Fetch API cannot load|CORS request did not succeed|Module source URI is not allowed|Loading failed for the|NetworkError|Load failed|An unknown error occurred when fetching the script/;
+export const QUIET = /ERR_CONNECTION_REFUSED|ERR_FAILED|Failed to load resource|Failed to fetch|Could not connect|access control checks|Fetch API cannot load|CORS request did not succeed|Module source URI is not allowed|Loading failed for the|NetworkError|Load failed|An unknown error occurred when fetching the script|A ServiceWorker intercepted the request and encountered an unexpected error/;
 
 export const sheet = (page: Page) => page.locator('[data-key] .sheet');
 /** Takes the key, and waits until the whole house has come along. */

@@ -1,0 +1,27 @@
+{
+  "title": "Ode to Joy",
+  "composer": "Ludwig van Beethoven",
+  "lived": [1770, 1827],
+  "year": "1824",
+  "level": 1,
+  "added": "2027-01-02",
+  "text": "The tune from the end of his last symphony. It goes up and down in steps, which is why everybody can sing it. In the third line both hands share the melody.",
+  "key": "C major",
+  "time": "4/4",
+  "speed": 100,
+  "right": [
+    "E4:q=3 E4 F4=4 G4=5 | G4=5 F4=4 E4=3 D4=2 | C4=1 C4 D4=2 E4=3 | E4:q.=3 D4:e=2 D4:h=2",
+    "E4:q=3 E4 F4=4 G4=5 | G4=5 F4=4 E4=3 D4=2 | C4=1 C4 D4=2 E4=3 | D4:q.=2 C4:e=1 C4:h=1",
+    "D4:q=2 D4 E4=3 C4=1 | D4=2 E4:e=3 F4=4 E4:q=3 C4=1 | D4=2 E4:e=3 F4=4 E4:q=3 D4=2 | C4=1 D4=2 -:h",
+    "E4:q=3 E4 F4=4 G4=5 | G4=5 F4=4 E4=3 D4=2 | C4=1 C4 D4=2 E4=3 | D4:q.=2 C4:e=1 C4:h=1"
+  ],
+  "left": [
+    "C3:w=5 | G3:w=1 | C3:w=5 | G3:w=1",
+    "C3:w=5 | G3:w=1 | C3:w=5 | G3:h=1 C3=5",
+    "G3:h=1 C3=5 | G3:h=1 C3=5 | G3:w=1 | -:h G3:h=1",
+    "C3:w=5 | G3:w=1 | C3:w=5 | G3:h=1 C3=5"
+  ],
+  "from": "Symphony No. 9, last movement, first played in 1824. It is in D major there.",
+  "rights": "Beethoven died in 1827, so it belongs to everybody. The arrangement is my own.",
+  "source": "https://en.wikipedia.org/wiki/Symphony_No._9_(Beethoven)"
+}

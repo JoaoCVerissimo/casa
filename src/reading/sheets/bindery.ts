@@ -2,11 +2,12 @@ import type { Desk, Hand } from '../../casa/desk';
 import { calmly, choice, field, fill, h, key, rise } from '../../casa/dom';
 import { catching, drop } from '../../casa/drops';
 import { keep } from '../../casa/keep';
-import { bytes, many } from '../../lib/numbers';
+import { bytes, many, plain } from '../../lib/numbers';
 import { Plainly } from '../../lib/plainly';
+import { surprise, type Tongue, TONGUES, USUAL } from '../../lib/scan/scan';
 import { bar } from '../../workshop/kit/bar';
 import { safe, saved } from '../../workshop/kit/files';
-import { asEpub, asPdf, type Found, type Goal, look, stop, warm } from '../bindery/bind';
+import { asEpub, asPdf, type Found, type Goal, look, readPages, stop, warm } from '../bindery/bind';
 import type { Paper, Size } from '../bindery/pages';
 import { wordsOf } from '../books';
 import { lookOfCard } from '../covers/look';
@@ -15,6 +16,7 @@ import type { News } from '../desk';
 import { shelve } from '../own/bring';
 import { filesIn } from '../own/store';
 import { type Item, shelf } from '../shelf';
+import type { Went } from '../text/scan';
 
 const TAKES = '.epub,.pdf,.txt,.md,.html,.htm,.xhtml,application/epub+zip,application/pdf,text/plain,text/html';
 const SORTS = { epub: 'An e-book', pdf: 'A PDF', page: 'A web page', plain: 'A text' } as const;
@@ -24,7 +26,21 @@ const PAPER: readonly (readonly [Paper, string, string])[] = [
   ['letter', 'Letter', 'What printers take in America'],
 ];
 const LETTERS: readonly (readonly [Size, string])[] = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']];
+/** What becomes of a page that is only a picture. */
+type Pages = 'words' | 'pictures';
+const PAGES: Record<Pages, string> = {
+  words: 'Its pages are pictures, as from a scanner. I can read them, and make a real book of what is on them: with letters as large as you like, and words you can look for. That takes a few seconds for each page. I do make mistakes, so the book says at its beginning that nobody has corrected it. Drawings and photos stay behind, and a page I cannot read goes in as a picture.',
+  pictures: 'Its pages are pictures, as from a scanner. So the e-book is made of pictures as well: nobody can search in it, or make its letters larger.',
+};
 const MAKES: Record<Goal, string> = { pdf: 'Make the PDF', epub: 'Make the e-book' };
+
+/** How well I have read it. */
+function went({ words, doubts, pictures }: Went): string {
+  const all = `I have read ${many(words, 'word')}. ${doubts ? `I am not sure of ${plain(doubts)} of them, and others may be wrong as well.` : 'I am quite sure of all of them, and some may be wrong all the same.'}`;
+  if (!pictures.length) return all;
+  const some = pictures.length > 6 ? `${plain(pictures.length)} pages are` : pictures.length === 1 ? `Page ${pictures[0]} is` : `Pages ${pictures.slice(0, -1).join(', ')} and ${pictures.at(-1)} are`;
+  return `${words ? `${all} ` : ''}${some} in there as ${pictures.length === 1 ? 'a picture' : 'pictures'}, because I could not read ${pictures.length === 1 ? 'it' : 'them'}.`;
+}
 
 /** Books that are made of words can be bound again. Recordings cannot, and neither can a book nobody has brought yet. */
 const binds = ({ look, card }: Item) => !look.waiting && card?.kind !== 'sound';
@@ -33,7 +49,7 @@ const binds = ({ look, card }: Item) => !look.waiting && card?.kind !== 'sound';
 export function mount({ body, tell }: Desk<News['bindery']>): Hand {
   const base = document.querySelector<HTMLElement>('.casa')?.dataset.base ?? '/';
   const place = body.closest<HTMLElement>('.place')!;
-  const my = keep('bindery', { paper: 'a5' as Paper, size: 'medium' as Size, goal: 'pdf' as Goal }, 'reading');
+  const my = keep('bindery', { paper: 'a5' as Paper, size: 'medium' as Size, goal: 'pdf' as Goal, pages: 'words' as Pages, tongue: USUAL }, 'reading');
   let here = false;
   /** Changes with every book, so that old answers can be told from new ones. */
   let turn = 0;
@@ -165,8 +181,15 @@ export function mount({ body, tell }: Desk<News['bindery']>): Hand {
         write();
       }, true).el,
       goal === 'pdf' && [paper.el, size.el],
+      words?.scanned && [
+        choice<Pages>('What its pages become', [['words', 'Words'], ['pictures', 'Pictures']], my.pages, (v) => {
+          my.pages = v;
+          write();
+        }, true).el,
+        my.pages === 'words' && choice<Tongue>('They are written in', TONGUES, my.tongue, (v) => (my.tongue = v), true).el,
+      ],
       sort === 'pdf' && h('p', { class: 'source' }, words?.scanned
-        ? 'Its pages are pictures, as from a scanner. So the e-book is made of pictures as well: nobody can search in it, or make its letters larger.'
+        ? PAGES[my.pages]
         : 'A PDF only knows where each letter stands. I put its lines back together to paragraphs and chapters, and leave out the page numbers. Tables and formulas may come out muddled.'),
       sort === 'page' && h('p', { class: 'source' }, 'Of a web page, only the words are in the file. Its pictures stay where they are.'),
       h('div', { class: 'row' }, make),
@@ -176,7 +199,8 @@ export function mount({ body, tell }: Desk<News['bindery']>): Hand {
   const bind = async () => {
     if (!found) return;
     const mine = ++turn;
-    const [it, to] = [found, goal];
+    let it = found;
+    const to = goal;
     const { title, author } = names();
     const doing = to === 'pdf' ? 'Setting the pages' : 'Binding the book';
     const report = (share: number) => {
@@ -190,6 +214,13 @@ export function mount({ body, tell }: Desk<News['bindery']>): Hand {
     working(doing);
     tell({ share: 0 });
     try {
+      const reads = to === 'epub' && it.words?.scanned && my.pages === 'words';
+      const read = reads && (await readPages(it, my.tongue, (n, of) => mine === turn && working(`Reading page ${n} of ${of}`), report, () => mine === turn));
+      if (mine !== turn) return;
+      if (read) {
+        working(doing);
+        it = { ...it, words: read.words };
+      }
       const made = to === 'pdf' ? await asPdf(it, { title, author, paper: paper.value, size: size.value }, report) : await asEpub(it, { title, author }, report);
       if (mine !== turn) return;
       const { blob, lost, pages } = made;
@@ -197,6 +228,7 @@ export function mount({ body, tell }: Desk<News['bindery']>): Hand {
       fill(out,
         saved(blob, name, ...(pages ? [many(pages, 'page')] : [])),
         lost > 0 && h('p', { class: 'source problem' }, `${many(lost, 'picture')} did not open, and ${lost === 1 ? 'is' : 'are'} missing.`),
+        read && h('p', { class: 'source' }, went(read.went), ' ', surprise(read.words.lang, my.tongue)?.says),
         onShelf(new File([blob], name, { type: blob.type })),
       );
       tell({ share: 1 });

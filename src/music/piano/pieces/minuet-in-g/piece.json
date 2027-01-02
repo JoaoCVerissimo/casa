@@ -1,0 +1,27 @@
+{
+  "title": "Minuet in G",
+  "composer": "Christian Petzold",
+  "lived": [1677, 1733],
+  "year": "around 1720",
+  "level": 4,
+  "added": "2027-01-02",
+  "text": "The first half of it. For a long time everybody thought it was by Bach, because it is in the notebook he made for his wife. Here both hands have something to say, and sometimes at the same time.",
+  "key": "G major",
+  "time": "3/4",
+  "speed": 104,
+  "right": [
+    "D5:q=5 G4:e=1 A4=2 B4=3 C5=4 | D5:q=5 G4=1 G4 | E5=3 C5:e=1 D5=2 E5=3 F#5=4 | G5:q=5 G4=1 G4",
+    "C5:q=4 D5:e=5 C5=4 B4=3 A4=2 | B4:q=3 C5:e=4 B4=3 A4=2 G4=1 | F#4:q=2 G4:e=3 A4=4 B4=5 G4=3 | A4:h.=4",
+    "D5:q=5 G4:e=1 A4=2 B4=3 C5=4 | D5:q=5 G4=1 G4 | E5=3 C5:e=1 D5=2 E5=3 F#5=4 | G5:q=5 G4=1 G4",
+    "C5:q=4 D5:e=5 C5=4 B4=3 A4=2 | B4:q=3 C5:e=4 B4=3 A4=2 G4=1 | A4:q=2 B4:e=3 A4=2 G4=1 F#4=2 | G4:h.=1"
+  ],
+  "left": [
+    "G3+B3+D4:h=5.3.1 A3:q=5 | B3:h.=4 | C4:h.=3 | B3:h.=4",
+    "A3:h.=5 | G3:h.=5 | D4:q=1 B3=2 G3=4 | D4=1 D3:e=5 C4=1 B3=2 A3=3",
+    "B3:h=2 A3:q=3 | G3=5 B3=3 G3=5 | C4:h.=2 | B3:q=3 C4:e=2 B3=3 A3=4 G3=5",
+    "A3:h=3 F#3:q=5 | G3:h=4 B3:q=2 | C4=1 D4=1 D3=5 | G3:h=2 G2:q=5"
+  ],
+  "from": "BWV Anh. 114, from the notebook of Anna Magdalena Bach.",
+  "rights": "Petzold died in 1733, so it belongs to everybody. These are his notes, and the fingers are mine.",
+  "source": "https://en.wikipedia.org/wiki/Minuets_in_G_major_and_G_minor"
+}

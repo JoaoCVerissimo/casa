@@ -234,13 +234,16 @@ export const place = (seat: number, inwards: number): [x: number, z: number] => 
 export const RUG = { x: X, z: TABLE.z + 0.02, wide: 4.5, deep: 3.3 } as const;
 box([RUG.x - RUG.wide / 2, 0, RUG.z - RUG.deep / 2], [RUG.x + RUG.wide / 2, 0.012, RUG.z + RUG.deep / 2], { sides: 'xXYzZ', fine: 9, skin: 'carpet', tag: 'rug' });
 
-/* The small table --------------------------------------------------------------------------------- */
+/* The small tables -------------------------------------------------------------------------------- */
 
 /** Square, the way every café in Portugal has them: for four people, forty cards, and something to drink. `cloth` is how far that goes. */
 /** The `rim` is how much higher the wood around the cloth is. */
 export const SMALL = { x: X - 2.64, z: -26.98, top: 0.74, half: 0.45, cloth: 0.372, rim: 0.006 } as const;
-{
-  const { x, z, top: high, half, cloth, rim } = SMALL;
+/** And an even smaller one in the other corner, for two people and three cards each. */
+export const PAIR = { x: X + 2.64, z: -26.98, top: 0.74, half: 0.4, cloth: 0.326, rim: 0.006 } as const;
+type Small = Record<keyof typeof SMALL, number>;
+/** What both have in common: the cloth, a frame around it, a drawer and four legs. */
+const small = ({ x, z, top: high, half, cloth, rim }: Small, tag: string) => {
   const square = (r: number, round: number) => {
     const k = r - round;
     return ([[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]] as const).flatMap(([a, b, q]) =>
@@ -248,7 +251,7 @@ export const SMALL = { x: X - 2.64, z: -26.98, top: 0.74, half: 0.45, cloth: 0.3
   };
   const slab = (outline: THREE.Vector2[], thick: number, bevel: number) =>
     new THREE.ExtrudeGeometry(new THREE.Shape(outline), { depth: thick - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2 }).rotateX(-Math.PI / 2).translate(0, bevel, 0);
-  box([x - cloth - 0.004, high - 0.02, z - cloth - 0.004], [x + cloth + 0.004, high, z + cloth + 0.004], { sides: 'Y', fine: 22, skin: BAIZE, tag: 'baize' });
+  box([x - cloth - 0.004, high - 0.02, z - cloth - 0.004], [x + cloth + 0.004, high, z + cloth + 0.004], { sides: 'Y', fine: 22, skin: BAIZE, tag });
   // The frame is four boards, and they meet in the middle of every corner.
   const [outer, inner] = [square(half, 0.045), square(cloth, 0.012)];
   for (let k = 0; k < 4; k++) {
@@ -265,35 +268,43 @@ export const SMALL = { x: X - 2.64, z: -26.98, top: 0.74, half: 0.45, cloth: 0.3
   for (const a of [-1, 1])
     for (const b of [-1, 1]) piece(rod([a * 0.018, 0, b * 0.018], [0, high - 0.04, 0], 0.0155, 12, 0.029, 5), [x + a * (in_ - 0.02), 0, z + b * (in_ - 0.02)], { skin: WOOD, along: 1 });
   box([x - half, high - 0.06, z - half], [x + half, high - 0.02, z + half], { sides: '', ghost: true, white: 0.08 });
-
-  // Two cups on the wood, out of everybody's way. One of them is still full.
-  for (const [a, b, full] of [[1, -1, 1], [-1, 1, 0]] as const) {
+};
+/** Cups on the wood, out of everybody's way. */
+const cups = ({ x, z, top: high, half }: Small, all: readonly (readonly [a: number, b: number, full: number])[]) => {
+  for (const [a, b, full] of all) {
     const at: Vec = [x + a * (half - 0.052), high + 0.006, z + b * (half - 0.052)];
     piece(turned([[0, 0], [0.026, 0], [0.045, 0.0062], [0.046, 0.0085], [0.043, 0.0075], [0.024, 0.002], [0, 0.002]], 26), at, { skin: CHINA });
     piece(turned([[0.013, 0.004], [0.016, 0.007], [0.0235, 0.026], [0.0265, 0.047], [0.0272, 0.048], [0.0255, 0.047], [0.0222, 0.026], [0.014, 0.011], [0, 0.01]], 22), at, { skin: CHINA });
     piece(new THREE.TorusGeometry(0.0105, 0.0028, 6, 12), [at[0] + 0.033, at[1] + 0.03, at[2]], { skin: CHINA });
     if (full) piece(new THREE.CircleGeometry(0.0245, 20).rotateX(-Math.PI / 2), [at[0], at[1] + 0.038, at[2]], { skin: COFFEE });
   }
-
-  /** Bent beech and a round seat. The back is one long piece of wood, from the floor up and down again. */
-  const chair = (dx: number, dz: number, turn: number) => {
-    const at = from({ x: x + dx, z: z + dz, turn });
-    const put = (shape: THREE.BufferGeometry, skin: Skin = DARK, way: 0 | 1 | 2 = 1) => piece(shape, at(0, 0, 0), { skin, turn, along: way });
-    put(turned([[0, 0.43], [0.176, 0.43], [0.196, 0.434], [0.203, 0.446], [0.2, 0.458], [0.184, 0.466], [0.168, 0.458], [0.08, 0.455], [0, 0.455]], 32), PANEL, 0);
-    const ring = Array.from({ length: 16 }, (_, i): Vec => [Math.cos((i / 16) * Math.PI * 2) * 0.158, 0.25, Math.sin((i / 16) * Math.PI * 2) * 0.158]);
-    put(bent(ring, 0.0085, 40, 7, true));
-    for (const s of [-1, 1]) put(rod([s * 0.182, 0, 0.172], [s * 0.135, 0.438, 0.128], 0.0115, 9, 0.0155, 3));
-    const both = (side: Vec[], crown: Vec): Vec[] => [...side, crown, ...side.map(([p, q, r]): Vec => [-p, q, r]).reverse()];
-    put(bent(both([[-0.196, 0, -0.232], [-0.176, 0.24, -0.186], [-0.166, 0.45, -0.158], [-0.17, 0.64, -0.196], [-0.142, 0.8, -0.232]], [0, 0.885, -0.25]), 0.0142, 64, 9));
-    put(bent(both([[-0.082, 0.45, -0.166], [-0.106, 0.6, -0.192]], [0, 0.752, -0.226]), 0.0102, 34, 8));
-    plan.part(x + dx, z + dz, turn, [0, 0.42, 0], [0.3, 0.02, 0.3], { sides: '', ghost: true });
-  };
-  const out = half + 0.12;
+};
+/**
+ * Bent beech and a round seat. The back is one long piece of wood, from the floor up and down again. Every corner of it has
+ * to be sent along with its light, and there are six of these chairs, so they have no more corners than anybody can see.
+ */
+const bentwood = ({ x, z }: Small, dx: number, dz: number, turn: number) => {
+  const at = from({ x: x + dx, z: z + dz, turn });
+  const put = (shape: THREE.BufferGeometry, skin: Skin = DARK, way: 0 | 1 | 2 = 1) => piece(shape, at(0, 0, 0), { skin, turn, along: way });
+  put(turned([[0, 0.43], [0.176, 0.43], [0.196, 0.434], [0.203, 0.446], [0.2, 0.458], [0.184, 0.466], [0.168, 0.458], [0.08, 0.455], [0, 0.455]], 28), PANEL, 0);
+  const ring = Array.from({ length: 16 }, (_, i): Vec => [Math.cos((i / 16) * Math.PI * 2) * 0.158, 0.25, Math.sin((i / 16) * Math.PI * 2) * 0.158]);
+  put(bent(ring, 0.0085, 26, 5, true));
+  for (const s of [-1, 1]) put(rod([s * 0.182, 0, 0.172], [s * 0.135, 0.438, 0.128], 0.0115, 9, 0.0155, 3));
+  const both = (side: Vec[], crown: Vec): Vec[] => [...side, crown, ...side.map(([p, q, r]): Vec => [-p, q, r]).reverse()];
+  put(bent(both([[-0.196, 0, -0.232], [-0.176, 0.24, -0.186], [-0.166, 0.45, -0.158], [-0.17, 0.64, -0.196], [-0.142, 0.8, -0.232]], [0, 0.885, -0.25]), 0.0142, 40, 6));
+  put(bent(both([[-0.082, 0.45, -0.166], [-0.106, 0.6, -0.192]], [0, 0.752, -0.226]), 0.0102, 22, 6));
+  plan.part(x + dx, z + dz, turn, [0, 0.42, 0], [0.3, 0.02, 0.3], { sides: '', ghost: true });
+};
+{
+  small(SMALL, 'baize');
+  // One of them is still full.
+  cups(SMALL, [[1, -1, 1], [-1, 1, 0]]);
+  const out = SMALL.half + 0.12;
   // Whoever sat on the first one has just got up.
-  chair(0.1, out + 0.2, Math.PI - 0.38);
-  chair(out, 0.02, -Math.PI / 2 + 0.05);
-  chair(-0.03, -out, 0.04);
-  chair(-out, -0.01, Math.PI / 2 - 0.07);
+  bentwood(SMALL, 0.1, out + 0.2, Math.PI - 0.38);
+  bentwood(SMALL, out, 0.02, -Math.PI / 2 + 0.05);
+  bentwood(SMALL, -0.03, -out, 0.04);
+  bentwood(SMALL, -out, -0.01, Math.PI / 2 - 0.07);
 }
 
 /* Along the walls -------------------------------------------------------------------------------- */
@@ -361,6 +372,15 @@ for (const [x, y, z, side] of [[X - 1.92, 1.98, north, 0], [X + 1.92, 1.98, nort
   SCONCES.push({ at: [x + dx, y, z + dz] });
 }
 
+/* The one for two -------------------------------------------------------------------------------- */
+
+// It came last, so it is down here: every board before it has the grain it has always had.
+small(PAIR, 'pair');
+cups(PAIR, [[-1, 1, 1]]);
+// The armchair is right behind the first one, so that one has been pushed the other way.
+bentwood(PAIR, -0.12, PAIR.half + 0.26, Math.PI + 0.3);
+bentwood(PAIR, 0.02, -PAIR.half - 0.12, -0.05);
+
 /* Light ------------------------------------------------------------------------------------------ */
 
 plan.finish({
@@ -377,7 +397,7 @@ plan.finish({
   ],
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [1, 'bounced'], [2, 'direct'], [2, 'bounced']],
   probes: () => ({
-    poker: [TABLE.x, TABLE.top + 0.12, TABLE.z], sueca: [SMALL.x, SMALL.top + 0.12, SMALL.z], lamp: [TABLE.x, LAMP.y + 0.3, TABLE.z + 0.55], under: [TABLE.x, LAMP.y - 0.35, TABLE.z],
+    poker: [TABLE.x, TABLE.top + 0.12, TABLE.z], sueca: [SMALL.x, SMALL.top + 0.12, SMALL.z], bisca: [PAIR.x, PAIR.top + 0.12, PAIR.z], lamp: [TABLE.x, LAMP.y + 0.3, TABLE.z + 0.55], under: [TABLE.x, LAMP.y - 0.35, TABLE.z],
     sconce: [X - 1.92, 2.0, north + 0.42], reading: [READING.x - 0.1, READING.y + 0.32, READING.z + 0.16], clock: [CLOCK.x, CLOCK.y, north + 0.3],
   }),
 });

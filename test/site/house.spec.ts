@@ -25,12 +25,12 @@ test.describe('walking around', () => {
   test('with nothing but a keyboard', { tag: '@core' }, async ({ visit }) => {
     const page = await visit();
     const said: (string | undefined)[] = [];
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 16; i++) {
       await tab(page);
       said.push(await page.evaluate(() => (document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!).trim()));
     }
-    expect(said.slice(0, 14)).toEqual(['Find something/', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'The games room', 'The study', 'House rules', 'The key', 'The morning paper', 'GitHub', 'LinkedIn']);
-    expect(said[14]).toMatch(/^It is 15:00 in Lisbon/);
+    expect(said.slice(0, 15)).toEqual(['Find something/', 'The workshop', 'The gym', 'The music room', 'The finance room', 'The planetarium', 'The reading room', 'The games room', 'The study', 'The kitchen', 'House rules', 'The key', 'The morning paper', 'GitHub', 'LinkedIn']);
+    expect(said[15]).toMatch(/^It is 15:00 in Lisbon/);
 
     await page.locator('.here [data-spot="rules"]').focus();
     await page.keyboard.press('Enter');

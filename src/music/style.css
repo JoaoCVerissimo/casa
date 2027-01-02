@@ -2,7 +2,11 @@
 [data-music='player'] {
   --free: 50dvh;
 }
-/* Lies over the record player and the crate, for whoever wants to touch them. */
+/* The piano gets less: on a phone it gets played on the sheet, and that has to have room for the music and the keys. `piano/place.ts` knows this one. */
+[data-music='piano'] {
+  --free: 27dvh;
+}
+/* Lies over the record player, the crate and the piano, for whoever wants to touch them. */
 [data-music] .touch {
   position: sticky;
   top: 0;
@@ -104,6 +108,22 @@ html:not(.live) [data-music] .touch {
 }
 @media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
   .live [data-music='player'] .sheet {
+    width: auto;
+  }
+}
+
+/* A line of music wants to be long, and so does a keyboard. */
+.live [data-music='piano'] .sheet {
+  width: min(760px, 56vw);
+}
+@media (max-width: 920px) {
+  .live [data-music='piano'] .sheet {
+    /* As far as the way back. */
+    width: calc(100vw - 304px);
+  }
+}
+@media (max-width: 920px) and (min-height: 561px), (max-width: 920px) and (orientation: portrait) {
+  .live [data-music='piano'] .sheet {
     width: auto;
   }
 }

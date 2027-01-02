@@ -69,7 +69,7 @@ export function chess(casa: Casa, renderer: THREE.WebGLRenderer): Place {
 
   /** Sends everybody to where they should be. Nobody goes further than they have to. */
   function settle(atOnce = false): void {
-    const { board } = game.game;
+    const { game: { board }, last } = game.shown;
     const free: number[] = [];
     const idle = new Set(men);
     for (let at = 0; at < 128; at++) {
@@ -78,7 +78,6 @@ export function chess(casa: Casa, renderer: THREE.WebGLRenderer): Place {
       if (man) idle.delete(man);
       else free.push(at);
     }
-    const { last } = game;
     for (const at of free) {
       const piece = board[at]!;
       const [side, sort] = [Math.sign(piece) as 1 | -1, Math.abs(piece)];
@@ -147,7 +146,8 @@ export function chess(casa: Casa, renderer: THREE.WebGLRenderer): Place {
       put(marks, n, x, TOP + 0.0005, z, nobody, Q);
       marks.setColorAt(n++, colour);
     };
-    if (game.last !== null && here) for (const at of [from(game.last), to(game.last)]) on(at, GONE);
+    const { last } = game.shown;
+    if (last !== null && here) for (const at of [from(last), to(last)]) on(at, GONE);
     on(game.checked, DANGER);
     on(game.picked, PICKED);
     if (game.over !== null && game.over !== game.picked && (game.goes(game.over).length || game.goes(game.picked ?? -1).some((m) => to(m) === game.over))) on(game.over, OVER);

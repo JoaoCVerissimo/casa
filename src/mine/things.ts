@@ -56,6 +56,8 @@ export const THINGS: Record<string, Rule> = {
   'gym:list': whole,
   // Where somebody is in a book is where they have read last.
   'reading:places': parts({ all: each(later('when')) }),
+  // A lesson that is done stays done, wherever that was. What somebody knows about a piece is what they have played last.
+  'music:piano': parts({ done: each(), pieces: each(later('when')) }),
   'workshop:savings': whole,
   'finance:list': whole,
   'games:chess': whole,
@@ -70,6 +72,11 @@ export const THINGS: Record<string, Rule> = {
   // The same chair at a table in the back room, no matter which device somebody sits down with.
   'backroom:poker': parts({ keys: each() }),
   'backroom:sueca': parts({ keys: each() }),
+  'backroom:bisca': parts({ keys: each() }),
+  // A recipe stays the way somebody has written it last. Whatever is thrown away on one of them can be taken back on all.
+  'kitchen:recipes': parts({ mine: each(later('changed')), bin: each() }),
+  // One writes it at the table, the other one ticks it off in the shop.
+  'kitchen:list': parts({ recipes: each(), own: each(), ticked: each() }),
 };
 /** What that is, for whoever wants to know. */
-export const SAYS = 'Your workouts, where you are in every book, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';
+export const SAYS = 'Your workouts, where you are in every book, how far you are at the piano, your recipes and your shopping list, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';

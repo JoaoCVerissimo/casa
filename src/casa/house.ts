@@ -20,6 +20,7 @@ export const DOORS = {
   reading: { x: -6.4, y: STOREY },
   games: { x: 6.4, y: 0 },
   study: { x: 0, y: 0 },
+  kitchen: { x: 0, y: STOREY },
 } as const;
 export type DoorId = keyof typeof DOORS;
 /** The same doors the way they stand: one floor above the other, and each of them from left to right. */

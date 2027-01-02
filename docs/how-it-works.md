@@ -148,6 +148,23 @@ There are not many possible wishes, so `test/training.test.ts` simply goes throu
 
 A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`. While nothing moves, that thread sleeps, and the page does the arithmetic itself. Both count the words between them, so that nothing gets lost when one takes over from the other.
 
+## The piano
+
+The grand piano in the music room teaches how to play. Everything that is arithmetic is in files without a browser in them, so nearly all of it can be tested without making a sound: `notes.ts` knows the keys, `score.ts` reads a piece, `follow.ts` judges, `reach.ts` knows what a hand can do, `print/staff.ts` says where every dot goes, and `sound/` makes and recognises notes. What does need a browser is in `practise.ts`, `stand.ts` and the sheet.
+
+- **It waits first, and counts later.** `Patient` stands still until the right key is down, and says where that is from the wrong one. `Timed` goes on with the beat. Somebody who still looks for the keys learns nothing from being late, so a lesson only begins with the beat if it is about time.
+- **Everything that can be played goes through `hub.ts`**: the mouse, fingers, the keys of the computer, the keys in the room, a cable and the microphone. Whoever judges doesn’t know where a note comes from.
+- **The sound is made here, not recorded.** An organ has partials that are exactly two and three times as high as the lowest one. Strings are stiff, so theirs are a bit too high, and they fade, the high ones sooner, fast at first and then slowly. `strings.ts` works that out for thirty notes, in a worker, and the keys in between borrow one and turn it a little. Recordings of a whole piano would be many megabytes.
+- **Time has one clock**, and that is the one of the loudspeakers. Sounds are handed over a seventh of a second ahead, so a busy page doesn’t stumble. `heardAt` says when a note really leaves the loudspeakers, and that is what somebody gets compared with. Otherwise everybody with wireless headphones would be late.
+- **The notes are drawn as they are needed.** `engrave` says where everything goes and `draw` makes an SVG of it, so a phone gets fewer bars in a line instead of a smaller picture. Below it, all of it is also there in words.
+- **On a phone each hand gets a keyboard of its own**, one above the other, as soon as a white key would be narrower than 27 pixels.
+- **The pedal is explained but not judged.** With a mouse there is no foot, and the microphone can’t hear one.
+- **What somebody has done travels in the trunk**: which lessons, how fast a piece went, and which bars need another look. How they like the page stays on the device. Nobody counts days in a row.
+
+**The microphone hears one note at a time.** `pitch.ts` looks for the time after which a sound repeats itself. A chord doesn’t repeat itself in a way that says what is in it, so of a chord one right note is enough, and the sheet says so. A note that still sounds gets taken away before the next one is named, because a C and an E together repeat themselves like a much lower C. I measured that with 116 pairs of notes from `strings.ts` where the first was held a tenth of a second too long, with a bit of hiss: 75 were wrong before, and 13 are now. All of those are an octave or a twelfth above a note that hasn’t gone yet, and there it says nothing, or hears the old one again. With the pedal down it is not to be relied on. All of this was measured with notes that the house has made, not with a real piano in a real room. While it listens the house keeps quiet, or it would hear itself.
+
+**A cable** needs Web MIDI, which Safari doesn’t have. The sheet says so instead of showing a button that does nothing. The browser only asks for either of them after somebody has pressed the button, and both are let go as soon as they leave the piano. `vercel.json` allows the microphone to this site and nobody else. It doesn’t name `midi`, because whatever isn’t named there is allowed to the site itself anyway.
+
 ## Prices
 
 Nobody gives away the prices of a stock exchange to be shown on a page. So there are two kinds in the finance room, and everything says which one it is.
@@ -163,6 +180,7 @@ Everything in the planetarium is where it really is, and most of that gets worke
 
 - **Stars** don't move, so they are a file: 5,044 of them in 30 KB, made by `scripts/sky.mjs`. `Dome` turns them to where they are at that moment.
 - **The sun, the moon and the planets** come from Astronomy Engine, see `src/planetarium/sky/heaven.ts`. `tonight.ts` finds out what comes next: nightfall, eclipses, shooting stars.
+- **The sky behind a phone** follows what the phone says about how it is held. `src/planetarium/held/aim.ts` turns that into a way to look, and its test puts it back together the long way. Android counts from the north. An iPhone counts from wherever it was and has a compass next to that, which only means something while the phone is fairly flat, so that is when `phone.ts` listens to it, and the rest of the time the phone knows better how far somebody has turned. Compasses point to the magnetic north, and that is off by a degree or two in Lisbon and by more than ten in New York. Instead of guessing, the sky can be pushed to the side until it fits.
 - **Missions** follow paths by JPL. A browser can't ask for those, so `scripts/refresh-space.mjs` does, and keeps only as many points as it takes to stay within a millimetre on the table. Things in the future change now and then, so it is worth running once in a while.
 - **Satellites** come from CelesTrak as a handful of numbers each, and satellite.js knows where that puts them. After a few weeks these numbers are worth nothing, so nobody gets shown a place that is only guessed.
 - **Launches** come from the Launch Library. It allows 15 questions an hour, so `sparing` in `src/lib/ask.ts` keeps every answer for a while, and shows an old one rather than none. It also guesses the catalogue number of something that has only just been launched, and is wrong at times. `src/planetarium/live/whose.ts` notices, because a satellite has to fly over the place it was launched from.
@@ -182,13 +200,19 @@ An e-book, a web page, a PDF and a plain text all become the same thing: chapter
 
 While somebody reads, or the film in the vault is on, `talk.on` in `src/casa/talk.ts` is true, and everything else that makes a sound gets softer.
 
+**What a word means** is on a slip of paper, see `src/reading/book/slip.ts`. Both dictionaries belong to the house, `src/reading/words/`, so nobody else ever hears which word it was. There are some 130,000 words in the English one and 170,000 in the Portuguese one, about 4.7 MB each. They are cut into 160 pieces of 30 KB, and only the piece with the word in it gets sent for. `scripts/words.ts` makes them out of four open dictionaries, two new ones and two of 1913 for what the new ones have forgotten, which is a lot of what old books are made of. The slip says which one is speaking.
+
+- **Where to touch.** On a phone the outer thirds of a page turn it, and that stays so, because nobody should have to aim to turn a page. A touch in the middle looks a word up, and so does holding any word, wherever it is, until it is marked. The slip has arrows that go to the word before and after. With a mouse a click is enough, unless somebody is being read to. Then a click still means “read from here”. With a keyboard there is a button, and then the arrows.
+- **From “went” to “go”.** `bases.ts` knows how words change, in both languages, and only offers guesses. What counts is whether the dictionary has one of them. A word that is broken across two lines or two pages is one word, because letters are counted and lines are not.
+- **If it isn't in there, the slip says so.** I let it read four books from the shelf, and it knew all but about one in a hundred of the words on a page. Most of the rest were names.
+
 **What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that ever leaves the computer. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
 
 **The bindery** makes a PDF out of an e-book, and an e-book out of a PDF, in a worker of its own, see `src/reading/bindery/`. It opens a book the same way the shelf does, so whatever the reading room understands can be bound:
 
 - **To paper.** `pages.ts` sets the pages itself, because a browser can only print through its own window. `lines.ts` looks at a whole paragraph before it breaks its first line, so that no line ends up full of holes. A page doesn't end with a heading, or with a single line of a paragraph. What comes out has real letters that can be searched and copied, a table of contents, and links that work. The fonts in `letters/` have Latin, Greek and Cyrillic. Everything else, like Chinese, Arabic or a cat, gets drawn by the browser and goes in as a small picture of itself, with the letter behind it, so it can still be searched.
 - **To an e-book.** A PDF doesn't know what a paragraph is. It only knows where each letter is. `src/reading/text/print.ts` and `pdf.ts` work out the rest: paragraphs that go on across pages, headings, what is a footer and not part of the story, and where the pictures were. `write.ts` puts it into an EPUB. `pnpm bind` uses the same one.
-- **A scan** has no letters at all, only photographs of them. Nobody in here can read those, so the e-book gets a picture for every page, and the sheet says so.
+- **A scan** has no letters at all, only photographs of them. Somebody has to read those first, see “Reading what was scanned”. What comes out of that goes the same way as the letters of any other PDF, so it ends up with paragraphs and chapters (`src/reading/text/scan.ts`). Such a book is a guess, and in ten years nobody will know that any more. So it says so itself, on its first page, with the number of words it was not sure of. A page nobody can read goes in as a picture. Whoever doesn't trust all this gets pictures of all the pages, as before.
 
 Making a book there and back again should change nothing, so a test does just that with two whole books. What is in them has to be the same, letter for letter.
 
@@ -234,15 +258,69 @@ PDF.js reads PDFs, and it can fill in a form. It can't put a signature on a page
 
 `test/paper.ts` makes PDFs out of a few lines, for tests that need one with something special in it.
 
+## Reading what was scanned
+
+`src/lib/scan/` reads the words on a picture of a page. The workshop uses it, and so does the bindery. What reads is [Tesseract](https://github.com/tesseract-ocr/tesseract), in a worker. I only took its core, and not the package that most people use with it: that one sends for its parts somewhere else unless it is told not to, and brings eight more packages along, to do what `scan.worker.ts` does by itself. The core, and what it knows about a language, come from the house: 4 MB for English, 2.5 MB for Portuguese, 5.5 MB for both. Nobody sends for that before there is a page to read, and it only goes into the pocket together with the other large engines.
+
+**Nearly everything is decided before it starts reading.** Tesseract learned from clean and level pages, and somebody with a phone has neither. So `light.ts` does three things first:
+
+- **The grain goes.** In the dark, a camera sees dots that are not there. With too many of them, Tesseract takes the whole page for a photo of something, and reads nothing.
+- **The light becomes even.** The brightest dots around a place say how much light there is, and everything gets measured against that. So a shadow is gone, and so is the yellow of old paper.
+- **The lines get level.** It tries some hundred angles, and takes the one where the feet of the letters lie in the neatest rows. That also tells whether a page lies on its side. Upside down looks just as neat, so there it has to read the page both ways, and it only does that if it understood next to nothing.
+
+I have drawn the same two pages, one in English and one in Portuguese, the way a camera would see them in thirteen situations, and counted the wrong letters:
+
+| The page is | As it is | Only level | Level, and even light |
+| --- | --- | --- | --- |
+| clean | 0 % | 0 % | 0 % |
+| crooked by 5 degrees | 0.2 % and 48 % | 0 % | 0 % |
+| crooked by 9 degrees | 100 % | 0 % | 0 % |
+| half in the shadow | 9 % and 6 % | 9 % and 6 % | 0 % |
+| a photo: crooked, a shadow, little light | 79 % and 72 % | 100 % | 0 % and 0.1 % |
+| a bad photo: the same, and darker | 100 % and 96 % | 100 % | 0.4 % |
+| on a dark table | 92 % and 100 % | 0.4 % | 0.4 % |
+
+So neither of them is enough on its own. Real pages are worse than mine: they are bent, and printed on bad paper. What it can't do is flatten a page that is curved, or one that was photographed from the side.
+
+**It expects English and Portuguese at once**, unless somebody says otherwise. Reading Portuguese as English gets every accent wrong, and Tesseract is quite sure of it. Expecting both gave the same results on my pages as expecting the right one, in about the same time. If a page looks like another language, the sheet says so after the first one.
+
+**How sure it is** comes from Tesseract, for each word. Below 80 of 100 a word gets underlined, and the sheet leads from one to the next. Whoever changes a word has taken care of it. A line below 35 is a stain or a drawing, and it stays out, but the sheet says how many there were. It can also be quite sure and wrong, and the sheet says that as well.
+
+**Two hundred pages** go one after the other. While one is being read, the next one gets drawn, and nobody keeps more than these two. Whoever stops keeps what has been read until then. Stopping ends the worker, and that gives all of its memory back. I have read twenty-four pages in one go, and from the sixth one on Tesseract had 36 MB and did not ask for more. I have not read two hundred.
+
 ## QR codes
 
 `qr.ts` in `src/workshop/kit` makes a code, and before anybody gets it, it reads its own code back. The camera and a photo go through the same reader. What it finds is only shown: an address never opens by itself, because nobody can see where a code leads before reading it.
+
+## A developer’s drawers
+
+Five small tools on one page, because whoever needs one of them usually needs the next one a minute later. Each has its own file in `src/workshop/tools/drawer`, and its sums are in `kit`. All the work is done in a worker. An answer that comes after the next question is thrown away, and a long one only shows its beginning. Copying and saving still take all of it.
+
+`json.ts` reads JSON itself, and never makes anything out of it. A browser would turn `12345678901234567890` into another number, and if a name is there twice, it would throw one away. Here every number, name and string stays as somebody has written it, and only the space between them changes. It also knows what it was expecting when something goes wrong. What browsers say then is different in each of them, and some don't say where.
+
+`compare.ts` looks for the shortest way from one text to the other, which is what Myers wrote down in 1986. With two long texts that have nothing in common that takes forever. So it gives up at some point, and holds on to the lines that are there exactly once on both sides. The answer is still right then, only not always the shortest. A changed line says so with a sign and a word, and what is different in it is crossed out or underlined. Red and green are only on top of that.
+
+`stamps.ts` gets the other way around from a browser, because browsers only know what time it is somewhere at a given moment, and not which moment that was. So it tries every offset there is around that day. Once a year nothing fits, because the clocks skipped that hour, and once a year two do. The sheet says both.
+
+MD5 and SHA-1 are only in there to check old files with. They are labelled, because somebody can make a second file with the same one.
+
+## Recording
+
+`recorder.ts` asks for nothing before somebody has pressed the key, and switches everything off as soon as they stop, leave the sheet or close the page. Whoever takes too long to say yes may find that nobody is there any more, and then what comes is switched off right away. While it goes on, a lamp is lit on the thing in the room, there is a sign on the sheet, and a dot in the title for whoever looks at another tab.
+
+A browser writes a recording as it goes, and at its beginning it can't know how long it is going to be. What comes out often has no length, and many players can't wind it forward. So the same picture and the same sound go into a new box afterwards, the same way as in a clean copy. Nothing gets saved a second time. If that fails, the sheet hands over the first one and says so.
+
+It takes an MP4 if the browser can write one, because that plays nearly everywhere. A window can be made larger in the middle of a recording, though, and a phone can be turned around, and an MP4 then has pictures of two sizes in it. So those two become a WebM where that is possible.
+
+`Permissions-Policy` in `vercel.json` allows this house the camera and the microphone, and nobody it shows in a frame. If it says `camera=()`, a browser says no before it asks anybody. `pnpm dev` doesn't send it, so try that with `pnpm build && pnpm preview`.
 
 ## Games
 
 In the games room, three look at the same game: the table, the sheet next to it, and the keyboard. None of them knows about the others. Each game is one object (`match.ts`, `game.ts` or `play.ts`), and whoever wants to know when something has changed asks it with `hear`.
 
 - **Chess** thinks in a worker, so that nothing stutters meanwhile (`chess/think.ts`). It looks a number of moves ahead, and how many depends on what somebody has asked for. The gentler it plays, the more often it takes a move that is only nearly the best one.
+- **Looking back at a game of chess** is the same engine, and it has to be careful with what it says (`chess/hindsight.ts`). It begins with the last position and goes back to the first one, because whatever it has found out about the end helps with what came before. After that, it takes a second and longer look at the few moves that seem to matter, at the one that was played just as long as at the one it likes better. It only calls something a mistake if the scales have clearly tipped, and by more than that if it can't say what was lost. Moving from 9 to 11 pawns ahead is no mistake, so it counts what somebody's chances were, and not pawns. Long sacrifices are beyond it: in one of the most famous games there are, it takes a brilliant move for a bad one, and the sheet says that this can happen. A slow phone looks less closely, and at fewer moves a second time. So a game of eighty moves takes about half a minute, and less than a whole one on a computer that is eight times slower than mine. It misses more there.
+- **Nobody gets help.** There is nothing to look back at before the game is over. It happens on a copy of the moves (`chess/lookback.ts`), so the game itself never knows about it, and if somebody takes their last move back, all of it is gone.
 - **Pool and pinball** calculate a thousand steps a second or more, no matter how many pictures the screen shows. So the same shot ends in the same way on a slow screen and on a fast one. On the billiard table the balls really slide, roll and spin, and the tests compare that with what physics says about them: whoever is hit in the middle rolls with five sevenths of its speed in the end.
 - **Patience** can't always be won, and nobody can tell from looking at it. So `scripts/deals.ts` has played thousands of deals to the end, and `patience/deals.ts` only has those that can be won, a year of them for each way to play. If the way of shuffling changes, the script has to run again. A test would notice.
 - **Where to stand** is not written down anywhere. `fit.ts` goes as close as it can while the whole board stays in the free part of the window, and that is a different spot on every phone.
@@ -262,9 +340,9 @@ Two people play at a table that lies on a server, see `src/games/together/`. The
 
 ### The back room
 
-Up to six people sit at the table for poker, and four at the one for Sueca, see `src/backroom/`. Both borrow from the other tables how often to ask (`Asker` in `games/together/asker.ts`). The rest is different, because here somebody has secrets. What both have in common is in `table/`: how somebody gets a chair and keeps it, and how a slip gets written.
+Up to six people sit at the table for poker, four at the one for Sueca, and two at the one for Bisca, see `src/backroom/`. All of them borrow from the other tables how often to ask (`Asker` in `games/together/asker.ts`). The rest is different, because here somebody has secrets. What they have in common is in `table/`: how somebody gets a chair and keeps it, and how a slip gets written.
 
-- **The server is the dealer.** `game.ts` in each of the two folders has the rules, and only runs there. It shuffles with dice that nobody can predict, and `seen` in the `service.ts` next to it is the only place that decides who gets sent which card. A browser never gets one that its owner may not see, so there is nothing to find for whoever looks behind the scenes. A test listens to everything that both of them are told.
+- **The server is the dealer.** `game.ts` in each of the folders has the rules, and only runs there. It shuffles with dice that nobody can predict, and `seen` in the `service.ts` next to it is the only place that decides who gets sent which card. A browser never gets one that its owner may not see, so there is nothing to find for whoever looks behind the scenes. A test listens to everything that both of them are told.
 - **One slip at a time.** There is no list of moves, because that would give the cards away. The whole table is one slip with a number, and whoever does something writes the next one (`write`). If two do so at the same moment, one of them finds that number taken, and looks again.
 - **Nothing happens by itself.** No clock runs on the server between two questions. Whoever asks next makes up for what should have happened meanwhile (`tick`): somebody was too slow, or it is time for the next hand.
 - **Everybody sees the table from their own chair.** `layout.ts` turns it around, and has two sizes: the whole table, and a closer one for a phone. A test makes sure that nothing in there lies on top of anything else.
@@ -277,9 +355,16 @@ Sueca has a few things of its own:
 
 - **The house takes every chair that is free.** Four people are hard to find, so one is enough. Whoever comes later takes over from the house, cards and all, and whoever leaves gives them back. But nobody gets to see two hands in one round: until it is over, somebody can only come back to the chair they had (`bound`).
 - **The house doesn't cheat.** `house.ts` gets what somebody on that chair could know, and nothing else. It imagines ways the other cards could lie that fit everything that has been played, a few dozen of them, plays each to the end, and takes the card that does best. A test gives it other cards behind its back and expects the same answer. It wins about two games out of three against somebody who follows good habits without counting cards.
-- **The server is ahead of everybody.** It plays for the house as soon as somebody has put down a card, and sends all of it at once. `host.ts` in the browser puts one card after the other on the table, with a moment to look at each trick. The time that takes is in `round.ts`, because the server has to know it as well: it is not taken off the 45 seconds of whoever comes next.
+- **The server is ahead of everybody.** It plays for the house as soon as somebody has put down a card, and sends all of it at once. `table/tricks.ts` in the browser puts one card after the other on the table, with a moment to look at each trick. The time that takes is in `round.ts`, because the server has to know it as well: it is not taken off the 45 seconds of whoever comes next.
 - **There is no clock for whoever is alone.** It only runs if somebody else would have to wait.
 - **A hand is held above the edge of the table.** The table is small, so the cards reach over the edge of the cloth, and the wood around it is a bit higher. Lying lower than that, part of a hand would be gone whenever the whole room gets drawn. `HELD` in `sueca/layout.ts` says how high.
+
+Bisca does all of that the same way, and with the same cards. What is different:
+
+- **The server keeps the pack, and nothing else.** Who has got which card follows from who has won which trick (`gets` in `bisca/round.ts`), so there is no second list that could say something else. A test plays thousands of rounds with real piles next to it, and looks after every card where all forty of them are.
+- **A card can be there before somebody has drawn it.** The server sends it along with the end of the trick, and the browser keeps it to itself until that trick is gone. What is still in the stock never gets sent at all.
+- **The house counts.** As long as there is a stock, it has to guess like at Sueca. After that, whoever has watched knows what the other one holds, so it goes through everything that can still happen in the last three tricks. It wins about two rounds out of three against somebody who follows good habits without thinking ahead, and about nine out of ten against somebody who plays anything.
+- **There are as many rules as there are cafés.** `bisca/round.ts` says which ones these are, and where they come from. The sheet says what is different at other tables, because whoever has learned it from their grandmother will look for that first.
 
 ### The lists of the best
 
@@ -288,12 +373,24 @@ Sueca has a few things of its own:
 - **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
 - **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
 
+## Cooking
+
+Everything the kitchen knows about a recipe it reads from plain lines, see `src/kitchen/`. What is kept is what somebody has written, and the sums are done again every time somebody looks. So when the house learns a new word, it also understands all the recipes that are in the box already, and a line it does not understand is never lost: it stays as it is.
+
+- **Reading a line** (`sums/read.ts`) takes it apart into an amount, a unit and a thing, in English and in Portuguese. “3–4 cloves of garlic” is from three to four, and “salt to taste” has no amount, so nobody multiplies it.
+- **Writing an amount** (`sums/write.ts`) is the other way round. Nobody has a spoon for 0.4999, so it rounds to what can be measured, and the larger something is, the more coarsely. Eggs and bay leaves only come whole. If that is off by much, there is a note.
+- **From a cup to grams** only works for things of which the US Department of Agriculture says how much a cup of them weighs (`sums/dense.ts`). Everything else stays in cups.
+- **Twice as much does not take twice as long.** `advice` in `sums/times.ts` says in a few words what somebody has to look out for when they change a recipe by much: the tin, the pot and the time. It does no sums about that, because those would be made up.
+- **The shopping list** (`sums/gather.ts`) adds up whatever is the same thing, and turns units into each other where that is honest. A tick also remembers how much it was for. If one more recipe needs more of it, the tick is gone.
+- **The timers** (`timers/`) don't count. Each one knows at what time it is over, so it is right no matter how long a phone has slept. A page that nobody looks at may sleep, but a worker may not, so that one does the waiting. As long as there is a timer, every room loads `bell.ts`, and that rings for three minutes, or until somebody has heard it. After that it only says so. A phone with a dark screen can't be woken by any page, and the sheet says so.
+- **In and out** it goes as JSON-LD in the words of [schema.org/Recipe](https://schema.org/Recipe) (`recipes/ld.ts`). Most pages with recipes have that in them, for search engines. So a page that somebody has saved can be read, and nobody has to ask a server for it, which would then know what people eat.
+
 ## Without the internet
 
 Whoever takes the key from the table in the library has the whole house in their browser from then on. It is all in `src/pocket/`.
 
 - **Only for whoever takes the key.** Nobody else gets a keeper (browsers call it a service worker) or sends for anything they don't look at. The one exception is whoever installs the house as an app, because an app that needs the internet to open is a strange one.
-- **The list writes itself.** `listed` in `scripts/finish.ts` looks at what has been built, and puts everything on it. A new page or tool comes along without anybody doing anything, and a test walks through every page with the server switched off. The records and the converter's two engines are large, so there somebody has to choose. A new file of more than three megabytes should be one of those as well, see `bundleOf` in `list.ts`.
+- **The list writes itself.** `listed` in `scripts/finish.ts` looks at what has been built, and puts everything on it. A new page or tool comes along without anybody doing anything, and a test walks through every page with the server switched off. The records, the converter's two engines, what reads scans, and the dictionaries are large, so there somebody has to choose. A new file of more than three megabytes should be one of those as well, see `bundleOf` in `list.ts`.
 - **With internet, a page is always the newest one.** The keeper only steps in when nobody answers within three seconds. Everything else is called after what is in it, so what is in the pocket is the right one, and doesn't have to travel again.
 - **All of a version, or nothing.** A new keeper first gets everything that has changed, and only begins once nobody is in the old house any more. So nobody without internet is ever in a house that is half of each.
 - **Every browser is offline in its own way.** Safari reads `house.webmanifest` with every page, and as long as nobody answers, the page doesn't count as loaded. So that one comes along. When there is nobody at the other end, Chrome gives the keeper nothing, and Firefox gives it an answer that says `error`, see `answered` in `list.ts`. The quick checks on a pull request only use Chrome, so whoever changes the keeper should run a whole round.
@@ -334,6 +431,7 @@ All of this was made in Chrome, and GitHub also tries it in Safari's engine and 
 - **Nobody imports the file a worker starts with.** Safari then starts it a second time, and every job is done twice. What a worker shares with others gets a file of its own. A test looks at the finished site for that.
 - **Not everybody can write everything.** Safari writes no FLAC and no MP3 by itself, for example. The sheets fetch what is missing, and say so.
 - **A sound may never begin.** On a computer without a loudspeaker, Firefox neither plays nor says why. So the record player only hopes for eight seconds, and then turns in silence until there is one.
+- **Loudspeakers take their time.** The clock of an `AudioContext` stands still until they have begun, and on a slow computer that can take Firefox two seconds. So nobody works out beforehand when a sound is going to be heard. The piano asks what could be heard when a key goes down (`heard` in `src/music/piano/sound/grand.ts`), and the recorder waits until there is something to record.
 - **An iPhone does not scroll what is not there for fingers.** If something that scrolls has `pointer-events: none`, a finger cannot move it, not even on something inside of it that has `auto`. That is [a mistake in Safari](https://bugs.webkit.org/show_bug.cgi?id=183870) from 2018, and every browser on an iPhone is Safari underneath. No browser of the tests shows it, only a real iPhone or the one that comes with Xcode, so `test/site/everybody.spec.ts` looks for the combination on every page.
 - **Firefox gives up on its way when a page gets shorter.** Whoever is being scrolled up in the same moment ends up at the new end of the page, and stays there. So nothing calls `scrollTo` for that by itself: `rise()` in `src/casa/dom.ts` looks whether somebody has arrived, and sends them on if not.
 - **On a Mac, Tab passes by links in Safari**, unless somebody holds Option down. So the tests do.

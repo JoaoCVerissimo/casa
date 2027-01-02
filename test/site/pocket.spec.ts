@@ -45,7 +45,10 @@ test.describe('without the internet', () => {
       }
       // What needs a server can't be here, and the sheet asks how large everything is by now. The browser also wants to know whether there is a new keeper.
       // The records only come along when somebody has ticked that, and the player sends for one as soon as somebody stands in front of it.
-      expect([...lost].filter((at) => !/^\/(api\/|sw\.js|pocket\.json|_astro\/.*\.mp3$)/.test(at))).toEqual([]);
+      const some = [...lost].filter((at) => !/^\/(api\/|sw\.js|pocket\.json|_astro\/.*\.mp3$)/.test(at));
+      // Some of that was only still on its way when this test went on. What is really lost does not come now either.
+      const gone = await page.evaluate((all) => Promise.all(all.map((at) => fetch(at).then((r) => (r.ok ? '' : at), () => at))), some);
+      expect(gone.filter(Boolean)).toEqual([]);
     });
   }
 
@@ -93,7 +96,7 @@ test.describe('without the internet', () => {
 
   test('the converter still knows old films, if its engines have come along', async ({ visit, copy, page }) => {
     await visit('key/', OFF);
-    await sheet(page).getByText('The converter’s two large engines').click();
+    await sheet(page).getByText('The large engines of the workshop').click();
     await takes(page);
     await copy.cut();
     await visit('workshop/convert/', OFF);

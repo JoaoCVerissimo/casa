@@ -13,6 +13,7 @@ import { planets, shapes, type Thing, things, type Things } from '../sky/things'
 import { daylight, type Eclipse, moonDark, moonIn, type Night, night, phase, type Shower, shower, type Sighting, sightings, sunCovered, sunIn } from '../sky/tonight';
 import { bright, compass } from '../words';
 import { called, Card, time } from './card';
+import { holding } from './held';
 
 const DAY = 86_400_000;
 const [FIRST, LAST] = ['1600-01-01', '2399-12-31'];
@@ -117,6 +118,7 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
     today.disabled = at === null;
     lamp.hidden = !(t < (it.set ?? (it.low > -0.83 ? Infinity : 0)) || t > (it.rise ?? Infinity));
     card.tick(t, it);
+    held.tick();
   }
   function go(to: number | null): void {
     at = to;
@@ -186,6 +188,16 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
     none: 'Nothing up there is called that. Only the brightest stars have a name.',
     ready: () => void things().catch(() => undefined),
   });
+  const held = holding(body, tell, {
+    // What is behind the phone is there now.
+    begin() {
+      stop();
+      pick(null, false);
+      go(null);
+    },
+    sunny: () => !lamp.hidden,
+    read: () => open(on, false),
+  });
   const ways = h('div', { class: 'row chips', role: 'group', 'aria-label': 'Look to the' }, (['north', 'east', 'south', 'west', 'up'] as const).map((way) => key(way === 'up' ? 'Right above' : way[0]!.toUpperCase() + way.slice(1), () => tell({ kind: 'look', way }), true)));
   const show = () => tell({ kind: 'show', figures: my.figures, names: my.names, way: my.way });
   const ticks = h('div', { class: 'row' }, ([['figures', 'Lines between the stars'], ['names', 'Names'], ['way', 'The way of the sun']] as const).map(([k, text]) => tick(text, my[k], (is) => {
@@ -252,13 +264,14 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
   const source = h('p', { class: 'source' },
     'The stars are the ones that ESA’s satellite ', link('https://www.cosmos.esa.int/web/hipparcos', 'Hipparcos'), ' has measured, and the lines between them come from ', link('https://github.com/ofrohn/d3-celestial', 'Olaf Frohn'), ' (', link('/licences.txt', 'his terms'), '). When there are shooting stars is what the ', link('https://www.imo.net/', 'International Meteor Organization'), ' says. Everything else gets worked out here, on your computer, with ', link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine'), '. The moon is drawn more than twice as large as it is, because nobody believes how small it is.');
 
-  body.append(card.el, h('div', { class: 'stack' }, says, h('div', null, h('div', { class: 'ruler' }, strip, slider), hours), lamp, h('div', { class: 'row' }, run, turn, dusk, today)), find, h('div', { class: 'stack' }, ways, ticks), h('div', { class: 'row halves' }, field('Which night', which), picker('From where')), tonight, next, signs, source);
+  body.append(held.strip, card.el, held.up, h('div', { class: 'stack' }, says, h('div', null, h('div', { class: 'ruler' }, strip, slider), hours), lamp, h('div', { class: 'row' }, run, turn, dusk, today)), find, h('div', { class: 'stack' }, ways, ticks), h('div', { class: 'row halves' }, field('Which night', which), picker('From where')), tonight, next, signs, source);
 
   /* What it is about ---------------------------------------------------------------------------- */
 
   function pick(it: Thing | null, turns: boolean, remember = true): void {
     on = it;
     card.show(it);
+    held.about(it);
     tell({ kind: 'about', on: it, go: turns });
     read();
     // The ones without a name have no address either.
@@ -294,7 +307,10 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
     here(is) {
       here = is;
       clearInterval(ticking);
-      if (!is) return stop();
+      if (!is) {
+        held.stop();
+        return stop();
+      }
       read();
       lists();
       void things().then((them) => {
@@ -307,7 +323,8 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
     },
     touched(id) {
       const it = all?.at(id);
-      if (it) open(it, false);
+      // Nobody reads while they hold up the phone. The strip says what it is.
+      if (it) (held.on ? pick : open)(it, false);
     },
   };
 }

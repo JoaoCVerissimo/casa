@@ -22,7 +22,7 @@ describe('the way through the house', () => {
 
   it('has every door on one of the floors, in the order they stand there', () => {
     expect(FLOORS.flat().sort()).toEqual(Object.keys(DOORS).sort());
-    expect(FLOORS).toEqual([['reading', 'music', 'finance', 'planetarium'], ['workshop', 'study', 'gym', 'games']]);
+    expect(FLOORS).toEqual([['reading', 'music', 'kitchen', 'finance', 'planetarium'], ['workshop', 'study', 'gym', 'games']]);
   });
 
   it('goes in from the south, a step in front of the door and one behind it', () => {

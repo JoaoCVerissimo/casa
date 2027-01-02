@@ -1,0 +1,23 @@
+{
+  "title": "Hot Cross Buns",
+  "composer": "Traditional",
+  "lived": null,
+  "year": "printed 1767",
+  "level": 1,
+  "added": "2027-01-02",
+  "text": "Three notes, and the left hand only has to be there. The words were called out in the streets of London on Good Friday, by people who sold the buns.",
+  "key": "C major",
+  "time": "4/4",
+  "speed": 88,
+  "right": [
+    "E4:q=3 D4=2 C4:h=1 | E4:q=3 D4=2 C4:h=1",
+    "C4:e=1 C4 C4 C4 D4=2 D4 D4 D4 | E4:q=3 D4=2 C4:h=1"
+  ],
+  "left": [
+    "C3:w=5 | C3:w=5",
+    "G3:w=1 | C3:w=5"
+  ],
+  "from": "A street cry, written down in 1733 and printed as a round in 1767.",
+  "rights": "Traditional, so it belongs to everybody. The arrangement is my own.",
+  "source": "https://en.wikipedia.org/wiki/Hot_Cross_Buns_(song)"
+}

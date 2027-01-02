@@ -21,6 +21,40 @@ html:not(.live) [data-planetarium] .touch {
     cursor: pointer;
   }
 }
+/* Somebody holds up their phone. All that is left of the sheet is a strip, and it is dark, because by now their eyes are used to that. */
+.live [data-planetarium].aimed {
+  overflow: hidden;
+
+  .sheet {
+    --paper: #2a1c12;
+    --ink: #ecdcbb;
+    --line: #6d5334;
+    position: fixed;
+    inset: auto 12px max(12px, env(safe-area-inset-bottom));
+    display: block;
+    width: auto;
+    min-height: 0;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px 22px;
+  }
+  .body {
+    margin-top: 0;
+  }
+  .sheet > :not(.body),
+  .body > :not(.strip-held) {
+    display: none;
+  }
+  .strip-held p {
+    margin: 0 0 12px;
+  }
+  .strip-held b {
+    font-size: 22px;
+  }
+  .key.quiet {
+    color: inherit;
+  }
+}
 /* What things in the room are called. */
 [data-planetarium] .names {
   position: absolute;

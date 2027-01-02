@@ -1,0 +1,25 @@
+{
+  "title": "Ah ! vous dirai-je, maman",
+  "composer": "Traditional",
+  "lived": null,
+  "year": "1761",
+  "level": 2,
+  "added": "2027-01-02",
+  "text": "Children all over the world sing other words to it, about a star or about the alphabet. The left hand has a little tune of its own.",
+  "key": "C major",
+  "time": "4/4",
+  "speed": 104,
+  "right": [
+    "C4:q=1 C4 G4=4 G4 | A4=5 A4 G4:h=4 | F4:q=4 F4 E4=3 E4 | D4=2 D4 C4:h=1",
+    "G4:q=5 G4 F4=4 F4 | E4=3 E4 D4:h=2 | G4:q=5 G4 F4=4 F4 | E4=3 E4 D4:h=2",
+    "C4:q=1 C4 G4=4 G4 | A4=5 A4 G4:h=4 | F4:q=4 F4 E4=3 E4 | D4=2 D4 C4:h=1"
+  ],
+  "left": [
+    "C3:h=5 E3=3 | F3=2 E3=3 | D3=4 C3=5 | F3:q=2 G3=1 C3:h=5",
+    "E3:h=3 D3=4 | C3=5 G3=1 | E3=3 D3=4 | C3=5 G3=1",
+    "C3:h=5 E3=3 | F3=2 E3=3 | D3=4 C3=5 | F3:q=2 G3=1 C3:h=5"
+  ],
+  "from": "A French melody, published in 1761. The words came later.",
+  "rights": "Nobody knows who made it, so it belongs to everybody. The arrangement is my own.",
+  "source": "https://en.wikipedia.org/wiki/Ah!_vous_dirai-je,_maman"
+}

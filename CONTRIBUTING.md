@@ -67,6 +67,42 @@ Every version of a file stays in the repo for good, so please don't try out ten 
 
 `src/music/records/doctor-who/` is one of these.
 
+## A piece for the piano
+
+A piece is a folder in `src/music/piano/pieces/` with one file in it. The name of the folder is its address: `ode-to-joy` is at `/music/piano/#ode-to-joy`.
+
+```json
+{
+  "title": "Hänschen klein",
+  "composer": "Traditional",
+  "lived": null,
+  "year": "printed 1807",
+  "level": 1,
+  "added": "2027-01-02",
+  "text": "What there is to say about it, in a sentence or two.",
+  "key": "C major",
+  "time": "4/4",
+  "speed": 96,
+  "right": ["G4:q=5 E4=3 E4:h=3 | F4:q=4 D4=2 D4:h=2"],
+  "left": ["C3:w=5 | G3:w=1"],
+  "from": "What it is taken from.",
+  "rights": "Why it may be here.",
+  "source": "https://where-it-says-so.example"
+}
+```
+
+- **A note** is its name, its length and its finger: `G4:q=5` is a quarter on the G above the middle C, with the little finger. `F#4` has a sharp, and `Bb3` a flat.
+- **Lengths** are `w`, `h`, `q`, `e` and `s`, from a whole note to a sixteenth. `q.` has a dot. Whatever has no length is as long as the one before.
+- **More than one note** at once is `C3+E3+G3:h=5.3.1`. A rest is `-:q`. A `~` at the end ties a note to the next one.
+- **Bars** have `|` between them. One string can hold as many as you like, and both hands need the same number.
+- **Fingers** go from 1, the thumb, to 5, on both hands. Only a note that gets repeated straight away can go without.
+- `upbeat` says how long the beginning is, if it isn’t a whole bar: `"q"`. The last bar is then shorter by that much.
+- `pedal` says how long the foot stays down each time, bar by bar: `["w | w | h h"]`. With a `-` in front it is up.
+- `speed` is in beats a minute, `lived` is when the composer was born and died, and `level` goes from 1 to 5. The easiest ones are on top.
+- `pnpm test` counts every bar and says which one doesn’t add up, and which hand would have to do something impossible.
+
+**Which pieces may be in here.** Only those whose composer has been dead for more than seventy years, or that are certainly traditional, like `"composer": "Traditional"` and `"lived": null`. The arrangement has to be your own, because somebody else’s has an owner too. Look up who made it and when, and link to that in `source`.
+
 ## A book
 
 A book is a folder in `src/reading/books/`. The name of the folder is its address: `the-time-machine` is at `/reading/book/#the-time-machine`.
@@ -166,9 +202,20 @@ The table in the planetarium knows where everything we have sent to other worlds
 7. **Somebody else to play with**, if it is a game for two. The server has to know whose turn it is and what is allowed: that is a few lines in `src/games/together/referee.ts`, made of the rules from step 1. The game then needs a list of moves written as short words, and takes it from a `Shared` instead of from this browser, the way `src/games/chess/match.ts` does. Nobody can take back what is on that list.
 8. **A list of the best**, if somebody can be good at it alone. `src/games/scores/service.ts` has to be able to play the whole game again from what the browser sends, so keep that while somebody plays, and `honours()` in `src/games/sheets/best.ts` does the rest.
 
-**A game for more than two,** or one where somebody has something to hide, belongs in the back room, `src/backroom/`, next to the tables for poker and Sueca. There the server knows the rules and keeps the secrets, and each browser only gets told what its owner may know. It needs its name in `pages.ts`, a place in `places.ts`, a folder like `poker/` or `sueca/` that builds on what is in `table/`, and a function in `api/` that `scripts/doors.ts` knows as well.
+**A game for more than two,** or one where somebody has something to hide, belongs in the back room, `src/backroom/`, next to the tables for poker, Sueca and Bisca. There the server knows the rules and keeps the secrets, and each browser only gets told what its owner may know. It needs its name in `pages.ts`, a place in `places.ts`, a folder like `poker/` or `sueca/` that builds on what is in `table/`, and a function in `api/` that `scripts/doors.ts` knows as well. If it is a game with tricks, `table/tricks.ts` shows one card after the other, and `table/papers.ts` moves them.
 
 Everything that can be done with a mouse can also be done with a keyboard and with a finger, and whoever has their screen read to them hears about each move. The names of games often belong to somebody, so please use the plain one.
+
+## A recipe
+
+One that only you need goes into the box in the kitchen, and stays in your browser. One that everybody should find when they come in goes into `HOUSE` in `src/kitchen/recipes/house.ts`.
+
+- `lines` are the ingredients the way somebody would write them, one in each line: `600 g floury potatoes, peeled`. The house works out the amount, the unit and what it is from that, see `src/kitchen/sums/read.ts`. A line that ends with a colon is a heading. A word it does not know yet belongs in `GOODS` in `words.ts`, and then the shopping list also knows in which aisle it is.
+- `steps` say how long something takes the way people say it, “simmer for 20 minutes”, and a timer comes out of that.
+- `from` has at least two pages that agree on the amounts and the times. Write all of it in your own words: an amount belongs to nobody, but a text belongs to whoever wrote it.
+- `safe` has an official page for anything that could make somebody ill, like the temperature in the middle of a chicken. Without one it can't be in here.
+
+**How much a cup of something weighs** is in `src/kitchen/sums/dense.ts`, with the number under which the source has it. What is not on that list stays in cups: better no weight than one that is made up.
 
 ## A special day
 

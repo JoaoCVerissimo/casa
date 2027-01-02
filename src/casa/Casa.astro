@@ -14,6 +14,8 @@ import Games from '../games/Games.astro';
 import gamesLight from '../games/light.webp?url';
 import Gym from '../gym/Gym.astro';
 import gymLight from '../gym/light.webp?url';
+import kitchenLight from '../kitchen/light.webp?url';
+import Kitchen from '../kitchen/Kitchen.astro';
 import Base from '../layouts/Base.astro';
 import planetariumLight from '../planetarium/light.webp?url';
 import Planetarium from '../planetarium/Planetarium.astro';
@@ -47,9 +49,9 @@ const above = at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : (wayTo(at)?.
 const back = above === 'backroom' ? 'back room' : `${above || 'library'}${['music', 'finance', 'reading', 'games'].includes(above) ? ' room' : ''}`;
 
 /** What the first room needs before anybody can see it. The page itself asks for that, before the first script has even arrived. */
-const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading', 'games', 'study', 'backroom'].find((r) => at.split('/')[0] === r) ?? '';
-const fonts = room === 'workshop' ? [garamond] : ['', 'music', 'study'].includes(room) ? [garamond, italic] : [garamond, italic, besley];
-const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, games: gamesLight, study: studyLight, backroom: backroomLight, '': libraryLight }[room]!;
+const room = ['workshop', 'gym', 'music', 'finance', 'planetarium', 'reading', 'games', 'study', 'kitchen', 'backroom'].find((r) => at.split('/')[0] === r) ?? '';
+const fonts = room === 'workshop' ? [garamond] : ['', 'music', 'study', 'kitchen'].includes(room) ? [garamond, italic] : [garamond, italic, besley];
+const light = { workshop: workshopLight, gym: gymLight, music: musicLight, finance: financeLight, planetarium: planetariumLight, reading: readingLight, games: gamesLight, study: studyLight, kitchen: kitchenLight, backroom: backroomLight, '': libraryLight }[room]!;
 /** Building a room takes a moment. Until then there is a postcard of it, with about the light it has now. */
 const post = at === room ? postcards(room) : null;
 ---
@@ -141,6 +143,7 @@ const post = at === room ? postcards(room) : null;
       <Reading at={at} />
       <Games at={at} />
       <Study at={at} />
+      <Kitchen at={at} />
       <Backroom at={at} />
     </main>
   </div>
@@ -235,6 +238,15 @@ const post = at === room ? postcards(room) : null;
       <script>
         import { begin } from './main';
         import { open } from '../study/room';
+        begin(open);
+      </script>
+    )
+  }
+  {
+    room === 'kitchen' && (
+      <script>
+        import { begin } from './main';
+        import { open } from '../kitchen/room';
         begin(open);
       </script>
     )

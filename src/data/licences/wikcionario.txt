@@ -1,0 +1,12 @@
+name: Wikcionário, the Portuguese dictionary
+licence: CC-BY-SA-4.0
+from: https://pt.wiktionary.org, taken apart by Wiktextract, https://kaikki.org/dictionary/rawdata.html
+
+Written by everybody who has ever added something to Wikcionário. The history of every entry there says who.
+
+This work is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of
+this licence, visit https://creativecommons.org/licenses/by-sa/4.0/
+
+What is in here is a part of it, put into another order: no more than four meanings of a word, without the very
+long ones and the examples. scripts/words.ts does that. Whoever takes src/reading/words/pt along takes it under this
+same licence, and not under the one of the house.

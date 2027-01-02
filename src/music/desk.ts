@@ -11,11 +11,12 @@ export interface Hand extends Reader {
   link?(link: Link): void;
 }
 
-/** What is on the sheets in the music room. They talk to the record player themselves, so there is nothing to pass on. */
+/** What is on the sheets in the music room. They talk to the record player and the piano themselves, so there is nothing to pass on. */
 const desks = new Desks<Record<SheetId, never>, Hand>(
   {
     player: () => import('./sheets/player'),
     records: () => import('./sheets/records'),
+    piano: () => import('./sheets/piano'),
   },
   (id) => document.querySelector<HTMLElement>(`[data-music="${id}"]`)!,
   'This page did not arrive. Are you online? ',

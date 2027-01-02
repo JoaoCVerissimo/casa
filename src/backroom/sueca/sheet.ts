@@ -1,7 +1,7 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { fill, h, key } from '../../casa/dom';
 import { twice } from '../../casa/twice';
-import { called, rank, SUITS, suit, type Card } from '../../games/patience/rules';
+import { called, rank, suit, type Card } from '../../games/patience/rules';
 import { keys, news, say, toTable } from '../../games/sheets/kit';
 import { caller, invitation } from '../../games/sheets/together';
 import { listen, open, sound, switched } from '../../games/sounds';

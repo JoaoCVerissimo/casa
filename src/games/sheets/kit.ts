@@ -1,4 +1,4 @@
-import { h, key, rise, STACKED } from '../../casa/dom';
+import { h, rise, STACKED } from '../../casa/dom';
 
 /** On a phone, whoever has scrolled down to a button does not see the table any more. If it changes something over there, this brings them back. */
 export const toTable = (it: HTMLElement): void => {

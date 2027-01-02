@@ -2,7 +2,8 @@
   "extends": "astro/tsconfigs/strict",
   // Vercel makes `api/` into JavaScript with these settings, and only looks at what is in this very file. Without the first
   // one, it would take us for a few years older than we are. Without the second, it would look for files that are not there any more.
-  "compilerOptions": { "target": "ESNext", "rewriteRelativeImportExtensions": true },
+  // The third one is for us: whatever nobody uses any more has to go.
+  "compilerOptions": { "target": "ESNext", "rewriteRelativeImportExtensions": true, "noUnusedLocals": true },
   "include": [".astro/types.d.ts", "api", "src", "test", "scripts", "*.config.*"],
   "exclude": ["dist"]
 }
