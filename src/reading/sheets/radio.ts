@@ -6,7 +6,7 @@ import { BACK, FAR_BACK, FAR_ON, icon, ON, PAUSE, PLAY } from '../icons';
 import { dial, SCALE } from '../radio/dial';
 import { tuning } from '../radio/tuning';
 import { table } from '../table';
-import { controls } from '../tell/controls';
+import { consent, controls } from '../tell/controls';
 import { teller } from '../tell/teller';
 import { blockAt, lettersOf } from '../text/chapters';
 import type { Volume } from '../volume';
@@ -61,9 +61,10 @@ export function mount({ body }: Desk): Hand {
     h('div', null, scale.el, h('p', { class: 'where' }, chapter, left)),
     h('div', { class: 'row main' }, steps[0]!, steps[1]!, play, steps[2]!, steps[3]!),
     says,
+    consent(() => play.focus()),
     said,
     which,
-    controls(),
+    controls(false),
   );
 
   /* What it reads right now ------------------------------------------------------------------- */

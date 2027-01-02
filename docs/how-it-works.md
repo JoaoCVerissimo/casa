@@ -92,7 +92,7 @@ The same thing happens when a new version goes online while somebody is inside: 
 `src/data/neighbours.ts` is everybody the house asks for something, and three things go by that list:
 
 - The house rules, on the brass stand in the library, show it to whoever wants to know.
-- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The one thing that rule doesn't cover is a line straight to another device, and only the tube post lays one. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
+- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. Two things are not covered by that rule: a line straight to another device, and only the tube post lays one, and a voice that lives on the internet, because the browser talks to that one by itself. No book gets read by one of those before somebody has agreed, see [Books](#books). The gym takes whichever voice the browser gives it, but all it says is what comes next. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
 - Every Monday somebody looks whether they all still answer, see `test/live/`.
 
 `ask` in `src/lib/ask.ts` is how to ask them. It gives up after a while, and it doesn't come back at once to somebody who has said that this is too much. If there are two who know the same thing, the second one is only asked when the first one doesn't answer.
@@ -177,12 +177,12 @@ An e-book, a web page, a PDF and a plain text all become the same thing: chapter
 
 **Reading aloud.** `teller` in `src/reading/tell/` is whoever reads, and it only knows letters as well. There are two kinds:
 
-- `Voice` is the computer. It uses the voices that come with it, so nothing gets loaded and the text stays where it is. It always hands over two lines at a time, or there would be a gap after each of them. Voices fall silent for no reason now and then, so somebody keeps watch and asks again.
+- `Voice` is the computer. It uses the voices that come with it, so nothing gets loaded and the text stays where it is. Some browsers also have voices that live on the internet (`localService` is false), and those get the text. So the teller only picks one by itself if it lives in the computer. If there is none for that language, it says so and waits until somebody agrees, and that is the same as picking the voice by hand: it is remembered for the language. The ones from the internet can be on the list a moment before the others, so nobody gets asked in the first few seconds. And nothing gets read before there is a list, because without a voice the browser takes one of its own choice. `Voice` always hands over two lines at a time, or there would be a gap after each of them. Voices fall silent for no reason now and then, so somebody keeps watch and asks again.
 - `Tape` is a person, recorded by [LibriVox](https://librivox.org) and played from the Internet Archive, once somebody presses Listen. `heard.json` says when each line is said, if a computer has listened to that recording before. If not, it is only known roughly where they are, and nothing gets marked.
 
 While somebody reads, or the film in the vault is on, `talk.on` in `src/casa/talk.ts` is true, and everything else that makes a sound gets softer.
 
-**What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that ever leaves the computer. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
+**What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that leaves the computer, unless somebody lets a voice from the internet read it. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
 
 **The bindery** makes a PDF out of an e-book, and an e-book out of a PDF, in a worker of its own, see `src/reading/bindery/`. It opens a book the same way the shelf does, so whatever the reading room understands can be bound:
 

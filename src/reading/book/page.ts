@@ -37,6 +37,8 @@ export function mount({ body }: Desk): Hand {
   const play = h('button', { type: 'button', class: 'play', onclick: () => {
     if (!teller.on) reader.follow = true;
     teller.toggle();
+    // The key for that is on this card.
+    if (teller.asks) show(cards[3]);
   } }, icon(PLAY), h('span', null, 'Listen'));
   const step = (way: 1 | -1) => h('button', { type: 'button', class: 'step', 'aria-label': way > 0 ? 'The next line' : 'The line before', onclick: () => {
     reader.follow = true;

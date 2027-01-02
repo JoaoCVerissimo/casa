@@ -594,6 +594,34 @@ test.describe('the voice of the computer', () => {
     await expect(volume(page).locator('.status')).toHaveText('This computer has no voice for European Portuguese. Its settings have some to choose from.');
   });
 
+  test('only reads over the internet once somebody has agreed to it', async ({ visit, page }) => {
+    const book = BOOKS.find((b) => b.lang.startsWith('pt'))!;
+    const ASKS = 'Only a voice from the internet can read European Portuguese here, and whoever made it gets the text.';
+    const said = () => page.evaluate(() => window.lips.said.length);
+    await lips(page, { voices: [{ name: 'Ann', lang: 'en-GB' }, { name: 'Dora', lang: 'pt-PT', far: true }], word: 60 });
+    await visit('reading/book/', { hash: book.id });
+    await opened(page, book.id);
+    const yes = { name: 'Let it read over the internet' };
+    await volume(page).getByRole('button', { name: 'Listen' }).click();
+    await expect(volume(page).locator('.status')).toHaveText(ASKS, { timeout: 10_000 * PATIENT });
+    await volume(page).getByRole('button', { name: 'Listen' }).click();
+    await expect(volume(page).getByRole('dialog', { name: 'The voice' }).getByRole('button', yes)).toBeVisible();
+    await go(page, 'reading/radio');
+    await expect(radio(page).locator('.says')).toHaveText(ASKS);
+    await expect(radio(page).getByRole('button', { name: 'Listen' })).toBeDisabled();
+    expect(await said()).toBe(0);
+    await radio(page).getByRole('button', yes).press('Enter');
+    await expect.poll(said).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.lips.who)).toBe('Dora');
+    await expect(radio(page).getByRole('button', { name: 'Pause' })).toBeFocused();
+    await expect(radio(page).getByRole('button', yes)).toBeHidden();
+    await expect(radio(page).locator('.says')).toBeEmpty();
+    // The next time it is enough to press Listen.
+    await page.reload();
+    await radio(page).getByRole('button', { name: 'Listen' }).click();
+    await expect.poll(said).toBeGreaterThan(0);
+  });
+
   test('goes on in the other rooms, and a label stops it', async ({ visit, page }) => {
     await lips(page, { word: 60 });
     await byVoice(page);
