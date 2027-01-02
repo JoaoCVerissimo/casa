@@ -52,6 +52,14 @@ html:not(.live) [data-finance] .touch {
       width: 4.4em;
     }
   }
+  /* What it says on a ring needs room to be read, so it takes the next line if there is none left on the first. */
+  .yours {
+    flex-wrap: wrap;
+
+    > :last-child {
+      flex: 1 1 210px;
+    }
+  }
   .tiles {
     > div {
       display: grid;

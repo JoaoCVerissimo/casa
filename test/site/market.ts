@@ -7,6 +7,8 @@ export const GOLD = 4000;
 export const SILVER = 50;
 export const EURO = 0.85;
 export const POUND = 0.75;
+/** The last day anybody has set a rate, as Frankfurter writes it. */
+const RATED = '2026-12-31';
 /** In euros. In dollars and pounds it goes by the rates above. */
 export const BITCOIN = 60_000;
 export const BLOCK = 930_000;
@@ -91,7 +93,7 @@ export const everybody: Answers = {
   'api.binance.com': binance,
   'api.exchange.coinbase.com': coinbase,
   'api.frankfurter.dev': ({ pathname }) => {
-    if (pathname.endsWith('latest')) return { rates: { EUR: EURO, GBP: POUND } };
+    if (pathname.endsWith('latest')) return { date: RATED, rates: { EUR: EURO, GBP: POUND } };
     const from = Date.parse(/(\d{4}-\d\d-\d\d)\.\./.exec(pathname)![1]!);
     const rates: Record<string, unknown> = {};
     for (let t = from; t <= Date.now(); t += 86_400_000) rates[new Date(t).toISOString().slice(0, 10)] = { EUR: EURO, GBP: POUND };

@@ -12,12 +12,14 @@ test.describe('gold and silver', () => {
     const [gold, silver] = [tool.locator('.tiles label').nth(0), tool.locator('.tiles label').nth(1)];
     await expect(gold.locator('strong')).toHaveText(euros(GOLD * EURO));
     await expect(silver.locator('strong')).toHaveText(euros(SILVER * EURO));
-    await expect(gold.locator('small')).toHaveText('+1.0% in a day');
+    // The change is the one in dollars, and says so next to a price in something else.
+    await expect(gold.locator('small')).toHaveText('+1.0% in a day, in dollars');
     await expect(tool).toContainText('An ounce of gold buys 80 ounces of silver.');
     await expect(tool).toContainText('Prices from gold-api.com');
 
-    await tool.getByRole('radio', { name: 'Dollar' }).check();
+    await tool.getByRole('radio', { name: 'Dollar', exact: true }).check();
     await expect(gold.locator('strong')).toHaveText(dollars(GOLD));
+    await expect(gold.locator('small')).toHaveText('+1.0% in a day');
     await tool.getByRole('radio', { name: 'Gram', exact: true }).check();
     await expect(gold.locator('strong')).toHaveText(dollars(GOLD / 31.1034768));
     await tool.getByRole('radio', { name: 'Kilo' }).check();
@@ -35,6 +37,11 @@ test.describe('gold and silver', () => {
     await tool.locator('.tiles label').nth(1).click();
     await expect(tool.getByLabel('It says')).toContainText('Sterling (925)');
     await expect(tool.locator('.answer .total')).toHaveText(euros((3.5 / 31.1034768) * 0.925 * SILVER * EURO));
+    // An ounce on a kitchen scale is not the one that gold and silver are weighed in.
+    await tool.getByRole('radio', { name: 'troy ounces' }).check();
+    await expect(tool.locator('.answer .total')).toHaveText(euros(3.5 * 0.925 * SILVER * EURO));
+    await tool.getByRole('radio', { name: 'kitchen ounces' }).check();
+    await expect(tool.locator('.answer .total')).toHaveText(euros(((3.5 * 28.349523125) / 31.1034768) * 0.925 * SILVER * EURO));
     await tool.getByLabel('It weighs').fill('a lot');
     await expect(tool.locator('.answer .total')).toHaveText('…');
   });
@@ -76,7 +83,7 @@ test.describe('gold and silver', () => {
   test('says who knows the past, and when nobody does', async ({ visit }) => {
     const page = await visit('finance/gold/', { answers: everybody });
     const tool = page.locator('[data-finance=gold]');
-    await expect(tool).toContainText('Prices from gold-api.com, the chart from futures on Binance, which follow them closely, and exchange rates from the European Central Bank.');
+    await expect(tool).toContainText('Prices from gold-api.com, the chart from futures on Binance, which follow them closely, and exchange rates of 31 December from the European Central Bank.');
     await visit('finance/gold/', { answers: without('fapi.binance.com', 'api.frankfurter.dev'), fine: SILENCE });
     await expect(tool).toContainText('Prices from gold-api.com, the chart from a coin on Coinbase that stands for an ounce of gold in a vault, and exchange rates from Coinbase.');
     await expect(tool.locator('.chart path.line')).toHaveCount(1);
