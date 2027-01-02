@@ -904,6 +904,18 @@ html:not(.live) .sheet {
     }
   }
 }
+@media (max-width: 360px) {
+  .live .sheet.seek {
+    /* The drawers say the same, and there is no room for both. */
+    .source {
+      display: none;
+    }
+    /* The two keys below them do not fit next to each other. */
+    .cards {
+      max-height: max(150px, 100dvh - 350px);
+    }
+  }
+}
 @media (max-height: 520px) {
   .live .sheet.seek {
     margin-top: 8px;
