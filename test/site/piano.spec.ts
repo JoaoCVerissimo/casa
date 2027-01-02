@@ -267,7 +267,8 @@ test('the microphone hears which note was played, and is off again afterwards', 
     const session = { type: 'playback' };
     Object.assign(window, { made, session });
     Object.defineProperty(navigator, 'audioSession', { configurable: true, value: session });
-    navigator.mediaDevices.getUserMedia = async () => {
+    // On the prototype, because Safari may forget what somebody has written onto `navigator.mediaDevices` itself.
+    MediaDevices.prototype.getUserMedia = async () => {
       made.asked++;
       if (session.type !== 'play-and-record') throw new DOMException('AudioSession category is not compatible with audio capture.', 'InvalidStateError');
       const air = new AudioContext();

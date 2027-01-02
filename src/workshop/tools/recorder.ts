@@ -16,7 +16,8 @@ import type { RecorderNews } from '../things/recorder';
 type State = 'idle' | 'asking' | 'counting' | 'recording' | 'paused' | 'finishing';
 
 const DEVICE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/^Apple/.test(navigator.vendor) && navigator.maxTouchPoints > 1) ? 'iphone' : /Android|Mobile/.test(navigator.userAgent) ? 'phone' : 'computer';
-const HAS = { devices: !!navigator.mediaDevices?.getUserMedia, screen: !!navigator.mediaDevices?.getDisplayMedia, recorder: 'MediaRecorder' in window };
+/** Phones say that they can record the screen as well. But then an iPhone never asks anybody, and Android always says no. */
+const HAS = { devices: !!navigator.mediaDevices?.getUserMedia, screen: DEVICE === 'computer' && !!navigator.mediaDevices?.getDisplayMedia, recorder: 'MediaRecorder' in window };
 /** Below that, there is nothing to hear. Even a quiet room is louder. */
 const SILENCE = 0.002;
 

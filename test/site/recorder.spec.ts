@@ -30,7 +30,8 @@ function watched(made: boolean): void {
   const all: MediaStreamTrack[] = [];
   const asked: string[] = [];
   Object.assign(window, { tracks: all, asked });
-  const media = navigator.mediaDevices;
+  // On the prototype, because Safari may forget what somebody has written onto `navigator.mediaDevices` itself.
+  const media = globalThis.MediaDevices?.prototype;
   if (!media) return;
   const draw = (): MediaStreamTrack => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 480 });
@@ -51,12 +52,12 @@ function watched(made: boolean): void {
     return out.stream.getAudioTracks()[0]!;
   };
   for (const name of ['getUserMedia', 'getDisplayMedia'] as const) {
-    const real = media[name]?.bind(media) as ((how?: MediaStreamConstraints) => Promise<MediaStream>) | undefined;
+    const real = media[name] as ((how?: MediaStreamConstraints) => Promise<MediaStream>) | undefined;
     if (!real) continue;
     media[name] = async (how?: MediaStreamConstraints) => {
       asked.push(name);
       const seen = name === 'getDisplayMedia' || how?.video;
-      const picture = !seen ? [] : made ? [draw()] : (await real({ ...how, audio: false })).getTracks();
+      const picture = !seen ? [] : made ? [draw()] : (await real.call(navigator.mediaDevices, { ...how, audio: false })).getTracks();
       const stream = new MediaStream([...picture, ...(how?.audio ? [beep()] : [])]);
       all.push(...stream.getTracks());
       return stream;
@@ -250,7 +251,7 @@ test.describe('the recorder', () => {
 
 test.describe('a recorder that cannot', () => {
   const refuse = (name: string) => (page: Page) => page.addInitScript((name) => {
-    for (const how of ['getUserMedia', 'getDisplayMedia'] as const) if (navigator.mediaDevices) navigator.mediaDevices[how] = () => Promise.reject(new DOMException('no', name));
+    for (const how of ['getUserMedia', 'getDisplayMedia'] as const) if (navigator.mediaDevices) MediaDevices.prototype[how] = () => Promise.reject(new DOMException('no', name));
   }, name);
 
   test('says so when somebody says no, and lets them try again', async ({ visit, page }) => {
@@ -278,9 +279,11 @@ test.describe('a recorder that cannot', () => {
   test('sends whoever has an iPhone to the button their phone has for that', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL: baseURL!, viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1' });
     const page = await context.newPage();
-    await page.addInitScript(() => Object.defineProperty(MediaDevices.prototype, 'getDisplayMedia', { value: undefined }));
+    // An iPhone says that it can. Then nothing is asked, and nothing ever happens.
+    await page.addInitScript(() => Object.defineProperty(MediaDevices.prototype, 'getDisplayMedia', { value: () => new Promise(() => {}) }));
     await page.goto('/workshop/recorder/');
     await expect(button(page, 'Record')).toBeVisible({ timeout: 30_000 * PATIENT });
+    await expect(tool(page).getByRole('radio', { name: 'The camera', exact: true })).toBeChecked();
     await tool(page).getByRole('radio', { name: 'The screen', exact: true }).check();
     await expect(tool(page)).toContainText('there is a button for it in the Control Centre');
     // There is nothing to press that could not work.
