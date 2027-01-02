@@ -4,7 +4,7 @@ import { oldPlan, readLog, shrink } from './film';
 import { KINDS } from './kind';
 import { impossible, longest, lost, type PictureGoal, type Wanted } from './lost';
 
-const photo: Facts = { width: 4032, height: 3024, bits: 8, clear: false, frames: 1, seconds: null, lossy: true, end: null, comments: [], how: [] };
+const photo: Facts = { width: 4032, height: 3024, bits: 8, clear: false, frames: 1, seconds: null, lossy: true, end: null, cut: false, comments: [], how: [] };
 const want = (to: PictureGoal, it: Partial<Wanted> = {}): Wanted => ({ to, exact: true, ...it });
 
 describe('what gets lost in a picture', () => {
@@ -28,6 +28,9 @@ describe('what gets lost in a picture', () => {
     expect(says('gif', { frames: 30, clear: true }, false, want('mp4'))).toMatch(/film.*white/);
     expect(says('raw', { bits: 14 }, true, want('png'))).toMatch(/^What the camera saw/);
     expect(says('raw', { bits: 14 }, true, want('png'))).not.toMatch(/14 bits/);
+  });
+  it('begins with the end of the picture, if that is not there', () => {
+    expect(lost(KINDS.jpeg, { ...photo, cut: true }, false, want('png'))).toEqual(['The end of this picture is missing. It may not have finished downloading.']);
   });
   it('is the place, if somebody wants that', () => {
     expect(lost(KINDS.jpeg, photo, true, want('png', { nowhere: true }))).toEqual(['Where it was taken stays behind.']);

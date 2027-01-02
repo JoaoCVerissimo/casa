@@ -6,7 +6,7 @@ import { copier, fill, h, key, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { bar } from '../kit/bar';
 import { aboutDrawing, cleanDrawing } from '../kit/drawing';
-import { facts, type Facts } from '../kit/facts';
+import { facts, HALF, type Facts } from '../kit/facts';
 import { save, saved } from '../kit/files';
 import { FILMS, LARGE, type FilmNotes } from '../kit/film';
 import { filmSections, filmStory, knowFilm, tellingFilm, type FilmKnown } from '../kit/filmed';
@@ -176,6 +176,8 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
     const words = story(known, { drawing: kind.id === 'svg' && !lines.length, name: file.name, extra: rest?.length ?? 0, notes: talk.length });
     if (lines.length) words.splice(0, 1, `A drawing. It is written in words, and ${lines.length > 1 ? 'some of them say' : 'one of them says'} more than what to draw.`);
 
+    if (about.cut) words.push(HALF);
+
     fill(sheet,
       h('div', { class: 'row meet' }, h('div', { class: 'mounted' }, h('img', { src: it.url, alt: file.name })), h('div', { class: 'story' }, words.map((line) => h('p', null, line)))),
       copyOf(it, b, about, known, talk.length || lines.length, !!rest),
@@ -196,6 +198,8 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
   /** The key that saves a copy without all of it. */
   function copyOf(it: Opened, b: Uint8Array, about: Facts, known: Known, notes: number, extra: boolean): Kid {
     const { kind } = it;
+    // Only a JPEG can be cleaned piece by piece until there is no more of it. From the others, something would be missing.
+    if (about.cut && kind.id !== 'jpeg') return h('p', { class: 'source' }, 'Half a picture I cannot clean.');
     const whole = cleanable(b, kind.id);
     const same = whole || (AGAIN as readonly string[]).includes(kind.id);
     const drawn = kind.id === 'svg';

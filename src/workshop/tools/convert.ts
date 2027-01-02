@@ -2,7 +2,7 @@ import type { Desk, Hand } from '../desk';
 import { bar } from '../kit/bar';
 import { calmly, choice, fill, h, key, tick, type Choice, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
-import { facts, type Facts } from '../kit/facts';
+import { facts, HALF, type Facts } from '../kit/facts';
 import { codecName, FILMS, LARGE, lasts, oldPlan, SOUNDS, type FilmFacts, type FilmGoal, type Goal, type How, type Plan, type SoundGoal } from '../kit/film';
 import { fresh, result, safe, save } from '../kit/files';
 import { keep } from '../../casa/keep';
@@ -307,7 +307,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
     if (want.to === 'mp4' && it.facts!.frames < 2) return { possible: false, loses: ['This one does not move, so it cannot become a film.'] };
     const already = untouched(it, want);
     const along = it.placed && !want.nowhere && (already || NOTES.includes(want.to)) && 'Where it was taken goes along.';
-    return { possible: true, loses: !already ? lost(it.kind, it.facts!, it.noted!, want) : want.nowhere ? [NOWHERE] : [], note: [already && 'It is one already.', along].filter(Boolean).join(' ') };
+    return { possible: true, loses: already ? [...(it.facts!.cut ? [HALF] : []), ...(want.nowhere ? [NOWHERE] : [])] : lost(it.kind, it.facts!, it.noted!, want), note: [already && 'It is one already.', along].filter(Boolean).join(' ') };
   }
   /** Nothing to do: it is what it should become. */
   const untouched = (it: Item, want: Wanted) => it.kind.id === want.to && want.exact && !(want.most && want.most < Math.max(it.facts!.width!, it.facts!.height!));

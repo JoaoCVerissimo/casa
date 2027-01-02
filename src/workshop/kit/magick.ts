@@ -1,12 +1,13 @@
 import {
   AlphaAction, ColorProfile, ColorSpace, CompressionMethod, DistortMethod, DistortSettings, initializeImageMagick, MagickColor, MagickGeometry, MagickImage, MagickImageCollection, MagickReadSettings,
-  type IMagickImage, type MagickFormat,
+  type IMagickImage, type IMagickImageCollection, type MagickFormat,
 } from '@imagemagick/magick-wasm';
 import { dropPreview } from './clean';
-import { facts } from './facts';
+import { facts, HALF } from './facts';
 import { ending, KINDS } from './kind';
 import { emptyPlace, SAYS_WHERE } from './place';
 import { srgb } from './profile';
+import { Plainly } from '../../lib/plainly';
 
 /** Everything ImageMagick does for the workshop. It takes megabytes and seconds, so this only runs in a worker. */
 
@@ -31,15 +32,33 @@ function settings({ kind, name }: Raw): MagickReadSettings {
   return it;
 }
 
+/** Nobody understands what ImageMagick says about a broken file. So that is only for the console. */
+function reading<T>(raw: Raw, read: () => T): T {
+  try {
+    return read();
+  } catch (e) {
+    // This one is not broken, it is only too large.
+    if (/memory|allocation|exhausted|exceed/i.test(String(e))) throw e;
+    console.info(e);
+    throw new Plainly(facts(raw.bytes, KINDS[raw.kind]).cut ? HALF : 'I cannot read this one. It may be damaged, or not finished downloading.');
+  }
+}
+
+/** All of its pictures. */
+function openAll(raw: Raw): IMagickImageCollection {
+  const all = MagickImageCollection.create();
+  reading(raw, () => all.read(raw.bytes, settings(raw)));
+  return all;
+}
+
 /** Reads the picture that counts: the first one, or the largest icon. */
 function open(raw: Raw): IMagickImage {
   let it: IMagickImage;
   if (raw.kind === 'ico') {
-    const all = MagickImageCollection.create();
-    all.read(raw.bytes, settings(raw));
+    const all = openAll(raw);
     it = [...all].sort((a, b) => b.width - a.width)[0]!.clone((c) => own(c));
     all.dispose();
-  } else it = MagickImage.create(raw.bytes, settings(raw));
+  } else it = reading(raw, () => MagickImage.create(raw.bytes, settings(raw)));
   it.autoOrient();
   return it;
 }
@@ -184,8 +203,7 @@ export function convert(raw: Raw, wish: Wish): Uint8Array<ArrayBuffer> {
     if (most && Math.max(it.width, it.height) > most) it.resize(new MagickGeometry(most, most));
   };
   if (MANY.includes(raw.kind) && MANY.includes(wish.to)) {
-    const all = MagickImageCollection.create();
-    all.read(raw.bytes, settings(raw));
+    const all = openAll(raw);
     if (all.length > 1) {
       // Films only say what changes from one picture to the next.
       if (raw.kind !== 'tiff') all.coalesce();
@@ -213,12 +231,14 @@ export const EXACT: readonly KindId[] = ['png', 'webp', 'avif', 'jxl', 'tiff', '
 
 /**
  * Converts a picture, and then opens the new one, to see whether every pixel is still the same. In here both have 8 bits
- * for every colour. So about a picture that had more, or may have had, it says nothing.
+ * for every colour. So about a picture that had more, or may have had, it says nothing. Nor about half a picture, where
+ * both are missing the same.
  */
 export function checked(raw: Raw, wish: Wish): { data: Uint8Array<ArrayBuffer>; same: boolean | null } {
   const data = convert(raw, wish);
   const moves = MANY.includes(raw.kind) && MANY.includes(wish.to);
-  if (!wish.exact || wish.most || !EXACT.includes(wish.to) || moves || (facts(raw.bytes, KINDS[raw.kind]).bits ?? 99) > 8) return { data, same: null };
+  const { bits, cut } = facts(raw.bytes, KINDS[raw.kind]);
+  if (!wish.exact || wish.most || !EXACT.includes(wish.to) || moves || cut || (bits ?? 99) > 8) return { data, same: null };
   const before = pixels(raw).data;
   const it = open({ bytes: data, kind: wish.to, name: '' });
   toRgb(it);
@@ -239,8 +259,7 @@ export interface Moving {
   frames: { data: Uint8Array<ArrayBuffer>; seconds: number }[];
 }
 export function frames(raw: Raw): Moving {
-  const all = MagickImageCollection.create();
-  all.read(raw.bytes, settings(raw));
+  const all = openAll(raw);
   all.coalesce();
   const out: Moving = { width: all[0]!.width, height: all[0]!.height, frames: [] };
   for (const it of all) {
@@ -257,8 +276,7 @@ export function frames(raw: Raw): Moving {
 
 /** The same picture without its notes. For formats that have to be packed again. */
 export function strip(raw: Raw): Uint8Array<ArrayBuffer> {
-  const all = MagickImageCollection.create();
-  all.read(raw.bytes, settings(raw));
+  const all = openAll(raw);
   for (const it of all) {
     const profile = it.getColorProfile()?.data.slice();
     it.strip();

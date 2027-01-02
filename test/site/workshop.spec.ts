@@ -18,6 +18,9 @@ const press = (page: Page, id: string, name: string | RegExp) => () => tool(page
 /** What a camera writes about a photo that it took in the middle of the South Atlantic. */
 const AT_SEA = { IFD0: { Make: 'Casa', Model: 'Test 1' }, IFD3: { GPSLatitudeRef: 'S', GPSLatitude: '30/1 15/1 0/1', GPSLongitudeRef: 'W', GPSLongitude: '15/1 45/1 0/1' } };
 const knowsWhere = ({ data }: { data: Buffer }) => placed(new Uint8Array(data));
+const HALF = 'The end of this picture is missing. It may not have finished downloading.';
+/** What is left of a file when the download stops too soon. */
+const half = (it: Given): Given => ({ ...it, name: `half ${it.name}`, buffer: it.buffer.subarray(0, Math.floor(it.buffer.length * 0.6)) });
 const unzip = async (data: Buffer) => Promise.all((await readZip(new Blob([new Uint8Array(data)]))).map(async (e) => ({ name: e.name, data: Buffer.from(await (await e.blob()).arrayBuffer()) })));
 
 test.describe('the workshop', () => {
@@ -128,6 +131,15 @@ test.describe('pictures into a PDF', () => {
     expect(sheets).toEqual([[595, 842], [842, 595]]);
   });
 
+  test('says which of them is only half there', async ({ visit }) => {
+    const page = await visit('workshop/pdf/');
+    const it = tool(page, 'pdf');
+    await give(page, 'pdf', await picture('whole.jpg', painted(320, 200)), half(await picture('one.jpg', painted(320, 200))), half(await picture('two.tiff', painted(320, 200))));
+    await expect(it).toContainText(`half one.jpg: ${HALF}`);
+    await expect(it).toContainText(`half two.tiff: ${HALF}`, { timeout: 20_000 * PATIENT });
+    await expect(it).not.toContainText('whole.jpg: ');
+  });
+
   test('can be made smaller', async ({ visit }) => {
     const page = await visit('workshop/pdf/');
     const it = tool(page, 'pdf');
@@ -211,6 +223,16 @@ test.describe('cutting a picture', () => {
     const all = await sharp(piece!.data).raw().toBuffer();
     const clear = (x: number, y: number) => all[(y * 64 + x) * 4 + 3];
     expect([clear(1, 1), clear(62, 62), clear(32, 32)]).toEqual([0, 0, 255]);
+  });
+
+  test('says when only half of it is there', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    await give(page, 'crop', await picture('photo.jpg', painted(300, 200)));
+    await expect(it.locator('.frame')).toBeVisible();
+    await expect(it).not.toContainText(HALF);
+    await give(page, 'crop', half(await picture('photo.jpg', painted(300, 200))));
+    await expect(it).toContainText(HALF);
   });
 
   test('leaves out where a photo was taken, unless somebody wants it to stay', async ({ visit }) => {
@@ -325,6 +347,21 @@ test.describe('from one format into another', () => {
     await expect(it.locator('.things')).toContainText('It is one already. Where it was taken goes along.');
     const same = await convert(page);
     expect(same.data.equals(file.buffer)).toBe(true);
+  });
+
+  test('says when only half of a picture has arrived, in words that somebody understands', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    const all = await Promise.all(['photo.jpg', 'photo.png', 'photo.webp', 'photo.gif', 'photo.tiff'].map((name) => picture(name, painted(300, 200))));
+    await give(page, 'convert', ...all.map(half));
+    await known(page);
+    await expect(it.locator('.things li')).toHaveCount(all.length);
+    for (const row of await it.locator('.things li').all()) await expect(row).toContainText(HALF);
+    await expect(it).not.toContainText('The computer says');
+    await it.getByRole('button', { name: 'Convert', exact: true }).click();
+    await expect(it.locator('.done-with, .files:not(.things) li').first()).toBeVisible({ timeout: 30_000 * PATIENT });
+    await expect(it).not.toContainText('The computer says');
+    await expect(it).not.toContainText('I compared every pixel');
   });
 
   test('says what a small file costs', async ({ visit }) => {

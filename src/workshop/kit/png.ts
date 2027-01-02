@@ -11,8 +11,8 @@ export interface Chunk {
 const long = (b: Uint8Array, i: number) => (((b[i] ?? 0) << 24) | ((b[i + 1] ?? 0) << 16) | ((b[i + 2] ?? 0) << 8) | (b[i + 3] ?? 0)) >>> 0;
 const four = (n: number): number[] => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 
-/** Takes a PNG apart. `end` is where the picture is over. */
-export function chunks(b: Uint8Array): { list: Chunk[]; end: number } {
+/** Takes a PNG apart. `end` is where the picture is over. It is `cut` if the file stops in the middle of it. */
+export function chunks(b: Uint8Array): { list: Chunk[]; end: number; cut: boolean } {
   const list: Chunk[] = [];
   let i = 8;
   while (i + 12 <= b.length) {
@@ -23,7 +23,7 @@ export function chunks(b: Uint8Array): { list: Chunk[]; end: number } {
     i = to + 4;
     if (name === 'IEND') break;
   }
-  return { list, end: i };
+  return { list, end: i, cut: list.at(-1)?.name !== 'IEND' && (i + 12 > b.length || /^[A-Za-z]{4}$/.test(String.fromCharCode(...b.subarray(i + 4, i + 8)))) };
 }
 
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {

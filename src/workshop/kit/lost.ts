@@ -1,5 +1,5 @@
 import { riff } from './clean';
-import type { Facts } from './facts';
+import { HALF, type Facts } from './facts';
 import type { Kind } from './kind';
 import { plain } from '../../lib/numbers';
 
@@ -51,6 +51,7 @@ export function lost(from: Kind, it: Facts, noted: boolean, want: Wanted): strin
   const then = longest(it, want, from.id === 'svg');
   const film = FILMS.includes(to);
 
+  if (it.cut) out.push(HALF);
   if (from.id === 'svg') out.push(`Its lines turn into pixels, ${plain(then)} on the longest side. Enlarged after that, they get blurred.`);
   if (from.id === 'raw') out.push('What the camera saw gets developed into a picture. Keep the original if you want to work on it.');
   if (from.id === 'psd' || from.id === 'xcf') out.push('Its layers turn into one picture.');

@@ -1,6 +1,7 @@
 import type { Desk, Hand } from '../desk';
 import { choice, field, fill, h, key, tick, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
+import { facts, HALF } from '../kit/facts';
 import { safe, saved } from '../kit/files';
 import { keep } from '../../casa/keep';
 import { stem } from '../kit/kind';
@@ -94,9 +95,11 @@ export function mount({ body, tell }: Desk<PdfNews>): Hand {
       try {
         const it = await open(file, (why) => fill(note, why));
         items.push({ it });
+        if (facts(new Uint8Array(await file.arrayBuffer()), it.kind).cut) wrong.push(h('span', { class: 'problem' }, `${file.name}: ${HALF} `));
         tell({ picture: { it: it.el, w: it.el.naturalWidth || it.width, h: it.el.naturalHeight || it.height } });
       } catch (e) {
-        wrong.push(h('span', { class: 'problem' }, told(e), ' '));
+        const why = told(e);
+        wrong.push(h('span', { class: 'problem' }, why.includes(file.name) ? why : `${file.name}: ${why}`, ' '));
       }
       show();
     }

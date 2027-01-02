@@ -10,8 +10,8 @@ export interface Segment {
 const word = (b: Uint8Array, i: number) => ((b[i] ?? 0) << 8) | (b[i + 1] ?? 0);
 const text = (b: Uint8Array, from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
 
-/** Takes a JPEG apart. `end` is where the picture is over. Whatever comes after that does not belong to it. */
-export function segments(b: Uint8Array): { list: Segment[]; end: number } {
+/** Takes a JPEG apart. `end` is where the picture is over. Whatever comes after that does not belong to it. It is `whole` if it says so itself at the end. */
+export function segments(b: Uint8Array): { list: Segment[]; end: number; whole: boolean } {
   const list: Segment[] = [];
   let i = 2;
   while (i >= 0 && i < b.length - 1) {
@@ -21,7 +21,7 @@ export function segments(b: Uint8Array): { list: Segment[]; end: number } {
     }
     const marker = b[i + 1]!;
     if (marker === 0xff) i++;
-    else if (marker === 0xd9) return { list, end: i + 2 };
+    else if (marker === 0xd9) return { list, end: i + 2, whole: true };
     else if (marker === 0 || marker === 1 || (marker >= 0xd0 && marker <= 0xd8)) i += 2;
     else {
       const to = Math.min(b.length, i + 2 + word(b, i + 2));
@@ -31,7 +31,7 @@ export function segments(b: Uint8Array): { list: Segment[]; end: number } {
       if (marker === 0xda) while ((i = b.indexOf(0xff, i)) >= 0 && i < b.length - 1 && (b[i + 1] === 0 || (b[i + 1]! >= 0xd0 && b[i + 1]! <= 0xd7))) i += 2;
     }
   }
-  return { list, end: b.length };
+  return { list, end: b.length, whole: false };
 }
 
 export interface JpegInfo {

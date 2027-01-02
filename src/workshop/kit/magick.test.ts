@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import sharp from 'sharp';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { HALF } from './facts';
 import { checked, convert, cut, frames, pixels, preview, roundOff, start, strip, type Cut, type KindId, type Raw, type Wish } from './magick';
 import { profileName, srgb } from './profile';
 
@@ -63,6 +64,26 @@ describe('ImageMagick', () => {
       }
     // Nobody knows how many bits this one had.
     expect(checked(raw(convert(raw(png, 'png'), exact('jxl')), 'jxl'), exact('png')).same).toBeNull();
+  });
+  it('says in plain words that half of a picture is missing', async () => {
+    const loud = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const all = { png, webp: await from(3).webp().toBuffer(), gif: await from(3).gif().toBuffer(), tiff: await from(3).tiff({ compression: 'lzw' }).toBuffer(), avif: await from(3).avif().toBuffer() };
+    for (const [kind, b] of Object.entries(all) as [KindId, Uint8Array][]) {
+      expect(() => checked(raw(b, kind), exact('png')), kind).not.toThrow();
+      const half = raw(b.subarray(0, Math.floor(b.length * 0.6)), kind);
+      for (const job of [() => checked(half, exact('png')), () => pixels(half), () => strip(half), () => cut(half, plan({}), exact('png'))]) expect(job, kind).toThrow(HALF);
+    }
+    // What it says itself is still there for whoever looks for it.
+    expect(String(loud.mock.calls[0]![0])).toMatch(/@ error\//);
+    // A JPEG opens all the same, and both are missing the same half then. That is no reason to call them equal.
+    const jpeg = await from(3).jpeg().toBuffer();
+    expect(checked(raw(jpeg, 'jpeg'), exact('png')).same).toBe(true);
+    expect(checked(raw(jpeg.subarray(0, Math.floor(jpeg.length * 0.6)), 'jpeg'), exact('png')).same).toBeNull();
+    // And some are only broken.
+    const odd = new Uint8Array(png);
+    odd.fill(1, 33, 41);
+    expect(() => pixels(raw(odd, 'png'))).toThrow('It may be damaged');
+    loud.mockRestore();
   });
   it('takes a moving picture apart', async () => {
     const reel = await sharp(Buffer.concat([0, 90, 180].map((v) => Buffer.alloc(30 * 20 * 3, v))), { raw: { width: 30, height: 60, channels: 3, pageHeight: 20 } }).gif({ delay: [200, 10, 500] }).toBuffer();

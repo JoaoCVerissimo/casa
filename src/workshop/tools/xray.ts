@@ -2,7 +2,7 @@ import { carry, type Desk, type Hand } from '../desk';
 import { fill, h, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { bar } from '../kit/bar';
-import { facts, type Facts } from '../kit/facts';
+import { facts, HALF, type Facts } from '../kit/facts';
 import { save } from '../kit/files';
 import { shelf, unpack, type Later } from '../kit/inside';
 import { KINDS, stem } from '../kit/kind';
@@ -201,7 +201,7 @@ export function mount({ body, tell }: Desk<XrayNews>): Hand {
     const at = (...where: Find['where'][]) => Large([...new Set(finds.filter((f) => where.includes(f.where)).map(what))].join(', '));
     const id = it.kind.id;
     return [
-      ['Behind the picture', at('behind') || (about.end === null ? 'Nothing I could tell apart' : 'Nothing. It ends where the file ends'), about.end === null && !at('behind') ? 'This format does not say where it ends' : undefined],
+      ['Behind the picture', at('behind') || (about.end === null ? 'Nothing I could tell apart' : 'Nothing. It ends where the file ends'), about.end === null && !at('behind') ? (about.cut ? HALF : 'This format does not say where it ends') : undefined],
       ['Inside the file', at('within') || 'Nothing', 'Between its parts, and in its notes'],
       ['In its lowest bits', at('bits') || (noise ? 'Something I cannot read' : exact ? 'Nothing that makes sense' : 'I did not look'), !exact ? (id === 'svg' ? 'A drawing has none' : `${it.kind.name} changes them whenever it saves a picture, so nothing would last in there`) : about.bits !== null && about.bits > 8 ? 'It has more bits than a screen, and I only looked at the upper 8' : about.frames > 1 ? `Only in the first of its ${plain(about.frames)} pictures` : undefined],
       ...(id === 'png' || id === 'jpeg' ? [['Below its edge', at('below') || 'Nothing', 'A file can hold more rows than it admits'] as [string, string, string]] : []),
