@@ -1,5 +1,5 @@
 import { riff } from './clean';
-import type { Facts } from './facts';
+import { HALF, type Facts } from './facts';
 import type { Kind } from './kind';
 import { plain } from '../../lib/numbers';
 
@@ -12,6 +12,10 @@ export interface Wanted {
   exact: boolean;
   /** The longest side may have so many pixels. */
   most?: number;
+  /** Only one picture comes out, whatever the format has room for. */
+  still?: boolean;
+  /** It says where it was taken, and nobody else should know. */
+  nowhere?: boolean;
 }
 
 /** These can keep every pixel exactly as it is. */
@@ -19,8 +23,12 @@ export const EXACT_NAMES: readonly string[] = ['png', 'webp', 'avif', 'jxl', 'ti
 /** These have room for more than one picture. */
 const MOVES: readonly string[] = ['gif', 'webp', 'tiff'];
 /** These have room for what a camera writes about a photo. */
-const NOTES: readonly string[] = ['jpeg', 'png', 'webp', 'avif', 'jxl'];
+export const NOTES: readonly string[] = ['jpeg', 'png', 'webp', 'avif', 'jxl'];
 const FILMS: readonly string[] = ['mp4', 'webm'];
+
+export const NOWHERE = 'Where it was taken stays behind.';
+/** I have looked again, and it was not true. */
+export const STILL = 'I could not take out where this was taken, so I have not saved it.';
 
 /** The longest side it is going to have. */
 export const longest = ({ width, height }: Pick<Facts, 'width' | 'height'>, { to, most }: Wanted, drawing = false): number => {
@@ -43,6 +51,7 @@ export function lost(from: Kind, it: Facts, noted: boolean, want: Wanted): strin
   const then = longest(it, want, from.id === 'svg');
   const film = FILMS.includes(to);
 
+  if (it.cut) out.push(HALF);
   if (from.id === 'svg') out.push(`Its lines turn into pixels, ${plain(then)} on the longest side. Enlarged after that, they get blurred.`);
   if (from.id === 'raw') out.push('What the camera saw gets developed into a picture. Keep the original if you want to work on it.');
   if (from.id === 'psd' || from.id === 'xcf') out.push('Its layers turn into one picture.');
@@ -58,8 +67,9 @@ export function lost(from: Kind, it: Facts, noted: boolean, want: Wanted): strin
   if (it.clear && to === 'gif' && from.id !== 'gif') out.push('What is half see-through will be all or nothing.');
   if (from.id === 'exr' || from.id === 'hdr') out.push('Everything brighter than white turns white.');
   else if ((it.bits ?? 8) > 8 && from.id !== 'raw') out.push(`${it.bits} bits for every colour become 8. That only matters if you want to edit it.`);
-  if (it.frames > 1 && !film && !(MOVES.includes(from.id) && MOVES.includes(to))) out.push(from.id === 'ico' ? 'Only the largest of its sizes stays.' : `Only the first of its ${plain(it.frames)} pictures stays.`);
+  if (it.frames > 1 && !film && (want.still || !(MOVES.includes(from.id) && MOVES.includes(to)))) out.push(from.id === 'ico' ? 'Only the largest of its sizes stays.' : `Only the first of its ${plain(it.frames)} pictures stays.`);
   if (noted && !NOTES.includes(to)) out.push('What the camera has written about it stays behind.');
+  else if (want.nowhere) out.push(NOWHERE);
   return out;
 }
 

@@ -39,6 +39,28 @@ describe('what a picture is made of', () => {
     const zip = zipSync({ 'a.txt': strToU8('hello') });
     for (const b of [await plate(9, 9).jpeg().toBuffer(), await plate(9, 9).png().toBuffer(), await plate(9, 9).gif().toBuffer(), await plate(9, 9).webp().toBuffer()]) expect(about(join([u8(b), zip])).end).toBe(b.length);
   });
+  it('notices when its end is missing, and does not say so about a whole one', async () => {
+    const film = () => sharp(Buffer.alloc(30 * 60 * 3, 90), { raw: { width: 30, height: 60, channels: 3, pageHeight: 20 } });
+    const noise = () => sharp(Uint8Array.from({ length: 300 * 200 * 3 }, (_, i) => (i * i * 31) >> 5), { raw: { width: 300, height: 200, channels: 3 } });
+    const all = {
+      jpeg: await noise().withExif({ IFD0: { Make: 'Casa' } }).jpeg().toBuffer(), layers: await noise().jpeg({ progressive: true }).toBuffer(), png: await noise().png().toBuffer(), webp: await noise().webp().toBuffer(),
+      gif: await noise().gif().toBuffer(), film: await film().gif({ delay: [100, 200, 300] }).toBuffer(), moving: await film().webp({ delay: [100, 200, 300] }).toBuffer(),
+      avif: await noise().avif().toBuffer(), tiff: await noise().tiff({ compression: 'lzw' }).toBuffer(), tiles: await noise().tiff({ compression: 'deflate', tile: true }).toBuffer(),
+    };
+    const zip = zipSync({ 'a.txt': strToU8('hello') });
+    for (const [name, b] of Object.entries(all)) {
+      expect(about(u8(b)).cut, name).toBe(false);
+      // What somebody has put behind it does not make it half a picture.
+      expect(about(join([u8(b), zip])).cut, name).toBe(false);
+      for (const part of [0.1, 0.6, 0.9, 0.999]) expect(about(u8(b.subarray(0, Math.max(40, Math.floor(b.length * part))))), `${name}, ${part * 100}%`).toMatchObject({ cut: true, end: null });
+      // The last byte of a TIFF need not have anything to do with the picture.
+      if (!name.startsWith('ti')) expect(about(u8(b.subarray(0, -1))).cut, name).toBe(true);
+    }
+    // Some PNGs are broken in the middle, and that is something else.
+    const odd = u8(all.png).slice();
+    odd.fill(1, 33, 41);
+    expect(about(odd).cut).toBe(false);
+  });
   it('does not mind when half of it is missing', async () => {
     for (const b of [await plate(300, 200).jpeg().toBuffer(), await plate(300, 200, 4).avif().toBuffer(), await plate(300, 200).tiff().toBuffer(), await plate(30, 20).gif().toBuffer()]) for (let n = 12; n < b.length; n += 37) expect(() => about(u8(b.subarray(0, n)))).not.toThrow();
   });

@@ -1,5 +1,6 @@
 import { cleanJpeg, join } from './jpeg';
 import { cleanPng } from './png';
+import { cleanTiff, tiffPages } from './tiff';
 
 /* WebP: chunks in a RIFF file -------------------------------------------------------------- */
 
@@ -143,4 +144,6 @@ export function dropPreview(exif: Uint8Array): Uint8Array<ArrayBuffer> {
 }
 
 /** The kinds of pictures that can be cleaned without touching a single pixel. */
-export const CLEANERS: Record<string, (b: Uint8Array) => Uint8Array<ArrayBuffer>> = { jpeg: cleanJpeg, png: cleanPng, webp: cleanWebp, heic: cleanHeif, avif: cleanHeif };
+export const CLEANERS: Record<string, (b: Uint8Array) => Uint8Array<ArrayBuffer>> = { jpeg: cleanJpeg, png: cleanPng, webp: cleanWebp, heic: cleanHeif, avif: cleanHeif, tiff: cleanTiff };
+/** Whether that works for this very file. Some TIFFs have something in them that I do not know, and I leave those alone. */
+export const cleanable = (b: Uint8Array, kind: string): boolean => (kind === 'tiff' ? !!tiffPages(b) : kind in CLEANERS);

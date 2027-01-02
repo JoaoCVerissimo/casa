@@ -5,8 +5,9 @@ import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
 import { pixels as dots, reads, squares } from '../../src/workshop/kit/qr';
+import { placed } from '../../src/workshop/kit/tags';
 import { form, paper as written } from '../paper';
-import { apart, film, kept, looks, painted, picture, pieces, pixels, text, tone, tops, type Given } from './files';
+import { apart, deep, film, kept, looks, painted, picture, pieces, pixels, shades, text, tone, tops, type Given } from './files';
 import { drag, expect, land, PATIENT, saves, tab, test, touch } from './kit';
 import { HISTORIA, inPieces, page as scanned, STORY, wrong } from './scans';
 import { world } from './world';
@@ -15,6 +16,12 @@ const tool = (page: Page, id: string) => page.locator(`[data-tool=${id}]`);
 /** Gives a tool some files, through whatever asks for them at the moment. */
 const give = (page: Page, id: string, ...files: Given[]) => tool(page, id).locator('.drop:visible input').first().setInputFiles(files);
 const press = (page: Page, id: string, name: string | RegExp) => () => tool(page, id).getByRole('button', { name, exact: true }).click();
+/** What a camera writes about a photo that it took in the middle of the South Atlantic. */
+const AT_SEA = { IFD0: { Make: 'Casa', Model: 'Test 1' }, IFD3: { GPSLatitudeRef: 'S', GPSLatitude: '30/1 15/1 0/1', GPSLongitudeRef: 'W', GPSLongitude: '15/1 45/1 0/1' } };
+const knowsWhere = ({ data }: { data: Buffer }) => placed(new Uint8Array(data));
+const HALF = 'The end of this picture is missing. It may not have finished downloading.';
+/** What is left of a file when the download stops too soon. */
+const half = (it: Given): Given => ({ ...it, name: `half ${it.name}`, buffer: it.buffer.subarray(0, Math.floor(it.buffer.length * 0.6)) });
 const unzip = async (data: Buffer) => Promise.all((await readZip(new Blob([new Uint8Array(data)]))).map(async (e) => ({ name: e.name, data: Buffer.from(await (await e.blob()).arrayBuffer()) })));
 
 test.describe('the workshop', () => {
@@ -94,6 +101,18 @@ test.describe('pictures into a PDF', () => {
     await expect(it.locator('.done-with')).toContainText('one page');
   });
 
+  test('does not tell anybody where a photo was taken', async ({ visit }) => {
+    const page = await visit('workshop/pdf/');
+    const it = tool(page, 'pdf');
+    const photo = await picture('boat.jpg', painted(320, 200).withExif(AT_SEA));
+    expect(await knowsWhere({ data: photo.buffer })).toBe(true);
+    await give(page, 'pdf', photo);
+    await expect(it).toContainText('The pictures go in exactly as they are. When and where they were taken stays behind.');
+    const [file] = await saves(page, press(page, 'pdf', 'Press'));
+    expect(file!.data.includes('Casa')).toBe(false);
+    expect(file!.data.includes('Exif')).toBe(false);
+  });
+
   test('makes a page for each, in any order, on any paper', async ({ visit }) => {
     const page = await visit('workshop/pdf/');
     const it = tool(page, 'pdf');
@@ -111,6 +130,15 @@ test.describe('pictures into a PDF', () => {
     const sheets = [...file!.data.toString('latin1').matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))]);
     // The tall one is first now, and the wide one lies on its side.
     expect(sheets).toEqual([[595, 842], [842, 595]]);
+  });
+
+  test('says which of them is only half there', async ({ visit }) => {
+    const page = await visit('workshop/pdf/');
+    const it = tool(page, 'pdf');
+    await give(page, 'pdf', await picture('whole.jpg', painted(320, 200)), half(await picture('one.jpg', painted(320, 200))), half(await picture('two.tiff', painted(320, 200))));
+    await expect(it).toContainText(`half one.jpg: ${HALF}`);
+    await expect(it).toContainText(`half two.tiff: ${HALF}`, { timeout: 20_000 * PATIENT });
+    await expect(it).not.toContainText('whole.jpg: ');
   });
 
   test('can be made smaller', async ({ visit }) => {
@@ -198,6 +226,55 @@ test.describe('cutting a picture', () => {
     expect([clear(1, 1), clear(62, 62), clear(32, 32)]).toEqual([0, 0, 255]);
   });
 
+  test('says when only half of it is there', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    await give(page, 'crop', await picture('photo.jpg', painted(300, 200)));
+    await expect(it.locator('.frame')).toBeVisible();
+    await expect(it).not.toContainText(HALF);
+    await give(page, 'crop', half(await picture('photo.jpg', painted(300, 200))));
+    await expect(it).toContainText(HALF);
+  });
+
+  test('leaves out where a photo was taken, unless somebody wants it to stay', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    const tick = it.getByRole('checkbox', { name: 'Leave out where it was taken' });
+    await give(page, 'crop', await picture('plain.jpg', painted(60, 40)));
+    await expect(it.locator('.frame')).toBeVisible();
+    await expect(tick).toBeHidden();
+    await give(page, 'crop', await picture('boat.jpg', painted(60, 40).withExif(AT_SEA)));
+    await expect(tick).toBeChecked();
+    await expect(it).toContainText('Where it was taken stays behind.');
+    const [without] = await saves(page, press(page, 'crop', 'Cut'));
+    await expect(it.locator('.done-with')).toContainText('without the place');
+    expect(await knowsWhere(without!)).toBe(false);
+    expect(without!.data.includes('Casa')).toBe(true);
+    await tick.uncheck();
+    await expect(it).not.toContainText('stays behind');
+    const [along] = await saves(page, press(page, 'crop', 'Cut'));
+    await expect(it.locator('.done-with')).not.toContainText('without the place');
+    expect(await knowsWhere(along!)).toBe(true);
+  });
+
+  test('says what a scan or a moving picture loses in there', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    await give(page, 'crop', await picture('photo.png', painted(60, 40)));
+    await expect(it).toContainText('Nothing gets lost.');
+    await give(page, 'crop', await picture('scan.png', deep(60, 40)));
+    await expect(it).toContainText('16 bits for every colour become 8.');
+    await expect(it).not.toContainText('Nothing gets lost');
+    const { default: sharp } = await import('sharp');
+    const moving = await sharp(Buffer.concat([0, 90, 180].map((v) => Buffer.alloc(60 * 40 * 3, v))), { raw: { width: 60, height: 120, channels: 3, pageHeight: 40 } }).gif({ delay: [200, 200, 200] }).toBuffer();
+    await give(page, 'crop', { name: 'moving.gif', mimeType: 'image/gif', buffer: moving });
+    for (const to of ['WebP', 'PNG', 'JPEG']) {
+      await it.getByRole('radio', { name: to }).check();
+      await expect(it).toContainText('Only the first of its 3 pictures stays.');
+      await expect(it).not.toContainText('Nothing gets lost');
+    }
+  });
+
   test('works with the arrow keys', async ({ visit }) => {
     const page = await visit('workshop/crop/');
     const it = tool(page, 'crop');
@@ -247,6 +324,45 @@ test.describe('from one format into another', () => {
       // Whoever does not trust that can compare them once more. Two of them only the site can read here.
       if (id !== 'jxl' && id !== 'bmp') expect(await apart(made.data, file.buffer), to).toEqual({ worst: 0, mean: 0 });
     }
+  });
+
+  test('leaves out where a photo was taken, even if it is already what it should be', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    const file = await picture('boat.jpg', painted(240, 160).withExif(AT_SEA));
+    await give(page, 'convert', file);
+    await known(page);
+    const tick = it.getByRole('checkbox', { name: 'Leave out where it was taken' });
+    await expect(tick).toBeChecked();
+    for (const to of ['PNG', 'JPEG']) {
+      await become(page, to);
+      await expect(it.locator('.things')).toContainText('Where it was taken stays behind.');
+      const made = await convert(page);
+      expect(await knowsWhere(made), to).toBe(false);
+      expect(made.data.includes('Casa'), to).toBe(true);
+      // What stays a JPEG is not saved again. Two programs may read one a little differently, though.
+      if (to === 'JPEG') expect(await apart(made.data, file.buffer)).toEqual({ worst: 0, mean: 0 });
+      else expect((await apart(made.data, file.buffer)).mean).toBeLessThan(1);
+    }
+    await tick.uncheck();
+    await expect(it.locator('.things')).toContainText('It is one already. Where it was taken goes along.');
+    const same = await convert(page);
+    expect(same.data.equals(file.buffer)).toBe(true);
+  });
+
+  test('says when only half of a picture has arrived, in words that somebody understands', async ({ visit }) => {
+    const page = await visit('workshop/convert/');
+    const it = tool(page, 'convert');
+    const all = await Promise.all(['photo.jpg', 'photo.png', 'photo.webp', 'photo.gif', 'photo.tiff'].map((name) => picture(name, painted(300, 200))));
+    await give(page, 'convert', ...all.map(half));
+    await known(page);
+    await expect(it.locator('.things li')).toHaveCount(all.length);
+    for (const row of await it.locator('.things li').all()) await expect(row).toContainText(HALF);
+    await expect(it).not.toContainText('The computer says');
+    await it.getByRole('button', { name: 'Convert', exact: true }).click();
+    await expect(it.locator('.done-with, .files:not(.things) li').first()).toBeVisible({ timeout: 30_000 * PATIENT });
+    await expect(it).not.toContainText('The computer says');
+    await expect(it).not.toContainText('I compared every pixel');
   });
 
   test('says what a small file costs', async ({ visit }) => {
@@ -428,6 +544,19 @@ test.describe('what a picture knows', () => {
       expect(clean!.data.includes('Casa')).toBe(false);
       expect(await apart(clean!.data, file.buffer)).toEqual({ worst: 0, mean: 0 });
     }
+  });
+
+  test('cleans a scan without losing a single shade', async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    const it = tool(page, 'metadata');
+    const file: Given = { name: 'scan.tif', mimeType: 'image/tiff', buffer: await deep(200, 150).withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/" dc:source="Casa"/></rdf:RDF></x:xmpmeta>').tiff({ compression: 'lzw' }).toBuffer() };
+    await give(page, 'metadata', file);
+    await expect(it).toContainText('The picture itself stays the same, to the last pixel.', { timeout: 20_000 * PATIENT });
+    const [clean] = await saves(page, press(page, 'metadata', 'Save a clean copy'));
+    await expect(it.locator('.done-with')).toContainText('nothing is left');
+    expect(clean!.data.includes('Casa')).toBe(false);
+    expect(await shades(clean!.data)).toBe(await shades(file.buffer));
+    expect(await shades(clean!.data)).toBeGreaterThan(40_000);
   });
 
   test('notices when it is not what it says it is', async ({ visit }) => {

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import sharp from 'sharp';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { HALF } from './facts';
 import { checked, convert, cut, frames, pixels, preview, roundOff, start, strip, type Cut, type KindId, type Raw, type Wish } from './magick';
 import { profileName, srgb } from './profile';
 
@@ -50,6 +51,39 @@ describe('ImageMagick', () => {
     expect(checked(raw(png, 'png'), exact('bmp')).same).toBe(true);
     expect(checked(raw(png, 'png'), exact('jpeg')).same).toBeNull();
     expect(checked(raw(png, 'png'), { to: 'webp', exact: false, quality: 80 }).same).toBeNull();
+  });
+  it('does not say that every pixel is the same when it only looked at half of each', async () => {
+    const deep = Uint16Array.from({ length: WIDE * HIGH * 3 }, (_, i) => (i * 40_503) & 0xffff);
+    const scan = () => sharp(deep, { raw: { width: WIDE, height: HIGH, channels: 3 } }).toColourspace('rgb16');
+    for (const [b, kind] of [[await scan().png().toBuffer(), 'png'], [await scan().tiff({ compression: 'lzw' }).toBuffer(), 'tiff']] as const)
+      for (const to of ['png', 'webp', 'jxl'] as const) {
+        const { data, same } = checked(raw(b, kind), exact(to));
+        expect(same, `${kind} ${to}`).toBeNull();
+        // In here nothing has more than 256 values, whatever the file says about itself.
+        if (to === 'png') expect(new Set(new Uint16Array(new Uint8Array(await sharp(data).toColourspace('rgb16').raw({ depth: 'ushort' }).toBuffer()).buffer)).size).toBeLessThanOrEqual(256);
+      }
+    // Nobody knows how many bits this one had.
+    expect(checked(raw(convert(raw(png, 'png'), exact('jxl')), 'jxl'), exact('png')).same).toBeNull();
+  });
+  it('says in plain words that half of a picture is missing', async () => {
+    const loud = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const all = { png, webp: await from(3).webp().toBuffer(), gif: await from(3).gif().toBuffer(), tiff: await from(3).tiff({ compression: 'lzw' }).toBuffer(), avif: await from(3).avif().toBuffer() };
+    for (const [kind, b] of Object.entries(all) as [KindId, Uint8Array][]) {
+      expect(() => checked(raw(b, kind), exact('png')), kind).not.toThrow();
+      const half = raw(b.subarray(0, Math.floor(b.length * 0.6)), kind);
+      for (const job of [() => checked(half, exact('png')), () => pixels(half), () => strip(half), () => cut(half, plan({}), exact('png'))]) expect(job, kind).toThrow(HALF);
+    }
+    // What it says itself is still there for whoever looks for it.
+    expect(String(loud.mock.calls[0]![0])).toMatch(/@ error\//);
+    // A JPEG opens all the same, and both are missing the same half then. That is no reason to call them equal.
+    const jpeg = await from(3).jpeg().toBuffer();
+    expect(checked(raw(jpeg, 'jpeg'), exact('png')).same).toBe(true);
+    expect(checked(raw(jpeg.subarray(0, Math.floor(jpeg.length * 0.6)), 'jpeg'), exact('png')).same).toBeNull();
+    // And some are only broken.
+    const odd = new Uint8Array(png);
+    odd.fill(1, 33, 41);
+    expect(() => pixels(raw(odd, 'png'))).toThrow('It may be damaged');
+    loud.mockRestore();
   });
   it('takes a moving picture apart', async () => {
     const reel = await sharp(Buffer.concat([0, 90, 180].map((v) => Buffer.alloc(30 * 20 * 3, v))), { raw: { width: 30, height: 60, channels: 3, pageHeight: 20 } }).gif({ delay: [200, 10, 500] }).toBuffer();
@@ -100,6 +134,13 @@ describe('ImageMagick', () => {
     const out = strip(raw(tiff, 'tiff'));
     expect(Buffer.from(out).includes('Casa')).toBe(false);
     expect(pixels(raw(out, 'tiff'))).toEqual(pixels(raw(tiff, 'tiff')));
+  });
+  it('cleans a moving picture without losing one of its pictures, or a dot in them', async () => {
+    const reel = await sharp(Buffer.concat([7, 90, 180].map((v) => Buffer.from(noise(3).map((n) => (n >> 5) * 30 + (v >> 4))))), { raw: { width: WIDE, height: HIGH * 3, channels: 3, pageHeight: HIGH } }).gif({ delay: [200, 100, 500], dither: 0 }).toBuffer();
+    const out = strip(raw(reel, 'gif'));
+    expect(frames(raw(out, 'gif'))).toEqual(frames(raw(reel, 'gif')));
+    const dots = async (b: Uint8Array) => new Uint8Array(await sharp(b, { animated: true }).removeAlpha().raw().toBuffer());
+    expect(await dots(out)).toEqual(await dots(reel));
   });
   it('makes a small one to look at', async () => {
     const big = await from(3).resize(3000, 2000).png().toBuffer();
