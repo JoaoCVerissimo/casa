@@ -24,6 +24,8 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
   let state: State = 'idle';
   /** Changes with every recording, so that whatever comes too late knows that nobody wants it any more. */
   let turn = 0;
+  /** Whoever stopped it did so in here, and the key they used is gone. */
+  let lost = false;
   /** Everything that has to be switched off afterwards. */
   let streams: MediaStream[] = [];
   let sounds: AudioContext | null = null;
@@ -283,6 +285,8 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
       return become('idle');
     }
     if (was === 'recording') watch.rest(performance.now());
+    // The key that was just pressed is about to go, and whoever uses a keyboard with it. They get another one in a moment.
+    lost = body.contains(document.activeElement);
     become('finishing');
     // When its tracks have ended, it may have stopped by itself. Then it has said so, or is about to.
     if (it.state !== 'inactive') it.stop();
@@ -353,7 +357,8 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
     takes.prepend(li);
     takes.hidden = false;
     // Now there is something to decide, and this is the first thing most people want.
-    if (my.what === kind && body.contains(document.activeElement ?? null)) first.focus();
+    if (lost && (document.activeElement === document.body || body.contains(document.activeElement))) first.focus();
+    lost = false;
   }
 
   /** Whoever closes the page gets asked whether they mean it, as long as something would be lost. */
