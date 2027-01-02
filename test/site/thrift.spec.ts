@@ -231,6 +231,24 @@ test.describe('only what moves is drawn again', () => {
       await expect.poll(shown).toBe(room);
     });
 
+  test('and a television that somebody has left on rests until they are back', async ({ visit, page }) => {
+    test.slow();
+    await count(page);
+    // A page with something on it that flashes.
+    await visit('study/tv', { ...ways('study/tv'), hash: '500' });
+    await expect(page.locator('.tv')).toHaveClass(/\bon\b/);
+    const flashes = () => expect.poll(async () => (await busy(page, 2)).windows, { timeout: 20_000 * PATIENT }).toBeGreaterThan(1);
+    await go(page, 'study');
+    await page.waitForTimeout(3000);
+    await flashes();
+    await go(page, 'music');
+    await page.waitForTimeout(3000);
+    expect((await busy(page, 4)).windows).toBeLessThan(MOST.music);
+    await go(page, 'study');
+    await page.waitForTimeout(3000);
+    await flashes();
+  });
+
   test('but the room behind an open book is only a picture of it', async ({ visit, page }) => {
     await count(page);
     await visit('study/book');

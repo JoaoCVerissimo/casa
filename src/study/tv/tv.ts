@@ -29,11 +29,12 @@ export function tv(casa: Casa, scene: THREE.Scene): Place {
   const near = () => casa.here === 'study/tv' && !casa.flying;
   const goal: Rgb = [0, 0, 0];
   let hovered = false;
-  const decoder = teletext(root, casa.still, () => casa.where() === 'study/tv', (glow, power) => {
+  const decoder = teletext(root, casa.still, () => casa.where() === 'study/tv', () => casa.sees('study'), (glow, power) => {
     glow.forEach((v, i) => (goal[i] = v * power * SHINE));
     if (!near()) set.refresh();
     set.lamp(decoder?.on ?? false, hovered || power > 0);
-    casa.wake();
+    // Somebody may have left it on, and be three rooms away by now.
+    if (casa.sees('study')) casa.wake();
   });
 
   /* Laying it out ----------------------------------------------------------------------------- */

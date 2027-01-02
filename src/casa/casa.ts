@@ -339,6 +339,11 @@ export class Casa {
     return next && this.ready.has(next) ? [room, next] : [room];
   }
 
+  /** Whether any of a room can be seen from where somebody is. Through its door is enough. */
+  sees(id: string): boolean {
+    return this.seen.some((room) => room.id === id);
+  }
+
   /** The room the camera is in. On the way, that is not always the one somebody is heading for. */
   private get inside(): string {
     if (!this.flight?.path) return this.roomOf(this.here);
