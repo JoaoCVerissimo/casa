@@ -24,7 +24,7 @@ describe('what there is to find in the house', () => {
     // What is on a page: only names that this page knows.
     const known: Record<string, string[]> = {
       'reading/book/': BOOKS.map((b) => b.id), 'music/player/': ALBUMS.map((a) => a.id), 'games/books/': games.map((g) => g.id), 'study/book/': chapters.map((c) => c.id),
-      'study/shelf/': [...projects, ...writing].map((p) => p.id), 'gym/exercises/': Object.keys(EXERCISES), 'rules/': ['pace'],
+      'study/shelf/': [...projects, ...writing].map((p) => p.id), 'gym/exercises/': Object.keys(EXERCISES), 'gym/workout/': ['hands'], 'rules/': ['pace'],
       'music/piano/': [...PIECES, ...LESSONS].map((it) => it.id),
       'kitchen/recipes/': HOUSE.map((r) => r.id),
     };

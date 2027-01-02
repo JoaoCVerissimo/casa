@@ -24,7 +24,7 @@ export const alone = (): boolean => !document.documentElement.classList.contains
 const PEAKS: Partial<Record<Id, number>> = {
   'knee-push-up': 1.9, 'close-knee-push-up': 1.9, 'explosive-push-up': 1.56, 'slide-out': 1.75,
   'jump-squat': 0, 'reverse-lunge': 1.6, 'jumping-lunge': 0, swing: 0.64,
-  'jumping-jacks': 0.5, 'arm-circles': 1.2, inchworm: 2.7, 'lunge-and-turn': 2.4,
+  'jumping-jacks': 0.5, 'arm-circles': 1.2, inchworm: 2.7, 'lunge-and-turn': 2.4, 'elbow-bird-dog': 1.7,
 };
 export function peak(id: Id): number {
   const first = MOVES[id].steps[0]!;

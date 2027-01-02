@@ -4,14 +4,14 @@ import { along, ankle, arm, ARMS, back, beside, board, curve, flat, foot, HELD, 
 
 const RAD = Math.PI / 180;
 
-/** Lying on the lower arms. */
-const onElbows = (lie: ReturnType<typeof board>): Pose => pose({ ...lie, nod: -4, arms: two(flat([0.17, 0, lie.shoulder[1] + 0.32], 0, [0.05, -1, -0.4])) });
+/** Lying on the lower arms, the hands on their edges. */
+const onElbows = (lie: ReturnType<typeof board>): Pose => pose({ ...lie, nod: -4, arms: two(hold([0.17, 0.04, lie.shoulder[1] + 0.32], [0.05, -1, -0.4], { grip: 0.15 })) });
 
 /** On the left side, the elbow under the shoulder. `up` is how steep the body lies, and `high` where the pelvis is. */
 const onSide = (up: number, high: number, legs: Pose['legs']): Pose => {
   const [s, c] = [Math.sin(up * RAD), Math.cos(up * RAD)];
   const elbow = SPINE * c + SIZE.shoulder[0] * s - 0.12;
-  return pose({ at: [-0.12, high, 0], tip: 90 - up, look: 0, legs, arms: [flat([elbow, 0, 0.32], 0, [0, -1, -0.3]), arm(90 + up, 90, 0, 3, { grip: 0.05 })] });
+  return pose({ at: [-0.12, high, 0], tip: 90 - up, look: 0, legs, arms: [hold([elbow, 0.04, 0.32], [0, -1, -0.3], { grip: 0.15 }), arm(90 + up, 90, 0, 3, { grip: 0.05 })] });
 };
 
 const lying = (more: Partial<Pose>): Pose => pose({ ...back(), legs: two(foot(0.13, 0.5, 0, 6, 0, [0.05, 1, 0.1])), arms: beside(), ...more });

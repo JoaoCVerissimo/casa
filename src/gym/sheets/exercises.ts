@@ -24,7 +24,7 @@ const partOf = (id: Id): string | undefined => PARTS.find(([, groups]) => groups
 const CALM = ALL.slice(ALL.indexOf('child'));
 
 export function mount({ body, tell }: Desk<News>): Hand {
-  const kept = keep('list', { dumbbells: true, impact: true }, 'gym');
+  const kept = keep('list', { dumbbells: true, impact: true, hands: true }, 'gym');
   let muscle: Muscle | 'all' = 'all';
   let here = false;
   let open: Row | null = null;
@@ -41,8 +41,8 @@ export function mount({ body, tell }: Desk<News>): Hand {
     show(true);
   });
   names.el.classList.add('loose');
-  const yesNo = (label: string, what: 'dumbbells' | 'impact') =>
-    choice<'yes' | 'no'>(label, [['yes', 'With'], ['no', 'Without']], kept[what] ? 'yes' : 'no', (v) => {
+  const yesNo = (label: string, what: 'dumbbells' | 'impact' | 'hands', title = '') =>
+    choice<'yes' | 'no'>(label, [['yes', 'With'], ['no', 'Without', title]], kept[what] ? 'yes' : 'no', (v) => {
       kept[what] = v === 'yes';
       show();
     }, true).el;
@@ -71,7 +71,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
         const { helps, level } = exercise(id);
         const all = needs([id]);
         return [
-          how(id, !kept.impact),
+          how(id, kept),
           h('p', { class: 'source' }, `${LEVELS[level]}.${all ? ` You need ${all}.` : ''}${helps ? ` It works the ${and(helps.map((m) => MUSCLE_NAMES[m].toLowerCase()))} a bit as well.` : ''}`),
           h('p', null, watch(id)),
         ];
@@ -110,7 +110,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
     if (asked) ask();
   }
 
-  body.append(h('div', { class: 'row chart-row' }, people.el, h('div', { class: 'stack' }, h('div', { class: 'row' }, yesNo('Dumbbells', 'dumbbells'), yesNo('Impact', 'impact')), count)), names.el, list);
+  body.append(h('div', { class: 'row chart-row' }, people.el, h('div', { class: 'stack' }, h('div', { class: 'row' }, yesNo('Dumbbells', 'dumbbells'), yesNo('Impact', 'impact'), yesNo('Hands', 'hands', 'Nothing to hold, and nothing to lean on with them')), count)), names.el, list);
   show();
 
   /** Somebody came for one of them. */

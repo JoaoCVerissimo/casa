@@ -72,7 +72,7 @@ describe('the coach', () => {
         }
       });
       expect(elbow, id).toBeLessThan(150);
-      expect(knee, id).toBeLessThan(id === 'child' ? 165 : 152);
+      expect(knee, id).toBeLessThan(id === 'child' || id === 'shell' ? 165 : 152);
     }
   });
 

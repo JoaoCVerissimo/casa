@@ -58,7 +58,7 @@ export const ALSO: Record<string, string> = {
   'workshop/trunk/': 'sync backup devices password',
   'workshop/drawer/': 'json format formatter pretty print validate minify compare diff difference text base64 url encode decode percent hash checksum sha256 sha sha1 sha512 md5 unix timestamp epoch date time zone converter developer',
   'workshop/recorder/': 'record recording screen screencast capture webcam camera video film yourself voice memo microphone mic audio dictaphone',
-  'gym/workout/': 'training plan timer coach push pull legs exercise',
+  'gym/workout/': 'training plan timer coach push pull legs exercise hands wrist',
   'gym/exercises/': 'muscles list training',
   'gym/diary/': 'history progress weights sets log',
   'music/player/': 'turntable vinyl youtube mp3 listen gramophone',
@@ -126,5 +126,6 @@ export const EVERYTHING: readonly Line[] = [
   ...chapters.map((c) => thing(`study/book/#${c.id}`, c.title, 'the pop-up book', plain(c.org, c.place))),
   ...projects.map((p) => thing(`study/shelf/#${p.id}`, p.name, 'a project on the shelf', plain(p.language, 'project'))),
   ...writing.map((w) => thing(`study/shelf/#${w.id}`, w.title, 'an article on the shelf', plain(w.short, 'article'))),
+  thing('gym/workout/#hands', 'A workout that is easy on the hands', 'a tab of today’s workout', 'wrist palm thumb grip sore pain injury rest plan training'),
   ...Object.entries(EXERCISES).map(([id, { name }]) => thing(`gym/exercises/#${id}`, name, 'an exercise')),
 ];

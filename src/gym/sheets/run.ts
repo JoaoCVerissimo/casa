@@ -250,7 +250,7 @@ export class Run {
       phase === 'rest' && next?.side && `${SIDES[next.side].toLowerCase()} first`,
     ].filter(Boolean).join(', ');
     this.name.textContent = it.name;
-    fill(this.tips, phase === 'ready' && this.shopping(), how(id, !this.plan.wish.impact));
+    fill(this.tips, phase === 'ready' && this.shopping(), how(id, this.plan.wish));
     const towards = side ?? next?.side;
     this.tell({ show: id, side: towards, back });
     if (alone()) {
