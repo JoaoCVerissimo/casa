@@ -284,6 +284,7 @@ Sueca has a few things of its own:
 ### The lists of the best
 
 - **Nobody is believed.** Whoever wants to be on a list sends what they have done: every shot, every move of a card, or at which step of the machine which flipper went up. The server plays all of that once more, and only takes the number that comes out (`games/scores/service.ts`). None of it is kept, only three letters and the number.
+- **Among equals, whoever was first stays ahead.** So a list also knows how many were there before somebody with the same result, and nothing about when that was (`rank` in the same file).
 - **What does not get onto the list costs nothing.** The server looks at that first, and plays the game again only if it would be good enough.
 - **The tests only ask.** Every Monday they go through the real house, and nobody in them is real. So there they put a question mark behind their three letters: the server plays the game again like any other, says what comes out, and writes nothing down. `onlyAsks` in `test/site/house.ts` sees to that for everybody who comes in by `visit`, whatever the test is about.
 - **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
@@ -308,7 +309,7 @@ Whoever takes the key from the table in the library has the whole house in their
 There are no accounts, only one password. It belongs to the house, and the house doesn't know it.
 
 - **The password stays in the browser.** `mine/secret.ts` stirs it a million times, and makes two things out of what comes out: a key that locks and unlocks, and a proof to show at the door. The server only has a fingerprint of the proof, `HOUSE_LOCK` (`server/lock.ts`). Whoever steals that, or the whole database, can still neither open the door nor read anything.
-- **Twelve wrong passwords an hour** are enough from one address. That is only kept in memory, and it is there to keep the curious from costing anything. What keeps them out is a good password, so the trunk doesn't accept a weak one.
+- **Twelve wrong passwords an hour** are enough from one address. That is only kept in memory, for about an hour, and it is there to keep the curious from costing anything. What keeps them out is a good password, so the trunk doesn't accept a weak one.
 - **A device keeps the key, and not the password.** The key lies in the browser's own store (`mine/held.ts`), in a form that no script can read out, not even one of ours.
 
 ### The trunk

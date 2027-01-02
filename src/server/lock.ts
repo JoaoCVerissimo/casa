@@ -24,9 +24,10 @@ export const TRIES = 12;
 const WAIT = 3600_000;
 
 /**
- * Remembers who has been wrong how often, by the address they come from. It is only in this computer's memory, for an
- * hour at most, and never written down anywhere. It keeps the curious from costing anything. What really keeps them out
- * is that a good password can't be guessed in a thousand years.
+ * Remembers who has been wrong how often, by the address they come from. It is only in this computer's memory, and never
+ * written down anywhere. After an hour it is of no use any more, and goes with the next one who tries a password or a
+ * code. It keeps the curious from costing anything. What really keeps them out is that a good password can't be guessed
+ * in a thousand years.
  */
 export class Wrong {
   private all = new Map<string, { many: number; until: number }>();
@@ -35,10 +36,17 @@ export class Wrong {
     this.now = now;
   }
 
-  /** Whether somebody has to wait. */
+  /** How many addresses are in here. */
+  get size(): number {
+    return this.all.size;
+  }
+  /** Whether somebody has to wait. Everybody gets asked about here first, so this is also where the old ones go. */
   slow(who: string): boolean {
-    const it = this.all.get(who);
-    if (it && it.until <= this.now()) this.all.delete(who);
+    for (const [old, { until }] of this.all) {
+      // Whoever was wrong last is at the end.
+      if (until > this.now()) break;
+      this.all.delete(old);
+    }
     return (this.all.get(who)?.many ?? 0) >= TRIES;
   }
   add(who: string): void {
