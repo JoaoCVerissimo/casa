@@ -90,6 +90,8 @@ describe('a recipe', () => {
     expect(idFor('Bolo de maçã!', () => false)).toBe('bolo-de-maca');
     expect(idFor('Bolo', (id) => id === 'bolo')).toBe('bolo-2');
     expect(idFor('???', () => false)).toBe('recipe');
+    // That is where somebody writes one down.
+    expect(idFor('New', () => false)).toBe('new-2');
   });
   it('can be found by what is in it, without accents', () => {
     expect(fits(HOUSE[0]!, 'chourico SOUP')).toBe(true);

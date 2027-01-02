@@ -121,11 +121,16 @@ test.describe('the recipe box', () => {
     const said = JSON.parse(one!.data.toString()) as Record<string, unknown>;
     expect(JSON.stringify(said)).toContain('"https://schema.org"');
     expect(JSON.stringify(said)).toContain('"recipeIngredient"');
-    await visit('kitchen/recipes/');
+    await box(page).getByRole('link', { name: 'All recipes' }).click();
+    await press(page, 'Write one down');
+    await box(page).getByLabel('What it is called').fill('Toast');
+    await box(page).getByLabel('Ingredients, one in every line').fill('2 slices of bread');
+    await press(page, 'Keep it');
+    await box(page).getByRole('link', { name: 'All recipes' }).click();
     const [all] = await saves(page, () => press(page, 'Save all in one file'));
     const other = await friend('kitchen/recipes/', { hash: 'bring' });
     await box(other).locator('input[type=file]').setInputFiles({ name: 'recipes.json', mimeType: 'application/json', buffer: readFileSync(all!.path) });
-    await expect(box(other).getByText('6 recipes are in the box now.')).toBeVisible();
+    await expect(box(other).getByText('New in the box: one recipe. You had 6 others already.')).toBeVisible();
   });
 
   test('finds the recipe in a page that somebody has saved', async ({ visit, page }) => {

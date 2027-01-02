@@ -5,7 +5,7 @@
 import { h } from '../../casa/dom';
 import { keep, whenever } from '../../casa/keep';
 import { loudspeakers } from '../../casa/loud';
-import { face, goes, held, leftOf, made, more, next, over, ringing, sorted, spoken, swept, type Timer, type Timers } from './timers';
+import { face, goes, held, leftOf, loudly, made, more, next, over, ringing, sorted, spoken, swept, type Timer, type Timers } from './timers';
 
 const kept = keep<{ all: Timers }>('timers', { all: {} }, 'kitchen');
 const loud = keep('sound', { on: true }, 'kitchen');
@@ -96,9 +96,11 @@ export const sound = {
 
 /* Ringing --------------------------------------------------------------------------------------- */
 
-/** So long somebody may be in the cellar. After that it only says so, and is quiet. */
-const PATIENCE = 180_000;
 let hammer = 0;
+const rest = () => {
+  clearInterval(hammer);
+  hammer = 0;
+};
 let second = 0;
 let worker: Worker | undefined;
 let nap = 0;
@@ -117,16 +119,16 @@ const host = (): Element | null => document.querySelector('dialog[open]') ?? doc
 function show(): void {
   const now = Date.now();
   const all = timers().filter(([, t]) => t.ends !== null);
-  const loudly = all.filter(([, t]) => over(t, now));
+  const done = all.filter(([, t]) => over(t, now));
   const first = all[0]?.[1];
   const to = host();
   if (to && label.parentElement !== to) to.append(label, aloud);
   label.hidden = !first;
   if (!first) return;
-  label.toggleAttribute('data-rings', loudly.length > 0);
-  stop.hidden = !loudly.length;
-  const names = [...new Set(loudly.map(([, t]) => t.name))].join(' and ');
-  const text = loudly.length ? `${names}: time is up` : `${face(leftOf(first, now))} ${first.name}${all.length > 1 ? ` and ${all.length - 1} more` : ''}`;
+  label.toggleAttribute('data-rings', done.length > 0);
+  stop.hidden = !done.length;
+  const names = [...new Set(done.map(([, t]) => t.name))].join(' and ');
+  const text = done.length ? `${names}: time is up` : `${face(leftOf(first, now))} ${first.name}${all.length > 1 ? ` and ${all.length - 1} more` : ''}`;
   if (way.textContent !== text) way.textContent = text;
 }
 
@@ -155,14 +157,11 @@ function look(): void {
   const names = due.map((id) => kept.all[id]!.name).join(' and ');
   const text = due.length ? `${names}: time is up` : '';
   if (aloud.textContent !== text) aloud.textContent = text;
-  if (due.length && !hammer) {
-    const from = Date.now();
+  const noisy = loudly(kept.all, now);
+  if (noisy && !hammer) {
     strike();
-    hammer = window.setInterval(() => (Date.now() - from < PATIENCE ? strike() : clearInterval(hammer)), 2200);
-  } else if (!due.length && hammer) {
-    clearInterval(hammer);
-    hammer = 0;
-  }
+    hammer = window.setInterval(() => (loudly(kept.all, Date.now()) ? strike() : rest()), 2200);
+  } else if (!noisy) rest();
   // Whoever is in another window only sees what this one is called.
   if (due.length && !called) {
     called = [text, document.title];

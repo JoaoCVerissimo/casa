@@ -41,12 +41,14 @@ export function tidy(it: Partial<Record<keyof Recipe, unknown>>): Recipe {
   };
 }
 
+/** These two mean something else in the address. */
+const MEANT = ['new', 'bring'];
 /** A name for the address of the page that nobody else has yet. */
 export function idFor(title: string, taken: (id: string) => boolean): string {
   const it = bare(title).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'recipe';
   for (let i = 1; ; i++) {
     const id = i === 1 ? it : `${it}-${i}`;
-    if (!taken(id)) return id;
+    if (!taken(id) && !MEANT.includes(id)) return id;
   }
 }
 

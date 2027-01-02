@@ -101,7 +101,8 @@ export class Kitchen {
     const day = 1 - on;
     l[0]!.setRGB(sky[0] * 1.0, sky[1] * 0.97, sky[2] * 0.95).multiplyScalar((1 + lean) * (1 + 2.4 * day));
     l[1]!.setRGB(sky[0] * 1.0, sky[1] * 0.93, sky[2] * 0.84).multiplyScalar((1 + lean) * (1 + 3 * day));
-    l[2]!.setRGB(lamps[0] * 1.06, lamps[1] * 1.0, lamps[2] * 0.92).multiplyScalar(1 - 0.3 * day);
+    // They hang low, and whatever is right under them should keep its colour.
+    l[2]!.setRGB(lamps[0] * 0.7, lamps[1] * 0.7, lamps[2] * 0.68).multiplyScalar(1 - 0.3 * day);
     l[3]!.setRGB(lamps[0] * 0.95, lamps[1] * 0.84, lamps[2] * 0.68).multiplyScalar(1 - 0.3 * day);
     l[4]!.setRGB(1.5, 0.92, 0.42).multiplyScalar(0.7 + 0.5 * night);
     l[5]!.setRGB(1.3, 0.72, 0.3).multiplyScalar(0.7 + 0.5 * night);

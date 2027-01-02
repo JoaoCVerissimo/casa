@@ -1,7 +1,7 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { calm, choice, copier, fill, h, key, type Kid, rise } from '../../casa/dom';
 import { catching, drop } from '../../casa/drops';
-import { day } from '../../lib/numbers';
+import { day, many as count } from '../../lib/numbers';
 import { safe, save } from '../../workshop/kit/files';
 import type { News } from '../desk';
 import { put as onto } from '../list';
@@ -109,7 +109,7 @@ export function mount({ body, tell }: Desk<News['recipes']>): Hand {
       h('div', { class: 'row chips' }, it.steps.length > 0 && start, resumes && key(`Go on with step ${place.step + 1}`, () => cook.open(it, place.serves || serves.value, how.way, place.step), true), it.lines.length > 0 && put),
       listed,
       it.steps.length > 0 && h('ol', { 'data-steps': '' }, it.steps.map((s) => h('li', null, h('span', null, timed(s, it.title))))),
-      it.steps.length > 0 && h('p', { class: 'source' }, 'Touch a time, and it starts a timer. ', STAYS()),
+      it.steps.length > 0 && h('p', { class: 'source', 'data-touch': '' }, 'Touch a time, and it starts a timer. ', STAYS()),
       it.note && h('p', { 'data-note': '' }, it.note),
       it.source && h('p', { class: 'source' }, 'From ', /^https?:\/\/\S+$/.test(it.source) ? link([host(it.source), it.source]) : it.source),
       known && !isMine(it.id) && h('p', { class: 'source' }, 'In my own words. The amounts and the times are what these agree on: ', listOf(known.from), '.', known.safe.length ? [' What is safe is from ', listOf(known.safe), '.'] : null),
@@ -159,9 +159,13 @@ export function mount({ body, tell }: Desk<News['recipes']>): Hand {
       text.value = '';
       return go('new');
     }
-    const kept = some.map((it) => write({ ...it, id: '' }));
+    // Whoever saves all of them also gets those that came with the house, and nobody needs them twice.
+    const same = (a: Recipe, b: Recipe) => a.title === b.title && a.lines.join('\n') === b.lines.join('\n') && a.steps.join('\n') === b.steps.join('\n');
+    const there = all();
+    const kept = some.filter((it) => !there.some((r) => same(r, it))).map((it) => write({ ...it, id: '' }));
+    const rest = some.length - kept.length;
     text.value = '';
-    fill(result, h('p', null, `${kept.length} recipes are in the box now.`), h('ul', null, kept.slice(0, 30).map((it) => h('li', null, h('a', { href: `#${it.id}` }, it.title)))));
+    fill(result, h('p', null, kept.length ? `New in the box: ${count(kept.length, 'recipe')}.${rest ? ` You had ${count(rest, 'other')} already.` : ''}` : 'You have all of them already.'), h('ul', null, kept.slice(0, 30).map((it) => h('li', null, h('a', { href: `#${it.id}` }, it.title)))));
   };
   const open = async (files: File[]) => {
     const some: Recipe[] = [];
@@ -181,7 +185,8 @@ export function mount({ body, tell }: Desk<News['recipes']>): Hand {
   /* Which of them it is ------------------------------------------------------------------------ */
 
   const wanted = (): { view: 'all' | 'one' | 'write' | 'bring'; id: string } => {
-    const [id = '', more] = decodeURIComponent(location.hash.slice(1)).split('/');
+    // Every name in there is made of plain letters, so nothing has to be decoded.
+    const [id = '', more] = location.hash.slice(1).split('/');
     return id === 'new' ? { view: 'write', id: '' } : id === 'bring' ? { view: 'bring', id: '' } : !recipe(id) ? { view: 'all', id: '' } : { view: more === 'change' ? 'write' : 'one', id };
   };
   let on = '';

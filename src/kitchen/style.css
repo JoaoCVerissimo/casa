@@ -1,6 +1,5 @@
 /* What is running on the stove, for the rest of the house. It gets large as soon as it rings. */
-.corner [data-kitchen-due],
-[data-kitchen-cook] [data-kitchen-due] {
+[data-kitchen-due] {
   display: flex;
   gap: 14px;
   align-items: center;
@@ -36,6 +35,17 @@
 }
 [data-kitchen-said]:empty {
   display: none;
+}
+/* On paper there is only what is still to get. */
+@media print {
+  [data-kitchen='list'] .sheet :is([data-whom], form, .what, [data-off], [data-done], .source) {
+    display: none;
+  }
+  /* And of a recipe only what somebody cooks from. */
+  [data-kitchen] .sheet :is(.chips, .choice, [data-way], [data-hints], [data-touch], [role='status']),
+  [data-kitchen] .sheet [data-many] button {
+    display: none;
+  }
 }
 
 /* On all sheets ---------------------------------------------------------------------------------- */

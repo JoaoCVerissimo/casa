@@ -34,6 +34,8 @@ export const more = (t: Timer, by: number, now: number): Timer =>
 
 /** Those that want to be heard. */
 export const ringing = (all: Timers, now: number): string[] => Object.keys(all).filter((id) => over(all[id]!, now) && !all[id]!.heard);
+/** Whether to make a noise about it. Somebody may be in the cellar, but nobody is there for hours. Each of them counts for itself, so the second pot rings even if nobody came for the first. */
+export const loudly = (all: Timers, now: number, patience = 180_000): boolean => ringing(all, now).some((id) => late(all[id]!, now) < patience);
 /** When the next one is due, or null if none is. */
 export const next = (all: Timers, now: number): number | null => {
   const ends = Object.values(all).filter((t) => running(t, now)).map((t) => t.ends!);

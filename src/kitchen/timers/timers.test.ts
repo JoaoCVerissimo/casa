@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { waits } from '../sums/times';
-import { face, goes, held, late, leftOf, made, more, next, over, ringing, sorted, spoken, swept, type Timers, typed } from './timers';
+import { face, goes, held, late, leftOf, loudly, made, more, next, over, ringing, sorted, spoken, swept, type Timers, typed } from './timers';
 
 const MIN = 60_000;
 const at = 1_800_000_000_000;
@@ -58,5 +58,11 @@ describe('the face of a timer', () => {
     const all = ['12', '1,5', '12:30', '1:02:30', '1 h 30', 'half an hour', '20 minutos', '90 seconds'].map((t) => typed(t, waits)! / MIN);
     expect(all).toEqual([12, 1.5, 12.5, 62.5, 90, 30, 20, 1.5]);
     for (const t of ['', '0', 'soon', ':', '0:00', '-5']) expect(typed(t, waits), t).toBeNull();
+  });
+
+  it('get tired of ringing, but not on behalf of the next one', () => {
+    const min = 60_000;
+    const all = { rice: made('Rice', 10 * min, 0), fish: made('Fish', 20 * min, 0) };
+    expect([9, 10, 12, 14, 20, 22, 24].map((m) => loudly(all, m * min))).toEqual([false, true, true, false, true, true, false]);
   });
 });

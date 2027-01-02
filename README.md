@@ -167,6 +167,8 @@ All of them want their own words to go along. The build puts these together at `
 
 Every record says in its `record.json` whom the music belongs to, and why it may be here. Every book does the same in its `book.json`.
 
+How much a cup of flour weighs is from [FoodData Central](https://fdc.nal.usda.gov) of the US Department of Agriculture, which is in the public domain (CC0). The recipes in the kitchen are in my own words, and each of them says which pages I have compared the amounts with.
+
 ## The five that came before
 
 This started as five separate versions, and the library is made of three of them. All five still run at commit `bfa24d6`:
