@@ -84,7 +84,8 @@
 @media (max-width: 920px) {
   .live .sheet {
     margin: 12px 12px 12px auto;
-    padding: 28px 26px 34px;
+    /* On its side, a phone has its camera at the edge, or a round corner. The paper may lie below that, but no words. */
+    padding: 28px max(26px, calc(env(safe-area-inset-right) - 12px)) 34px 26px;
   }
   .sheet h2 {
     font-size: 36px;
@@ -206,8 +207,15 @@ html:not(.live) .sheet {
     color: #96281b;
   }
   /* As long as nothing is wrong, it takes no room. But it is still there, or nobody would read out what it says later. */
-  .stack > * + .problem:empty {
+  :is(.stack, .body) > * + .problem:empty {
     margin-top: -18px;
+  }
+  /* What is wrong with a field stands closer to it than whatever comes next. */
+  :is(.stack, .body) > .amiss:not(:empty) {
+    margin-top: -10px;
+    font-size: 17px;
+    line-height: 1.3;
+    text-wrap: pretty;
   }
 
   /* Buttons are leather, with the same gold rule the labels have. */
@@ -414,6 +422,11 @@ html:not(.live) .sheet {
     background: #fbf3e1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2348291a' stroke-width='1.6'/%3E%3C/svg%3E") calc(100% - 12px) 50% / 12px no-repeat;
     appearance: none;
   }
+  /* An example of what to write. Every browser has a grey of its own for that, and some of them can hardly be read on this paper. */
+  ::placeholder {
+    color: #7a6344;
+    opacity: 1;
+  }
   .wrong {
     border-color: #96281b;
     box-shadow: 0 0 0 1px #96281b;
@@ -425,9 +438,6 @@ html:not(.live) .sheet {
     input {
       height: 52px;
       font-size: 23px;
-    }
-    input::placeholder {
-      color: #8b7353;
     }
   }
   .fits {
@@ -464,6 +474,11 @@ html:not(.live) .sheet {
     li:hover {
       background: #f1e1bb;
     }
+    /* As long as nobody has picked another one, Enter takes the first. */
+    &:not(:has([aria-selected='true'])) li:first-child {
+      box-shadow: inset 4px 0 0 var(--leather);
+      background: #f6e9c9;
+    }
     li[aria-selected='true'] {
       background: var(--leather);
       color: var(--cream);
@@ -472,8 +487,8 @@ html:not(.live) .sheet {
         color: inherit;
       }
     }
-    .none {
-      margin: 0;
+    &.none {
+      margin: -1px 0 0;
       padding: 10px 12px 12px;
       color: var(--soft);
     }
@@ -714,6 +729,29 @@ html:not(.live) .sheet {
 @media (hover: none) {
   .sheet .by-mouse {
     display: none;
+  }
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .sheet {
+    /* A place to drop files is large enough, and what looks like a key in there is only words. */
+    .key:not(:where(.drop .key)),
+    .choice label {
+      min-height: 44px;
+      align-content: center;
+    }
+    .fits li {
+      padding-block: 9px 11px;
+    }
+    a.key {
+      display: inline-block;
+    }
+    /* This one reaches into the gaps around it, and those are 8 pixels or more. So the page hardly gets any longer. */
+    .tick {
+      margin-block: -4px;
+      padding-block: 9px;
+    }
   }
 }
 

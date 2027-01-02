@@ -89,6 +89,33 @@ export function field(label: Kid, control: HTMLElement, hint?: Kid): HTMLElement
   return h('div', { class: 'field' }, h('label', { for: control.id }, label), control, hint ? h('small', null, hint) : null);
 }
 
+/**
+ * A line that says what is wrong with a field, and what would be right. It goes below the field, or below a few of them
+ * that stand in a row, and says nothing as long as they are fine. The red line around a field comes at once. The words
+ * wait for a moment, or they would jump in and out while somebody is still writing.
+ */
+export function amiss(patience = 500): { el: HTMLElement; say(control: HTMLInputElement, why: string): void } {
+  const el = h('p', { class: 'problem amiss', role: 'status', id: unique('amiss') });
+  const said = new Map<HTMLInputElement, string>();
+  const write = () => (el.textContent = [...said.values()].find(Boolean) ?? '');
+  const later = calm(patience, write);
+  return {
+    el,
+    say(control, why) {
+      // Where there are live prices, the same field gets looked at several times a second. Nobody wants to hear about it that often.
+      if ((said.get(control) ?? '') === why) return;
+      said.set(control, why);
+      control.classList.toggle('wrong', !!why);
+      if (why) {
+        control.setAttribute('aria-invalid', 'true');
+        control.setAttribute('aria-describedby', el.id);
+      } else for (const it of ['aria-invalid', 'aria-describedby']) control.removeAttribute(it);
+      if (why && patience) later();
+      else write();
+    },
+  };
+}
+
 /** A box to tick. */
 export function tick(label: Kid, checked: boolean, change: (on: boolean) => void): { el: HTMLLabelElement; box: HTMLInputElement } {
   const box = h('input', { type: 'checkbox', checked, onchange: () => change(box.checked) });

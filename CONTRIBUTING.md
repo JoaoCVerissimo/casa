@@ -162,7 +162,7 @@ A tool is something on a bench in the workshop, and a sheet of paper next to it 
 
 `random.ts` is the smallest one, in both folders, and a good one to copy.
 
-What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `src/casa/chart.ts` draws a chart. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a progress bar, password fields, workers, and everything about pictures and films.
+What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `amiss` in there says in words what is wrong with one. `src/casa/chart.ts` draws a chart. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a progress bar, password fields, workers, and everything about pictures and films.
 
 A tool about money works the same way, but it belongs in `src/finance/`: its name is in `pages.ts`, the sheet in `sheets/`, the thing in `things/`, and prices come from `market/`.
 

@@ -273,7 +273,7 @@ test.describe('savings over time', () => {
     const page = await visit('finance/savings/', { answers: everybody });
     const tool = page.locator(sheet);
     await tool.getByLabel('Every month').fill('a lot');
-    await expect(tool).toContainText('One of these numbers makes no sense to me.');
+    await expect(tool).toContainText('“Every month” should be a number from 0 to 10,000,000,000.');
     await expect(tool.getByLabel('Every month')).toHaveClass(/wrong/);
     await expect(tool.locator('.answer')).toBeHidden();
     await tool.getByLabel('Every month').fill('0');

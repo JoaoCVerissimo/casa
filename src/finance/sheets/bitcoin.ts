@@ -1,6 +1,6 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { Chart } from '../../casa/chart';
-import { choice, field, fill, h } from '../../casa/dom';
+import { amiss, choice, field, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { dated } from '../../lib/written';
 import { change, money, plain, price, read, short, type Currency } from '../../lib/numbers';
@@ -50,6 +50,8 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
 
   /* What so many of them are worth. */
   const fields = { btc: h('input', { value: '1' }), sats: h('input'), cash: h('input') };
+  const like: Record<keyof typeof fields, string> = { btc: '0.25', sats: '50,000', cash: '99.50' };
+  const line = amiss();
   let held: keyof typeof fields = 'btc';
   for (const [name, input] of Object.entries(fields) as [keyof typeof fields, HTMLInputElement][]) {
     input.inputMode = 'decimal';
@@ -60,14 +62,14 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
   function convert(): void {
     const tick = ticks[my.currency];
     const v = read(fields[held].value);
-    fields[held].classList.toggle('wrong', v === null);
+    line.say(fields[held], v === null ? `I cannot read that as a number. Write it like ${like[held]}.` : '');
     if (v === null || !tick) return;
     const btc = held === 'btc' ? v : held === 'sats' ? v / SATS : v / tick.price;
     // Written out, however little it is. A satoshi would be 1e-8 otherwise.
     if (held !== 'btc') fields.btc.value = btc.toFixed(8).replace(/\.?0+$/, '');
     if (held !== 'sats') fields.sats.value = String(Math.round(btc * SATS));
     if (held !== 'cash') fields.cash.value = (btc * tick.price).toFixed(2);
-    for (const [name, input] of Object.entries(fields)) if (name !== held) input.classList.remove('wrong');
+    for (const [name, input] of Object.entries(fields)) if (name !== held) line.say(input, '');
   }
 
   let printed = 0;
@@ -127,6 +129,7 @@ export function mount({ body, tell }: Desk<TickerNews>): Hand {
     choice<Range | 'All'>('Time', [...RANGES, ['All', 'All']], my.range, (r) => ((my.range = r), void past())).el,
     chart.el,
     h('div', { class: 'row three coins' }, field('Bitcoin', fields.btc), field('Satoshis', fields.sats), field(cashName, fields.cash)),
+    line.el,
     network,
     h('p', { class: 'source' }, 'Trades from Coinbase, as they happen. Blocks from mempool.space, and the whole history from Bitview.'),
   );

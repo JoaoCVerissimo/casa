@@ -1,6 +1,6 @@
 import type { Desk, Hand } from '../desk';
 import { bar } from '../kit/bar';
-import { calmly, choice, fill, h, key, tick, type Choice, type Kid } from '../../casa/dom';
+import { amiss, calmly, choice, fill, h, key, tick, type Choice, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { facts, HALF, type Facts } from '../kit/facts';
 import { codecName, FILMS, LARGE, lasts, oldPlan, SOUNDS, type FilmFacts, type FilmGoal, type Goal, type How, type Plan, type SoundGoal } from '../kit/film';
@@ -105,11 +105,12 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
   const quality = h('input', { type: 'range', min: '30', max: '100', step: '1', value: String(my.quality), class: 'level plain' });
   const shown = h('output', null, String(my.quality));
   const limit = h('input', { inputMode: 'numeric', autocomplete: 'off', value: String(my.most) });
+  const line = amiss();
   const limited = tick('No side longer than', my.limit, (on) => ((my.limit = on), change(), on && limit.select()));
   const nowhere = tick('Leave out where it was taken', true, () => change());
   const pictures = h('section', { class: 'stack', hidden: true }, picture.it.el, picture.hint, nowhere.el, exact.el,
     h('div', { class: 'field' }, h('div', { class: 'ends' }, h('small', null, 'Quality'), shown), quality),
-    h('div', { class: 'limit' }, limited.el, limit, 'pixels'));
+    h('div', { class: 'limit' }, limited.el, limit, 'pixels'), line.el);
   const slide = quality.parentElement!;
   quality.setAttribute('aria-label', 'Quality');
   limit.setAttribute('aria-label', 'Longest side, in pixels');
@@ -142,8 +143,9 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
   });
   limit.addEventListener('input', () => {
     const n = read(limit.value);
-    limit.classList.toggle('wrong', !(n && n >= 1 && n <= 30000));
-    if (n && n >= 1 && n <= 30000) my.most = Math.round(n);
+    const ok = n !== null && n >= 1 && n <= 30000;
+    line.say(limit, ok ? '' : 'That should be a number from 1 to 30,000.');
+    if (ok) my.most = Math.round(n);
     limited.box.checked = my.limit = true;
     change();
   });

@@ -24,6 +24,7 @@ test.describe('stock prices', () => {
     const found = sheet.getByRole('option');
     await expect(found.first()).toHaveText('AppleAAPL, Nasdaq');
     await expect(field).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet.locator('.finder').getByRole('status')).toHaveText(/ Enter opens Apple\.$/);
     // Down to the second, and back up again.
     await field.press('ArrowDown');
     await field.press('ArrowDown');

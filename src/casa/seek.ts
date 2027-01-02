@@ -32,6 +32,7 @@ export function seek(root: HTMLElement, casa: Pick<Casa, 'seeking' | 'next'>): v
       ready: () => void all().catch(() => undefined),
       look: async (text) => look(await all(), text, innerHeight < 620 ? 5 : 8).map(({ to, name, where }) => ({
         says: [h('span', null, name), h('small', null, where)],
+        does: `opens ${name}, ${where.startsWith('the ') ? `in ${where}` : where}`,
         take: () => go(to),
       })),
       none: 'There is nothing like that in here yet.',
