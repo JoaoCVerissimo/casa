@@ -25,7 +25,7 @@ export const binance = ({ pathname, searchParams }: URL): unknown => {
   if (pathname.endsWith('/price')) return { symbol, price: String(last) };
   if (pathname.endsWith('/24hr')) {
     const [price, open] = SHARES[symbol] ?? [last ?? SHARE, (last ?? SHARE) / 1.01];
-    return { symbol, lastPrice: String(price), openPrice: String(open), lowPrice: String(Math.min(price, open) * 0.98), highPrice: String(Math.max(price, open) * 1.02) };
+    return { symbol, lastPrice: String(price), openPrice: String(open), lowPrice: String(Math.min(price, open) * 0.98), highPrice: String(Math.max(price, open) * 1.02), closeTime: Date.now() };
   }
   const [each, many] = [EACH[searchParams.get('interval')!]!, Number(searchParams.get('limit'))];
   const end = Date.now();

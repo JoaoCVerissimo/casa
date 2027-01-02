@@ -128,6 +128,55 @@ describe('live prices', () => {
     expect(live.on).toBe(true);
     expect(await after(EVERY)).toEqual(['A']);
   });
+
+  it('do not keep the last price of a contract that ends while somebody looks at it', async () => {
+    let over = false;
+    const { live, after } = stage((c) => (c === 'OLD' && over ? new Refusal('Somebody', 400) : is(3)));
+    live.want('board', ['A', 'OLD']);
+    await after(1);
+    expect([...live.quotes.keys()]).toEqual(['A', 'OLD']);
+    over = true;
+    await after(EVERY);
+    expect([[...live.quotes.keys()], [...live.missing]]).toEqual([['A'], ['OLD']]);
+  });
+
+  describe('of a contract that nobody has traded for hours', () => {
+    const HOUR = 3_600_000;
+    /** When the last trade was, before now. Binance still answers for one that ended days ago. */
+    const since: Record<string, number> = { BUSY: 0, QUIET: 5 * HOUR, ENDED: 4 * 24 * HOUR };
+    const asked: string[] = [];
+    let live: Live;
+    beforeEach(() => {
+      asked.length = 0;
+      vi.stubGlobal('fetch', async (url: string) => {
+        const contract = new URL(url).searchParams.get('symbol');
+        // Whether they are there at all.
+        if (!contract) return new Response('{}');
+        asked.push(contract);
+        return Response.json({ lastPrice: '85.26', openPrice: '85', lowPrice: '84', highPrice: '86', closeTime: Date.now() - since[contract]! });
+      });
+      live = new Live(undefined, { hidden: false, addEventListener: () => undefined } as unknown as Document);
+    });
+    afterEach(() => void vi.unstubAllGlobals());
+
+    it('are not believed, and the others go on', async () => {
+      live.want('board', ['BUSY', 'QUIET', 'ENDED']);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect([[...live.quotes.keys()], [...live.missing], live.on]).toEqual([['BUSY', 'QUIET'], ['ENDED'], true]);
+      asked.length = 0;
+      await vi.advanceTimersByTimeAsync(EVERY * 1000);
+      expect(asked).toEqual(['BUSY', 'QUIET']);
+    });
+
+    it('do not stop all the others when somebody looks up only that one', async () => {
+      live.want('sheet', ['ENDED']);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect([[...live.missing], live.on, live.refused]).toEqual([['ENDED'], true, false]);
+      live.want('board', ['BUSY']);
+      await vi.advanceTimersByTimeAsync(EVERY * 2000);
+      expect(asked).toEqual(['ENDED', 'BUSY', 'BUSY', 'BUSY']);
+    });
+  });
 });
 
 describe('a refusal', () => {
