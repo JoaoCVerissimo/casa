@@ -79,6 +79,8 @@ const REMARKS = new RegExp([
   'Skipping unsupported feature name', 'classified as a bounce tracker',
   // What goes on inside Firefox when a test hands it a file, or takes one.
   'execution of microtasks on this page was reordered', 'chrome://juggler/',
+  // Firefox would rather have nobody ask how a phone is held. But there is nothing else to ask, and without it there is no sky behind a phone.
+  'Use of the orientation sensor is deprecated',
   // PDF.js writes down every font as regular, bold ones as well. Firefox puts that right, and mentions it.
   'OS/2: Adjusting head\\.macStyle \\(regular\\) to match fsSelection',
   // Mediabunny listens to what a browser has written, to find out how late the sound begins in it. Safari writes a FLAC and cannot read it, but that one always begins on time.

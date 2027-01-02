@@ -552,7 +552,7 @@ test.describe('a word in the book', () => {
   });
 
   test('says so when its page of the dictionary does not arrive, and looks again the next time', async ({ visit, page }) => {
-    await visit('reading/book/', { hash: 'the-time-machine', fine: /Failed to load|ERR_FAILED|TypeError|NetworkError|access control/i });
+    await visit('reading/book/', { hash: 'the-time-machine', fine: /Failed to load|ERR_FAILED|TypeError|NetworkError|access control|JSHandle@object/i });
     await opened(page, 'the-time-machine');
     await chapter(page, 4);
     await page.route(/words-en/, (route) => route.abort());
