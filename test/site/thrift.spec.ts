@@ -79,7 +79,7 @@ async function busy(page: Page, seconds: number): Promise<{ windows: number; dra
  * What a visitor has to wait for, in thousands of bytes, the way a server sends them. Whoever needs more than this
  * should have a good reason, and raise it. Everything else can come once the room is there.
  */
-const SENT: Record<Room, number> = { '': 850, workshop: 590, gym: 700, music: 780, finance: 800, planetarium: 750, reading: 600, games: 790, study: 625, kitchen: 700, backroom: 700 };
+const SENT: Record<Room, number> = { '': 850, workshop: 590, gym: 700, music: 780, finance: 800, planetarium: 750, reading: 600, games: 790, study: 625, kitchen: 610, backroom: 700 };
 
 test.describe('a visitor only waits for what the room needs', { tag: '@core' }, () => {
   for (const room of rooms)
