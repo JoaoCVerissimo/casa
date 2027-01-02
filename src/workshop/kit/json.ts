@@ -10,6 +10,8 @@
 export interface Fault {
   /** What is wrong, for people. */
   says: string;
+  /** The same place, counted from the beginning of everything. */
+  at: number;
   line: number;
   column: number;
   /** The part of that line around it, and how many letters of it come before. */
@@ -29,7 +31,7 @@ class Wrong extends Error {
 }
 
 /** Which line a place is in, and which letter of that line it is. An emoji is one letter, not two. */
-export function whereabouts(text: string, at: number): Omit<Fault, 'says'> {
+export function whereabouts(text: string, at: number): Omit<Fault, 'says' | 'at'> {
   let [line, start] = [1, 0];
   const ends = /\r\n|[\r\n]/g;
   for (let m = ends.exec(text); m && m.index + m[0].length <= at; m = ends.exec(text)) {
@@ -199,7 +201,7 @@ export function lay(text: string, indent: string | null): Laid | { fault: Fault 
   try {
     return walk(text, indent);
   } catch (e) {
-    if (e instanceof Wrong) return { fault: { says: e.says, ...whereabouts(text, e.at) } };
+    if (e instanceof Wrong) return { fault: { says: e.says, at: e.at, ...whereabouts(text, e.at) } };
     throw e;
   }
 }

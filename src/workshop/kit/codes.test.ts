@@ -24,7 +24,9 @@ test('agrees with Node about any bytes, in both kinds of letters', () => {
     const coded = ascii(encode64(bytes));
     expect(coded).toBe(Buffer.from(bytes).toString('base64'));
     expect(decode64(coded).bytes).toEqual(bytes);
-    expect(decode64(Buffer.from(bytes).toString('base64url')).bytes).toEqual(bytes);
+    const safe = ascii(encode64(bytes, true));
+    expect(safe).toBe(Buffer.from(bytes).toString('base64url'));
+    expect(decode64(safe).bytes).toEqual(bytes);
     expect(decode64(coded.replace(/.{1,76}/g, '$&\r\n')).bytes).toEqual(bytes);
   }
 });
@@ -42,7 +44,7 @@ test('brings every letter there is through it and back', () => {
 test('a large file comes out like a small one', async () => {
   const bytes = Uint8Array.from({ length: SLICE + 1000 }, (_, i) => (i * 7) % 251);
   const shares: number[] = [];
-  const made = await encodeFile(new Blob([bytes]), (share) => shares.push(share));
+  const made = await encodeFile(new Blob([bytes]), false, (share) => shares.push(share));
   expect(await made.text()).toBe(Buffer.from(bytes).toString('base64'));
   expect(shares).toEqual([expect.any(Number), 1]);
 });

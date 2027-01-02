@@ -33,6 +33,8 @@ export const tools = [
   { id: 'qr', name: 'QR code', text: 'Make one out of a link, a Wi-Fi or some words, or see what is in one.' },
   { id: 'post', name: 'Tube post', text: 'A note that can be read once, or files straight from one device to another. Whoever has the code can open it.' },
   { id: 'trunk', name: 'Trunk', text: 'It takes what I keep in here from one of my devices to the next. It only opens for me.' },
+  { id: 'drawer', name: 'Developer’s drawers', text: 'Small things for people who write programs: JSON, what is different between two texts, Base64, fingerprints and Unix time.', wide: true },
+  { id: 'recorder', name: 'Recorder', text: 'Record the screen, the camera, or only your voice. You see or hear it before you save it.', wide: true },
 ] as const satisfies Tool[];
 
 export type ToolId = (typeof tools)[number]['id'];

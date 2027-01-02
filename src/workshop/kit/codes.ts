@@ -7,44 +7,46 @@ import { Plainly } from '../../lib/plainly';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const OUT = Uint8Array.from(LETTERS, (c) => c.charCodeAt(0));
+/** The same for addresses and names of files, where a plus and a slash mean something else. */
+const SAFE = OUT.with(62, 45).with(63, 95);
 /** What each letter is worth. 64 is nothing at all, 65 a space, and 66 the end. */
 const IN = new Uint8Array(256).fill(64);
 OUT.forEach((c, i) => (IN[c] = i));
-// The other way to write it, for addresses and names of files.
-[IN[45], IN[95]] = [62, 63];
+SAFE.forEach((c, i) => (IN[c] = i));
 for (const c of [9, 10, 12, 13, 32]) IN[c] = 65;
 IN[61] = 66;
 
 /** So many bytes at a time. Three of them make four letters, so nothing is left over in between. */
 export const SLICE = 3 * 2 ** 20;
 
-/** Bytes as letters, which are bytes again: that takes half the memory of a text. */
-export function encode64(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+/** Bytes as letters, which are bytes again: that takes half the memory of a text. The `safe` ones have no signs at the end either. */
+export function encode64(bytes: Uint8Array, safe = false): Uint8Array<ArrayBuffer> {
+  const letters = safe ? SAFE : OUT;
   const out = new Uint8Array(Math.ceil(bytes.length / 3) * 4);
   let [i, o] = [0, 0];
   for (; i + 2 < bytes.length; i += 3) {
     const n = (bytes[i]! << 16) | (bytes[i + 1]! << 8) | bytes[i + 2]!;
-    out[o++] = OUT[n >> 18]!;
-    out[o++] = OUT[(n >> 12) & 63]!;
-    out[o++] = OUT[(n >> 6) & 63]!;
-    out[o++] = OUT[n & 63]!;
+    out[o++] = letters[n >> 18]!;
+    out[o++] = letters[(n >> 12) & 63]!;
+    out[o++] = letters[(n >> 6) & 63]!;
+    out[o++] = letters[n & 63]!;
   }
   if (i < bytes.length) {
     const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8);
-    out[o++] = OUT[n >> 18]!;
-    out[o++] = OUT[(n >> 12) & 63]!;
-    out[o++] = i + 1 < bytes.length ? OUT[(n >> 6) & 63]! : 61;
+    out[o++] = letters[n >> 18]!;
+    out[o++] = letters[(n >> 12) & 63]!;
+    out[o++] = i + 1 < bytes.length ? letters[(n >> 6) & 63]! : 61;
     out[o++] = 61;
   }
-  return out;
+  return safe ? out.slice(0, Math.ceil((bytes.length * 4) / 3)) : out;
 }
 
 /** A whole file, a slice after the other. */
-export async function encodeFile(file: Blob, report: (share: number) => void = () => {}): Promise<Blob> {
+export async function encodeFile(file: Blob, safe = false, report: (share: number) => void = () => {}): Promise<Blob> {
   const parts: Blob[] = [];
   for (let at = 0; at < file.size; at += SLICE) {
     // A blob may lie on the disk, and an array never does.
-    parts.push(new Blob([encode64(new Uint8Array(await file.slice(at, at + SLICE).arrayBuffer()))]));
+    parts.push(new Blob([encode64(new Uint8Array(await file.slice(at, at + SLICE).arrayBuffer()), safe)]));
     report(Math.min(1, (at + SLICE) / file.size));
   }
   return new Blob(parts, { type: 'text/plain' });

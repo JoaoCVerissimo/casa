@@ -50,6 +50,8 @@ export const ALSO: Record<string, string> = {
   'workshop/qr/': 'barcode scan scanner wifi link generator',
   'workshop/post/': 'send share transfer airdrop secret message note code',
   'workshop/trunk/': 'sync backup devices password',
+  'workshop/drawer/': 'json format formatter pretty print validate minify compare diff difference text base64 url encode decode percent hash checksum sha256 sha sha1 sha512 md5 unix timestamp epoch date time zone converter developer',
+  'workshop/recorder/': 'record recording screen screencast capture webcam camera video film yourself voice memo microphone mic audio dictaphone',
   'gym/workout/': 'training plan timer coach push pull legs exercise',
   'gym/exercises/': 'muscles list training',
   'gym/diary/': 'history progress weights sets log',
