@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { doors } from './scripts/doors.ts';
 import { guarded, listed, packed, straight } from './scripts/finish.ts';
+import { pared } from './scripts/pare.ts';
 
 /**
  * Where the site is. Vercel says so while it builds it, and says the new one as soon as there is a domain of its own.
@@ -35,7 +36,7 @@ export default defineConfig({
   compressHTML: true,
   integrations: [packed, straight, guarded, listed, doors],
   vite: {
-    plugins: [lighter],
+    plugins: [lighter, pared()],
     // `pnpm dev` works these out before anybody asks for them.
     server: { warmup: { clientFiles: ['./src/casa/main.ts', './src/*/room.ts'] } },
     // Some of the workshop's tools do their work in the background, and load what they need in pieces. What more than one
