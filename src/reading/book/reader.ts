@@ -5,7 +5,7 @@ import { teller } from '../tell/teller';
 import { blockAt, type Chapter } from '../text/chapters';
 import type { Volume } from '../volume';
 import { pane, sides } from './format';
-import { Laid } from './laid';
+import { Laid, type Rect } from './laid';
 import { type Name, namesOf } from './names';
 import { open, type Side } from './open';
 import { page as paintPage } from './paint';
@@ -474,9 +474,24 @@ export class Reader {
     this.mark();
   }
 
+  /** Where some letters are in the window, line by line, as far as they are in sight. */
+  rects(from: number, to: number): Rect[] {
+    const laid = this.laid.get(this.at.c);
+    if (!laid || !this.volume || this.volume.sound) return [];
+    const start = this.starts(this.at.c);
+    const { left, top } = laid.text.getBoundingClientRect();
+    const { x, w } = pane(open.format);
+    return laid.rects(from - start, to - start).map((r) => ({ ...r, x: r.x + left, y: r.y + top })).filter((r) => r.x + r.w > x && r.x < x + w);
+  }
   /** The letter somebody points at. */
   letterFrom(x: number, y: number): number | null {
     const letter = this.laid.get(this.at.c)?.letterFrom(x, y) ?? null;
+    return letter === null || this.volume?.sound ? null : this.starts(this.at.c) + letter;
+  }
+
+  /** The letter at a place in the text of the page, for whoever has selected something there. */
+  letterIn(node: Node, offset: number): number | null {
+    const letter = this.laid.get(this.at.c)?.letterIn(node, offset) ?? null;
     return letter === null || this.volume?.sound ? null : this.starts(this.at.c) + letter;
   }
 

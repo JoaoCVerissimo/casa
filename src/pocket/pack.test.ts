@@ -21,7 +21,7 @@ const at = (name: string, bytes: number) => ({ at: name, bytes });
 const one: List = {
   version: 'one', base: '/', moved: {},
   pages: [at('/', 10), at('/gym/', 10)],
-  parts: { house: [at('/_astro/a.js', 30), at('/_astro/b.js', 50)], engines: [at('/_astro/e.wasm', 300)], records: [at('/_astro/r.mp3', 600)] },
+  parts: { house: [at('/_astro/a.js', 30), at('/_astro/b.js', 50)], engines: [at('/_astro/e.wasm', 300)], records: [at('/_astro/r.mp3', 600)], words: [] },
 };
 const two: List = { ...one, version: 'two', parts: { ...one.parts, house: [at('/_astro/a.js', 30), at('/_astro/c.js', 40)] } };
 

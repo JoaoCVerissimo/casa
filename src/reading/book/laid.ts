@@ -153,8 +153,12 @@ export class Laid {
     const at = doc.caretPositionFromPoint?.(x, y);
     const range = at ? null : doc.caretRangeFromPoint?.(x, y);
     const [node, offset] = at ? [at.offsetNode, at.offset] : range ? [range.startContainer, range.startOffset] : [null, 0];
-    const from = node && this.where.get(node);
-    return from === null || from === undefined ? null : from + offset;
+    return node && this.letterIn(node, offset);
+  }
+  /** The letter at a place in one of the pieces of text. */
+  letterIn(node: Node, offset: number): number | null {
+    const from = this.where.get(node);
+    return from === undefined ? null : from + offset;
   }
 
   /** The page an element is on, and all of what is on that page. */

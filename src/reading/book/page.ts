@@ -12,12 +12,15 @@ import { pane } from './format';
 import { called, lasts, SILENT } from './names';
 import { open, PEEK } from './open';
 import { reader } from './reader';
+import { slip } from './slip';
 import { typeset } from './type';
 
 /** A finger that has gone this far wants to turn the page, in pixels. */
 const FAR = 9;
 /** Nobody waits for something that takes less than this, in milliseconds. */
 const SOON = 350;
+/** A word that somebody has selected gets looked up once nothing has changed for this long, in milliseconds. */
+const STILL = 280;
 
 const SIGNS: Record<string, string> = { contents: 'M4 5.5h2M9 5.5h11M4 12h2M9 12h11M4 18.5h2M9 18.5h11', search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 21 21' };
 
@@ -68,6 +71,7 @@ export function mount({ body }: Desk): Hand {
   }
   function show(card: Card): void {
     close();
+    means.close();
     let it = made.get(card);
     if (!it) {
       const inside = card.make(() => close());
@@ -81,13 +85,20 @@ export function mount({ body }: Desk): Hand {
     it.shown?.();
   }
 
-  const tools = h('div', { class: 'tools' }, ...cards.slice(0, 3).map((c) => buttons.get(c)!));
+  const ask = h('button', { type: 'button', class: 'slip words', 'aria-expanded': 'false', 'aria-label': 'What a word means', onclick: () => {
+    if (means.on) return means.close(true);
+    close();
+    foot.hidden = true;
+    means.begin();
+  } }, h('span', null, 'Words'));
+  const means = slip(ask);
+  const tools = h('div', { class: 'tools' }, ...cards.slice(0, 3).map((c) => buttons.get(c)!), ask);
   const bar = h('div', { class: 'bar' },
     where.el,
     h('div', { class: 'row' }, h('div', { class: 'player' }, less, play, more, buttons.get(cards[3])!), status, go),
   );
   // On the way through the page it comes last, but nobody should have to go through a whole chapter to turn it.
-  body.replaceChildren(tools, before, after, reader.el, wait, foot, bar, aside);
+  body.replaceChildren(tools, before, after, reader.el, wait, foot, bar, aside, means.el);
   letters();
   // Even a page that only says why there is no book has to know how large it is.
   reader.fit();
@@ -129,6 +140,7 @@ export function mount({ body }: Desk): Hand {
   };
   reader.heard.add(() => {
     foot.hidden = true;
+    means.moved();
     // Whoever reads on has heard it.
     if (!teller.on) teller.problem = '';
     write();
@@ -203,11 +215,15 @@ export function mount({ body }: Desk): Hand {
     const gone = (x - hold.x) / (two ? wide : wide * 0.42);
     open.hold(reach(Math.min(1, Math.max(-1, hold.way > 0 ? 1 + gone : -1 + gone))));
   };
+  /** What somebody points with, and whether a button of it is down. */
+  const pointer = { mouse: false, down: false };
   root.addEventListener('pointerdown', (e) => {
-    if (e.button || root.classList.contains('waits') || (e.target as Element).closest('button, a, input, .card, .foot, .bar, .tools')) return;
+    const mouse = e.pointerType === 'mouse';
+    Object.assign(pointer, { mouse, down: true });
+    if (e.button || root.classList.contains('waits') || (e.target as Element).closest('button, a, input, .card, .foot, .bar, .tools, .slip-of-paper')) return;
     if (lies && !['search', 'letters'].includes(lies.id)) close();
     foot.hidden = true;
-    const mouse = e.pointerType === 'mouse';
+    means.close();
     // A mouse on the text wants to mark something in it.
     if (mouse && !margin(e.clientX, e.clientY)) return;
     hold = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, way: 0, mouse, last: e.clientX, speed: 0, when: e.timeStamp };
@@ -215,7 +231,7 @@ export function mount({ body }: Desk): Hand {
   root.addEventListener('pointermove', (e) => {
     if (!hold) {
       if (e.pointerType !== 'mouse' || e.buttons || root.classList.contains('waits')) return;
-      const way = (e.target as Element).closest('button, .card, .foot, .bar, .tools') ? 0 : margin(e.clientX, e.clientY);
+      const way = (e.target as Element).closest('button, .card, .foot, .bar, .tools, .slip-of-paper') ? 0 : margin(e.clientX, e.clientY);
       root.classList.toggle('grabs', way !== 0 && (way > 0 ? !reader.last : !reader.first));
       if (way === peek || !open.room) return;
       letDown();
@@ -271,17 +287,42 @@ export function mount({ body }: Desk): Hand {
       reader.turn(side);
       return;
     }
-    // A thumb: the outer thirds turn pages, and a touch in between is for nothing.
+    // A thumb: the outer thirds turn pages, and a touch in between asks what a word means.
     const from = f.two ? f.x - f.wide : f.x;
     const share = (x - from) / (f.wide * (f.two ? 2 : 1));
     if (share > 0.67) reader.turn(1);
     else if (share < 0.33) reader.turn(-1);
+    else word(x, y, 'thumb');
+  };
+  /** Looks up what is written at a point of the window, if that is a word and not only close to one. */
+  const word = (x: number, y: number, by?: 'thumb'): void => {
+    const letter = reader.letterFrom(x, y);
+    if (letter === null) return;
+    const near = by ? 14 : 3;
+    if (reader.rects(Math.max(reader.from, letter - 1), letter + 1).some((r) => x > r.x - near && x < r.x + r.w + near && y > r.y - near && y < r.y + r.h + near)) means.show(letter, by);
   };
   root.addEventListener('pointerup', up);
   root.addEventListener('pointercancel', up);
   root.addEventListener('pointerleave', letDown);
-  // Whoever is being read to can point at the line they want to hear.
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => (pointer.down = false), true);
+  // Whoever keeps a finger on a word selects it, and so does a second click. That asks for the word as well, wherever it stands.
+  let still = 0;
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(still);
+    if (!here) return;
+    still = window.setTimeout(() => {
+      const some = getSelection();
+      const text = some && !some.isCollapsed ? String(some).trim() : '';
+      if (!here || !text || /\s/.test(text) || (pointer.mouse && pointer.down)) return;
+      const { startContainer: node, startOffset: at } = some!.getRangeAt(0);
+      const letter = reader.letterIn(node, at);
+      // Some browsers take a space along, or a comma.
+      if (letter !== null) means.show(letter + Math.max(0, String(some).search(/\p{L}/u)) + 1, 'held');
+    }, STILL);
+  });
+  // Whoever is being read to can point at the line they want to hear. To everybody else, a click says what a word means.
   reader.el.addEventListener('click', (e) => {
+    if (!teller.on && pointer.mouse && !String(getSelection()) && !(e.target as Element).closest('a')) return word(e.clientX, e.clientY);
     if (!teller.on || String(getSelection()) || (e.target as Element).closest('a') || !matchMedia('(hover: hover)').matches) return;
     const letter = (e.target as Element).closest('.text') && reader.letterFrom(e.clientX, e.clientY);
     if (typeof letter !== 'number') return;
@@ -292,7 +333,7 @@ export function mount({ body }: Desk): Hand {
   /** One gesture turns one page, however long two fingers glide. */
   const wheel = { when: 0, last: 0, sum: 0, done: false };
   root.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || root.classList.contains('waits') || (e.target as Element).closest('.card, .foot')) return;
+    if (e.ctrlKey || root.classList.contains('waits') || (e.target as Element).closest('.card, .foot, .slip-of-paper')) return;
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (e.timeStamp - wheel.when > 170 || Math.abs(d) > Math.abs(wheel.last) * 1.8 + 14 || d * wheel.last < 0) Object.assign(wheel, { sum: 0, done: false });
     Object.assign(wheel, { when: e.timeStamp, last: d, sum: wheel.sum + d * (e.deltaMode ? 30 : 1) });
@@ -306,13 +347,14 @@ export function mount({ body }: Desk): Hand {
     if (!here || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     const at = e.target as HTMLElement;
     if (e.key === 'Escape') {
-      if (!lies && foot.hidden) return;
+      if (!lies && foot.hidden && !means.on) return;
       e.preventDefault();
       foot.hidden = true;
+      means.close(true);
       close(true);
       return;
     }
-    if (at.closest('input, select, textarea, .card') || root.classList.contains('waits')) return;
+    if (at.closest('input, select, textarea, .card, .slip-of-paper') || root.classList.contains('waits')) return;
     const space = e.key === ' ' && !at.closest('button, a');
     const way = e.key === 'ArrowRight' || e.key === 'PageDown' || (space && !e.shiftKey) ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' || (space && e.shiftKey) ? -1 : 0;
     if (way) {
@@ -367,6 +409,7 @@ export function mount({ body }: Desk): Hand {
       } else {
         close();
         foot.hidden = true;
+        means.close();
         letDown();
         reader.come(false);
       }

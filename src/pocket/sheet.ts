@@ -12,6 +12,7 @@ import { Changed } from './pack';
 const MORE = [
   ['records', 'The records that are kept in here'],
   ['engines', 'The converter’s two large engines, for old films and rare kinds of pictures'],
+  ['words', 'The dictionaries for the books, English and Portuguese'],
 ] as const satisfies [Bundle, string][];
 
 const wrong = (why: unknown): string => {
