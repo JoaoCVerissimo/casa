@@ -36,7 +36,7 @@ export function mount({ body, tell }: Desk<News['timers']>): Hand {
   const list = row(() => here);
   const loud = tick('Let it ring', sound.on, (on) => (sound.on = on));
   body.append(list.el,
-    h('div', { 'data-quick': '', role: 'group', 'aria-label': 'Start one right away' }, QUICK.map((m) => h('button', { type: 'button', 'aria-label': `${m} ${m === 1 ? 'minute' : 'minutes'}`, onclick: () => begin(m * 60_000) }, h('b', null, String(m)), ' min'))),
+    h('div', { 'data-quick': '', role: 'group', 'aria-label': 'Start one right away' }, QUICK.map((m) => h('button', { type: 'button', onclick: () => begin(m * 60_000) }, h('b', null, String(m)), ' min'))),
     form, loud.el,
     h('p', { class: 'source' }, `A timer goes by the clock, so it is right even after this page has slept. But a phone with a dark screen can’t ring, it only catches up when you wake it. ${Awake.possible ? 'So the screen stays on as long as this sheet is open and something is running.' : 'This browser can’t keep the screen on for you.'}`));
 

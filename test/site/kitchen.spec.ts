@@ -211,7 +211,7 @@ test.describe('the timers', () => {
   test('run side by side, and each has a name', { tag: '@core' }, async ({ visit, page }) => {
     await visit('kitchen/timers/');
     const it = sheet(page, 'timers');
-    await it.getByRole('button', { name: '10 minutes', exact: true }).click();
+    await it.getByRole('button', { name: '10 min', exact: true }).click();
     await it.getByLabel('How long').fill('1:30:00');
     await it.getByLabel('What for').fill('Chicken');
     await it.getByLabel('What for').press('Enter');
