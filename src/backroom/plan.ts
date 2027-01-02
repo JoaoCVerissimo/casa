@@ -279,17 +279,20 @@ const cups = ({ x, z, top: high, half }: Small, all: readonly (readonly [a: numb
     if (full) piece(new THREE.CircleGeometry(0.0245, 20).rotateX(-Math.PI / 2), [at[0], at[1] + 0.038, at[2]], { skin: COFFEE });
   }
 };
-/** Bent beech and a round seat. The back is one long piece of wood, from the floor up and down again. */
+/**
+ * Bent beech and a round seat. The back is one long piece of wood, from the floor up and down again. Every corner of it has
+ * to be sent along with its light, and there are six of these chairs, so they have no more corners than anybody can see.
+ */
 const bentwood = ({ x, z }: Small, dx: number, dz: number, turn: number) => {
   const at = from({ x: x + dx, z: z + dz, turn });
   const put = (shape: THREE.BufferGeometry, skin: Skin = DARK, way: 0 | 1 | 2 = 1) => piece(shape, at(0, 0, 0), { skin, turn, along: way });
-  put(turned([[0, 0.43], [0.176, 0.43], [0.196, 0.434], [0.203, 0.446], [0.2, 0.458], [0.184, 0.466], [0.168, 0.458], [0.08, 0.455], [0, 0.455]], 32), PANEL, 0);
+  put(turned([[0, 0.43], [0.176, 0.43], [0.196, 0.434], [0.203, 0.446], [0.2, 0.458], [0.184, 0.466], [0.168, 0.458], [0.08, 0.455], [0, 0.455]], 28), PANEL, 0);
   const ring = Array.from({ length: 16 }, (_, i): Vec => [Math.cos((i / 16) * Math.PI * 2) * 0.158, 0.25, Math.sin((i / 16) * Math.PI * 2) * 0.158]);
-  put(bent(ring, 0.0085, 40, 7, true));
+  put(bent(ring, 0.0085, 26, 5, true));
   for (const s of [-1, 1]) put(rod([s * 0.182, 0, 0.172], [s * 0.135, 0.438, 0.128], 0.0115, 9, 0.0155, 3));
   const both = (side: Vec[], crown: Vec): Vec[] => [...side, crown, ...side.map(([p, q, r]): Vec => [-p, q, r]).reverse()];
-  put(bent(both([[-0.196, 0, -0.232], [-0.176, 0.24, -0.186], [-0.166, 0.45, -0.158], [-0.17, 0.64, -0.196], [-0.142, 0.8, -0.232]], [0, 0.885, -0.25]), 0.0142, 64, 9));
-  put(bent(both([[-0.082, 0.45, -0.166], [-0.106, 0.6, -0.192]], [0, 0.752, -0.226]), 0.0102, 34, 8));
+  put(bent(both([[-0.196, 0, -0.232], [-0.176, 0.24, -0.186], [-0.166, 0.45, -0.158], [-0.17, 0.64, -0.196], [-0.142, 0.8, -0.232]], [0, 0.885, -0.25]), 0.0142, 40, 6));
+  put(bent(both([[-0.082, 0.45, -0.166], [-0.106, 0.6, -0.192]], [0, 0.752, -0.226]), 0.0102, 22, 6));
   plan.part(x + dx, z + dz, turn, [0, 0.42, 0], [0.3, 0.02, 0.3], { sides: '', ghost: true });
 };
 {
