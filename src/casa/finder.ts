@@ -1,8 +1,10 @@
-import { fill, h, type Kid, unique } from './dom';
+import { calm, fill, h, type Kid, unique } from './dom';
 
 /** Something that fits: what it says, and what happens when somebody takes it. */
 export interface Fit {
   says: Kid;
+  /** The same in a few words, for after "Enter": "opens Crop, in the workshop". */
+  does: string;
   take(): void;
 }
 export interface Shelf {
@@ -23,8 +25,11 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
   /** The one that the arrow keys are on. */
   let at = -1;
   const found = h('ul', { id: list, role: 'listbox', 'aria-label': 'What fits' });
-  const none = h('p', { class: 'none', role: 'status', hidden: true });
-  const below = h('div', { class: 'fits', hidden: true }, found, none);
+  const below = h('div', { class: 'fits', hidden: true }, found);
+  /** Always in the page, or nobody would be told when there is something in it. What fits can be seen, so only the opposite shows. */
+  const says = h('p', { class: 'aside', role: 'status' });
+  /** Whether something hangs below the field: what fits, or that nothing does. */
+  let down = false;
   const input = h('input', {
     id: field, role: 'combobox', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, placeholder: hint, enterKeyHint: 'search',
     'aria-controls': list, 'aria-expanded': 'false', 'aria-autocomplete': 'list',
@@ -33,10 +38,26 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
     onblur: () => open(false),
   });
 
+  function say(words: string, seen = false): void {
+    says.className = seen ? 'fits none' : 'aside';
+    if (says.textContent !== words) says.textContent = words;
+  }
+  /**
+   * How many there are to pick from, and what Enter does. There may be more than the list has room for, so it does not
+   * say that this is all. It waits, or it would talk while somebody is still writing. And whoever has taken the arrows
+   * in the meantime knows already.
+   */
+  const soon = calm(500, () => {
+    if (down && all.length && at < 0) say(`${all.length === 1 ? 'One fits' : `${all.length} to pick from`}. Enter ${all[0]!.does}.`);
+  });
   function open(on: boolean): void {
-    below.hidden = !on;
-    input.setAttribute('aria-expanded', String(on && all.length > 0));
-    if (!on) move(-1);
+    down = on;
+    const some = on && all.length > 0;
+    below.hidden = !some;
+    input.setAttribute('aria-expanded', String(some));
+    if (on) return;
+    move(-1);
+    say('');
   }
   function move(to: number): void {
     at = to;
@@ -45,6 +66,8 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
     if (it) input.setAttribute('aria-activedescendant', it.id);
     else input.removeAttribute('aria-activedescendant');
     it?.scrollIntoView({ block: 'nearest' });
+    // Enter means this one from now on, and not the first any more.
+    if (it) say('');
   }
   function take(it: Fit | undefined): void {
     if (!it) return;
@@ -64,12 +87,12 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
     // What fitted before does not count any more, even if it is still to be seen for a moment.
     all = [];
     if (!text.trim()) return open(false);
-    let says = nothing;
+    let sorry = nothing;
     let fits: Fit[] = [];
     try {
       fits = await look(text);
     } catch {
-      says = 'The list did not get here. Is there a connection?';
+      sorry = 'The list did not get here. Is there a connection?';
       // It comes by itself as soon as there is one, for whoever is still waiting for it.
       addEventListener('online', () => mine === turn && document.activeElement === input && void type(), { once: true });
     }
@@ -80,9 +103,10 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
       h('li', { id: `${list}-${i}`, role: 'option', 'aria-selected': 'false', onpointerdown: stay, onmousedown: stay, onclick: () => take(it) }, it.says),
     ));
     move(-1);
-    none.hidden = all.length > 0;
-    none.textContent = says;
+    if (!all.length) say(sorry, true);
+    else if (says.className !== 'aside') say('');
     open(true);
+    soon();
   }
 
   input.addEventListener('keydown', (e) => {
@@ -92,7 +116,7 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
       // Whoever is quicker than the list still gets what they wrote.
       return void typed.then(() => take(all[Math.max(0, at)]));
     }
-    if (below.hidden) return;
+    if (!down) return;
     if (e.key === 'Escape' && alone) return;
     if (e.key === 'Escape') open(false);
     else if (e.key === 'ArrowDown') move((at + 1) % Math.max(1, all.length));
@@ -101,5 +125,5 @@ export function finder(label: string, hint: string, { look, none: nothing, ready
     // Nobody wants to leave the room because of this, or to go to the other end of the word.
     e.preventDefault();
   });
-  return h('div', { class: 'field finder' }, h('label', { for: field }, label), input, below);
+  return h('div', { class: 'field finder' }, h('label', { for: field }, label), input, below, says);
 }

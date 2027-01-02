@@ -6,6 +6,8 @@ import { ways, world } from './world';
 
 const field = (page: Page) => page.getByRole('combobox', { name: 'Find something in the house' });
 const fits = (page: Page) => page.getByRole('dialog', { name: 'Find something in the house' }).getByRole('option');
+/** What gets read out to whoever does not see the list. */
+const says = (page: Page) => page.getByRole('dialog', { name: 'Find something in the house' }).getByRole('status');
 /** The card catalogue in the library, and the magnifying glass that does the same everywhere else. */
 const catalogue = (page: Page) => page.locator('.here [data-spot=find]');
 const glass = (page: Page) => page.locator('.lookup');
@@ -29,6 +31,9 @@ test.describe('finding something in the house', () => {
     await page.keyboard.type('crop');
     await expect(fits(page).first()).toContainText('Crop');
     await expect(fits(page).first()).toContainText('the workshop');
+    // Whoever does not see the list hears where Enter leads, and everybody else sees a mark there.
+    await expect(says(page)).toHaveText(/^(One fits|\d to pick from)\. Enter opens Crop, in the workshop\.$/);
+    await expect(fits(page).first()).not.toHaveCSS('box-shadow', 'none');
     await page.keyboard.press('Enter');
     await land(page, 'workshop/crop');
     expect(address(page)).toBe('/workshop/crop/');
@@ -61,7 +66,11 @@ test.describe('finding something in the house', () => {
     await page.keyboard.press(await both(page));
     await field(page).fill('gol');
     await expect(field(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(says(page)).toHaveText(/^\d to pick from\. Enter opens /);
     await page.keyboard.press('ArrowDown');
+    // From here on, Enter means the one that the arrows are on.
+    await expect(says(page)).toBeEmpty();
+    await expect(fits(page).first()).toHaveCSS('box-shadow', 'none');
     await page.keyboard.press('ArrowDown');
     await expect(field(page)).toHaveAttribute('aria-activedescendant', /-1$/);
     // With another letter there is another list, and nobody has picked anything from that.
@@ -194,6 +203,8 @@ test.describe('finding something in the house', () => {
     await page.keyboard.press('/');
     await page.keyboard.type('zebra');
     await expect(page.getByText('There is nothing like that in here yet.')).toBeVisible();
+    await expect(says(page)).toHaveText('There is nothing like that in here yet.');
+    await expect(field(page)).toHaveAttribute('aria-expanded', 'false');
     await page.keyboard.press('Enter');
     await expect(field(page)).toBeVisible();
   });

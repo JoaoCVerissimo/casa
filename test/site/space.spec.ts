@@ -311,6 +311,7 @@ test.describe('the sky', () => {
     const field = it.getByRole('combobox', { name: 'Find something' });
     await field.fill('satur');
     await expect(it.getByRole('option').first()).toContainText('Saturn');
+    await expect(it.locator('.finder').getByRole('status')).toHaveText(/ Enter shows Saturn\.$/);
     await field.press('Enter');
     await expect(it.locator('.one h3')).toHaveText('Saturn');
     expect(address(page)).toBe('/planetarium/sky/#saturn');

@@ -473,6 +473,11 @@ html:not(.live) .sheet {
     li:hover {
       background: #f1e1bb;
     }
+    /* As long as nobody has picked another one, Enter takes the first. */
+    &:not(:has([aria-selected='true'])) li:first-child {
+      box-shadow: inset 4px 0 0 var(--leather);
+      background: #f6e9c9;
+    }
     li[aria-selected='true'] {
       background: var(--leather);
       color: var(--cream);
@@ -481,8 +486,8 @@ html:not(.live) .sheet {
         color: inherit;
       }
     }
-    .none {
-      margin: 0;
+    &.none {
+      margin: -1px 0 0;
       padding: 10px 12px 12px;
       color: var(--soft);
     }
