@@ -49,6 +49,14 @@ describe('what the check has found', () => {
     expect(broken).toMatchObject([{ where: 'Films', what: 'A film becomes a record, in Safari' }]);
   });
 
+  it('does not take a copy for the real house', () => {
+    const one = (projectName: string, it: ReturnType<typeof result>): Report => ({ suites: [{ title: 'post.spec.ts', specs: [{ title: 'the tube post is open', tests: [{ ...it, projectName }] }] }] });
+    expect(find([one('works', result('unexpected')), one('home', result('expected'))])).toMatchObject({ broken: [{ what: 'The tube post is open' }], shaky: [] });
+    // And what broke in a copy does not work again because nobody may try it at the real one a week later.
+    const was = before(letter(find([one('home', result('unexpected'))]), about).body);
+    expect(still(find([one('core', result('skipped', undefined, 'The real house has a real password'))]), was, '2026-12-28')).toMatchObject([{ what: 'The tube post is open, in a copy of the house' }]);
+  });
+
   it('also says what nobody could look at', () => {
     const found = find([report({ 'Binance steps in': result('skipped', undefined, 'Binance does not talk to this country'), 'Something else': result('expected') })]);
     expect(found).toMatchObject({ tried: ['Gold and silver: Something else'], broken: [], not: [{ what: 'Binance steps in', why: 'Binance does not talk to this country' }] });

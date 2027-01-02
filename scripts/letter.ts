@@ -60,8 +60,8 @@ export function reason(message = ''): string {
   return `${/^expect\(/.test(first) ? 'It looks different' : first}${more && `: ${more}`}`.slice(0, 300);
 }
 
-/** Whatever only breaks in one of these should say so. Everything else is Chrome. */
-const BROWSERS: Record<string, string> = { safari: ', in Safari', firefox: ', in Firefox' };
+/** Whatever only breaks in one of these should say so. Everything else is Chrome. What it does at home it may also have tried at the real house, and one says nothing about the other. */
+const BROWSERS: Record<string, string> = { safari: ', in Safari', firefox: ', in Firefox', home: ', in a copy of the house' };
 
 export function find(reports: readonly Report[]): Found {
   const last = new Map<string, { where: string; what: string; it: Result; tries: Result[] }>();

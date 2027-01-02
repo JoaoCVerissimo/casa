@@ -63,6 +63,8 @@ export default defineConfig({
 
     // Every page, and of everything else the most important thing. Every change has to get through these.
     { name: 'core', ...rest, grep: /@core/, use: chrome },
+    // What nobody can try at the real house, because it takes the finished files or the password. When everybody else goes there, somebody does these at home.
+    { name: 'home', testMatch: /\/(pocket|post|trunk|finished)\.spec\.ts$/, grepInvert: /@heard/, use: chrome },
     // All pages with the real neighbours, one after the other, because some of them only answer so often.
     { name: 'live', testDir: 'test/live', ...alone, use: chrome },
   ],
