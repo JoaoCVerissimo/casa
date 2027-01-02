@@ -56,7 +56,6 @@ What has been put there for a few days is not in the light that `pnpm bake` work
 - If something needs a trick of its own, `made({ also: { ... } })` adds a few lines to that text. That makes a new shader, so several tricks share one, as in `src/music/special.ts`.
 - `ahead` in `src/casa/shaders.ts` hands the shared ones over before the room is even there.
 - A corner can't bring more than 16 lists of numbers, and those are taken.
-- The materials of three.js, like `MeshStandardMaterial`, only work in `pnpm dev`. `scripts/pare.ts` leaves the texts of their shaders out of the finished site, because nobody here uses them, and everybody would wait for them. Whoever uses one anyway hears about it from `pnpm build`.
 - `test/site/thrift.spec.ts` counts the shaders, and complains when there are too many, or when touching something needs a new one.
 
 ## Drawing
