@@ -66,7 +66,8 @@ const PATHS: Record<string, string[]> = {
 };
 
 const STORIES = ['A rocket lands on its tail', 'Somebody finds a planet', 'The space station gets a new kitchen', 'A telescope opens its eye', 'Four people pack their bags', 'A comet comes back', 'A probe says hello'];
-const TOPIC: Record<string, string> = { telescope: 'A galaxy far away', spacex: 'Another ship on the tower', nasa: 'A walk on the Moon' };
+/** They look for letters and not for words, so whoever asks for a star gets a Starship as well. */
+const TOPIC: Record<string, string[]> = { telescope: ['Another Starship on the tower', 'A galaxy far away', 'A startup has a plan'], spacex: ['Another ship on the tower'], nasa: ['A walk on the Moon'] };
 
 /** All of them, seen from that moment. Every answer is about the same December, but the news and the countdown are always fresh. */
 export const space = (at = NIGHT): Answers => {
@@ -84,7 +85,7 @@ export const space = (at = NIGHT): Answers => {
     },
     'api.spaceflightnewsapi.net': ({ searchParams }) => {
       const about = searchParams.get('title_contains_one')?.split(',')[0];
-      const all = about ? [TOPIC[about]!] : STORIES;
+      const all = about ? TOPIC[about]! : STORIES;
       return { results: all.map((title, i) => ({ title, summary: `This is what happened, number ${i + 1}.`, news_site: 'The Daily Orbit', url: `https://example.com/${i + 1}`, published_at: new Date(now - (i * 3 + 1) * 3_600_000).toISOString() })) };
     },
   };

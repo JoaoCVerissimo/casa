@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ahead, type Launch, next, quiet, span, type Theirs, tidy } from './launches';
-import { tidy as stories } from './news';
+import { tidy as stories, universal } from './news';
 
 const starlink: Theirs = {
   id: 'a', name: 'Falcon 9 Block 5 | Starlink Group 15-21', net: '2026-12-23T23:08:47Z', net_precision: { abbrev: 'SEC' }, status: { id: 5 }, launch_designator: null,
@@ -95,4 +95,11 @@ it('gathers the news, each only once and with its address', () => {
   expect(all[1]!.text.length).toBeLessThan(262);
   expect(all[1]!.text.endsWith('word…')).toBe(true);
   expect(all[1]!.at).toBe(0);
+});
+it('knows the universe from rockets that are called after it', () => {
+  // All of them but the last are real, from December 2026.
+  for (const title of ['Webb Telescope Brings Hidden Stars to Light', 'APOD: 2026 December 29 – The Rings and Moons of Uranus', 'NASA’s Hubble Telescope Spots Host Star Stripping Planet’s Atmosphere', 'Hybrid Observatory for Earthlike Exoplanets (HOEE)'])
+    expect([title, universal({ title })]).toEqual([title, true]);
+  for (const title of ['Live coverage: Falcon 9 to launch 27 Starlink satellites from the West Coast after delays', 'Starship Demonstrates Full Reusability on Flight 16', 'Italian startup Space Industries maps growth plans for new factory', 'MitoMars Phase II: Targeted Mitochondria Replacement Therapy to Boost Deep Space Endurance', 'A talk with Tim Marshall'])
+    expect([title, universal({ title })]).toEqual([title, false]);
 });
