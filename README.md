@@ -4,7 +4,7 @@ João Veríssimo's home on the web: the portfolio, and the place where the next 
 
 It is a house, and every room in it is for something. You walk around in it, and whatever can be touched does something. Whoever is in a hurry presses `/`, or opens the card catalogue in the library, and types what they want: “crop”, “chess”, “squat”. It is at **[biggerontheinside.dev](https://biggerontheinside.dev)**.
 
-![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the games room, the CV, an open book, the chessboard, the back room, a hand of poker, the morning paper, and a round of Sueca](docs/the-house.webp)
+![The library, the study, the workshop, the gym, the music room, the finance room, the planetarium, the reading room, the kitchen, the games room, the CV, an open book, the piano, the chessboard, the back room, a hand of poker, the morning paper, and a round of Sueca](docs/the-house.webp)
 
 | Page | What it is |
 | --- | --- |
