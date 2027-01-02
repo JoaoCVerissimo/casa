@@ -1,5 +1,5 @@
 import { Crew } from '../../lib/crew';
-import { nameOf, sortOf, type Sort, complete } from '../text/open';
+import type { Sort } from '../text/open';
 import type { OpenerJobs } from './opener.worker';
 import type { Words } from './store';
 
@@ -9,6 +9,8 @@ export const warm = (): void => opener.warm();
 
 /** Opens a file, whatever is in it. `report` says how far that is, for the kinds that take a while. */
 export async function read(data: Uint8Array, file: string, report?: (share: number) => void): Promise<{ words: Words; sort: Sort }> {
+  // Whoever only looks at the shelves does not need what opens a book.
+  const { nameOf, sortOf, complete } = await import('../text/open');
   const sort = sortOf(data);
   if (sort !== 'pdf') return { sort, words: await opener.do('open', [data, file, sort]) };
   // This one brings its own back room along.
