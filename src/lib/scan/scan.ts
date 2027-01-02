@@ -18,6 +18,21 @@ export const TONGUES: readonly (readonly [Tongue, string, string])[] = [
  */
 export const USUAL: Tongue = 'eng+por';
 
+const SMALL = [
+  ['pt', new Set('o a os as de do da dos das e em no na um uma que não se por com para ao às'.split(' '))],
+  ['en', new Set('the and of to in that was with his her it is he she for on had at'.split(' '))],
+] as const;
+/**
+ * Tells English from Portuguese on a page with only a few lines. `languageOf` knows more languages and needs more words
+ * for that. The smallest ones are in every sentence, and these two hardly have any in common.
+ */
+export function seems(text: string): 'en' | 'pt' | '' {
+  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  if (words.length < 12) return '';
+  const [pt, en] = SMALL.map(([, set]) => words.filter((w) => set.has(w)).length / words.length) as [number, number];
+  return pt > 0.2 && pt > en * 2 ? 'pt' : en > 0.2 && en > pt * 2 ? 'en' : '';
+}
+
 const NAMES: Record<string, string> = { en: 'English', pt: 'Portuguese', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', nl: 'Dutch' };
 /** What to say if a text turns out to be in another language than somebody thought. `lang` is what `languageOf` says. */
 export function surprise(lang: string, tongue: Tongue): { says: string; better?: Tongue } | null {
