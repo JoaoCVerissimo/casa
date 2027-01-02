@@ -56,6 +56,7 @@ export const SPOTS = {
   qr: { at: [X - 2.4, BENCH.top, back + 0.02], turn: 0.16, size: [0.46, 0.24, 0.22] },
   sign: { at: [X + 2.42, BENCH.top, back + 0.04], turn: -0.14, size: [0.52, 0.24, 0.36] },
   slim: { at: [X + 3.3, BENCH.top, back + 0.02], turn: -0.2, size: [0.28, 0.36, 0.22] },
+  scan: { at: on('left', 0.2, -0.13), turn: 0.1, size: [0.2, 0.24, 0.18] },
 } satisfies Record<string, { at: Vec; turn: number; size: Vec }>;
 export type Spot = keyof typeof SPOTS;
 /** The two tubes of the post: how thick they are, how far from the middle, and where the tool ends and the wall begins. */
@@ -412,7 +413,7 @@ export const SCREEN = { at: on('right', -1.08, -0.3), turn: 0.42, wide: 0.52, hi
 for (const [id, { at, turn, size }] of Object.entries(SPOTS) as [Spot, { at: Vec; turn: number; size: Vec }][]) {
   const [w, h, d] = size;
   // Roughly: most of them are thinner than the room they take.
-  const share = { random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1], cut: [0.94, 0.4, 0.7], pages: [0.37, 0.12, 0.85], post: [0.94, 0.7, 0.5], trunk: [0.94, 0.86, 0.92], qr: [0.9, 0.5, 0.7], sign: [0.8, 0.5, 0.9], slim: [0.6, 0.7, 0.5] }[id] as Vec;
+  const share = { random: [0.85, 0.7, 0.8], pdf: [0.8, 0.75, 0.75], crop: [1, 0.3, 1], convert: [0.6, 0.75, 0.5], metadata: [0.9, 0.12, 0.9], hide: [0.8, 0.62, 0.08], xray: [0.98, 0.92, 0.9], lock: [1, 1, 1], cut: [0.94, 0.4, 0.7], pages: [0.37, 0.12, 0.85], post: [0.94, 0.7, 0.5], trunk: [0.94, 0.86, 0.92], qr: [0.9, 0.5, 0.7], sign: [0.8, 0.5, 0.9], slim: [0.6, 0.7, 0.5], scan: [0.9, 0.6, 0.8] }[id] as Vec;
   const low = id === 'hide' ? 0.62 : 0.004;
   part(at[0], at[2], turn, [0, at[1] + low + (h * share[1]) / 2, 0], [w * share[0], h * share[1], d * share[2]], { sides: 'xXYzZ', fine: 4, ghost: true, white: 0.35 });
 }
@@ -469,7 +470,7 @@ plan.finish({
   channels: [[0, 'direct'], [0, 'bounced'], [1, 'direct'], [2, 'all'], [1, 'bounced']],
   probes: () => ({
     random: infront('random', 0.3, 0.3), pdf: infront('pdf', 0.36, 0.36), crop: infront('crop', 0.22, 0.2), convert: infront('convert', 0.36, 0.3), metadata: infront('metadata', 0.3, 0.26),
-    hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), cut: infront('cut', 0.2, 0.2), pages: infront('pages', 0.16, 0.24), post: infront('post', 0.5, 0.34), trunk: infront('trunk', 0.55, 0.5), qr: infront('qr', 0.2, 0.24), sign: infront('sign', 0.24, 0.26), slim: infront('slim', 0.26, 0.24), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
+    hide: infront('hide', 1.2, 0.4), xray: infront('xray', 0.36, 0.3), lock: infront('lock', 0.6, 0.5), cut: infront('cut', 0.2, 0.2), pages: infront('pages', 0.16, 0.24), post: infront('post', 0.5, 0.34), trunk: infront('trunk', 0.55, 0.5), qr: infront('qr', 0.2, 0.24), sign: infront('sign', 0.24, 0.26), slim: infront('slim', 0.26, 0.24), scan: infront('scan', 0.2, 0.2), screen: [SCREEN.at[0] + sin * 0.2, SCREEN.at[1] + 0.4, SCREEN.at[2] + cos * 0.2],
     clock: [X, CLOCK.y, north + 0.3], lamp: [TABLES.left.x, 2.5, TABLES.left.z + 0.4],
   }),
 });

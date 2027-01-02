@@ -85,7 +85,7 @@ test.describe('without the internet', () => {
 
   test('the converter still knows old films, if its engines have come along', async ({ visit, copy, page }) => {
     await visit('key/', OFF);
-    await sheet(page).getByText('The converter’s two large engines').click();
+    await sheet(page).getByText('The large engines of the workshop').click();
     await takes(page);
     await copy.cut();
     await visit('workshop/convert/', OFF);

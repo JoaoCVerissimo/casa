@@ -1,6 +1,9 @@
 import { Crew } from '../../lib/crew';
+import { halt, readAll, type Tongue } from '../../lib/scan/scan';
+import type { Read } from '../../lib/scan/words';
 import type { Words } from '../own/store';
 import { complete, nameOf, sortOf, type Sort } from '../text/open';
+import type { Went } from '../text/scan';
 import type { BinderyJobs, Order } from './bindery.worker';
 import type { Plate } from './write';
 
@@ -8,7 +11,10 @@ import type { Plate } from './write';
 
 const binders = new Crew<BinderyJobs>(() => new Worker(new URL('./bindery.worker.ts', import.meta.url), { type: 'module' }));
 export const warm = (): void => binders.warm();
-export const stop = (): void => binders.stop();
+export const stop = (): void => {
+  binders.stop();
+  halt();
+};
 
 type Report = (share: number) => void;
 export type Goal = 'pdf' | 'epub';
@@ -33,6 +39,8 @@ export interface Found {
 
 /** How many pixels wide a page is that is only a picture, and how many a picture on a page has at most. */
 const [PAGE, PICTURE] = [1300, 1600];
+/** And how many a page needs so that its letters can be read: some 300 to an inch. */
+const FINE = 2400;
 
 /** Finds out what kind of book it is. A PDF has to be read for that, from the first page to the last. */
 export async function look(file: File, report: Report): Promise<Found> {
@@ -57,6 +65,31 @@ export async function look(file: File, report: Report): Promise<Found> {
   const pages = doc!.numPages;
   void doc!.loadingTask.destroy();
   return { ...base, title: words.title, author: words.author, goals: ['epub'], words, pages, cover, drawings: new Map(), pictures: words.scanned ? 0 : words.chapters.flatMap((c) => c.blocks).filter((b) => b.src).length };
+}
+
+/**
+ * Reads a book that is only pictures of its pages. That takes a few seconds for each of them, so `page` says which one it is.
+ * Nobody keeps the pictures: two hundred of them at once would be too much for a phone.
+ */
+export async function readPages({ data, file, title, author }: Found, tongue: Tongue, page: (n: number, of: number) => void, report: Report, goes: () => boolean): Promise<{ words: Words; went: Went } | null> {
+  const [{ mozilla, painted }, { bookOf }] = await Promise.all([import('../../lib/mozilla'), import('../text/scan')]);
+  const doc = await (await mozilla())(data);
+  const reads: Read[] = [];
+  try {
+    page(1, doc.numPages);
+    await readAll(doc.numPages, async (n) => {
+      const canvas = await painted(doc, n + 1, FINE);
+      const it = await createImageBitmap(canvas);
+      canvas.width = canvas.height = 0;
+      return it;
+    }, tongue, (_, it) => {
+      reads.push(it);
+      if (reads.length < doc.numPages) page(reads.length + 1, doc.numPages);
+    }, { report, goes });
+    return goes() ? bookOf(reads, { title, author }, nameOf(file)) : null;
+  } finally {
+    void doc.loadingTask.destroy();
+  }
 }
 
 /** What came out. */

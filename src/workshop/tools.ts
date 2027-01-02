@@ -32,6 +32,7 @@ export const tools = [
   { id: 'slim', name: 'Smaller PDF', text: 'For the ones that are too large to send. You say how much their pictures may lose.' },
   { id: 'qr', name: 'QR code', text: 'Make one out of a link, a Wi-Fi or some words, or see what is in one.' },
   { id: 'post', name: 'Tube post', text: 'A note that can be read once, or files straight from one device to another. Whoever has the code can open it.' },
+  { id: 'scan', name: 'Words from a picture', text: 'Photographs and scans of pages go in, and what is written on them comes out. It shows you where it is not sure.', wide: true },
   { id: 'trunk', name: 'Trunk', text: 'It takes what I keep in here from one of my devices to the next. It only opens for me.' },
 ] as const satisfies Tool[];
 

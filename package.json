@@ -35,6 +35,8 @@
     "@mediabunny/flac-encoder": "1.66.8",
     "@mediabunny/mp3-encoder": "1.66.8",
     "@noble/hashes": "2.5.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/por": "1.0.0",
     "age-encryption": "0.4.0",
     "astro": "^7.5.4",
     "astronomy-engine": "2.1.19",
@@ -45,6 +47,7 @@
     "pdfjs-dist": "6.5.438",
     "qr": "0.7.2",
     "satellite.js": "7.2.0",
+    "tesseract.js-core": "7.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

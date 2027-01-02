@@ -6,6 +6,7 @@ import { written } from '../../src/reading/bindery/write';
 import { layout, printJpeg, writePdf } from '../../src/workshop/kit/pdf';
 import { type Given, kept, painted, said, text } from './files';
 import { address, expect, land, PATIENT, test } from './kit';
+import { inPieces, page as scanned, STORY, wrong } from './scans';
 
 /** The press in the attic, which makes an e-book into a PDF, and a PDF into an e-book. */
 
@@ -190,9 +191,29 @@ test('makes a book of pictures if there is nothing else in a PDF, and says so', 
   await visit('reading/bindery/');
   await give(page, { name: 'old book.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await scanned.arrayBuffer()) });
   await expect(bindery(page).locator('.chosen')).toContainText('Its pages are pictures', LONG);
+  await bindery(page).getByRole('radio', { name: 'Pictures' }).check();
   const { pictures } = await inside(page, await make(page, 'Make the e-book'));
   expect(pictures.length).toBeGreaterThanOrEqual(3);
   for (const { data } of pictures) expect((await sharp(data).metadata()).width).toBeGreaterThan(900);
+});
+
+test('reads a scanned PDF, and makes a book with real words of it', { tag: '@core' }, async ({ visit, page }) => {
+  await visit('reading/bindery/');
+  const sheet = bindery(page);
+  const pages = [await scanned(page, STORY[0]!, { title: 'The Clock', turn: 2.5, shade: 0.5, dark: 0.7 }), await scanned(page, STORY[1]!, { turn: -2 }), await painted(900, 1200).jpeg().toBuffer()];
+  await give(page, { name: 'old book.pdf', mimeType: 'application/pdf', buffer: await inPieces(pages) });
+  await expect(sheet.locator('.chosen')).toContainText('I can read them', LONG);
+  const made = await make(page, 'Make the e-book');
+  const { words: written, pictures } = await inside(page, made);
+  const words = written.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const from = words.indexOf('The house stood');
+  expect(wrong(words.slice(from, from + STORY.join(' ').length), STORY.join(' '))).toBeLessThan(1);
+  expect(words).toContain('The Clock');
+  // It says what it is, here and in the book. And the page with nothing to read on it is still there.
+  expect(words).toContain('A computer has read this book from pictures of its pages, and nobody has corrected it.');
+  await expect(sheet.locator('.out')).toContainText(/I have read \d+ words[\s\S]*Page 3 is in there as a picture/);
+  // The cover, and that page.
+  expect(pictures.length).toBeGreaterThanOrEqual(2);
 });
 
 test('says what is wrong with a file, and takes the next one', async ({ visit, page }) => {

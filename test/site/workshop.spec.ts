@@ -8,6 +8,7 @@ import { pixels as dots, reads, squares } from '../../src/workshop/kit/qr';
 import { form, paper as written } from '../paper';
 import { apart, film, kept, looks, painted, picture, pieces, pixels, text, tone, tops, type Given } from './files';
 import { drag, expect, land, PATIENT, saves, tab, test, touch } from './kit';
+import { HISTORIA, inPieces, page as scanned, STORY, wrong } from './scans';
 import { world } from './world';
 
 const tool = (page: Page, id: string) => page.locator(`[data-tool=${id}]`);
@@ -1490,5 +1491,111 @@ test.describe('making a PDF smaller', () => {
     await expect(it.getByRole('link', { name: 'Another tool makes those smaller.' })).toBeVisible();
     await give(page, 'slim', { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
     await expect(it.locator('.problem')).toHaveText('notes.pdf is not a PDF.');
+  });
+});
+
+test.describe('words from a picture', () => {
+  const LONG = { timeout: 30_000 * PATIENT };
+  const words = (page: Page) => tool(page, 'scan').getByLabel('What I read');
+
+  test('come out of a photo that is crooked and dark', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/scan/');
+    await give(page, 'scan', { name: 'page.jpg', mimeType: 'image/jpeg', buffer: await scanned(page, STORY.join('\n'), { turn: 5, shade: 0.7, dark: 0.5 }) });
+    await expect(words(page)).toHaveValue(/clock/, LONG);
+    // One letter in a hundred, at most. It is a bad photo, and not a bad page.
+    expect(wrong(await words(page).inputValue(), STORY.join(' '))).toBeLessThan(1);
+    const [file] = await saves(page, press(page, 'scan', 'Save as a text'));
+    expect(file!.name).toBe('page.txt');
+    expect(wrong(file!.data.toString('utf8'), STORY.join(' '))).toBeLessThan(1);
+  });
+
+  test('have all their accents in Portuguese, and somebody who expected English hears about it', async ({ visit }) => {
+    const page = await visit('workshop/scan/');
+    const it = tool(page, 'scan');
+    // Whoever gets it wrong hears about it.
+    await it.getByRole('radio', { name: 'English' }).check();
+    await give(page, 'scan', { name: 'página.jpg', mimeType: 'image/jpeg', buffer: await scanned(page, HISTORIA, { turn: -3, dark: 0.6 }) });
+    await expect(it).toContainText('This looks like Portuguese to me', LONG);
+    await it.getByRole('button', { name: 'Read it as Portuguese' }).click();
+    await expect(words(page)).toHaveValue(/maçãs/, LONG);
+    await expect(it.getByRole('radio', { name: 'Portuguese' })).toBeChecked();
+    await expect(it).not.toContainText('This looks like');
+    expect(wrong(await words(page).inputValue(), HISTORIA)).toBeLessThan(1);
+  });
+
+  test('come from the house itself, and nobody asks for them before', async ({ visit }) => {
+    const asked: string[] = [];
+    const page = await visit('workshop/scan/');
+    page.on('request', (r) => asked.push(r.url()));
+    await page.waitForTimeout(500);
+    expect(asked.filter((url) => /tesseract|traineddata/.test(url))).toEqual([]);
+    await give(page, 'scan', { name: 'page.jpg', mimeType: 'image/jpeg', buffer: await scanned(page, STORY[0]!) });
+    await expect(words(page)).toHaveValue(/lane/, LONG);
+    const home = new URL(page.url()).origin;
+    for (const url of asked.filter((url) => /^https?:/.test(url))) expect(url.startsWith(home), url).toBe(true);
+  });
+
+  test('come from page after page of a PDF, and somebody can turn the pages, correct them and take all of it', async ({ visit }) => {
+    const page = await visit('workshop/scan/');
+    const it = tool(page, 'scan');
+    await give(page, 'scan', { name: 'old book.pdf', mimeType: 'application/pdf', buffer: await inPieces([await scanned(page, STORY[0]!), await scanned(page, STORY[1]!)]) });
+    await expect(it.locator('.where')).toHaveText('Page 1, 1 of 2', LONG);
+    await expect(it.getByRole('button', { name: 'Save as a text' })).toBeEnabled(LONG);
+    await expect(it.locator('.busy')).toBeHidden(LONG);
+    await words(page).fill('I have corrected this.');
+    await it.getByRole('button', { name: 'The next page' }).click();
+    await expect(words(page)).toHaveValue(/^In the study/);
+    await it.getByRole('button', { name: 'The page before' }).click();
+    await expect(words(page)).toHaveValue('I have corrected this.');
+    // And it stays corrected if the lines are not supposed to flow any more.
+    await it.getByRole('radio', { name: 'Stay' }).check();
+    await expect(words(page)).toHaveValue('I have corrected this.');
+    const [file] = await saves(page, press(page, 'scan', 'Save as a text'));
+    expect(file!.data.toString('utf8')).toMatch(/^I have corrected this\.\n\nIn the study[\s\S]*\n/);
+  });
+
+  test('say where they are not sure, on the page and in the text', async ({ visit }) => {
+    const page = await visit('workshop/scan/');
+    const it = tool(page, 'scan');
+    // So small and blurred that nobody can be sure of all of it.
+    await give(page, 'scan', { name: 'tiny.jpg', mimeType: 'image/jpeg', buffer: await scanned(page, STORY.join('\n'), { wide: 560, blur: 0.7 }) });
+    await expect(it.locator('.sure')).toContainText(/I am not sure of (one|\d+) words? here/, LONG);
+    const count = await it.locator('.unsure button').count();
+    expect(count).toBeGreaterThan(0);
+    await it.getByRole('button', { name: 'Show me the first one' }).click();
+    await expect(it.locator('.here')).toBeVisible();
+    const marked = () => words(page).evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd));
+    expect((await marked()).length).toBeGreaterThan(0);
+    // Whoever corrects it has taken care of it.
+    await page.keyboard.type('certain');
+    await expect(it.locator('.unsure button')).toHaveCount(count - 1);
+  });
+
+  test('can be read from a page that is upside down, and a page without any says so', async ({ visit }) => {
+    const page = await visit('workshop/scan/');
+    await give(page, 'scan', { name: 'wrong way up.jpg', mimeType: 'image/jpeg', buffer: await scanned(page, STORY[0]!, { turn: 181 }) });
+    await expect(words(page)).toHaveValue(/^The house stood/, LONG);
+    await give(page, 'scan', { name: 'nothing.jpg', mimeType: 'image/jpeg', buffer: await scanned(page, '') });
+    await expect(tool(page, 'scan').locator('.sure')).toContainText('I found no words on this page', LONG);
+    await expect(tool(page, 'scan').getByRole('button', { name: 'Save as a text' })).toBeDisabled();
+  });
+
+  test('stop when somebody says so, and what was read stays', async ({ visit }) => {
+    const page = await visit('workshop/scan/');
+    const it = tool(page, 'scan');
+    const one = await scanned(page, STORY[0]!);
+    await give(page, 'scan', { name: 'long.pdf', mimeType: 'application/pdf', buffer: await inPieces(Array.from({ length: 12 }, () => one)) });
+    await expect(words(page)).toHaveValue(/lane/, LONG);
+    await it.getByRole('button', { name: 'Stop' }).click();
+    await expect(it.locator('.busy')).toBeHidden();
+    await expect(it).toContainText(/Stopped\. \d+ pages are not read/);
+    await expect(words(page)).toHaveValue(/lane/);
+    await expect(it.getByRole('button', { name: 'Read it again' })).toBeVisible();
+  });
+
+  test('say what is wrong with a file', async ({ visit }) => {
+    const page = await visit('workshop/scan/');
+    await give(page, 'scan', text('notes.txt', 'Hello'));
+    await expect(tool(page, 'scan')).toContainText('notes.txt is neither a picture nor a PDF.');
   });
 });

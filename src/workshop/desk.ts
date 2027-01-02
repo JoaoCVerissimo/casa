@@ -33,6 +33,7 @@ const desks = new Desks<News, Hand>(
     slim: () => import('./tools/slim'),
     post: () => import('./tools/post'),
     trunk: () => import('./tools/trunk'),
+    scan: () => import('./tools/scan'),
   },
   (id) => document.querySelector<HTMLElement>(`[data-tool="${id}"]`)!,
   'This tool did not arrive. Are you online? ',

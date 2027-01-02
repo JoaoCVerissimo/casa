@@ -171,6 +171,80 @@
       height: 100%;
     }
   }
+  /* A page that was read, next to what came out of it. */
+  .scan {
+    .halves {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: 18px 22px;
+      align-items: start;
+    }
+    .original {
+      max-height: 56vh;
+
+      img {
+        display: block;
+        width: 100%;
+      }
+    }
+    textarea {
+      width: 100%;
+      min-height: min(50vh, 420px);
+      line-height: 1.45;
+      resize: vertical;
+    }
+    .unsure button,
+    .here {
+      position: absolute;
+      padding: 0;
+      border: 0;
+    }
+    /* Underlined, the way a teacher would do it. */
+    .unsure button {
+      background: rgb(224 170 62 / 0.2);
+      box-shadow: 0 2px 0 rgb(163 70 28 / 0.75);
+      cursor: pointer;
+
+      &::before {
+        position: absolute;
+        inset: -6px -3px;
+        content: '';
+      }
+      &:hover {
+        background: rgb(224 170 62 / 0.42);
+      }
+    }
+    .here {
+      outline: 2px solid #a3461c;
+      outline-offset: 4px;
+      pointer-events: none;
+    }
+    .doubts,
+    .turning {
+      align-items: center;
+      justify-content: space-between;
+
+      p {
+        flex: 1;
+        margin: 0;
+      }
+    }
+    .turning p {
+      overflow: hidden;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .doubts p {
+      min-width: 12em;
+    }
+    .language {
+      align-items: end;
+    }
+    .busy .bar {
+      flex: 1;
+    }
+  }
   .blanks,
   .marks {
     position: absolute;

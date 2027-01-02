@@ -43,7 +43,7 @@ export default defineConfig({
     worker: { format: 'es', plugins: () => [nowhere], rollupOptions: { output: { manualChunks: (id) => (id.includes('/node_modules/mediabunny/') ? 'mediabunny' : undefined) } } },
     // Known from the start, so that `pnpm dev` does not reload the page when a tool is picked up for the first time.
     optimizeDeps: {
-      include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', 'astronomy-engine', 'satellite.js', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc', 'pdfjs-dist/legacy/build/pdf.min.mjs'],
+      include: ['three', 'fflate', 'exifreader', 'age-encryption', 'mediabunny', 'astronomy-engine', 'satellite.js', '@mediabunny/mp3-encoder', '@mediabunny/flac-encoder', '@mediabunny/aac-encoder', 'gifenc', 'pdfjs-dist/legacy/build/pdf.min.mjs', 'tesseract.js-core/tesseract-core-simd-lstm.js'],
       exclude: ['@imagemagick/magick-wasm', '@ffmpeg/core'],
     },
   },

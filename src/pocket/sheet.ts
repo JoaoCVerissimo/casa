@@ -11,7 +11,7 @@ import { Changed } from './pack';
 /** What can come along on top of the house. */
 const MORE = [
   ['records', 'The records that are kept in here'],
-  ['engines', 'The converter’s two large engines, for old films and rare kinds of pictures'],
+  ['engines', 'The large engines of the workshop, for old films, rare kinds of pictures, and reading scans'],
   ['words', 'The dictionaries for the books, English and Portuguese'],
 ] as const satisfies [Bundle, string][];
 
