@@ -92,6 +92,100 @@
   }
 }
 
+/* Looking back at a game of chess. */
+[data-games] .past:not([hidden]) {
+  display: grid;
+  gap: 14px;
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+
+    .key {
+      min-width: 0;
+      min-height: 46px;
+      padding-inline: 4px;
+    }
+  }
+  .moments {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .moments li {
+    display: grid;
+    gap: 6px;
+    padding-left: 14px;
+    border-left: 3px solid var(--line);
+
+    &[data-now] {
+      border-color: #a3461c;
+    }
+  }
+  .moments p,
+  > p {
+    margin: 0;
+  }
+  .moments .row {
+    gap: 8px 22px;
+  }
+  .moments .key {
+    min-height: 44px;
+    padding: 4px 14px 6px;
+    font-size: 18px;
+  }
+}
+/* The slide runs over the scales themselves. What is pale belongs to white. */
+[data-games] .scales {
+  position: relative;
+  height: 76px;
+  overflow: hidden;
+  background: #3a2317;
+  box-shadow: inset 0 0 0 1px #90713f;
+
+  svg {
+    position: absolute;
+    /* Half as wide as the slide, so that its middle is where the move is. */
+    inset: 0 8.5px;
+    width: calc(100% - 17px);
+    height: 100%;
+    overflow: visible;
+  }
+  path {
+    fill: #e2c995;
+  }
+  line {
+    stroke: #a87b2b;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .turned {
+    stroke: #b4431f;
+    stroke-width: 3;
+  }
+  .level {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    background: none;
+
+    &::-webkit-slider-thumb {
+      height: 76px;
+    }
+    &::-moz-range-thumb {
+      height: 76px;
+    }
+  }
+}
+[data-games] .moves [data-now] {
+  font-weight: 600;
+  text-decoration: underline 2px #a3461c;
+  text-underline-offset: 4px;
+}
+
 /* Pool. */
 [data-games] .shot {
   flex-wrap: nowrap;

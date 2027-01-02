@@ -1,6 +1,7 @@
 import { keep, whenever } from '../../casa/keep';
 import { Crew } from '../../lib/crew';
 import { Company } from '../together/company';
+import { Lookback } from './lookback';
 import { long, named, replayed } from './names';
 import { from, Game, KING, QUEEN, to, type Ending, type Move, type Side } from './rules';
 import type { Level } from './think';
@@ -23,6 +24,10 @@ class Match extends Company {
   /** What a pawn becomes. */
   into: number = QUEEN;
   ended: Ending | null = null;
+  /** Somebody looks back at the game, now that it is over. */
+  looking: Lookback | null = null;
+  /** The last one they looked back at. What the house thought of it is still true. */
+  private earlier: Lookback | null = null;
   private crew = new Crew<ThinkJobs>(() => new Worker(new URL('./think.worker.ts', import.meta.url), { type: 'module' }));
   /** Which question the house is thinking about. */
   private asked = 0;
@@ -59,9 +64,33 @@ class Match extends Company {
   get mine(): boolean {
     return !this.done && this.game.turn === this.side && (!this.with || !!this.with.seat);
   }
+  /** What lies on the board: the game itself, or a moment of it that somebody looks back at. */
+  get shown(): { readonly game: Game; readonly last: Move | null } {
+    return this.looking ?? this;
+  }
   /** The square of a king in check, if there is one. */
   get checked(): number | null {
-    return this.game.check() ? this.game.board.indexOf(KING * this.game.turn) : null;
+    const { game } = this.shown;
+    return game.check() ? game.board.indexOf(KING * game.turn) : null;
+  }
+
+  /** Nobody gets any help while they still play, so there has to be an end first. */
+  get canLookBack(): boolean {
+    return this.done && !this.looking && this.written.length > 1;
+  }
+  /** Looks back at the game, or goes back to how it ended. */
+  lookBack(on: boolean): void {
+    if (on ? !this.canLookBack : !this.looking) return;
+    this.looking?.stop();
+    this.looking = null;
+    if (on) {
+      const moves = [...this.moves];
+      if (this.earlier?.moves.join(' ') !== moves.join(' ')) this.earlier = new Lookback(moves, () => this.tell());
+      this.looking = this.earlier;
+      this.looking!.go(moves.length);
+      void this.looking!.think();
+    }
+    this.tell();
   }
 
   protected look(): void {
@@ -80,6 +109,11 @@ class Match extends Company {
     this.game = game;
     this.ended = game.over();
     this.picked = null;
+    // It is another game now, or the same one goes on.
+    if (this.looking && (!this.done || this.looking.moves.join(' ') !== known)) {
+      this.looking.stop();
+      this.looking = null;
+    }
   }
   /** The moves it has worked all of that out for. */
   private known: string | null = null;
@@ -88,6 +122,11 @@ class Match extends Company {
   override arrive(): void {
     super.arrive();
     void this.answer();
+  }
+  override depart(): void {
+    super.depart();
+    // Nobody is there to read it. Whoever comes back can ask for it again.
+    this.looking?.stop();
   }
   override join(...to: Parameters<Company['join']>): void {
     super.join(...to);

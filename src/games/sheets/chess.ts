@@ -5,6 +5,7 @@ import { match, type Match } from '../chess/match';
 import { BISHOP, from, KING, KNIGHT, nameOf, PAWN, QUEEN, ROOK, to, type Side } from '../chess/rules';
 import { LEVELS } from '../chess/think';
 import { listen, open, switched } from '../sounds';
+import { lookingBack } from './chess.back';
 import { keys, news, say, toTable } from './kit';
 import { company } from './together';
 
@@ -63,6 +64,9 @@ export function mount({ body }: Desk): Hand {
   /** With somebody else instead of the house. */
   const two = company(game, body, { what: 'A game of chess', mine: 'Your move.', alone: 'Play against the house', seat: () => (side === 'white' ? 1 : -1) });
 
+  /** What there is to see once it is over. */
+  const past = lookingBack(game, () => toTable(body));
+
   const into = choice('A pawn on the last row becomes a', [[String(QUEEN), 'Queen'], [String(ROOK), 'Rook'], [String(BISHOP), 'Bishop'], [String(KNIGHT), 'Knight']], String(game.into), (v) => (game.into = Number(v)), true);
 
   /* For whoever would rather write than point. */
@@ -118,6 +122,11 @@ export function mount({ body }: Desk): Hand {
   });
 
   const list = h('ol', { class: 'moves', 'aria-label': 'All moves so far' });
+  // Somebody with a mouse or a finger can go straight to a move. For the keyboard there is the slide.
+  list.addEventListener('click', (e) => {
+    const i = [...list.querySelectorAll('span')].indexOf(e.target as HTMLSpanElement);
+    if (i >= 0) game.looking?.go(i + 1);
+  });
 
   let seen = 0;
   const show = () => {
@@ -125,13 +134,16 @@ export function mount({ body }: Desk): Hand {
       seen = game.side;
       layOut();
     }
-    const { written, game: now, with: table, problem: wrong } = game;
+    const { written, with: table, problem: wrong, looking } = game;
+    const now = game.shown.game;
     const said = written.at(-1) ?? '';
-    say(status, wrong && !table?.state ? '' : table ? together(game) : alone(game));
+    // Whoever looks back hears about that moment, and not every time how it ended.
+    say(status, looking ? past.says() : wrong && !table?.state ? '' : table ? together(game) : alone(game));
     for (const it of [back, again, level.el]) it.hidden = !!table;
     sides.el.hidden = !!table;
     // Whoever only watches has nothing to write.
-    write.hidden = !!table && !table.seat;
+    write.hidden = !!looking || (!!table && !table.seat);
+    past.show();
     back.disabled = !game.canGoBack;
     two.show();
     const may = game.picked === null ? [] : game.goes(game.picked).map(to);
@@ -148,10 +160,11 @@ export function mount({ body }: Desk): Hand {
       fill(list, Array.from({ length: Math.ceil(written.length / 2) }, (_, i) => h('li', null, h('span', null, written[i * 2]), written[i * 2 + 1] ? h('span', null, written[i * 2 + 1]) : null)));
       list.hidden = !written.length;
     }
+    for (const [i, it] of [...list.querySelectorAll('span')].entries()) it.toggleAttribute('data-now', looking?.step === i + 1);
   };
   const [sit, more, ...others] = two.keys;
 
-  body.append(status, two.problem, two.link, into.el, board, h('div', { class: 'row' }, sit, more, back, again, others, sound.el), level.el, sides.el, write, list,
+  body.append(status, past.el, two.problem, two.link, into.el, board, h('div', { class: 'row' }, past.key, sit, more, back, again, others, sound.el), level.el, sides.el, write, list,
     keys([['Tab', 'to the board, and on to the rest'], ['← ↑ ↓ →', 'from square to square'], ['Enter', 'picks a piece up, and puts it down']]));
   game.hear(show);
   show();

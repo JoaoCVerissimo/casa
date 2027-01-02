@@ -117,6 +117,29 @@ test.describe('chess with somebody else', () => {
     await expect(sheet(rui).getByRole('alert')).toHaveText('This game is over.');
   });
 
+  test('can be looked back at by both of them, but only once it is over', async ({ visit, friend }) => {
+    const ana = await visit('games/chess/');
+    const rui = await friend('games/chess/', { hash: await lay(ana) });
+    await button(rui, 'Sit down').click();
+    for (const [i, move] of ['f3', 'e5', 'g4'].entries()) {
+      const [who, other] = i % 2 ? [rui, ana] : [ana, rui];
+      await write(who, move);
+      await expect(moves(other)).toHaveCount(i + 1, soon);
+      // Nobody gets any help against somebody else.
+      for (const page of [ana, rui]) await expect(button(page, 'Look back at it')).toBeHidden();
+    }
+    await write(rui, 'Qh4#');
+    await button(rui, 'Look back at it').click();
+    await expect(sheet(rui).getByRole('list', { name: 'Where it turned' }).getByRole('listitem')).toContainText(['This lets Black mate at once, with Qh4#.'], { timeout: 40_000 * PATIENT });
+    await button(rui, 'Start').click();
+    await expect(sheet(rui).locator('.news')).toHaveText(/^Before the first move\./);
+    // The other one still sees the end, on a board of their own.
+    await expect(news(ana)).toHaveText('Qh4# Checkmate. They win this one.', soon);
+    await button(rui, 'Once more').click();
+    await expect(sheet(rui).getByRole('slider', { name: 'Where in the game' })).toBeHidden();
+    await expect(news(rui)).toHaveText('There are two of you. You begin.');
+  });
+
   test('with nothing but a keyboard, without ever losing the place', async ({ visit, friend }) => {
     const ana = await visit('games/chess/');
     await button(ana, 'Play with somebody').press('Enter');
