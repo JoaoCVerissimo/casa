@@ -46,6 +46,11 @@ describe('the gym', () => {
     expect(mine).toContain('push-up on the knees');
     expect(gym([], wish, {}, NOW).text).not.toContain('on the knees');
   });
+  it('does not send somebody to the dumbbells who spares their hands', () => {
+    const text = gym([], { ...wish, dumbbells: true, hands: false }, {}, NOW).text;
+    expect(text).toContain('forearm squeeze and lift');
+    expect(text).not.toMatch(/push-up|floor press/);
+  });
   it('leaves somebody alone who has trained already', () => {
     const all = [entry(1, 'push'), entry(0.1, 'pull', 1)];
     expect(trained(all, NOW)).toBe(all[1]);
