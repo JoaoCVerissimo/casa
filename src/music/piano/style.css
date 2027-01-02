@@ -312,6 +312,8 @@
 
       &.wrong {
         color: #96281b;
+        /* On other sheets this is a field that needs another look, with a red line around it. */
+        box-shadow: none;
       }
       &.well {
         color: #2f5f33;
