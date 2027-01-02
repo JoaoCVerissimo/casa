@@ -295,7 +295,8 @@ test.describe('the shopping list', () => {
     await list(page).getByRole('textbox', { name: 'Something else' }).press('Enter');
     await expect.poll(async () => (await rows(page)).at(-1)).toMatch(/^Candles/);
     const eggs = list(page).getByRole('checkbox', { name: /eggs/ });
-    await eggs.check();
+    // With the keyboard, because in Safari a click leaves the focus where it was. The list is written anew, and it has to stay.
+    await eggs.press('Space');
     await expect(eggs).toBeChecked();
     await expect(eggs).toBeFocused();
     // For more people six eggs are not enough, so somebody has to go back.
