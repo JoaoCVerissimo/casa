@@ -99,7 +99,7 @@ export const EVERYTHING: readonly Line[] = [
   thing('rules/#pace', 'How well it runs', 'the house rules'),
   // Nobody finds this one by looking around in the library. Whoever knows its name may as well be let in.
   thing('backroom/', 'The back room', 'behind the games room'),
-  ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!))),
+  ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!, plain(id)))),
   ...BOOKS.map((b) => thing(`reading/book/#${b.id}`, b.title, `a book by ${b.author}`, plain(b.author, b.by, b.more))),
   ...ALBUMS.map((a) => thing(`music/player/#${a.id}`, a.title, 'a record', plain(a.artist))),
   ...Object.entries(TITLES).map(([id, { title }]) => thing(`games/books/#${id}`, title, 'a book about a game')),

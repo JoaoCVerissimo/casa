@@ -47,6 +47,12 @@ describe('what there is to find in the house', () => {
     }
   });
 
+  it('finds every page by the last word of its address, for whoever remembers that', () => {
+    const inner = EVERYTHING.filter((it) => /^\w+\/[\w-]+\/$/.test(it.to)).map((it) => it.to);
+    expect(inner.length).toBeGreaterThan(40);
+    expect(inner.filter((to) => !look(to.split('/')[1]!, 3).some((it) => it.to === to))).toEqual([]);
+  });
+
   it.each([
     ['crop', 'workshop/crop/'], ['Chess', 'games/chess/'], ['solitaire', 'games/patience/'], ['billiards', 'games/pool/'], ['resume', 'study/cv/'], ['cv', 'study/cv/'], ['Curriculum', 'study/cv/'],
     ['exif', 'workshop/metadata/'], ['mp3', 'workshop/convert/'], ['heic', 'workshop/convert/'], ['encrypt', 'workshop/lock/'], ['merge', 'workshop/pages/'], ['dice', 'workshop/random/'], ['btc', 'finance/bitcoin/'],
