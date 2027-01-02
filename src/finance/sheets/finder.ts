@@ -19,8 +19,8 @@ export const finder = (label: string, hint: string, pick: (it: Named) => void): 
       // Without the list, whoever knows how something is called on its exchange can still get there. Nobody else can.
       if (lost && !symbol) throw lost;
       return [
-        ...known.map((it) => ({ says: [h('span', { class: it.live ? 'on' : '' }, it.name), h('small', null, `${letters(it.symbol)}, ${where(it.symbol)}`)], take: () => pick(it) })),
-        ...(symbol && !known.some((it) => it.symbol === symbol) ? [{ says: h('span', null, `Ask TradingView for ${symbol}`), take: () => pick({ symbol, name: symbol }) }] : []),
+        ...known.map((it) => ({ says: [h('span', { class: it.live ? 'on' : '' }, it.name), h('small', null, `${letters(it.symbol)}, ${where(it.symbol)}`)], does: `opens ${it.name}`, take: () => pick(it) })),
+        ...(symbol && !known.some((it) => it.symbol === symbol) ? [{ says: h('span', null, `Ask TradingView for ${symbol}`), does: `asks TradingView for ${symbol}`, take: () => pick({ symbol, name: symbol }) }] : []),
       ];
     },
   });

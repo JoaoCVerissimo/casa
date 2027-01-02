@@ -17,6 +17,8 @@ type Name = (typeof LINES)[number]['id'];
 type Span = 'All' | '8Y' | '4Y' | '1Y';
 const SPANS: Record<Span, number> = { All: Infinity, '8Y': 2922, '4Y': 1461, '1Y': 365 };
 
+const dollars = (v: number): string => money(v, 'USD', v >= 1000 ? 0 : 2);
+
 /** Points in time, and what the lines were then. */
 interface Table extends Record<Name, (number | null)[]> {
   times: number[];
@@ -55,6 +57,7 @@ export function mount({ body, tell }: Desk<CyclesNews>): Hand {
     high: Math.min(380, Math.max(250, innerHeight * 0.4)),
     axis: (v) => short(v, 'USD'),
     say: (i) => date(part!.times[i]!),
+    tell: (i) => `${date(part!.times[i]!)}: ${LINES.flatMap(({ id, name }) => (part![id][i] ? `${name.toLowerCase()} ${dollars(part![id][i]!)}` : [])).join(', ')}`,
     pick: (i) => write(i),
   });
 
@@ -66,7 +69,7 @@ export function mount({ body, tell }: Desk<CyclesNews>): Hand {
     const price = part.price[at] ?? null;
     for (const { id } of LINES) {
       const v = part[id][at] ?? null;
-      cells[id].value.textContent = v === null ? '–' : money(v, 'USD', v >= 1000 ? 0 : 2);
+      cells[id].value.textContent = v === null ? '–' : dollars(v);
       const share = v && price ? price / v - 1 : null;
       cells[id].gap.textContent = id === 'price' || share === null ? '' : `the price is ${Math.abs(share * 100).toFixed(0)}% ${share < 0 ? 'below' : 'above'} it`;
     }

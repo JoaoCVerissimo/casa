@@ -1,19 +1,33 @@
 import { keep, whenever } from '../../casa/keep';
 import { sound } from '../sounds';
 import { Heard } from '../../casa/heard';
+import { Crew } from '../../lib/crew';
 import { DEALS } from './deals';
+import { ofDay, type Short } from './kept';
 import { best, called, deal, hint, may, open, play, taken, won, type Move, type Spot, type Table } from './rules';
+import type { Look } from './solve';
+import type { SolveJobs } from './solve.worker';
 import { dayOf, dealOfDay, written } from './today';
 
-/** A move as three short words, so that a whole game fits into what a browser remembers. */
-type Short = [from: Spot, to: Spot, many: number];
+/** Somebody who knows all the cards, and works out whether a game can still be won. */
+export interface Solver {
+  look(table: Table): Promise<Look>;
+  turning(past: readonly Table[]): Promise<number | null>;
+  stop(): void;
+}
+function inTheBack(): Solver {
+  const crew = new Crew<SolveJobs>(() => new Worker(new URL('./solve.worker.ts', import.meta.url), { type: 'module' }));
+  return { look: async (table) => crew.do('look', [table]), turning: async (past) => crew.do('turning', [past]), stop: () => crew.stop() };
+}
+/** Once through the stock is how people look at their cards, and twice is how they make sure. After that they go in circles. */
+const ROUNDS = 3;
+/** Nobody waits for a hint any longer than that, in milliseconds. What comes after the bad news may take its time. */
+const [SOON, LATER] = [3000, 10_000];
 
 /** A game of patience. The table, the sheet and the keyboard all look at this one. */
 export class Patience extends Heard {
   private kept = keep('patience', { seed: 0, draw: 1 as 1 | 3, moves: [] as Short[], won: 0, next: 1 as 1 | 3 }, 'games');
-  /** The same cards for everybody. The other game waits as long as somebody plays that one. */
-  private ofDay = keep('patience-today', { day: '', moves: [] as Short[] }, 'games');
-  /** The day whose cards are on the table, or nothing if these are any others. */
+  /** The day whose cards are on the table, or nothing if these are any others. Those are the same for everybody, and the other game waits meanwhile. */
   day = '';
   /** Every table there has been, so that anything can be taken back. */
   private past: Table[] = [];
@@ -26,14 +40,23 @@ export class Patience extends Heard {
   focus: Spot | null = null;
   /** Everything goes home by itself. */
   finishing = false;
+  /** Nobody can win it any more. That is only ever said if it has been proven. */
+  lost = false;
+  /** So many moves ago somebody still could. 0 as long as nobody knows. */
+  ago = 0;
+  /** What is left of the way to win that the last hint was from. */
+  private way: readonly Move[] = [];
+  /** Which question the solver has in front of it. Whatever comes back to an older one is of no use any more. */
+  private asked = 0;
+  private busy = false;
 
-  constructor(private random: () => number = Math.random) {
+  constructor(private random: () => number = Math.random, private solver: Solver = inTheBack()) {
     super();
     if (this.kept.seed) this.lay();
     else this.deal();
     // Somebody has gone on with it in another window, or on another device.
     const again = () => {
-      if (this.day) this.day = this.ofDay.day;
+      if (this.day) this.day = ofDay.day;
       this.lay();
       this.calm();
       this.news = '';
@@ -44,7 +67,7 @@ export class Patience extends Heard {
   }
 
   private get slot(): { moves: Short[] } {
-    return this.day ? this.ofDay : this.kept;
+    return this.day ? ofDay : this.kept;
   }
   /** Puts everything where somebody has left it. */
   private lay(): void {
@@ -63,7 +86,7 @@ export class Patience extends Heard {
     const day = today ? dayOf(Date.now()) : '';
     if (day === this.day) return;
     this.day = day;
-    if (day && this.ofDay.day !== day) Object.assign(this.ofDay, { day, moves: [] });
+    if (day && ofDay.day !== day) Object.assign(ofDay, { day, moves: [] });
     this.lay();
     this.calm();
     this.news = '';
@@ -111,7 +134,7 @@ export class Patience extends Heard {
   fresh(): void {
     if (this.day) {
       // The cards of the day are still the same.
-      this.ofDay.moves = [];
+      ofDay.moves = [];
       this.lay();
     } else this.deal();
     this.calm();
@@ -123,6 +146,28 @@ export class Patience extends Heard {
   private calm(): void {
     this.picked = this.shown = null;
     this.finishing = false;
+    this.way = [];
+    this.hush();
+  }
+  /** The table is not the same any more, so nobody has to go on thinking about it. */
+  private hush(): void {
+    this.asked++;
+    this.lost = false;
+    this.ago = 0;
+    if (this.busy) this.solver.stop();
+    this.busy = false;
+  }
+  /** Asks the solver. Null if it does not know in time, and undefined if the table has changed meanwhile. */
+  private async ask<T>(question: (it: Solver) => Promise<T>, longest: number): Promise<T | null | undefined> {
+    const asked = ++this.asked;
+    this.busy = true;
+    let late: ReturnType<typeof setTimeout> | undefined;
+    const it = await Promise.race([question(this.solver).catch(() => null), new Promise<null>((go) => (late = setTimeout(go, longest, null)))]);
+    clearTimeout(late);
+    if (asked !== this.asked) return undefined;
+    if (it === null) this.solver.stop();
+    this.busy = false;
+    return it;
   }
 
   /** Does it, if it is allowed. */
@@ -133,6 +178,9 @@ export class Patience extends Heard {
     this.past.push(play(before, move));
     this.slot.moves = [...this.slot.moves, [move.from, move.to, move.many]];
     this.picked = this.shown = null;
+    const [next] = this.way;
+    this.way = next && next.from === move.from && next.to === move.to && next.many === move.many ? this.way.slice(1) : [];
+    this.hush();
     const { table } = this;
     const said: string[] = [];
     if (move.from === 'stock') said.push(`${called(table.waste.at(-1)!)}.`);
@@ -153,6 +201,7 @@ export class Patience extends Heard {
     this.news = said.map((s) => s[0]!.toUpperCase() + s.slice(1)).join(' ');
     sound('card', move.to === 'stock' ? 1 : 0.7);
     this.tell();
+    if (move.to === 'stock' && this.rounds === ROUNDS) void this.warn();
     return true;
   }
 
@@ -193,14 +242,67 @@ export class Patience extends Heard {
     this.tell();
   }
 
-  help(): void {
+  /** How often the stock has begun again since somebody last did anything else. */
+  private get rounds(): number {
+    const { moves } = this.slot;
+    const last = moves.findLastIndex(([from, to]) => from !== 'stock' && to !== 'stock');
+    return moves.slice(last + 1).filter(([, to]) => to === 'stock').length;
+  }
+
+  async help(): Promise<void> {
     this.picked = null;
-    this.shown = hint(this.table);
-    const { shown } = this;
-    if (!shown) this.news = 'I cannot see anything either. Take something back, perhaps.';
-    else if (shown.from === 'stock') this.news = 'Turn over another card.';
-    else if (shown.to === 'stock') this.news = 'Turn the stock over, and begin again with it.';
-    else this.news = `The ${called(taken(this.table, shown.from, shown.many)[0]!)} could go ${shown.to.startsWith('home') ? 'home' : `to pile ${Number(shown.to.split(' ')[1]) + 1}`}.`;
+    // Somebody who knows already does not have to look again.
+    if (this.lost) return this.tell();
+    if (!this.way.length) {
+      this.hush();
+      // With the cards of the day, everybody wants to need the fewest moves. There the house only sees what they see, and so nobody has to wait.
+      if (this.day) {
+        this.show(hint(this.table));
+        return this.warn();
+      }
+      this.news = 'Let me see.';
+      this.tell();
+      const it = await this.ask((solver) => solver.look(this.table), SOON);
+      if (it === undefined) return;
+      if (it?.lost) return this.regret();
+      this.way = it?.way ?? [];
+    }
+    this.show(this.way[0] ?? hint(this.table));
+  }
+  private show(move: Move | null): void {
+    this.shown = move;
+    if (!move) this.news = 'I cannot see anything either. Take something back, perhaps.';
+    else if (move.from === 'stock') this.news = 'Turn over another card.';
+    else if (move.to === 'stock') this.news = 'Turn the stock over, and begin again with it.';
+    else this.news = `The ${called(taken(this.table, move.from, move.many)[0]!)} could go ${move.to.startsWith('home') ? 'home' : `to pile ${Number(move.to.split(' ')[1]) + 1}`}.`;
+    this.tell();
+  }
+  /** Only says something if it is lost. */
+  private async warn(): Promise<void> {
+    const it = await this.ask((solver) => solver.look(this.table), SOON);
+    if (it?.lost) await this.regret();
+  }
+  /** Says that it is lost, and then looks for where it was not. */
+  private async regret(): Promise<void> {
+    this.lost = true;
+    this.shown = null;
+    this.news = 'There is no way to win this any more.';
+    this.tell();
+    const at = await this.ask((solver) => solver.turning(this.past), LATER);
+    if (at === undefined || at === null) return;
+    this.ago = this.moves - at;
+    this.news += this.ago === 1 ? ' One move ago there still was.' : ` ${this.ago} moves ago there still was.`;
+    this.tell();
+  }
+  /** Back to where there still was a way to win. */
+  rewind(): void {
+    const { ago } = this;
+    if (!ago) return;
+    this.past = this.past.slice(0, -ago);
+    this.slot.moves = this.slot.moves.slice(0, -ago);
+    this.calm();
+    this.news = 'Taken back. From here there is a way to win.';
+    sound('card', 0.7);
     this.tell();
   }
 

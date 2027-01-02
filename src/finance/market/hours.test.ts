@@ -36,11 +36,13 @@ describe('the holidays, against the calendars the exchanges have published', () 
     expect(year('lisbon', 2027)).toEqual({ closed: ['01-01', '03-26', '03-29'], short: ['12-24', '12-31'] });
   });
 
-  // https://www.cashmarket.deutsche-boerse.com/cash-en/trading/trading-calendar-and-trading-hours
+  // https://www.cashmarket.deutsche-boerse.com/cash-en/trading/trading-calendar-and-trading-hours, and the short
+  // day from https://live.deutsche-boerse.com/en/know-how/handeln/trading-hours-and-trading-calendar. So far that one
+  // only says it for 2026.
   test('Frankfurt', () => {
-    expect(year('frankfurt', 2026)).toEqual({ closed: ['01-01', '04-03', '04-06', '05-01', '12-24', '12-25', '12-31'], short: [] });
-    expect(year('frankfurt', 2027)).toEqual({ closed: ['01-01', '03-26', '03-29', '12-24', '12-31'], short: [] });
-    expect(year('frankfurt', 2028)).toEqual({ closed: ['04-14', '04-17', '05-01', '12-25', '12-26'], short: [] });
+    expect(year('frankfurt', 2026)).toEqual({ closed: ['01-01', '04-03', '04-06', '05-01', '12-24', '12-25', '12-31'], short: ['12-30'] });
+    expect(year('frankfurt', 2027)).toEqual({ closed: ['01-01', '03-26', '03-29', '12-24', '12-31'], short: ['12-30'] });
+    expect(year('frankfurt', 2028)).toEqual({ closed: ['04-14', '04-17', '05-01', '12-25', '12-26'], short: ['12-29'] });
   });
 
   // The law: https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv. The exchange also stays closed from the 31st of December to the 3rd of January.
@@ -91,6 +93,14 @@ describe('whether somebody is there', () => {
     expect(at('lisbon', '2026-12-24T13:05Z')).toEqual(['closed', '2026-12-28T08:00', 'Christmas Eve']);
     expect(at('frankfurt', '2026-12-23T16:30Z')).toEqual(['closed', '2026-12-28T08:00']);
     expect(at('london', '2026-12-25T10:00Z')).toEqual(['closed', '2026-12-29T08:00', 'Christmas Day']);
+  });
+
+  test('on the last day of the year in Frankfurt', () => {
+    expect(at('frankfurt', '2026-12-30T12:59Z')).toEqual(['open', '2026-12-30T13:00', 'the last day before New Year']);
+    // Three in the afternoon there.
+    expect(at('frankfurt', '2026-12-30T14:00Z')).toEqual(['closed', '2027-01-04T08:00', 'the last day before New Year']);
+    // The 30th and the 31st are a weekend.
+    expect(at('frankfurt', '2028-12-29T14:00Z')).toEqual(['closed', '2029-01-02T08:00', 'the last day before New Year']);
   });
 
   test('on a weekend when the clocks change', () => {

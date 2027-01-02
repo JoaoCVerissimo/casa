@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
 import config from '../playwright.config';
 import { long, parts } from './plan';
 
@@ -17,6 +17,25 @@ describe('a round', () => {
     const tried = parts(true).flatMap(({ tests }) => [...tests.matchAll(/--project=(\w+)/g)].map(([, name]) => name!));
     // They need a graphics card, and there is none.
     expect(config.projects!.map(({ name }) => name!).filter((name) => !tried.includes(name))).toEqual(['speed']);
+  });
+
+  it('tries at home what nobody can try at the real house', async () => {
+    vi.stubEnv('SITE', 'https://example.com');
+    vi.resetModules();
+    const { default: there } = await import('../playwright.config');
+    vi.unstubAllEnvs();
+    const project = (of: typeof config, name: string) => of.projects!.find((p) => p.name === name)!;
+    const folder = new URL('../test/site/', import.meta.url);
+    const out = readdirSync(folder).filter((name) => name.endsWith('.spec.ts')).filter((name) => {
+      const ignored = (of: typeof config) => (project(of, 'works').testIgnore as RegExp).test(name);
+      return (ignored(there) && !ignored(config)) || /\bREAL\b/.test(readFileSync(new URL(name, folder), 'utf8'));
+    });
+    expect(out).toContain('pocket.spec.ts');
+    expect(out).toContain('trunk.spec.ts');
+    expect(out.filter((name) => !(project(config, 'home').testMatch as RegExp).test(`/${name}`))).toEqual([]);
+    expect(parts(true)).toContainEqual({ name: 'Chrome, at home', id: 'home', tests: '--project=home', there: false });
+    // If there is no house to go to, everybody looks at a copy, and doing it twice would only take longer.
+    expect(parts(true, false).map(({ id }) => id)).not.toContain('home');
   });
 
   it('is short on every other Monday, and goes to the real house', () => {

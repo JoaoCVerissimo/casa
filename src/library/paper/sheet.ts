@@ -1,12 +1,12 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { dress, fill, h, svg } from '../../casa/dom';
-import { keep } from '../../casa/keep';
 import { live, priced } from '../../finance/market/live';
 import { List } from '../../games/scores/list';
-import { called, RANKS, rank, red, suit, won, type Spot } from '../../games/patience/rules';
+import { ofDay } from '../../games/patience/kept';
+import { called, RANKS, rank, red, suit, won } from '../../games/patience/rules';
 import { after, dayOf, dealOfDay, written } from '../../games/patience/today';
 import { entries } from '../../gym/training/diary';
-import type { Id } from '../../gym/training/exercises';
+import { wish } from '../../gym/training/wish';
 import { now } from '../../lib/now';
 import { change } from '../../lib/numbers';
 import { and, dated } from '../../lib/written';
@@ -29,9 +29,6 @@ const LISBON = { timeZone: 'Europe/Lisbon' } as const;
 
 export function mount({ body, tell }: Desk<Edition>): Hand {
   const base = document.querySelector<HTMLElement>('.casa')?.dataset.base ?? '/';
-  /* What the rooms have written down in this browser. Here it only gets read. */
-  const wish = keep('wish', { minutes: 30, dumbbells: true, impact: true, swaps: {} as Partial<Record<Id, Id>> }, 'gym');
-  const patience = keep('patience-today', { day: '', moves: [] as [from: Spot, to: Spot, many: number][] }, 'games');
   const list = new List();
   let [launches, lost, costs, mark]: [Launch[] | null, boolean, Cost[], Bookmark | null] = [null, false, [], null];
 
@@ -68,7 +65,7 @@ export function mount({ body, tell }: Desk<Edition>): Hand {
   /** The cards of the day are those of the real day, because the games room deals those. */
   const cardsOf = (): Story => {
     const day = dayOf(Date.now());
-    const moves = patience.day === day ? patience.moves.map(([from, to, many]) => written({ from, to, many })) : [];
+    const moves = ofDay.day === day ? ofDay.moves.map(([from, to, many]) => written({ from, to, many })) : [];
     const table = after(day, moves);
     return games(table ?? dealOfDay(day), table ? moves.length : 0, !!table && won(table), list.best?.[0]);
   };

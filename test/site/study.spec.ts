@@ -44,6 +44,8 @@ test.describe('the CV', () => {
       // Whoever holds it in their hands cannot click on anything.
       expect(all).toContain('linkedin.com/in/');
       expect(all).toContain('github.com/');
+      // Nor look up a paper that does not say what it is called. A line may end in the middle of either.
+      for (const it of [chapters.find((c) => c.id === 'paper')!.printed!, links.paper.replace('https://', '')]) expect(all.replaceAll(' ', '')).toContain(it.replaceAll(' ', ''));
       for (const it of ['Back to', 'Print it', 'The shelf', 'House rules']) expect(all).not.toContain(it);
     });
 

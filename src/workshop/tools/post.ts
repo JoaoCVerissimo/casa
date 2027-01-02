@@ -90,10 +90,11 @@ export function mount({ body, tell }: Desk<PostNews>): Hand {
       try {
         const text = await open(it);
         tell({ go: 'come' });
-        now(h('p', { tabIndex: -1 }, 'It is gone from the post now, so this is the only one there is.'), h('blockquote', { class: 'letter' }, text), h('div', { class: 'row' }, copier(() => text, 'Copy it'), other()));
+        now(h('p', { tabIndex: -1 }, 'Nobody else can read it any more, so this is the only one there is.'), h('blockquote', { class: 'letter' }, text), h('div', { class: 'row' }, copier(() => text, 'Copy it'), other()));
       } catch (e) {
-        fill(problem, SORRY[whyOf(e)]);
-        read.disabled = whyOf(e) === 'gone';
+        const why = whyOf(e);
+        fill(problem, SORRY[why], why === 'silent' && ' Try it again within two minutes. After that, the note may be gone.');
+        read.disabled = why === 'gone';
       }
     })());
     now(h('p', { tabIndex: -1 }, 'There is a note for you. It can be read once, and then it is gone.'), h('div', { class: 'row' }, read, other()), problem);
@@ -243,6 +244,7 @@ export function mount({ body, tell }: Desk<PostNews>): Hand {
 
   begin.append(typed, wrong, mine, h('details', null, h('summary', null, 'Who can read it'), h('div', { class: 'stack' },
     h('p', null, 'Nobody but whoever has the code. The key is made out of it, here in the browser, so what lies in the post is locked, and I could not open it either. After the first time, and when its time is up, it is deleted.'),
+    h('p', null, 'If you open a note and your connection breaks at that moment, this page can ask for it again. For that, the locked note stays for two more minutes at most, and nobody but this page can get it.'),
     h('p', null, 'Files never lie anywhere. To find each other, the two devices ask a server of Cloudflare what their address looks like from outside.'))));
   void residents();
 

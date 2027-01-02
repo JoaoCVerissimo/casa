@@ -1,12 +1,13 @@
 /** Today's workout: what to train, for how long, and with what. It becomes a clock once somebody starts. */
 import { choice, fill, h, key, unique, type Kid } from '../../casa/dom';
 import type { Desk, Hand } from '../../casa/desk';
-import { keep } from '../../casa/keep';
+import { whenever } from '../../casa/keep';
 import { loudspeakers } from '../../casa/loud';
 import type { News } from '../desk';
 import { due, entries, lastOf, load, listen, thisWeek, write, type Entry } from '../training/diary';
 import { exercise, MUSCLE_NAMES, ZONES, type Id, type Zone } from '../training/exercises';
 import { instead, MINUTES, plan, type Pick, type Plan, type Wish } from '../training/session';
+import { wish as kept } from '../training/wish';
 import { INKS, type Inks } from '../coach/ink';
 import { Inked } from './inked';
 import { hush, settings } from './noise';
@@ -21,19 +22,8 @@ const NIGHT: Inks = { body: '#f6e8cb', far: '#b79a76', work: '#e2523d', help: '#
 /** What each part looks like at a glance. */
 const FACES: Record<Zone, Id> = { push: 'push-up', pull: 'bent-over-row', legs: 'squat' };
 
-interface Kept {
-  minutes: number;
-  dumbbells: boolean;
-  impact: boolean;
-  /** What to do instead of what. */
-  swaps: Partial<Record<Id, Id>>;
-  /** How heavy the dumbbells were, in kilograms. */
-  weights: Partial<Record<Id, number>>;
-}
-
 export function mount({ body, tell }: Desk<News>): Hand {
   loudspeakers();
-  const kept = keep<Kept>('wish', { minutes: 30, dumbbells: true, impact: true, swaps: {}, weights: {} }, 'gym');
   let zone = due(entries());
   /** Somebody has chosen it, so it does not change by itself anymore. */
   let chosen = false;
@@ -71,7 +61,9 @@ export function mount({ body, tell }: Desk<News>): Hand {
     choice<'yes' | 'no'>(label, [['yes', 'With', title[0]], ['no', 'Without', title[1]]], kept[what] ? 'yes' : 'no', (v) => {
       kept[what] = v === 'yes';
       show();
-    }, true).el;
+    }, true);
+  const dumbbells = yesNo('Dumbbells', 'dumbbells', ['', '']);
+  const impact = yesNo('Impact', 'impact', ['With jumps', 'Easy on the joints']);
   const gentle = h('p', { class: 'source' }, 'No jumps, and nothing that is rough on loose joints. Every exercise tells what to mind.');
 
   /* The plan ------------------------------------------------------------------------------------ */
@@ -220,9 +212,10 @@ export function mount({ body, tell }: Desk<News>): Hand {
     again,
     zones.el,
     h('div', { class: 'field how-long' }, h('label', { for: slider.id }, 'How long do you have?'), long, slider, h('p', { class: 'scale', 'aria-hidden': 'true' }, [10, 20, 30, 40, 50, 60].map((n) => h('span', null, n)))),
-    h('div', { class: 'row' }, yesNo('Dumbbells', 'dumbbells', ['', '']), yesNo('Impact', 'impact', ['With jumps', 'Easy on the joints'])),
+    h('div', { class: 'row' }, dumbbells.el, impact.el),
     gentle,
     h('div', { class: 'off' }, start, sum),
+    h('p', null, 'By the end of each set it should be hard, with about two or three more left in you.'),
     list,
     h('div', { class: 'low sounds' }),
     h('p', { class: 'source' }, 'I’m neither a coach nor a doctor, and these plans are the same for everybody. If something hurts, stop, and ask somebody who knows your body.'),
@@ -293,6 +286,13 @@ export function mount({ body, tell }: Desk<News>): Hand {
   offer();
   listen(() => {
     remember();
+    show();
+  });
+  // Somebody has been at it in another window, or on another device.
+  whenever('gym:wish', () => {
+    slider.value = String(kept.minutes);
+    dumbbells.value = kept.dumbbells ? 'yes' : 'no';
+    impact.value = kept.impact ? 'yes' : 'no';
     show();
   });
 

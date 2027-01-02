@@ -61,6 +61,23 @@ test('knows how far somebody is: with the cards, with a book, and with today’s
   expect(new URL(page.url()).hash).toBe('#franklin');
 });
 
+test('hears about a move with the cards, and about a shorter workout, without being loaded again', async ({ visit }) => {
+  const page = await visit('paper/', WAYS);
+  await expect(story(page, 'gym')).toContainText('The coach has 30 minutes in mind');
+  await story(page, 'games').getByRole('link').click();
+  await land(page, 'games/patience');
+  await page.locator('[data-games=patience]').getByRole('button', { name: /^Stock, 24 cards/ }).press('Enter');
+  await page.goBack();
+  await land(page, 'paper');
+  await expect(story(page, 'games').getByRole('heading')).toHaveText('You are one move in');
+  await story(page, 'gym').getByRole('link').click();
+  await land(page, 'gym/workout');
+  await page.locator('[data-gym=workout]').getByRole('slider', { name: 'How long' }).fill('20');
+  await page.goBack();
+  await land(page, 'paper');
+  await expect(story(page, 'gym')).toContainText('The coach has 20 minutes in mind');
+});
+
 test('asks nobody before somebody opens it, and then only once', async ({ visit, page }) => {
   const asked: string[] = [];
   page.on('request', (r) => {

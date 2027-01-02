@@ -84,7 +84,8 @@
 @media (max-width: 920px) {
   .live .sheet {
     margin: 12px 12px 12px auto;
-    padding: 28px 26px 34px;
+    /* On its side, a phone has its camera at the edge, or a round corner. The paper may lie below that, but no words. */
+    padding: 28px max(26px, calc(env(safe-area-inset-right) - 12px)) 34px 26px;
   }
   .sheet h2 {
     font-size: 36px;
@@ -206,8 +207,15 @@ html:not(.live) .sheet {
     color: #96281b;
   }
   /* As long as nothing is wrong, it takes no room. But it is still there, or nobody would read out what it says later. */
-  .stack > * + .problem:empty {
+  :is(.stack, .body) > * + .problem:empty {
     margin-top: -18px;
+  }
+  /* What is wrong with a field stands closer to it than whatever comes next. */
+  :is(.stack, .body) > .amiss:not(:empty) {
+    margin-top: -10px;
+    font-size: 17px;
+    line-height: 1.3;
+    text-wrap: pretty;
   }
 
   /* Buttons are leather, with the same gold rule the labels have. */
@@ -414,6 +422,11 @@ html:not(.live) .sheet {
     background: #fbf3e1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2348291a' stroke-width='1.6'/%3E%3C/svg%3E") calc(100% - 12px) 50% / 12px no-repeat;
     appearance: none;
   }
+  /* An example of what to write. Every browser has a grey of its own for that, and some of them can hardly be read on this paper. */
+  ::placeholder {
+    color: #7a6344;
+    opacity: 1;
+  }
   .wrong {
     border-color: #96281b;
     box-shadow: 0 0 0 1px #96281b;
@@ -425,9 +438,6 @@ html:not(.live) .sheet {
     input {
       height: 52px;
       font-size: 23px;
-    }
-    input::placeholder {
-      color: #8b7353;
     }
   }
   .fits {
@@ -464,6 +474,11 @@ html:not(.live) .sheet {
     li:hover {
       background: #f1e1bb;
     }
+    /* As long as nobody has picked another one, Enter takes the first. */
+    &:not(:has([aria-selected='true'])) li:first-child {
+      box-shadow: inset 4px 0 0 var(--leather);
+      background: #f6e9c9;
+    }
     li[aria-selected='true'] {
       background: var(--leather);
       color: var(--cream);
@@ -472,8 +487,8 @@ html:not(.live) .sheet {
         color: inherit;
       }
     }
-    .none {
-      margin: 0;
+    &.none {
+      margin: -1px 0 0;
       padding: 10px 12px 12px;
       color: var(--soft);
     }
@@ -717,6 +732,29 @@ html:not(.live) .sheet {
   }
 }
 
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .sheet {
+    /* A place to drop files is large enough, and what looks like a key in there is only words. */
+    .key:not(:where(.drop .key)),
+    .choice label {
+      min-height: 44px;
+      align-content: center;
+    }
+    .fits li {
+      padding-block: 9px 11px;
+    }
+    a.key {
+      display: inline-block;
+    }
+    /* This one reaches into the gaps around it, and those are 8 pixels or more. So the page hardly gets any longer. */
+    .tick {
+      margin-block: -4px;
+      padding-block: 9px;
+    }
+  }
+}
+
 /* On real paper there is only what is on the sheet: no room around it, no way back, and no wood behind it. */
 /* Where to look for anything in the house. What fits hangs below it. */
 .live .sheet.seek {
@@ -725,6 +763,7 @@ html:not(.live) .sheet {
   min-height: 0;
   /* High up, because a phone needs the rest for its keyboard. */
   margin: max(12px, 11dvh) auto auto;
+  max-height: none;
   padding: 26px 30px 24px;
   border: 0;
   overflow: visible;
@@ -736,11 +775,159 @@ html:not(.live) .sheet {
   &::backdrop {
     background: rgb(20 10 4 / 0.55);
   }
+
+  /* The drawers of the card catalogue, out of the same oak. */
+  .chest {
+    margin-top: 16px;
+    padding: 6px;
+    background: #4f3823;
+    box-shadow: inset 0 1px 6px rgb(20 10 4 / 0.7);
+  }
+  .fronts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 5px;
+
+    /* The one that is open has all of the width for its cards. */
+    &:has([aria-expanded='true']) {
+      display: block;
+    }
+  }
+  .front {
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    width: 100%;
+    padding: 10px 6px 8px;
+    border: 0;
+    border-radius: 0;
+    background:
+      repeating-linear-gradient(90.4deg, rgb(58 34 14 / 0.13) 0 1px, transparent 1px 5px, rgb(58 34 14 / 0.07) 5px 7px, transparent 7px 12px),
+      linear-gradient(#a5835d, #8c6c4d);
+    box-shadow:
+      inset 0 1px 0 rgb(255 232 196 / 0.4),
+      inset 0 -1px 0 rgb(40 22 8 / 0.45),
+      0 1px 3px rgb(20 10 4 / 0.7);
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+    line-height: 1.15;
+    cursor: pointer;
+
+    /* A card in a brass holder. */
+    span {
+      min-width: 98px;
+      padding: 2px 6px 4px;
+      background: #fbf3e1;
+      box-shadow:
+        inset 0 1px 3px rgb(84 54 18 / 0.4),
+        0 0 0 3px #c29a4e,
+        0 0 0 4px #6f5221;
+    }
+    /* What one pulls it out by. */
+    &::after {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 36% 30%, #f5dc9c, #b98f4d 45%, #6b4c1c);
+      box-shadow: 0 2px 3px rgb(30 15 4 / 0.6);
+      content: '';
+    }
+    &:hover,
+    &[aria-expanded='true'] {
+      background:
+        repeating-linear-gradient(90.4deg, rgb(58 34 14 / 0.13) 0 1px, transparent 1px 5px, rgb(58 34 14 / 0.07) 5px 7px, transparent 7px 12px),
+        linear-gradient(#b79268, #9a7856);
+    }
+    &:focus-visible {
+      outline-color: var(--gold);
+    }
+  }
+  .cards {
+    max-height: max(150px, 89dvh - 320px);
+    margin: 0;
+    padding: 0 8px 2px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #b98f4d transparent;
+    list-style: none;
+
+    a {
+      display: block;
+      padding: 8px 14px 10px;
+      background: #fbf3e1;
+      color: var(--ink);
+      line-height: 1.2;
+      text-decoration: none;
+    }
+    li + li a {
+      border-top: 1px solid #cdb68a;
+    }
+    small {
+      display: block;
+      margin-top: 2px;
+    }
+    a:hover {
+      background: #f1e1bb;
+    }
+    /* Further out, the drawer would cut it off. */
+    a:focus-visible {
+      outline-offset: -4px;
+    }
+  }
+  /* What there is to find makes room for the way back to all the drawers. */
+  &:has(.cards:not([hidden])) .source {
+    display: none;
+  }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 520px) {
   .live .sheet.seek {
     margin-top: 12px;
     padding: 20px 20px 18px;
+
+    .chest {
+      margin-top: 12px;
+      padding: 4px;
+    }
+    /* Flat ones, so that all of them fit below the field. */
+    .front {
+      min-height: 44px;
+      padding: 8px 6px;
+      align-content: center;
+
+      &::after {
+        content: none;
+      }
+    }
+    .cards {
+      max-height: max(150px, 100dvh - 290px);
+    }
+  }
+}
+@media (max-width: 360px) {
+  .live .sheet.seek {
+    /* The drawers say the same, and there is no room for both. */
+    .source {
+      display: none;
+    }
+    /* The two keys below them do not fit next to each other. */
+    .cards {
+      max-height: max(150px, 100dvh - 350px);
+    }
+  }
+}
+@media (max-height: 520px) {
+  .live .sheet.seek {
+    margin-top: 8px;
+    padding-block: 14px;
+
+    /* There is only room for one of them: the field, or the cards. */
+    &:has(.cards:not([hidden])) .finder {
+      display: none;
+    }
+    .cards {
+      max-height: max(120px, 100dvh - 170px);
+    }
   }
 }
 

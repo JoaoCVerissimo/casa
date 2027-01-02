@@ -189,11 +189,21 @@ export function story(known: Known, it: { drawing: boolean; name: string; extra:
   return out;
 }
 
+/**
+ * Phones can take the place out of a photo before a page gets to see it, and do not say so. Then the file that is here knows
+ * less than the one on the phone, and whoever sends that one in some other way should know. Empty if there is no reason to
+ * think so.
+ */
+export function doubt(known: Known, kind: string, on: { phone: boolean; apple: boolean }): string {
+  if (!on.phone || known.place || (kind !== 'jpeg' && kind !== 'heic')) return '';
+  return `A phone may take the place out of a photo before a page gets to see it, so the original may still know where that was.${on.apple ? ' On an iPhone there is a switch for it, under Options, where you pick the photo.' : ''}`;
+}
+
 /** What every file has to say, or nobody could show it. It tells nothing about anybody. */
-const NEEDED = new Set(['ImageWidth', 'ImageLength', 'Image Width', 'Image Height', 'BitsPerSample', 'Compression', 'PhotometricInterpretation', 'StripOffsets', 'StripByteCounts', 'RowsPerStrip', 'TileWidth', 'TileLength', 'TileOffsets', 'TileByteCounts', 'SamplesPerPixel', 'PlanarConfiguration', 'Predictor', 'SampleFormat', 'ExtraSamples', 'FillOrder', 'PageNumber', 'XPosition', 'YPosition', 'Orientation', 'XResolution', 'YResolution', 'ResolutionUnit', 'YCbCrPositioning', 'YCbCrSubSampling', 'ReferenceBlackWhite', 'WhitePoint', 'PrimaryChromaticities', 'NewSubfileType', 'SubfileType', 'MinSampleValue', 'MaxSampleValue', 'ICC Profile', 'ICC_Profile', 'InterColorProfile', 'JPEGTables', 'Exif IFD Pointer', 'GPS Info IFD Pointer', 'Interoperability IFD Pointer', 'ExifVersion', 'FlashpixVersion', 'ComponentsConfiguration', 'ColorSpace', 'PixelXDimension', 'PixelYDimension', 'ColorMap']);
+const NEEDED = new Set(['ImageWidth', 'ImageLength', 'Image Width', 'Image Height', 'BitsPerSample', 'Compression', 'PhotometricInterpretation', 'StripOffsets', 'StripByteCounts', 'RowsPerStrip', 'TileWidth', 'TileLength', 'TileOffsets', 'TileByteCounts', 'SamplesPerPixel', 'PlanarConfiguration', 'Predictor', 'SampleFormat', 'ExtraSamples', 'FillOrder', 'PageNumber', 'XPosition', 'YPosition', 'Orientation', 'XResolution', 'YResolution', 'ResolutionUnit', 'YCbCrPositioning', 'YCbCrSubSampling', 'ReferenceBlackWhite', 'WhitePoint', 'PrimaryChromaticities', 'NewSubfileType', 'SubfileType', 'MinSampleValue', 'MaxSampleValue', 'ICC Profile', 'ICC_Profile', 'InterColorProfile', 'JPEGTables', 'Exif IFD Pointer', 'GPS Info IFD Pointer', 'Interoperability IFD Pointer', 'ExifVersion', 'FlashpixVersion', 'ComponentsConfiguration', 'ColorSpace', 'PixelXDimension', 'PixelYDimension', 'ColorMap', 'InkSet', 'YCbCrCoefficients', 'TransferFunction', 'HalftoneHints', 'GrayResponseUnit', 'CellWidth', 'CellLength', 'Thresholding']);
 const TALK = new Set(['Exif', 'IPTC', 'XMP', 'PNG text', 'GPS', 'Photoshop', 'Notes of the maker']);
 /** The notes that say something about somebody, out of everything there is. */
-export const telling = (all: ReturnType<typeof everything>) => all.filter((r) => TALK.has(r.group) && !NEEDED.has(r.name) && !/^Tag (347|34675)$/.test(r.name));
+export const telling = (all: ReturnType<typeof everything>) => all.filter((r) => TALK.has(r.group) && !NEEDED.has(r.name) && !/^Tag (29[123]|32[45]|33[468]|34[0127]|532|34675)$/.test(r.name));
 
 /** Everything there is, for whoever wants to search it. */
 export function everything(tags: ExpandedTags): { group: string; name: string; value: string }[] {

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { wayTo } from '../../src/casa/house';
+import { person } from '../../src/data/profile';
 import { pages, rooms } from './addresses';
 import { expect, land, PATIENT, test, touch } from './kit';
 import { ways } from './world';
@@ -27,6 +28,42 @@ test('an address nobody lives at leads back to the library', async ({ page }) =>
   await expect.poll(() => page.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await page.getByRole('link', { name: 'Back to the library' }).click();
   await land(page, '');
+});
+
+test.describe('an address that is nearly right', () => {
+  const meant = (page: Page) => page.getByRole('status');
+  // A Mac takes `Study/CV/` for the real address. So the one with capitals is wrong in another way as well.
+  for (const [path, name, where, to] of [['chess/', 'Chess', 'in the games room', 'games/chess'], ['My/CV/', 'The CV', 'in the study', 'study/cv'], ['tools/slim', 'Smaller PDF', 'in the workshop', 'workshop/slim']] as const)
+    test(`/${path} says what somebody may have meant`, async ({ page }) => {
+      const answer = await page.goto(`/${path}`);
+      // It is only a guess, and nobody should keep the address because of it.
+      expect(answer!.status()).toBe(404);
+      await expect(meant(page)).toContainText(/^Did you mean/);
+      await expect(meant(page)).toContainText(`${name}, ${where}`);
+      await meant(page).getByRole('link', { name, exact: true }).click();
+      await land(page, to);
+    });
+
+  test('shows at most three, and none if nothing is called like that', async ({ page }) => {
+    await page.goto('/push/');
+    await expect(meant(page).getByRole('link')).toHaveCount(3);
+    for (const path of ['/zebra/', '/%3Cimg%20src=x%3E/', '/']) {
+      const list = page.waitForResponse('**/everything.json');
+      await page.goto(`/attic${path}`);
+      await (await list).finished();
+      await expect(page.getByRole('link')).toHaveText(['Back to the library']);
+    }
+  });
+
+  test('leads back to the library if there is no list', async ({ page }) => {
+    await page.route('**/everything.json', (route) => route.abort());
+    const lost = page.waitForEvent('requestfailed');
+    await page.goto('/chess/');
+    await lost;
+    await expect(page.getByRole('link')).toHaveText(['Back to the library']);
+    await page.getByRole('link').click();
+    await land(page, '');
+  });
 });
 
 test.describe('an address from before the house had a study', { tag: '@core' }, () => {
@@ -58,6 +95,14 @@ test.describe('without JavaScript', () => {
       for (const to of within) await expect(page.locator(`[id="${to.slice(1)}"]`), to).toHaveCount(1);
     });
   }
+});
+
+test('whoever gets no room still reads whose house it is', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`${baseURL}/`);
+  await expect(page.locator('.here').getByText(person.name)).toBeVisible();
+  await context.close();
 });
 
 test.describe('without a graphics card', () => {

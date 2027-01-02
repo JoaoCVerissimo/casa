@@ -1,4 +1,6 @@
 ---
+import { person } from '../data/profile';
+
 interface Props {
   title: string;
   description: string;
@@ -13,6 +15,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 /** Whoever shows links somewhere else needs whole addresses. Only whoever puts the site online knows those, see `astro.config.ts`. */
 const whole = (path: string) => (Astro.site && room ? new URL(path, Astro.site).href : undefined);
 const [address, picture] = [whole(Astro.url.pathname), whole(`${base}/share/${room}.jpg`)];
+/** What a search engine should call the whole house. It only looks for that at the front door, and what the sign in there says is the name of something else. */
+const site = Astro.url.pathname === `${base}/` && { '@context': 'https://schema.org', '@type': 'WebSite', name: person.name, url: address };
 ---
 
 <!doctype html>
@@ -26,6 +30,7 @@ const [address, picture] = [whole(Astro.url.pathname), whole(`${base}/share/${ro
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={person.name} />
     {address && <meta property="og:url" content={address} />}
     {
       picture && (
@@ -42,6 +47,7 @@ const [address, picture] = [whole(Astro.url.pathname), whole(`${base}/share/${ro
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
     <link rel="manifest" href={`${base}/app/house.webmanifest`} />
+    {site && <script is:inline type="application/ld+json" set:html={JSON.stringify(site)} />}
     <slot name="head" />
   </head>
   <body>

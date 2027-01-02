@@ -150,7 +150,7 @@ export const missions: readonly Mission[] = [
     whose: 'NASA',
     rocket: 'Atlas V',
     pad: CAPE,
-    what: 'It visits the Trojans, two crowds of asteroids that go around the sun together with Jupiter, one ahead of it and one behind. They are left over from when the planets were made, and nobody has been there yet.',
+    what: 'It visits the Trojans, two crowds of asteroids that go around the sun together with Jupiter, one ahead of it and one behind. They are left over from when the planets were made, and nobody else has ever been there.',
     craft: 'wings',
     stops: [
       ['2021-10-16T09:34Z', 'Launch', 'Around the sun, to pick up speed'],
@@ -204,6 +204,8 @@ export const missions: readonly Mission[] = [
       ['2020-10-20', 'Takes a handful of it', 'Around Bennu'],
       ['2021-05-10', 'Off home', 'On the way home'],
       ['2023-09-24', 'Drops it off', 'On the way to Apophis', 'A capsule with the stones lands on the Earth. The rest flies on.'],
+      ['2025-09-23', 'Past the Earth', 'On the way to Apophis', '3,400 kilometres above it.'],
+      ['2027-03-16', 'Past the Earth', 'On the way to Apophis', 'Once more, and about 4,200 kilometres above it.'],
       ['2029-04', 'At Apophis', 'Next to Apophis'],
     ],
     there: '2029-04',
@@ -319,6 +321,7 @@ export const missions: readonly Mission[] = [
       ['1990-02-14', 'Looks back', 'Up, and out', 'Its last pictures: the planets, and the Earth as a pale blue dot.'],
       ['1998-02-17', 'Further away than anybody', 'Up, and out', 'It overtakes Pioneer 10.'],
       ['2012-08-25', 'Between the stars', 'Between the stars', 'The wind from the sun stops here.'],
+      ['2026-11-18', 'A whole light-day away', 'Between the stars', 'Whatever somebody tells it gets there a day later, and the answer takes another day.'],
     ],
     there: '1980-11-12',
     leaves: true,
@@ -424,7 +427,7 @@ export const missions: readonly Mission[] = [
     world: 'earth',
     stops: [
       ['2022-11-16T06:47Z', 'Launch', 'On the way to the Moon'],
-      ['2022-11-21', 'Past the Moon', 'Far around the Moon', 'About a hundred kilometres above it.'],
+      ['2022-11-21', 'Past the Moon', 'Far around the Moon', '130 kilometres above it.'],
       ['2022-12-05', 'Past the Moon', 'On the way home'],
       ['2022-12-11T17:40Z', 'Splashdown', 'Back home', 'In the Pacific, after 25 days and eleven hours.'],
     ],
@@ -442,7 +445,7 @@ export const missions: readonly Mission[] = [
     craft: 'wings',
     stops: [
       ['2021-11-24T06:21Z', 'Launch', 'On the way to Didymos'],
-      ['2022-09-26T23:14Z', 'Hits it', 'Gone', 'At 6.6 kilometres a second.'],
+      ['2022-09-26T23:14Z', 'Hits it', 'Gone', 'At 6.14 kilometres a second.'],
     ],
     there: '2022-09-26T23:14Z',
     end: '2022-09-26T23:14Z',

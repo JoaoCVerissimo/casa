@@ -37,6 +37,16 @@ export const picture = async (name: string, made: Sharp): Promise<Given> => {
   return { name, mimeType: `image/${kind}`, buffer };
 };
 
+/** A scan with 16 bits for every colour, in which nearly every number is there only once. */
+export function deep(width: number, height: number): Sharp {
+  return sharp(Uint16Array.from({ length: width * height * 3 }, (_, i) => (i * 40_503) & 0xffff), { raw: { width, height, channels: 3 } }).toColourspace('rgb16');
+}
+/** How many different numbers there are in a picture, if it may have 16 bits. */
+export const shades = async (file: Buffer): Promise<number> => {
+  const b = new Uint8Array(await sharp(file).toColourspace('rgb16').raw({ depth: 'ushort' }).toBuffer());
+  return new Set(new Uint16Array(b.buffer)).size;
+};
+
 /** The numbers a picture is made of. */
 export const pixels = (file: Buffer): Promise<Buffer> => sharp(file).removeAlpha().raw().toBuffer();
 export const looks = async (file: Buffer) => {

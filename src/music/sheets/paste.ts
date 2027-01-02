@@ -25,6 +25,7 @@ export function paste(go: (link: Link) => void): Line {
   const sorry = (...words: (string | Node)[]) => {
     says.replaceChildren(...words);
     line.classList.toggle('wrong', !!words[0]);
+    line.ariaInvalid = String(!!words[0]);
   };
   line.addEventListener('input', () => sorry(''));
   const el = h('div', { class: 'paste' },

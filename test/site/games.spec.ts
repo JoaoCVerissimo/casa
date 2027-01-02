@@ -4,9 +4,10 @@ import { HEADS } from '../../src/games/chess/profiles';
 import { BISHOP, QUEEN } from '../../src/games/chess/rules';
 import { DEALS } from '../../src/games/patience/deals';
 import { laid, next, spot, SPOTS } from '../../src/games/patience/layout';
-import { called, deal, open, play, type Move, type Spot, type Table } from '../../src/games/patience/rules';
+import { called, deal, hint, open, play, type Move, type Spot, type Table } from '../../src/games/patience/rules';
 import { solve } from '../../src/games/patience/solve';
 import { CARDS, CHESS, TABLE } from '../../src/games/plan';
+import { circles } from '../patience';
 import { hear, listen } from './ear';
 import { drag, expect, land, PATIENT, photo, settled, tab, test, touch } from './kit';
 import { points, squares } from './tables';
@@ -481,6 +482,27 @@ test.describe('patience', () => {
     await expect(figure(page, 'patience', 'Moves')).toHaveText('0');
     await expect(button(page, 'stock')).toHaveAccessibleName('Stock, 24 cards. Turn over three');
     await expect(button(page, 'pile 6')).toHaveAccessibleName(/^Pile 7: 6 on their back, \w+ of \w+$/);
+  });
+
+  test('says that a game is lost to whoever asks, and goes back to where it was not', async ({ visit, page }) => {
+    // With these cards, the plain hints end where nobody can win any more.
+    const all = circles(570, 3).slice(0, -1).map((t) => hint(t)!);
+    await left(page, 'patience', { seed: 570, draw: 3, moves: all.map((m) => [m.from, m.to, m.many]) });
+    await visit('games/patience/');
+    const it = sheet(page, 'patience');
+    const rewind = it.getByRole('button', { name: 'Go back to there' });
+    await expect(figure(page, 'patience', 'Moves')).toHaveText(String(all.length));
+    await expect(rewind).toBeHidden();
+    await it.getByRole('button', { name: 'Give me a hint' }).click();
+    await expect(news(page, 'patience')).toHaveText(/^There is no way to win this any more\. (One move|\d+ moves) ago there still was\.$/, { timeout: 15_000 * PATIENT });
+    // Somebody in the back has worked that out, and the room has not stood still for it.
+    expect(page.workers().map((w) => w.url()).join()).toContain('solve.worker');
+    const ago = Number(/(\d+) moves/.exec((await news(page, 'patience').textContent())!)?.[1] ?? 1);
+    await rewind.click();
+    await expect(figure(page, 'patience', 'Moves')).toHaveText(String(all.length - ago));
+    await expect(rewind).toBeHidden();
+    await it.getByRole('button', { name: 'Give me a hint' }).click();
+    await expect(news(page, 'patience')).toHaveText(/could go|^Turn/);
   });
 });
 

@@ -2,6 +2,10 @@ import { riff } from './clean';
 import { jpegInfo, segments } from './jpeg';
 import type { Kind } from './kind';
 import { chunks, pngInfo } from './png';
+import { listAt, numbers } from './tiff';
+
+/** What to say about half a picture. */
+export const HALF = 'The end of this picture is missing. It may not have finished downloading.';
 
 /** What a picture is made of. Null when its format does not say. */
 export interface Facts {
@@ -20,6 +24,8 @@ export interface Facts {
   lossy: boolean | null;
   /** Where the picture is over. What comes after that does not belong to it. */
   end: number | null;
+  /** The file stops before the picture does. Not every format tells. */
+  cut: boolean;
   /** What it says in the file, for people. */
   comments: string[];
   /** Sentences about how it was saved. */
@@ -32,17 +38,22 @@ const text = (b: Uint8Array, from: number, to: number) => String.fromCharCode(..
 const say = (b: Uint8Array) => new TextDecoder().decode(b).replace(/\0+$/, '').trim();
 
 export function facts(b: Uint8Array, kind: Kind): Facts {
-  const it: Facts = { width: null, height: null, bits: null, clear: null, frames: 1, seconds: null, lossy: null, end: null, comments: [], how: [] };
+  const it: Facts = { width: null, height: null, bits: null, clear: null, frames: 1, seconds: null, lossy: null, end: null, cut: false, comments: [], how: [] };
   try {
     READ[kind.id]?.(b, it, new DataView(b.buffer, b.byteOffset, b.byteLength));
-  } catch {
+  } catch (e) {
     // It ends too soon. What was there until then is still true.
+    it.cut ||= e instanceof RangeError;
   }
+  // Half of it can't say where the other half would have been over.
+  if (it.cut) it.end = null;
   return it;
 }
 
 const READ: Record<string, (b: Uint8Array, it: Facts, v: DataView) => void> = {
   jpeg(b, it) {
+    const { list, whole } = segments(b);
+    it.cut = !whole;
     const info = jpegInfo(b);
     if (!info) return;
     const { width, height, bits, end, comments, quality, sampling, progressive, channels } = info;
@@ -52,9 +63,10 @@ const READ: Record<string, (b: Uint8Array, it: Facts, v: DataView) => void> = {
     if (channels === 4) it.how.push('Four inks, for printing (CMYK)');
     if (sampling) it.how.push(sampling === '4:4:4' ? 'Every pixel has its own colour (4:4:4)' : sampling === '4:2:0' ? 'Four pixels share a colour (4:2:0), which hardly anybody can see' : `Some pixels share a colour (${sampling})`);
     it.how.push(progressive ? 'Loads in layers, blurred at first (progressive)' : 'Loads from top to bottom (baseline)');
-    if (segments(b).list.some((s) => s.marker === 0xe2 && text(b, s.from, s.from + 4) === 'MPF\0')) it.how.push('Holds more than one picture (a depth map, a brighter version, or a preview)');
+    if (list.some((s) => s.marker === 0xe2 && text(b, s.from, s.from + 4) === 'MPF\0')) it.how.push('Holds more than one picture (a depth map, a brighter version, or a preview)');
   },
   png(b, it, v) {
+    it.cut = chunks(b).cut;
     const info = pngInfo(b);
     if (!info) return;
     Object.assign(it, { width: info.width, height: info.height, bits: info.type === 3 ? 8 : info.bits, clear: info.clear, frames: info.frames, end: info.end, lossy: false });
@@ -92,12 +104,14 @@ const READ: Record<string, (b: Uint8Array, it: Facts, v: DataView) => void> = {
         break;
       }
     }
+    it.cut = it.end === null && i >= b.length;
     if (it.frames < 2) it.seconds = null;
     it.how.push('A palette of up to 256 colours');
   },
   webp(b, it, v) {
     const { list, end } = riff(b);
     it.end = end;
+    it.cut = 8 + v.getUint32(4, true) > b.length;
     it.bits = 8;
     it.clear = false;
     let lossless = 0;
@@ -131,7 +145,7 @@ const READ: Record<string, (b: Uint8Array, it: Facts, v: DataView) => void> = {
     it.lossy = lossy > 0 || !lossless;
     it.how.push(it.lossy ? 'Saved the way that loses a little' : 'Saved without losing anything');
   },
-  tiff(_, it, v) {
+  tiff(b, it, v) {
     const little = v.getUint16(0) === 0x4949;
     let at = v.getUint32(4, little);
     it.frames = 0;
@@ -150,7 +164,11 @@ const READ: Record<string, (b: Uint8Array, it: Facts, v: DataView) => void> = {
           it.how.push(value === 1 ? 'Not packed at all' : it.lossy ? 'Packed as JPEG' : 'Packed without losing anything');
         }
       }
-      at = v.getUint32(at + 2 + n * 12, little);
+      const { entries, next } = listAt(v, at);
+      const get = (...tags: number[]) => entries.filter((e) => tags.includes(e.tag)).flatMap((e) => numbers(v, e));
+      const sizes = get(279, 325);
+      it.cut ||= get(273, 324).some((from, i) => from + (sizes[i] ?? 0) > b.length);
+      at = next;
     }
     it.clear ??= false;
   },
@@ -200,6 +218,9 @@ function heif(b: Uint8Array, it: Facts, v: DataView): void {
   };
   const find = (list: ReturnType<typeof boxes>, name: string) => list.find((x) => x[0] === name);
   const top = boxes(0, b.length);
+  const last = top.at(-1)?.[2] ?? 0;
+  // Something else may follow after the last box. Half a box still has its name.
+  it.cut = /^(ftyp|meta|mdat|moov|moof|free|skip|uuid)$/.test(text(b, last + 4, last + 8));
   const meta = find(top, 'meta');
   const props = meta && find(boxes(meta[1] + 4, meta[2]), 'iprp');
   const all = props && find(boxes(props[1], props[2]), 'ipco');

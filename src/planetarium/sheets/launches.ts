@@ -5,7 +5,7 @@ import { Screening } from '../../casa/screening';
 import { now } from '../../lib/now';
 import { dated } from '../../lib/written';
 import type { News } from '../desk';
-import { ahead, coming, flown, type Launch, next, quiet, type Status } from '../live/launches';
+import { ahead, coming, counted, flown, type Launch, next, quiet, type Status } from '../live/launches';
 
 type When = 'coming' | 'flown';
 type Whose = 'all' | 'spacex' | 'nasa';
@@ -76,9 +76,9 @@ export function mount({ body, tell }: Desk<News['launches']>): Hand {
   function tick(): void {
     clearTimeout(ticking);
     if (!on) return;
-    const { net, sure, steps, status } = on;
-    const t = (now() - net) / 1000;
-    const fixed = sure === 'time' && list === 'coming';
+    const { steps, status } = on;
+    const t = list === 'coming' ? counted(on, now()) : null;
+    const fixed = t !== null;
     count.hidden = !fixed;
     if (fixed) {
       count.textContent = `T${t < 0 ? '−' : '+'} ${clock(t)}`;
@@ -86,7 +86,7 @@ export function mount({ body, tell }: Desk<News['launches']>): Hand {
       const [last, after] = [steps[at], steps[at + 1]];
       const busy = t > -3600 && status !== 'hold';
       step.textContent = busy && after ? `${last && t > last[1] ? `${last[0]}. ` : ''}Then ${after[0]} in ${clock(after[1] - t).replace(/^00:/, '')}.` : '';
-      ticking = window.setTimeout(tick, 1000 - (((now() % 1000) + 1000) % 1000));
+      if (status !== 'hold') ticking = window.setTimeout(tick, 1000 - (((now() % 1000) + 1000) % 1000));
     }
     step.hidden = !step.textContent || !fixed;
   }

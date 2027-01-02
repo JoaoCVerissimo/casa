@@ -1,5 +1,5 @@
 import { carry, type Desk, type Hand } from '../desk';
-import { choice, field, fill, h, key, type Kid } from '../../casa/dom';
+import { amiss, choice, field, fill, h, key, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import type { Opens } from '../../lib/mozilla';
 import { many } from '../../lib/numbers';
@@ -53,11 +53,14 @@ export function mount({ body, tell }: Desk<PagesNews>): Hand {
   }, true);
   const again = key('Start over', clear, true);
 
-  const only = h('input', { autocomplete: 'off', spellcheck: false, placeholder: '1-3, 7', size: 12, oninput: () => only.classList.remove('wrong') });
+  // It only gets looked at once somebody presses the key, so there is nothing to wait for.
+  const line = amiss(0);
+  const only = h('input', { autocomplete: 'off', spellcheck: false, placeholder: '1-3, 7', size: 12, oninput: () => line.say(only, '') });
   const keep = h('form', { class: 'row timed', onsubmit: (e: SubmitEvent) => {
     e.preventDefault();
     const all = places(only.value, items.length);
-    only.classList.toggle('wrong', !all);
+    const n = items.length;
+    line.say(only, all ? '' : `There are only ${many(n, 'page')}. Say it like this: ${n > 3 ? `1-2, ${n}` : `1-${n}`}.`);
     if (!all) return only.focus();
     only.value = '';
     change(all.map((n) => items[n - 1]!));
@@ -72,7 +75,7 @@ export function mount({ body, tell }: Desk<PagesNews>): Hand {
   const progress = bar();
   const out = h('div', { 'aria-live': 'polite' });
   const work = h('div', { class: 'stack' },
-    list, h('div', { class: 'row' }, keep, back),
+    list, h('div', { class: 'row' }, keep, back), line.el,
     h('form', { class: 'stack', onsubmit: (e: SubmitEvent) => (e.preventDefault(), void staple()) }, h('div', { class: 'row timed' }, how.el, cuts), says, h('div', { class: 'row naming' }, field('Name', name), go)),
     progress.el, out, h('div', { class: 'row next' }, more, again),
   );
@@ -264,6 +267,7 @@ export function mount({ body, tell }: Desk<PagesNews>): Hand {
     });
     cuts.hidden = as !== 'some';
     after.classList.toggle('wrong', !all);
+    after.ariaInvalid = String(!all);
     how.el.hidden = keep.hidden = n < 2;
     if (!named) name.value = `${stem(items[0]!.from.name)} pages`;
     fill(says, about(all));

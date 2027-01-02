@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { rooms, type Room } from './addresses';
-import { expect, land, PATIENT, rested, test } from './kit';
+import { expect, hold, land, PATIENT, rested, test } from './kit';
 import { ways, world } from './world';
 
 /**
@@ -67,6 +67,8 @@ const go = async (page: Page, id: string) => {
   await page.evaluate((id) => window.casa.go(id), id);
   await land(page, id);
 };
+/** Waits until the room behind a door can be seen. */
+const opens = (page: Page, door: string) => expect.poll(() => page.evaluate(() => window.casa['seen'].at(-1)!.id), { timeout: 15_000 * PATIENT }).toBe(door);
 /** What the graphics card had to do in the next seconds: how many windows a second it filled, how many things it drew, and in how many pictures. */
 async function busy(page: Page, seconds: number): Promise<{ windows: number; draws: number; pictures: number }> {
   const [a, from] = [await asked(page), Date.now()];
@@ -78,8 +80,9 @@ async function busy(page: Page, seconds: number): Promise<{ windows: number; dra
 /**
  * What a visitor has to wait for, in thousands of bytes, the way a server sends them. Whoever needs more than this
  * should have a good reason, and raise it. Everything else can come once the room is there.
+ * The reading room brings along what opens a book, or somebody would have to wait twice for the first one.
  */
-const SENT: Record<Room, number> = { '': 850, workshop: 590, gym: 700, music: 780, finance: 800, planetarium: 750, reading: 600, games: 790, study: 625, kitchen: 610, backroom: 710 };
+const SENT: Record<Room, number> = { '': 850, workshop: 590, gym: 700, music: 780, finance: 800, planetarium: 750, reading: 610, games: 790, study: 625, kitchen: 610, backroom: 710 };
 
 test.describe('a visitor only waits for what the room needs', { tag: '@core' }, () => {
   for (const room of rooms)
@@ -170,6 +173,32 @@ test.describe('nothing gets drawn', () => {
     });
     await burns();
   });
+
+  test('when it is as dark as a minute ago, unless there are stars to see', async ({ visit, page }) => {
+    await count(page);
+    /** How many windows get drawn in the next four minutes. They go by quickly. */
+    const minutes = async () => {
+      const before = (await asked(page)).area;
+      for (let i = 0; i < 4; i++) {
+        await page.evaluate(() => {
+          window.casa['frozen'] += 60_000;
+          window.casa.next();
+        });
+        await page.waitForTimeout(400);
+      }
+      return (await asked(page)).area - before;
+    };
+    const during = async (room: Room, at: string) => {
+      await visit(room, { ...ways(room), at });
+      await page.waitForTimeout(3000);
+      // Somebody has just come in, so the light is set once more.
+      await minutes();
+      return minutes();
+    };
+    expect(await during('music', '2026-12-21T17:10'), 'at dusk').toBeGreaterThan(3.9);
+    expect(await during('music', '2026-12-21T23:00'), 'at night').toBeLessThan(0.5);
+    expect(await during('planetarium', '2026-12-21T23:00'), 'under the stars').toBeGreaterThan(3.9);
+  });
 });
 
 /**
@@ -189,6 +218,38 @@ test.describe('only what moves is drawn again', () => {
       await page.waitForTimeout(12_000);
       expect((await busy(page, 2)).windows).toBeLessThan(0.5);
     });
+
+  for (const [room, door] of [['', 'music'], ['games', 'backroom']] as const)
+    test(`also while a hand rests on the door from the ${called(room)} to the ${door}`, async ({ visit, page }) => {
+      await count(page);
+      await visit(room, ways(room));
+      await hold(page, door);
+      await opens(page, door);
+      // Until the door stands still, and the head as well.
+      await page.waitForTimeout(3000);
+      expect((await busy(page, 4)).windows).toBeLessThan(MOST[room]);
+      // And once they let go, there has to be a picture with the door shut.
+      await page.mouse.move(2, 2);
+      await expect.poll(() => page.evaluate(() => window.casa['shown'])).toBe(room);
+    });
+
+  test('and a television that somebody has left on rests until they are back', async ({ visit, page }) => {
+    test.slow();
+    await count(page);
+    // A page with something on it that flashes.
+    await visit('study/tv', { ...ways('study/tv'), hash: '500' });
+    await expect(page.locator('.tv')).toHaveClass(/\bon\b/);
+    const flashes = () => expect.poll(async () => (await busy(page, 2)).windows, { timeout: 20_000 * PATIENT }).toBeGreaterThan(1);
+    await go(page, 'study');
+    await page.waitForTimeout(3000);
+    await flashes();
+    await go(page, 'music');
+    await page.waitForTimeout(3000);
+    expect((await busy(page, 4)).windows).toBeLessThan(MOST.music);
+    await go(page, 'study');
+    await page.waitForTimeout(3000);
+    await flashes();
+  });
 
   test('but the room behind an open book is only a picture of it', async ({ visit, page }) => {
     await count(page);
@@ -215,11 +276,17 @@ test.describe('only what moves is drawn again', () => {
   /** And whatever is not drawn again has to be what would have been there. */
   test.describe('without leaving anything behind', () => {
     test.use({ drawn: true });
-    for (const room of [...rooms, 'study/book'])
-      test(called(room), async ({ visit, page }) => {
+    // Behind two of these doors something moves all the time.
+    const doors = [['', 'reading'], ['', 'gym'], ['games', 'backroom']] as const;
+    for (const [room, door] of [...[...rooms, 'study/book'].map((id) => [id, ''] as const), ...doors])
+      test(called(room) + (door && `, with a hand on the door to the ${door}`), async ({ visit, page }) => {
         // On GitHub it has that much time already.
         test.slow(!process.env.CI);
-        await visit(room, ways(room));
+        await visit(room, ways(room as Room));
+        if (door) {
+          await hold(page, door);
+          await opens(page, door);
+        }
         if (room === 'study/book') await page.keyboard.press('ArrowRight');
         // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
         if (room === 'study') {
@@ -293,6 +360,25 @@ test.describe('every shader is ready before somebody moves', () => {
         await go(page, room);
       }
     });
+});
+
+/** It fills most of the window, and the walls in front of it leave a few hundredths of that. Whatever is painted over was painted for nothing. */
+test.describe('the town outside', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('is painted once everything in front of it is there', async ({ visit, page }) => {
+    test.slow();
+    await visit('gym', ways('gym'));
+    for (const room of ['gym', 'workshop', 'music', 'finance', 'games', 'study']) {
+      await go(page, room);
+      await page.waitForTimeout(300);
+      const after = await page.evaluate((room) => {
+        const { opaque } = window.casa.renderer.renderLists.get(window.casa['rooms'].get(room)!.stage.scene, 0);
+        const town = opaque.findIndex(({ material }) => 'uWalls' in ((material as { uniforms?: object }).uniforms ?? {}));
+        return town < 0 ? 'there is none' : opaque.length - 1 - town;
+      }, room);
+      expect(after, `how many solid things come after it in the ${room}`).toBe(0);
+    }
+  });
 });
 
 /** A flight is the only time when every picture is a new one. On some computers that is too much, see `sharp.ts`. */

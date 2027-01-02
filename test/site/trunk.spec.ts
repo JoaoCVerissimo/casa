@@ -102,6 +102,28 @@ test.describe('the trunk', () => {
     expect(await keeps(other, 'kitchen:list')).toEqual({ recipes: {}, own: { a: { text: 'Candles', at: 1 } }, ticked: {} });
   });
 
+  test('takes along how heavy the dumbbells were, and a plan that is open somewhere else shows it', async ({ visit, friend }) => {
+    const weight = (page: Page) => page.locator('[data-gym=workout] .move', { hasText: 'Dumbbell press on the floor' }).getByLabel('My weight');
+    /** Opens the trunk on a device, goes to the gym with it, and looks up the exercise. */
+    const train = async (go: typeof visit) => {
+      const page = await go('workshop/trunk/');
+      await unlock(page, 'trunk');
+      await expect(it(page).getByText(/^The same here/)).toBeVisible(soon);
+      await go('gym/workout/');
+      await page.locator('[data-gym=workout] .move', { hasText: 'Dumbbell press on the floor' }).locator('h4 button').click();
+      await expect(weight(page)).toHaveValue('');
+      return page;
+    };
+    const [one, other] = [await train(visit), await train(friend)];
+    await weight(one).fill('12,5');
+    await weight(one).press('Tab');
+    // Whoever takes the other device has it in front of them again, and that is when it looks.
+    await expect.poll(async () => {
+      await other.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      return weight(other).inputValue();
+    }, soon).toBe('12.5');
+  });
+
   test('stays shut without the password', async ({ visit, page }) => {
     await has(page, { 'games:pinball': { best: 5000 } });
     await visit('workshop/trunk/');

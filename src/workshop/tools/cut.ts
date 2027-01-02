@@ -1,5 +1,5 @@
 import { carry, type Desk, type Hand } from '../desk';
-import { calm, choice, field, fill, h, key, type Kid } from '../../casa/dom';
+import { amiss, calm, choice, field, fill, h, key, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
 import { keep } from '../../casa/keep';
 import { plain } from '../../lib/numbers';
@@ -59,17 +59,18 @@ export function mount({ body, tell }: Desk<CutNews>): Hand {
   const stage = h('div', { class: 'projected' }, screen, still);
 
   const strip = h('canvas', { width: WIDE, height: HIGH, 'aria-hidden': 'true' });
+  const line = amiss();
   const ends = (['from', 'to'] as const).map((which) => {
     const slide = h('input', { type: 'range', min: '0', class: which, 'aria-label': which === 'from' ? 'Where it begins' : 'Where it ends', oninput: () => move(which, Number(slide.value)) });
     const text = h('input', { inputMode: 'decimal', autocomplete: 'off', spellcheck: false, size: 9 });
     text.addEventListener('input', () => {
       const at = moment(text.value);
       const wrong = at === null || at > it!.facts.seconds + 0.01;
-      text.classList.toggle('wrong', wrong);
+      line.say(text, wrong ? `That should be a moment from ${clock(0)} to ${clock(it!.facts.seconds)}, or a number of seconds.` : '');
       if (!wrong) move(which, at, true);
     });
     // Whatever somebody has left in there: afterwards it says what counts.
-    text.addEventListener('change', () => (text.classList.remove('wrong'), show()));
+    text.addEventListener('change', () => (line.say(text, ''), show()));
     return { slide, text };
   }) as [End, End];
   const film = h('div', { class: 'film' }, strip, h('i', { class: 'gone before' }), h('i', { class: 'gone after' }), h('i', { class: 'sooner' }), h('i', { class: 'now' }), ends.map((e) => e.slide));
@@ -102,7 +103,7 @@ export function mount({ body, tell }: Desk<CutNews>): Hand {
   const stop = key('Stop', () => [films, old].forEach((crew) => crew.stop()), true);
   const out = h('div', { 'aria-live': 'polite' });
   const [from, to] = [field('From', ends[0].text), field('To', ends[1].text)];
-  const table = h('div', { class: 'stack' }, stage, film, keys, h('div', { class: 'row timed' }, from, to, h('div', { class: 'field' }, h('small', null, 'That is'), long)), how.el, hint);
+  const table = h('div', { class: 'stack' }, stage, film, keys, h('div', { class: 'row timed' }, from, to, h('div', { class: 'field' }, h('small', null, 'That is'), long)), line.el, how.el, hint);
   const work = h('div', { class: 'stack' }, table, says, h('div', { class: 'row' }, go, stop), progress.el, out);
 
   async function take(files: File[]): Promise<void> {

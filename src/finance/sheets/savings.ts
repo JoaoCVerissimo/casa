@@ -1,6 +1,6 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { Chart } from '../../casa/chart';
-import { choice, field, fill, h, tick } from '../../casa/dom';
+import { amiss, choice, field, fill, h, tick } from '../../casa/dom';
 import { keep, whenever } from '../../casa/keep';
 import { money, plain, read, short, type Currency } from '../../lib/numbers';
 import { dated } from '../../lib/written';
@@ -49,10 +49,12 @@ export function mount({ body, tell }: Desk<SavingsNews>): Hand {
     high: Math.min(320, Math.max(220, innerHeight * 0.34)),
     axis: (v) => short(v, my.currency),
     say: (i) => `${month(i)}: ${amount(now!.worth[i]!)}`,
+    tell: (i) => `${month(i)}: you put in ${amount(now!.paid[i]!)}, there is ${amount(now!.worth[i]!)}, and that buys what ${amount(now!.real[i]!)} does today`,
     pick: (i) => write(i),
   });
   const turn = h('p');
   const answer = h('div', { class: 'stack' }, h('p', { class: 'answer' }, total, after), chart.el, legend, turn);
+  const line = amiss();
   const wrong = h('p', { role: 'status' });
 
   const amount = (v: number) => money(v, my.currency, 0);
@@ -75,8 +77,7 @@ export function mount({ body, tell }: Desk<SavingsNews>): Hand {
     for (const id of Object.keys(ASKS) as Ask[]) {
       const v = read(inputs[id].value);
       const ok = v !== null && v >= ASKS[id].from - 1e-9 && v <= ASKS[id].to;
-      inputs[id].classList.toggle('wrong', !ok);
-      inputs[id].ariaInvalid = String(!ok);
+      line.say(inputs[id], ok ? '' : `“${ASKS[id].label}” should be a number from ${plain(ASKS[id].from, 1)} to ${plain(ASKS[id].to)}.`);
       fine &&= ok;
       said[id] = v ?? 0;
     }
@@ -87,11 +88,11 @@ export function mount({ body, tell }: Desk<SavingsNews>): Hand {
     const it = plan();
     const made = it && course(it);
     const end = made?.worth.at(-1) ?? 0;
-    const sorry = !it ? 'One of these numbers makes no sense to me.' : !made!.paid.at(-1) ? 'Nothing goes in, so nothing comes out.' : end > TOO_MUCH ? 'That would be more money than there is.' : '';
-    answer.hidden = !!sorry;
+    const sorry = !it ? '' : !made!.paid.at(-1) ? 'Nothing goes in, so nothing comes out.' : end > TOO_MUCH ? 'That would be more money than there is.' : '';
+    answer.hidden = !it || !!sorry;
     wrong.hidden = !sorry;
     if (wrong.textContent !== sorry) wrong.textContent = sorry;
-    if (sorry) return;
+    if (answer.hidden) return;
     now = made!;
     const today = new Date();
     times = now.paid.map((_, i) => +new Date(today.getFullYear(), today.getMonth() + i, 1));
@@ -118,6 +119,7 @@ export function mount({ body, tell }: Desk<SavingsNews>): Hand {
     body,
     currency.el,
     h('div', { class: 'asks' }, asks),
+    line.el,
     raise.el,
     h('p', { class: 'source' }, 'The last two are guesses, and they are yours. An inflation of 2% is what the European Central Bank aims for. How much something is going to grow, nobody knows.'),
     wrong,

@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { person } from '../../src/data/profile';
+import { SENDS, tools } from '../../src/workshop/tools';
 import { pages } from './addresses';
 import { expect, test } from './kit';
 
@@ -24,6 +26,21 @@ test.describe('the finished files', { tag: '@core' }, () => {
       expect(all.filter((t) => t.startsWith('nothing in'))).toEqual([]);
       expect(new Set(all).size).toBe(read.size);
     }
+  });
+
+  test('says whose house it is, wherever somebody only sees a link to it', () => {
+    for (const [f, text] of read) {
+      expect(/<title>([^<]+)<\/title>/.exec(text)?.[1], f).toContain(person.name);
+      expect(text, f).toContain(`<meta property="og:site_name" content="${person.name}">`);
+    }
+    const sites = [...read].flatMap(([f, text]) => [...text.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(([, data]) => ({ f, ...(JSON.parse(data!) as { '@type': string; name: string }) })));
+    expect(sites).toEqual([expect.objectContaining({ f: 'index.html', '@type': 'WebSite', name: person.name })]);
+  });
+
+  test('says of every tool that nothing leaves the computer, and not of those that are there to send something', () => {
+    const says = tools.map(({ id }) => ({ id, stays: /<meta name="description" content="[^"]*nothing leaves your computer/.test(read.get(`workshop/${id}/index.html`)!), sends: SENDS.includes(id) }));
+    expect(says.filter((it) => it.stays === it.sends)).toEqual([]);
+    expect(SENDS).toEqual(expect.arrayContaining(['post', 'trunk']));
   });
 
   test('has no link that leads nowhere', () => {

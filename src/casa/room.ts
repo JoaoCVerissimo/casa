@@ -68,8 +68,10 @@ export interface Room {
   clock?: { box: THREE.Box3; set(hours: number, ticking: boolean): void };
   /** Whoever and whatever moves in here all by itself, and where the floor is darker because of that. A postcard shows the room without them. */
   alive: { it: THREE.Object3D; shade?: { value: THREE.Vector4[] } }[];
-  /** Sets the time of day. */
+  /** Sets the time of day. While it is as light or as dark as before, nobody asks for it again. */
   light(light: Light, sun: Sun): void;
+  /** Unless the time itself can be seen in here, like in a sky full of stars. */
+  timely?: true;
 }
 
 export const isPlace = (thing?: Thing): thing is Place => !!thing && 'root' in thing;

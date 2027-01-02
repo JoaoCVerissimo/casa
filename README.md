@@ -61,7 +61,7 @@ With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tr
 | On the second Monday of the month | Everything, in Chrome, in Safari's engine and in Firefox. Only the tests for speed stay at home, because GitHub's computers have no graphics card. | `rounds.yml` |
 | On the first of the month | Newer versions of what this is built with, as pull requests. | `dependabot.yml` |
 
-If something does not work any more, the rounds write an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again.
+If something does not work any more, the rounds write an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. What only worked the second time is no reason for an e-mail. It is on the page of the round, under Actions, with its pictures.
 
 So what only breaks in Safari or Firefox, or in some corner of a tool, can go unnoticed for a month. Nobody has to wait that long: under Actions, Rounds, “Run workflow” starts a round right away, and with the tick it tries everything. It also takes a copy of another branch, which is a good idea before something large gets into `main`, or a new version of three.js. Then there is no issue, only a red cross.
 
@@ -89,6 +89,16 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 - The house has to know where it lives, for the pictures that go along when somebody shares a link. On Vercel it finds out by itself. Elsewhere, build it with `SITE=https://…`.
 - The rounds go to the address in the “Website” field of the repository.
 - The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
+
+### Going back
+
+If a merge has broken something that can't wait:
+
+1. On the page of the project at Vercel, press “Instant Rollback” on the tile “Production Deployment”. The version before is online again in a moment, because nothing gets built. On the free plan that only goes back by one.
+2. Repair `main` the way everything gets in there, by a pull request with a green check. “Revert” on the old pull request makes one that takes it back, and so does `git revert -m 1` with the merge. That is also the way to anything older than one version.
+3. **Then press “Manage” on the same tile, pick the version with the repair, and confirm.** Since the first step, nothing that gets into `main` goes online by itself any more. After this one, it does again.
+
+The old version comes back with the settings it was built with, such as `HOUSE_LOCK`. What is in the database stays as it is.
 
 ### What needs a server
 

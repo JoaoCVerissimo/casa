@@ -31,7 +31,7 @@ A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/ca
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
 
-While somebody reaches for a door, the library and the room behind it get drawn one after the other. A room is larger than its walls: there is a sky around it, and the sun shines through its windows and out on the other side. So from the library a room only gets drawn in the opening of its door (`opening` in `src/casa/casa.ts`), and nothing of it can end up between the bookshelves.
+While somebody reaches for a door, the library and the room behind it get drawn one after the other. A room is larger than its walls: there is a sky around it, and the sun shines through its windows and out on the other side. So from the library a room only gets drawn in the opening of its door (`opening` in `src/casa/casa.ts`), and nothing of it can end up between the bookshelves. A hand can rest on a door for an hour, so that is no reason to draw everything all the time: once the door stands still, only what moves is drawn, in both rooms.
 
 ## Light
 
@@ -69,6 +69,8 @@ Nothing is drawn while nothing moves. When something does, `update` says so:
 
 After something has changed from outside, `casa.next()` has everybody asked once. `casa.wake()` draws all of it, which is rarely necessary.
 
+The sun moves on every 15 seconds, and then the whole room is drawn, unless the light is exactly the same as before, as it is for most of the night. Where the time itself can be seen, like under the stars of the planetarium, a room says `timely`.
+
 `src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get half as many dots until somebody arrives. That is one step and never more, because a house that falls apart on the way makes people dizzy. If even that is too slow, nobody walks any more: `casa.blinks` is true, the picture fades out, and it comes back where they wanted to go. The same happens for whoever has asked for less movement, or ticked the box in the house rules. Whatever moves the camera asks `casa.blinks`, and whatever only moves asks `casa.still`. `src/casa/patience.ts` takes care of computers without any: if a single picture takes long, everything waits for it, so that nobody misses anything, but if all of them do, time goes on.
 
 `casa.spare(chore)` is for what can wait until nobody is moving, such as getting something ready that is far away.
@@ -92,7 +94,7 @@ The same thing happens when a new version goes online while somebody is inside: 
 `src/data/neighbours.ts` is everybody the house asks for something, and three things go by that list:
 
 - The house rules, on the brass stand in the library, show it to whoever wants to know.
-- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. The one thing that rule doesn't cover is a line straight to another device, and only the tube post lays one. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
+- Every page tells the browser to let nobody else through, see `src/lib/guard.ts`. So when a sheet says that a file doesn't leave the computer, it can't, not even by mistake. Two things are not covered by that rule: a line straight to another device, and only the tube post lays one, and a voice that lives on the internet, because the browser talks to that one by itself. No book gets read by one of those before somebody has agreed, see [Books](#books). The gym takes whichever voice the browser gives it, but all it says is what comes next. The finished site has this and `pnpm dev` doesn't, so anything new has to be tried with `pnpm preview` as well.
 - Every Monday somebody looks whether they all still answer, see `test/live/`.
 
 `ask` in `src/lib/ask.ts` is how to ask them. It gives up after a while, and it doesn't come back at once to somebody who has said that this is too much. If there are two who know the same thing, the second one is only asked when the first one doesn't answer.
@@ -117,6 +119,10 @@ In the library, the search is a piece of furniture: the card catalogue between t
 
 The list gets written down when the site is built, in `src/pages/everything.json.ts`, and only comes along once somebody looks for something (`src/casa/things.ts`). It travels as a list and not as a script, because of `sent` in `src/lib/sent.ts`: an older Safari never asks twice for a script that got lost, and whoever was without a connection for a moment would find nothing any more. How close two words have to be is up to `src/lib/search.ts`, which the finance room and the planetarium use as well.
 
+**Whoever doesn't know what to write** leafs through the drawers below the empty field: one for each room, and one for the exercises. They are made of the same list (`drawers` in `src/casa/things.ts`), and a new room brings its own. What a card says is the sentence on the page it leads to. The back room has no drawer, because it wants to be found. Everything that can be pressed there is in `src/casa/drawers.ts`, and `finder.ts` knows nothing about it, since the finance room and the planetarium use that as well.
+
+Whoever gets to an address that isn't there sees what comes closest to its last word, if anything does. That page looks through the same list.
+
 What is found gets opened like any other link. If it is only a part of a page, that is what comes after the `#`, and the page has to listen to `hashchange` as well, because somebody may be there already.
 
 ## On a phone
@@ -128,6 +134,8 @@ What is found gets opened like any other link. If it is only a part of a page, t
 - **A finger that goes sideways turns a page**, in every book. `swiped` in `src/casa/dom.ts` does that, and what it happens on needs `touch-action: pan-y pinch-zoom`.
 - **A finger that stays where it is** begins to select words, however far away they are. Whatever somebody holds on to lies under something with the class `touch`, which says that it is not to be read.
 - **Slides, dates and menus look like Apple’s own** unless somebody has dressed them: white, round and with a shadow. A slide is a `level`, and `test/styles.test.ts` complains about any that is not.
+- **A finger needs more room than a mouse.** Where there is one, keys, choices and ticks on a sheet are 44 pixels high, see `pointer: coarse` in `src/casa/sheet.css`. And on its side, a phone has its camera or a round corner where the sheet ends, so the words keep away from there. `test/site/everybody.spec.ts` measures both, on every sheet.
+- **A photo may know less than the one on the phone.** Android hides the place from apps unless they ask for it, and Safari [loses it](https://bugs.webkit.org/show_bug.cgi?id=263192) when the photo is taken straight from a page. Nobody tells the page. So if there is no place in a photo, the metadata tool says that the original may still know it, see `doubt` in `src/workshop/kit/notes.ts`. This is what others have written about it. I have not tried it with real phones yet.
 - **Safari adds a little noise to every gradient on a canvas**, to each colour on its own. Where something fades until almost nothing is left, that comes out as red and green dots. `spot` in `src/casa/spot.ts` works out such a thing pixel by pixel.
 
 How well the house runs on somebody’s phone is something I can’t find out, because nobody gets counted. So the house rules have a place where they can find out by themselves, at `/rules/#pace`, and tell me if they like. `pace.ts` in `src/library/rules/` walks through four doors with them and counts the pictures on the way, and `stroll.ts` says what the numbers mean. Nothing gets sent.
@@ -139,7 +147,7 @@ How well the house runs on somebody’s phone is something I can’t find out, b
 - **What to train** gets most of it. `ORDER` says which muscles get their turn, and how often, for every kind of day.
 - **The first three exercises stay the same** from one time to the next, because nobody gets better at something they do once. The others take turns.
 - **Nobody trains the same muscle twice in a row.** It would still be tired, and the second exercise would bring less. If the order cannot be changed so that it fits, a different exercise steps in, and for that there is `spare`.
-- **There is one exercise with jumps at most**, and none for whoever does not want any.
+- **There is one exercise with jumps at most**, and none for whoever does not want any. The warm-up walks before it jumps.
 - **Whatever somebody swaps** gets replaced by something for the same muscles, and all of the above still counts.
 
 There are not many possible wishes, so `test/training.test.ts` simply goes through all of them, sixty workouts in a row and every single swap. If a new exercise breaks one of these rules, that is where it shows.
@@ -169,7 +177,7 @@ The grand piano in the music room teaches how to play. Everything that is arithm
 
 Nobody gives away the prices of a stock exchange to be shown on a page. So there are two kinds in the finance room, and everything says which one it is.
 
-- **Live ones** come from Binance, where contracts follow shares, funds, metals and currencies around the clock. They need no key, and they are at most a few cents away from the exchange while it is open. At night they are what people expect. `src/finance/market/live.ts` asks for them every 15 seconds, once for everybody who wants to know, and only while somebody is there. In some countries, like the United States, Binance answers nobody, and a page is not even told why. Then the sheet shows what TradingView says, and the board stays empty. GitHub's computers stand there as well, so the daily check leaves out what only Binance knows.
+- **Live ones** come from Binance, where contracts follow shares, funds, metals and currencies around the clock. They need no key, and they are at most a few cents away from the exchange while it is open. At night they are what people expect. `src/finance/market/live.ts` asks for them every 15 seconds, once for everybody who wants to know, and only while somebody is there. A contract that has ended still answers, with its last price. So whatever nobody has traded for six hours has no live price any more, and TradingView steps in. In some countries, like the United States, Binance answers nobody, and a page is not even told why. Then the sheet shows what TradingView says, and the board stays empty. GitHub's computers stand there as well, so the daily check leaves out what only Binance knows.
 - **Official ones** are what TradingView lets everybody put on their page: charts, indices and the numbers of a company, some of them a quarter of an hour late. They draw themselves, and [the rules](https://www.tradingview.com/policies/) say that nobody else may touch what is in them. Nothing goes to TradingView before somebody has picked something. See `src/finance/market/widgets.ts`.
 
 `src/finance/market/names.txt` is what the search knows. `scripts/refresh-market.mjs` makes it out of the lists of the exchanges and of Wikidata, and adds which of them have a live price. It also brings the holidays of Hong Kong. All other holidays are worked out in `hours.ts`, so the clocks are right in years nobody has printed a calendar for.
@@ -183,7 +191,7 @@ Everything in the planetarium is where it really is, and most of that gets worke
 - **The sky behind a phone** follows what the phone says about how it is held. `src/planetarium/held/aim.ts` turns that into a way to look, and its test puts it back together the long way. Android counts from the north. An iPhone counts from wherever it was and has a compass next to that, which only means something while the phone is fairly flat, so that is when `phone.ts` listens to it, and the rest of the time the phone knows better how far somebody has turned. Compasses point to the magnetic north, and that is off by a degree or two in Lisbon and by more than ten in New York. Instead of guessing, the sky can be pushed to the side until it fits.
 - **Missions** follow paths by JPL. A browser can't ask for those, so `scripts/refresh-space.mjs` does, and keeps only as many points as it takes to stay within a millimetre on the table. Things in the future change now and then, so it is worth running once in a while.
 - **Satellites** come from CelesTrak as a handful of numbers each, and satellite.js knows where that puts them. After a few weeks these numbers are worth nothing, so nobody gets shown a place that is only guessed.
-- **Launches** come from the Launch Library. It allows 15 questions an hour, so `sparing` in `src/lib/ask.ts` keeps every answer for a while, and shows an old one rather than none. It also guesses the catalogue number of something that has only just been launched, and is wrong at times. `src/planetarium/live/whose.ts` notices, because a satellite has to fly over the place it was launched from.
+- **Launches** come from the Launch Library. It allows 15 questions an hour, so `sparing` in `src/lib/ask.ts` keeps every answer for a while, and shows an old one rather than none. Around a start that while is short, because somebody may stop the countdown, and then the clock in here has to stop as well. It also guesses the catalogue number of something that has only just been launched, and is wrong at times. `src/planetarium/live/whose.ts` notices, because a satellite has to fly over the place it was launched from.
 
 Sums like these are easy to get wrong without anybody noticing. So the tests compare them with what others have worked out: JPL for planets and paths, the Naval Observatory for the times of the sun and the moon, and the International Meteor Organization for shooting stars.
 
@@ -195,7 +203,7 @@ An e-book, a web page, a PDF and a plain text all become the same thing: chapter
 
 **Reading aloud.** `teller` in `src/reading/tell/` is whoever reads, and it only knows letters as well. There are two kinds:
 
-- `Voice` is the computer. It uses the voices that come with it, so nothing gets loaded and the text stays where it is. It always hands over two lines at a time, or there would be a gap after each of them. Voices fall silent for no reason now and then, so somebody keeps watch and asks again.
+- `Voice` is the computer. It uses the voices that come with it, so nothing gets loaded and the text stays where it is. Some browsers also have voices that live on the internet (`localService` is false), and those get the text. So the teller only picks one by itself if it lives in the computer. If there is none for that language, it says so and waits until somebody agrees, and that is the same as picking the voice by hand: it is remembered for the language. The ones from the internet can be on the list a moment before the others, so nobody gets asked in the first few seconds. And nothing gets read before there is a list, because without a voice the browser takes one of its own choice. `Voice` always hands over two lines at a time, or there would be a gap after each of them. Voices fall silent for no reason now and then, so somebody keeps watch and asks again.
 - `Tape` is a person, recorded by [LibriVox](https://librivox.org) and played from the Internet Archive, once somebody presses Listen. `heard.json` says when each line is said, if a computer has listened to that recording before. If not, it is only known roughly where they are, and nothing gets marked.
 
 While somebody reads, or the film in the vault is on, `talk.on` in `src/casa/talk.ts` is true, and everything else that makes a sound gets softer.
@@ -206,7 +214,7 @@ While somebody reads, or the film in the vault is on, `talk.on` in `src/casa/tal
 - **From “went” to “go”.** `bases.ts` knows how words change, in both languages, and only offers guesses. What counts is whether the dictionary has one of them. A word that is broken across two lines or two pages is one word, because letters are counted and lines are not.
 - **If it isn't in there, the slip says so.** I let it read four books from the shelf, and it knew all but about one in a hundred of the words on a page. Most of the rest were names.
 
-**What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that ever leaves the computer. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
+**What somebody brings along** gets opened by a worker of its own and is kept in their browser, see `src/reading/own/`. An audiobook can be many files or a single one, and if there are chapters inside of it, `src/lib/chaptered.ts` finds them. Nothing of all that leaves the computer, unless somebody lets a voice from the internet read it. A private window may refuse to keep it. Then it is gone when the page closes, and the card says so.
 
 **The bindery** makes a PDF out of an e-book, and an e-book out of a PDF, in a worker of its own, see `src/reading/bindery/`. It opens a book the same way the shelf does, so whatever the reading room understands can be bound:
 
@@ -237,6 +245,10 @@ The door is part of the plan, but it has tags, see `MOVES`. So `vault.ts` can ta
 Every program and every phone has its own name for the same thing, and its own place for it. `labels.ts` in `src/workshop/kit` collects whatever is written in a file, as it is written there. `filmed.ts` knows what those names mean, and says it in plain words. It never reads a file itself, so a test can hand it anything.
 
 A clean copy holds the same picture and the same sound, bit by bit, in a new box. An MP3 doesn't even get that: its notes are glued on in front and behind, and packing it again would lose the note about how much silence to skip. Transport streams (`.ts`, `.mts`) don't get one, because cameras write the date in between the pictures there, and nobody should be told that it is gone.
+
+Nor is a picture packed again for that, if it can be helped. ImageMagick only keeps 8 bits for every colour in here, and a good scan has 16. `tiff.ts` in `src/workshop/kit` takes over what belongs to the picture, byte by byte, and nothing else. A TIFF with something in it that it does not know goes to ImageMagick, and then the sheet says what that costs.
+
+Cutting a picture, turning it into another format or putting it into a PDF is often the last thing somebody does before they send it. So these leave out where it was taken, and the first two ask, with a tick that is there from the start. `place.ts` empties what the satellites said, and the names of towns, and leaves the date and the camera alone. Afterwards the sheet reads its own file once more, and does not hand it over if the place is still in there.
 
 The ffmpeg that is there for old formats has a mistake in it: half the time, it never finishes writing a JPEG. So it writes PNGs. `old.wmv` in `test/files` is a film it happens with every time.
 
@@ -322,7 +334,7 @@ In the games room, three look at the same game: the table, the sheet next to it,
 - **Looking back at a game of chess** is the same engine, and it has to be careful with what it says (`chess/hindsight.ts`). It begins with the last position and goes back to the first one, because whatever it has found out about the end helps with what came before. After that, it takes a second and longer look at the few moves that seem to matter, at the one that was played just as long as at the one it likes better. It only calls something a mistake if the scales have clearly tipped, and by more than that if it can't say what was lost. Moving from 9 to 11 pawns ahead is no mistake, so it counts what somebody's chances were, and not pawns. Long sacrifices are beyond it: in one of the most famous games there are, it takes a brilliant move for a bad one, and the sheet says that this can happen. A slow phone looks less closely, and at fewer moves a second time. So a game of eighty moves takes about half a minute, and less than a whole one on a computer that is eight times slower than mine. It misses more there.
 - **Nobody gets help.** There is nothing to look back at before the game is over. It happens on a copy of the moves (`chess/lookback.ts`), so the game itself never knows about it, and if somebody takes their last move back, all of it is gone.
 - **Pool and pinball** calculate a thousand steps a second or more, no matter how many pictures the screen shows. So the same shot ends in the same way on a slow screen and on a fast one. On the billiard table the balls really slide, roll and spin, and the tests compare that with what physics says about them: whoever is hit in the middle rolls with five sevenths of its speed in the end.
-- **Patience** can't always be won, and nobody can tell from looking at it. So `scripts/deals.ts` has played thousands of deals to the end, and `patience/deals.ts` only has those that can be won, a year of them for each way to play. If the way of shuffling changes, the script has to run again. A test would notice.
+- **Patience** can't always be won, and nobody can tell from looking at it. So `scripts/deals.ts` has played thousands of deals to the end, and `patience/deals.ts` only has those that can be won, a year of them for each way to play. If the way of shuffling changes, the script has to run again. A test would notice. A hint comes from the same search (`patience/solve.ts`), in a worker. It only says that a game is lost if it has tried everything that is left, and that includes taking cards back from home. If there is too much to try, it gives a plain hint and says nothing. Nobody hears about it without asking, unless they have been through the whole stock twice and done nothing. With the cards of the day, a hint never shows the way, because there everybody wants to need the fewest moves.
 - **Where to stand** is not written down anywhere. `fit.ts` goes as close as it can while the whole board stays in the free part of the window, and that is a different spot on every phone.
 - While somebody plays, what they see of the rest of the room is a picture of it. Only what is on the table gets drawn.
 - **The books on how to play** (`books/`) are not films that somebody has recorded. A page says how the board stands and what somebody does, `books/films/` has the game play that, and `books/draw/` draws it. So a book can't show a move that the game would not allow, and when the rules change, the pictures change as well, or a test says which page is not true any more. Browsers don't all round the last digit the same way. That is why the tests also play every shot a hair to the side, and nothing may come out differently.
@@ -369,7 +381,9 @@ Bisca does all of that the same way, and with the same cards. What is different:
 ### The lists of the best
 
 - **Nobody is believed.** Whoever wants to be on a list sends what they have done: every shot, every move of a card, or at which step of the machine which flipper went up. The server plays all of that once more, and only takes the number that comes out (`games/scores/service.ts`). None of it is kept, only three letters and the number.
+- **Among equals, whoever was first stays ahead.** So a list also knows how many were there before somebody with the same result, and nothing about when that was (`rank` in the same file).
 - **What does not get onto the list costs nothing.** The server looks at that first, and plays the game again only if it would be good enough.
+- **The tests only ask.** Every Monday they go through the real house, and nobody in them is real. So there they put a question mark behind their three letters: the server plays the game again like any other, says what comes out, and writes nothing down. `onlyAsks` in `test/site/house.ts` sees to that for everybody who comes in by `visit`, whatever the test is about.
 - **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
 - **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
 
@@ -404,7 +418,7 @@ Whoever takes the key from the table in the library has the whole house in their
 There are no accounts, only one password. It belongs to the house, and the house doesn't know it.
 
 - **The password stays in the browser.** `mine/secret.ts` stirs it a million times, and makes two things out of what comes out: a key that locks and unlocks, and a proof to show at the door. The server only has a fingerprint of the proof, `HOUSE_LOCK` (`server/lock.ts`). Whoever steals that, or the whole database, can still neither open the door nor read anything.
-- **Twelve wrong passwords an hour** are enough from one address. That is only kept in memory, and it is there to keep the curious from costing anything. What keeps them out is a good password, so the trunk doesn't accept a weak one.
+- **Twelve wrong passwords an hour** are enough from one address. That is only kept in memory, for about an hour, and it is there to keep the curious from costing anything. What keeps them out is a good password, so the trunk doesn't accept a weak one.
 - **A device keeps the key, and not the password.** The key lies in the browser's own store (`mine/held.ts`), in a form that no script can read out, not even one of ours.
 
 ### The trunk
@@ -419,6 +433,7 @@ There are no accounts, only one password. It belongs to the house, and the house
 
 - **A code is a name and a key.** Twelve letters and digits, and out of them the browser makes both (`post/code.ts`). The server only hears the name. It can't make the code out of that, so it has no idea what it is keeping.
 - **Reading is deleting.** `GETDEL` does both in one go, so there is no moment in which two could have the same note. That is also why somebody has to press a button first: programs that open every link in a chat, to show a preview, would read it before the person does.
+- **An answer can get lost.** By then the note is deleted, and nobody has read it. So a page makes up a random word before it opens a note, and sends it along. The server puts the locked text down once more, for two minutes, together with a fingerprint of that word, and only whoever comes with the same word gets it again. Everybody else hears that it is gone, so there is still only one reader. As soon as the page has unlocked the note, it has the copy deleted. What remains is the moment between deleting the note and putting down the copy: if the server stops right there, or does not hear what the database says, the note is lost.
 - **Files don't come by here.** Two browsers can talk to each other directly, over WebRTC, as soon as each knows where the other one is. They leave that for each other under the name of the code, locked, and ask Cloudflare's server what their address looks like from outside. Everything else goes from one to the other. Some networks let nobody through like that, for example in offices. Then the sheet says so. A server that passes the files on would help, and it would cost something for every gigabyte.
 - **The one who comes begins.** A browser's way in from outside closes after half a minute if nobody uses it, and by then hardly anybody has typed a code.
 
@@ -446,6 +461,6 @@ They have no screen and no loudspeaker either. Chrome and Safari's engine don't 
 
 `test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
 
-`scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true.
+`scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true. Whatever fails gets a second chance. If it works then, nobody has to do anything about it today, so there is no issue. But it gets said, folded away in the issue if there is one, and on the page of the round if not, because something that comes and goes is easiest to find while it is small.
 
 What this house is built with sometimes holds on to something with a known hole in it. Then `overrides` in `package.json` puts the repaired version in its place. Once whoever holds on to it has let go, so can we: take the lines out, `pnpm install`, and `pnpm audit` should still find nothing.

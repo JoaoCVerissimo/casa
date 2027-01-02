@@ -35,9 +35,10 @@ export interface Decoder {
 
 /**
  * The teletext decoder, with its picture tube and its remote. `watched` says whether anybody is in
- * front of it. `drawn` is told whenever the picture changes: its colour, and how far it is switched on.
+ * front of it, and `seen` whether anybody is in the same room at all. `drawn` is told whenever the
+ * picture changes: its colour, and how far it is switched on.
  */
-export function teletext(root: HTMLElement, still: boolean, watched: () => boolean, drawn: (glow: Rgb, power: number) => void): Decoder {
+export function teletext(root: HTMLElement, still: boolean, watched: () => boolean, seen: () => boolean, drawn: (glow: Rgb, power: number) => void): Decoder {
   const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const all = <T extends HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const glass = $<HTMLCanvasElement>('.glass');
@@ -216,11 +217,11 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
   }
 
   let turning = 0;
-  /** Pages in parts turn by themselves, unless somebody is holding them. */
+  /** Pages in parts turn by themselves, unless somebody is holding them, or nobody is there to read them. */
   function schedule(): void {
     clearTimeout(turning);
     if (page.sheets.length < 2 || page.steps || held || still || !on) return;
-    turning = window.setTimeout(() => turn(1), page.overPicture ? 3400 : 14000);
+    turning = window.setTimeout(() => (seen() ? turn(1) : schedule()), page.overPicture ? 3400 : 14000);
   }
   function turn(by: number): void {
     if (page.sheets.length < 2) return;
@@ -387,7 +388,14 @@ export function teletext(root: HTMLElement, still: boolean, watched: () => boole
     if (!on || !watched() || document.hidden || passing !== null) return;
     redraw();
   }, 1000);
+  /** Somebody could see it a moment ago. */
+  let there = true;
   setInterval(() => {
+    const was = there;
+    there = on && seen();
+    if (on && !there) return;
+    // The clock on it has stopped for as long as nobody was there.
+    if (there && !was) redraw();
     if (!on || still || document.hidden || !shown.some((c) => c.flash)) {
       lit = true;
       return;

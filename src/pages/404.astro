@@ -4,7 +4,10 @@ import night from '../casa/postcards/library-wide-0.avif?url';
 import { person } from '../data/profile';
 import Base from '../layouts/Base.astro';
 
-/** For whoever has an address that nobody lives at. It has nothing of the house on it but a picture, so it is there at once. */
+/**
+ * For whoever has an address that nobody lives at. It has nothing of the house on it but a picture, so it is there at once.
+ * Only then does it look for something that is called like the end of that address.
+ */
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
@@ -13,10 +16,27 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   <main>
     <h1>There is no such room</h1>
     <p>I have looked on every floor. Maybe it has moved, or somebody has made a mistake with the address.</p>
+    <div class="meant" role="status" data-base={base}></div>
     <p><a href={base}>Back to the library</a></p>
   </main>
   <img src={night} alt="" />
 </Base>
+
+<script>
+  import { fill, h } from '../casa/dom';
+  import { everything, look, type Thing } from '../casa/things';
+
+  const meant = document.querySelector<HTMLElement>('.meant')!;
+  const base = meant.dataset.base!;
+  const says = ({ to, name, where }: Thing) => [h('a', { href: to.startsWith('https:') ? to : base + to }, name), `, ${where.startsWith('the ') ? `in ${where}` : where}`];
+  try {
+    const last = decodeURIComponent(location.pathname).split('/').filter(Boolean).at(-1) ?? '';
+    const [first, ...more] = look(await everything(base)(), last, 3);
+    if (first) fill(meant, more.length ? [h('p', null, 'Did you mean one of these?'), h('ul', null, [first, ...more].map((it) => h('li', null, says(it))))] : h('p', null, 'Did you mean ', says(first), '?'));
+  } catch {
+    // Without the list, or with an address that cannot be read, there is still the way back.
+  }
+</script>
 
 <style>
   :global(body) {
@@ -63,10 +83,34 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     margin: 14px 0 0;
     text-wrap: pretty;
   }
-  p + p {
+  p:last-child {
     margin-top: 26px;
   }
-  a {
+  /* A script writes what is in here, and that knows nothing of the names that Astro gives to everything else. */
+  .meant {
+    :global(p) {
+      margin: 20px 0 0;
+      text-wrap: pretty;
+    }
+    :global(ul) {
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    :global(li) {
+      padding: 4px 0;
+    }
+    :global(a) {
+      color: #7c3413;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.18em;
+    }
+    :global(a:focus-visible) {
+      outline: 3px solid #a3461c;
+      outline-offset: 2px;
+    }
+  }
+  p > a {
     display: inline-block;
     padding: 10px 20px 12px;
     background: #48291a;
@@ -77,13 +121,13 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     line-height: 1.15;
     text-decoration: none;
   }
-  a:hover {
+  p > a:hover {
     background: #653d25;
     box-shadow:
       inset 0 0 0 3px #653d25,
       inset 0 0 0 4px #b98f4d;
   }
-  a:focus-visible {
+  p > a:focus-visible {
     outline: 3px solid #a3461c;
     outline-offset: 2px;
   }

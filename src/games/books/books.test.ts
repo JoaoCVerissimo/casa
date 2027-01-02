@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
+import { anyWay, circles } from '../../../test/patience';
 import { LANE, START, TARGETS } from '../pinball/board';
 import { BALL } from '../pool/physics';
-import { Game, KING, nameOf } from '../chess/rules';
+import { from, Game, KING, nameOf, square, to } from '../chess/rules';
 import { DEALS } from '../patience/deals';
-import { deal, won } from '../patience/rules';
+import { deal, open, won } from '../patience/rules';
+import { solve } from '../patience/solve';
+import { WEEK } from '../together/store';
 import { games, TITLES } from '../pages';
 import { pages as chess } from './chess';
 import { printed } from './film';
@@ -83,6 +86,16 @@ describe('Chess: a picture', () => {
     const [, draw, , mate] = playChess(page(chess, 'When nobody wins').film) as [ChessFrame, ChessFrame, ChessFrame, ChessFrame];
     expect(new Game(draw.fen).over()).toBe('stalemate');
     expect(new Game(mate.fen).over()).toBe('mate');
+  });
+
+  test('is right about a pin: a rook may still go along the line, up to whoever pins it, and a knight may not move.', () => {
+    expect(page(chess, 'In a line').text[0]).toContain('may only move along that line, and a knight cannot even do that');
+    const goes = (piece: string) => {
+      const game = new Game(`4k3/ppp2ppp/8/4${piece}3/8/8/PPP2PPP/4R1K1 b - - 0 1`);
+      return game.moves().filter((m) => from(m) === square('e5')).map((m) => nameOf(to(m))).sort();
+    };
+    expect(goes('r')).toEqual(['e1', 'e2', 'e3', 'e4', 'e6', 'e7']);
+    expect(goes('n')).toEqual([]);
   });
 
   test('of a fork attacks two at once, and one of them is the king.', () => {
@@ -205,6 +218,11 @@ describe('Pool: a picture', () => {
   });
 });
 
+test('Pool: a table does not wait for longer than the book says.', () => {
+  expect(WEEK).toBe(7 * 24 * 3600);
+  expect(page(pool, 'At this table').text.flat().join(' ')).toContain('Only a table where nobody has played for a week gets cleared away.');
+});
+
 describe('Patience: a picture', () => {
   const all = patience.map((p) => ({ title: p.title, film: p.film, frames: playPatience(p.film) }));
 
@@ -225,6 +243,19 @@ describe('Patience: a picture', () => {
     const hidden = frames.map((f) => f.table.piles.reduce((n, p) => n + p.down, 0));
     // There was nothing left under the second ace.
     expect(hidden).toEqual([21, 20, 20, 19, 18, 17]);
+  });
+
+  test('comes with the truth about the end: with three cards at a time, somebody can still lose when nothing is hidden any more.', () => {
+    const past = circles(570, 3);
+    const up = past.findIndex((t) => t.piles.every((p) => !p.down));
+    expect(solve(past[up]!)).not.toBe(null);
+    expect(up).toBeLessThan(past.length - 1);
+    expect(anyWay(past.at(-1)!)).toBe(false);
+    // And nothing goes home by itself as long as there are cards in the stock.
+    expect(past.slice(up).some(open)).toBe(false);
+    const [about, rest] = page(patience, 'The end').text;
+    expect(about).toContain('With three it still can');
+    expect(rest).toMatch(/^Once the stock is used up as well/);
   });
 
   test('of the end is won.', () => {

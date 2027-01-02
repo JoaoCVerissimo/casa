@@ -31,6 +31,35 @@ test.describe('launches', () => {
     await expect(count).not.toHaveText(before);
   });
 
+  test('stops the clock when somebody stops the countdown', async ({ visit }) => {
+    // Ten minutes before it starts.
+    const answers = space(new Date(Date.now() - 73 * 60_000).toISOString());
+    let held = false;
+    const library = (url: URL) => {
+      const all = answers['ll.thespacedevs.com']!(url) as { results: { name: string; status?: object }[] };
+      return { results: all.results.map((l) => (held && l.name.endsWith('A Telescope') ? { ...l, status: { id: 5 } } : l)) };
+    };
+    const page = await visit('', { answers: { ...answers, 'll.thespacedevs.com': library } });
+    await page.goto('/planetarium/launches/');
+    const it = launches(page);
+    await expect(it.locator('.one .state')).toHaveText('Ready to go');
+    await expect(it.locator('.count')).toHaveText(/^T− 00:0\d:\d\d$/);
+    held = true;
+    // Six minutes go by. An answer about some other day would still be good enough then.
+    await page.evaluate(() => {
+      const name = 'asked:launches coming 2';
+      const kept = JSON.parse(localStorage.getItem(name)!) as { at: number };
+      localStorage.setItem(name, JSON.stringify({ ...kept, at: kept.at - 6 * 60_000 }));
+    });
+    await it.getByRole('radio', { name: 'Just flown' }).check();
+    await it.getByRole('radio', { name: 'Coming up' }).check();
+    await expect(it.locator('.one .state')).toHaveText('On hold');
+    const stopped = await it.locator('.count').innerText();
+    expect(stopped).toMatch(/^T− 00:0\d:\d\d$/);
+    await page.waitForTimeout(2500);
+    await expect(it.locator('.count')).toHaveText(stopped);
+  });
+
   test('says what is known about the ones that come', async ({ visit }) => {
     const page = await visit('planetarium/launches/', there);
     const it = launches(page);
@@ -171,8 +200,8 @@ test.describe('what goes around the earth', () => {
     await it.getByRole('radio', { name: 'Hubble' }).check();
     await expect(it.locator('.figures')).toContainText('94 minutes');
     await it.getByRole('radio', { name: 'The new ones' }).check();
-    // By the launch that took them up there. The numbers are the catalogue's.
-    await expect(it.getByLabel('Launch').locator('option')).toHaveText(['A Small One (2 objects)', 'A Dozen (one object)', 'A Parcel (one object)']);
+    // By the launch that took them up there, also if that was before the last few. The numbers are the catalogue's.
+    await expect(it.getByLabel('Launch').locator('option')).toHaveText(['A Small One (2 objects)', 'A Dozen (one object)', 'A Parcel (one object)', 'An Older One (one object)']);
     await it.getByLabel('Follow').selectOption('CENTISPACE-7 02');
     await expect(it.getByText('CENTISPACE-7 02 is number 101752 in the catalogue.')).toBeVisible();
     // With only one of them, there is nothing to choose.
@@ -311,6 +340,7 @@ test.describe('the sky', () => {
     const field = it.getByRole('combobox', { name: 'Find something' });
     await field.fill('satur');
     await expect(it.getByRole('option').first()).toContainText('Saturn');
+    await expect(it.locator('.finder').getByRole('status')).toHaveText(/ Enter shows Saturn\.$/);
     await field.press('Enter');
     await expect(it.locator('.one h3')).toHaveText('Saturn');
     expect(address(page)).toBe('/planetarium/sky/#saturn');

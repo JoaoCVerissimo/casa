@@ -1,13 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { game } from '../../../test/pinball.ts';
 import { clear } from '../../../test/pool.ts';
-import { memory, type Line } from '../../server/line.ts';
+import { memory, pairs, type Line } from '../../server/line.ts';
 import { solve } from '../patience/solve.ts';
 import { dealOfDay, written } from '../patience/today.ts';
 import { Play } from '../pinball/play.ts';
 import { cleared } from '../pool/alone.ts';
-import { answer, best, claim, CLAIMS, LIES } from './service.ts';
-import { MANY, rude, type BoardName, type Claim } from './wire.ts';
+import { answer, best, claim, CLAIMS, LIES, TRIALS } from './service.ts';
+import { MANY, rude, type Best, type BoardName, type Claim } from './wire.ts';
 
 const DAY = '2026-12-26';
 let now = 0;
@@ -53,6 +53,37 @@ describe('the lists of the best', () => {
     expect(await claim({ ...real.pinball, name: 'ANA' }, line, now)).toEqual({ best: [{ name: 'EVA', value: real.pinball.value + 500 }, { name: 'ANA', value: real.pinball.value }] });
   });
 
+  /** What really lies in the database. */
+  const kept = async (board: BoardName) => pairs((await line(['ZRANGE', `best:${board}`, 0, -1, 'WITHSCORES']))[0]).map(([who, rank]) => [who, Number(rank)]);
+
+  it('do not know when somebody came, only who was there before them', async () => {
+    for (const it of [real.pinball, real.pool]) {
+      const least = it.board === 'pinball' ? -it.value : it.value;
+      for (const name of ['RUI', 'EVA', 'ANA']) {
+        await claim({ ...it, name }, line, now);
+        now += 12_345_678;
+      }
+      expect(await kept(it.board)).toEqual([['RUI', least], ['EVA', least + 0.001], ['ANA', least + 0.002]]);
+    }
+  });
+
+  it('keep the order of those who came when the moment was still written down, and forget the moment', async () => {
+    for (const it of [real.pinball, real.pool]) {
+      const least = it.board === 'pinball' ? -it.value : it.value;
+      const old = (name: string, rank: number, at: number) => ['ZADD', `best:${it.board}`, 'LT', rank + at / 1e14, name] as const;
+      await line(old('TOM', least, now - 9000), old('RUI', least, now - 5000), old('EVA', least - 1, now - 1000), old('ZOE', least + 1, now - 7000));
+      const first = await best(line, it.board);
+      expect(first.map((b) => b.name)).toEqual(['EVA', 'TOM', 'RUI', 'ZOE']);
+      const { best: then } = (await claim({ ...it, name: 'ANA' }, line, now)) as { best: Best[] };
+      expect(then).toEqual([...first.slice(0, 3), { name: 'ANA', value: it.value }, first[3]]);
+      expect(await kept(it.board)).toEqual([['EVA', least - 1], ['TOM', least], ['RUI', least + 0.001], ['ANA', least + 0.002], ['ZOE', least + 1]]);
+      // Somebody gets better, and another one is taken off by hand. Whoever comes next is still the last of their kind.
+      await line(old('TOM', least - 2, 0), ['ZREMRANGEBYRANK', `best:${it.board}`, 1, 1]);
+      await claim({ ...it, name: 'AAA' }, line, now);
+      expect(await kept(it.board)).toEqual([['TOM', least - 2], ['RUI', least], ['ANA', least + 0.001], ['AAA', least + 0.002], ['ZOE', least + 1]]);
+    }
+  });
+
   it('know everybody only once, with the best they have done', async () => {
     await line(['ZADD', 'best:pool', 'LT', real.pool.value + 5, 'ANA']);
     expect(await claim({ ...real.pool, name: 'ANA' }, line, now)).toEqual({ best: [{ name: 'ANA', value: real.pool.value }] });
@@ -94,6 +125,26 @@ describe('the lists of the best', () => {
     expect(await claim({ ...real.pool, name: 'ANA' }, line, now)).toHaveProperty('best');
   });
 
+  it('play a game again for whoever only asks, and write nothing down', async () => {
+    for (const it of Object.values(real)) {
+      await line(['ZADD', `best:${it.board}`, 'LT', it.board === 'pinball' ? -1 : 900, 'EVA']);
+      const before = await best(line, it.board);
+      expect(await claim({ ...it, name: 'ANA?' }, line, now), it.board).toEqual({ best: [{ name: 'ANA', value: it.value }] });
+      expect(await claim({ ...it, name: 'ANA?', proof: it.proof.slice(1) }, line, now), it.board).toEqual({ why: 'wrong' });
+      // Nor can anybody spoil it for whoever has that name.
+      expect(await claim({ ...it, name: 'EVA?' }, line, now), it.board).toEqual({ best: [{ name: 'EVA', value: it.value }] });
+      expect(await best(line, it.board), it.board).toEqual(before);
+    }
+    expect(await claim({ ...real.pool, name: 'WTF?' }, line, now)).toEqual({ why: 'rude' });
+  });
+
+  it('have enough of whoever only asks, and stay open for everybody else', async () => {
+    const asks = { ...real.pool, name: 'ANA?', proof: [] };
+    for (let i = 0; i < TRIALS; i++) expect(await claim(asks, line, now)).toEqual({ why: 'wrong' });
+    expect(await claim(asks, line, now)).toEqual({ why: 'full' });
+    expect(await claim({ ...real.pool, name: 'ANA' }, line, now)).toHaveProperty('best');
+  });
+
   it('do not take every word', async () => {
     expect(await claim({ ...real.pool, name: 'WTF' }, line, now)).toEqual({ why: 'rude' });
     for (const fine of ['ANA', 'RUI', 'JCV', 'AAA', 'ZZZ']) expect(rude(fine)).toBe(false);
@@ -115,7 +166,7 @@ describe('the door to them', () => {
   it('takes a game, and nothing that makes no sense', async () => {
     const good = { ...real.pool, name: 'ANA' };
     expect(await (await answer(post(good), line)).json()).toHaveProperty('best');
-    for (const bad of [{ ...good, name: 'ana' }, { ...good, name: 'ANAS' }, { ...good, board: 'chess' }, { ...good, value: 1.5 }, { ...good, value: '20' }, { ...good, proof: 'all of it' }, { ...good, proof: [1, 2] }, { ...good, proof: Array.from({ length: 60_000 }, () => 'a') }]) expect((await answer(post(bad), line)).status, JSON.stringify(bad).slice(0, 80)).toBe(400);
+    for (const bad of [{ ...good, name: 'ana' }, { ...good, name: 'ANAS' }, { ...good, name: 'AN?' }, { ...good, name: 'ANA??' }, { ...good, board: 'chess' }, { ...good, value: 1.5 }, { ...good, value: '20' }, { ...good, proof: 'all of it' }, { ...good, proof: [1, 2] }, { ...good, proof: Array.from({ length: 60_000 }, () => 'a') }]) expect((await answer(post(bad), line)).status, JSON.stringify(bad).slice(0, 80)).toBe(400);
   });
 
   it('says that it is closed when there is no database, or it does not answer', async () => {

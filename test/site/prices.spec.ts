@@ -12,12 +12,14 @@ test.describe('gold and silver', () => {
     const [gold, silver] = [tool.locator('.tiles label').nth(0), tool.locator('.tiles label').nth(1)];
     await expect(gold.locator('strong')).toHaveText(euros(GOLD * EURO));
     await expect(silver.locator('strong')).toHaveText(euros(SILVER * EURO));
-    await expect(gold.locator('small')).toHaveText('+1.0% in a day');
+    // The change is the one in dollars, and says so next to a price in something else.
+    await expect(gold.locator('small')).toHaveText('+1.0% in a day, in dollars');
     await expect(tool).toContainText('An ounce of gold buys 80 ounces of silver.');
     await expect(tool).toContainText('Prices from gold-api.com');
 
-    await tool.getByRole('radio', { name: 'Dollar' }).check();
+    await tool.getByRole('radio', { name: 'Dollar', exact: true }).check();
     await expect(gold.locator('strong')).toHaveText(dollars(GOLD));
+    await expect(gold.locator('small')).toHaveText('+1.0% in a day');
     await tool.getByRole('radio', { name: 'Gram', exact: true }).check();
     await expect(gold.locator('strong')).toHaveText(dollars(GOLD / 31.1034768));
     await tool.getByRole('radio', { name: 'Kilo' }).check();
@@ -35,6 +37,11 @@ test.describe('gold and silver', () => {
     await tool.locator('.tiles label').nth(1).click();
     await expect(tool.getByLabel('It says')).toContainText('Sterling (925)');
     await expect(tool.locator('.answer .total')).toHaveText(euros((3.5 / 31.1034768) * 0.925 * SILVER * EURO));
+    // An ounce on a kitchen scale is not the one that gold and silver are weighed in.
+    await tool.getByRole('radio', { name: 'troy ounces' }).check();
+    await expect(tool.locator('.answer .total')).toHaveText(euros(3.5 * 0.925 * SILVER * EURO));
+    await tool.getByRole('radio', { name: 'kitchen ounces' }).check();
+    await expect(tool.locator('.answer .total')).toHaveText(euros(((3.5 * 28.349523125) / 31.1034768) * 0.925 * SILVER * EURO));
     await tool.getByLabel('It weighs').fill('a lot');
     await expect(tool.locator('.answer .total')).toHaveText('…');
   });
@@ -57,6 +64,26 @@ test.describe('gold and silver', () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  test('tells a screen reader what the chart shows, wherever the slider stands', async ({ visit }) => {
+    const page = await visit('finance/gold/', { answers: everybody });
+    const tool = page.locator('[data-finance=gold]');
+    const time = tool.getByRole('slider', { name: 'Price over time' });
+    // Before anybody has touched it, it stands at the end.
+    await expect(time).toHaveAttribute('aria-valuetext', new RegExp(`: ${euros(GOLD * EURO)}$`));
+    await tool.getByRole('radio', { name: 'Dollar', exact: true }).check();
+    await expect(time).toHaveAttribute('aria-valuetext', /: \$4,000\.00$/);
+    await expect(time).toHaveAccessibleName(/^Price over time\. From \d+ \w+ 20\d\d to \d+ \w+ 20\d\d it goes from \$3,960 to \$4,000\. The lowest is \$3,960, and the highest \$4,000\.$/);
+    await time.focus();
+    await page.keyboard.press('Home');
+    await expect(time).toHaveAttribute('aria-valuetext', /: \$3,960\.40$/);
+    // What floats above the line says the same, and nobody needs to hear it twice.
+    await expect(tool.locator('.chart .flag')).toHaveText(/: \$3,960\.40$/);
+    await expect(tool.locator('.chart .flag')).toHaveAttribute('aria-hidden', 'true');
+    // Another span of time begins at its end again, and so do the words.
+    await tool.getByRole('radio', { name: 'Year', exact: true }).check();
+    await expect(time).toHaveAttribute('aria-valuetext', /^\d+ \w+ 20\d\d: \$4,000\.00$/);
+  });
+
   test('follows the price while somebody is there', async ({ visit }) => {
     let gold = GOLD;
     const page = await visit('finance/gold/', { answers: { ...everybody, 'api.gold-api.com': ({ pathname }) => ({ price: pathname.endsWith('XAU') ? gold : SILVER }) } });
@@ -76,7 +103,7 @@ test.describe('gold and silver', () => {
   test('says who knows the past, and when nobody does', async ({ visit }) => {
     const page = await visit('finance/gold/', { answers: everybody });
     const tool = page.locator('[data-finance=gold]');
-    await expect(tool).toContainText('Prices from gold-api.com, the chart from futures on Binance, which follow them closely, and exchange rates from the European Central Bank.');
+    await expect(tool).toContainText('Prices from gold-api.com, the chart from futures on Binance, which follow them closely, and exchange rates of 31 December from the European Central Bank.');
     await visit('finance/gold/', { answers: without('fapi.binance.com', 'api.frankfurter.dev'), fine: SILENCE });
     await expect(tool).toContainText('Prices from gold-api.com, the chart from a coin on Coinbase that stands for an ounce of gold in a vault, and exchange rates from Coinbase.');
     await expect(tool.locator('.chart path.line')).toHaveCount(1);
@@ -177,6 +204,18 @@ test.describe('the cycles', () => {
     await expect.poll(() => tool.locator('.chart path.line').last().getAttribute('d')).not.toBe(whole);
   });
 
+  test('tells a screen reader all four prices, and not only the day', async ({ visit }) => {
+    const page = await visit('finance/cycles/', { answers: everybody });
+    const tool = page.locator('[data-finance=cycles]');
+    await expect(tool.locator('.lines caption')).toHaveText('Today');
+    const time = tool.getByRole('slider', { name: 'Bitcoin and what it is worth to those who hold it, over time' });
+    const all = (['price', 'terminal', 'realized', 'balanced'] as const).map((id) => `${id === 'price' ? id : `${id} price`} ${dollars(TODAY[id], 0)}`).join(', ');
+    await expect(time).toHaveAttribute('aria-valuetext', new RegExp(`^\\d+ \\w+ 20\\d\\d: ${all.replaceAll('$', '\\$')}$`));
+    await time.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(time).toHaveAttribute('aria-valuetext', /: price \$\d\d,\d{3}, terminal price \$\d{3},\d{3}, realized price \$49,\d{3}, balanced price \$39,\d{3}$/);
+  });
+
   test('has a copy of its own, for when nobody answers', async ({ visit }) => {
     const page = await visit('finance/cycles/', { answers: without('bitview.space'), fine: SILENCE });
     const tool = page.locator('[data-finance=cycles]');
@@ -227,14 +266,14 @@ test.describe('savings over time', () => {
     for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
     await expect(tool.locator('caption')).toHaveText(later(1));
     await expect(tool.locator('.lines .number').nth(1)).toHaveText(euros(grown(1, 0.04), 0));
-    await expect(time).toHaveAttribute('aria-valuetext', `${later(1)}: ${euros(grown(1, 0.04), 0)}`);
+    await expect(time).toHaveAttribute('aria-valuetext', `${later(1)}: you put in ${euros(2200, 0)}, there is ${euros(grown(1, 0.04), 0)}, and that buys what ${euros(grown(1, 0.04) / 1.02, 0)} does today`);
   });
 
   test('says so when there is nothing to work with, and remembers the rest', async ({ visit }) => {
     const page = await visit('finance/savings/', { answers: everybody });
     const tool = page.locator(sheet);
     await tool.getByLabel('Every month').fill('a lot');
-    await expect(tool).toContainText('One of these numbers makes no sense to me.');
+    await expect(tool).toContainText('“Every month” should be a number from 0 to 10,000,000,000.');
     await expect(tool.getByLabel('Every month')).toHaveClass(/wrong/);
     await expect(tool.locator('.answer')).toBeHidden();
     await tool.getByLabel('Every month').fill('0');

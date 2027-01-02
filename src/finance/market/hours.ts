@@ -139,7 +139,12 @@ function lisbon(year: number): Days {
   return days;
 }
 
-const frankfurt = (year: number): Days => closed([...european(year), [on(year, 12, 24), 'Christmas Eve'], [on(year, 12, 31), 'New Year’s Eve']]);
+/** They stay at home on both eves, and leave early on the last day they are there. That is published for 2026, and a guess for the years after it. */
+function frankfurt(year: number): Days {
+  const eves: [Day, string][] = [[on(year, 12, 24), 'Christmas Eve'], [on(year, 12, 31), 'New Year’s Eve']];
+  const days = closed([...european(year), ...eves]);
+  return days.set(eve(on(year, 12, 31), days), { name: 'the last day before New Year', until: at(14) });
+}
 
 function tokyo(year: number): Days {
   // When day and night are equally long. That is how the law puts it, and this is good until 2099.

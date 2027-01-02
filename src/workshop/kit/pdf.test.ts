@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { bareJpeg } from './jpeg';
 import { layout, placed, printJpeg, printPng, SHEETS, writePdf, type Paper } from './pdf';
 
 const paper = (it: Partial<Paper> = {}): Paper => ({ size: 'picture', margin: 0, together: false, ...it });
@@ -50,7 +51,7 @@ describe('the file', () => {
     const pages = layout(prints.map((p) => ({ w: p.width, h: p.height })), paper({ size: 'a4' }));
     const file = Buffer.from(await writePdf(pages, prints).arrayBuffer());
     const text = file.toString('latin1');
-    expect(file.includes(Buffer.from(jpeg))).toBe(true);
+    expect(file.includes(Buffer.from(bareJpeg(jpeg)))).toBe(true);
     const table = Number(/startxref\n(\d+)/.exec(text)![1]);
     expect(text.slice(table, table + 4)).toBe('xref');
     const places = [...text.slice(table).matchAll(/^(\d{10}) 00000 n $/gm)].map((m) => Number(m[1]));

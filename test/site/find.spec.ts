@@ -1,14 +1,20 @@
 import type { Page } from '@playwright/test';
 import { DRAWER } from '../../src/library/plan';
-import { rooms } from './addresses';
+import { doors, inside, rooms } from './addresses';
 import { address, expect, land, PATIENT, rested, tab, test, touch } from './kit';
 import { ways, world } from './world';
 
 const field = (page: Page) => page.getByRole('combobox', { name: 'Find something in the house' });
 const fits = (page: Page) => page.getByRole('dialog', { name: 'Find something in the house' }).getByRole('option');
+/** What gets read out to whoever does not see the list. */
+const says = (page: Page) => page.getByRole('dialog', { name: 'Find something in the house' }).getByRole('status');
 /** The card catalogue in the library, and the magnifying glass that does the same everywhere else. */
 const catalogue = (page: Page) => page.locator('.here [data-spot=find]');
 const glass = (page: Page) => page.locator('.lookup');
+/** What one sees below the empty field: the fronts of the drawers, or the cards of the one that is open. */
+const fronts = (page: Page) => page.getByRole('group', { name: 'The drawers' }).getByRole('button');
+const front = (page: Page, name: string) => fronts(page).filter({ hasText: name });
+const cards = (page: Page) => page.getByRole('group', { name: 'The drawers' }).getByRole('link');
 /** How far the drawer of the catalogue is open, in metres. */
 const open = (page: Page) => page.evaluate(([x, y, z]) => {
   const { scene } = window.casa['rooms'].get('')!.stage;
@@ -29,6 +35,9 @@ test.describe('finding something in the house', () => {
     await page.keyboard.type('crop');
     await expect(fits(page).first()).toContainText('Crop');
     await expect(fits(page).first()).toContainText('the workshop');
+    // Whoever does not see the list hears where Enter leads, and everybody else sees a mark there.
+    await expect(says(page)).toHaveText(/^(One fits|\d to pick from)\. Enter opens Crop, in the workshop\.$/);
+    await expect(fits(page).first()).not.toHaveCSS('box-shadow', 'none');
     await page.keyboard.press('Enter');
     await land(page, 'workshop/crop');
     expect(address(page)).toBe('/workshop/crop/');
@@ -61,7 +70,11 @@ test.describe('finding something in the house', () => {
     await page.keyboard.press(await both(page));
     await field(page).fill('gol');
     await expect(field(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(says(page)).toHaveText(/^\d to pick from\. Enter opens /);
     await page.keyboard.press('ArrowDown');
+    // From here on, Enter means the one that the arrows are on.
+    await expect(says(page)).toBeEmpty();
+    await expect(fits(page).first()).toHaveCSS('box-shadow', 'none');
     await page.keyboard.press('ArrowDown');
     await expect(field(page)).toHaveAttribute('aria-activedescendant', /-1$/);
     // With another letter there is another list, and nobody has picked anything from that.
@@ -194,6 +207,8 @@ test.describe('finding something in the house', () => {
     await page.keyboard.press('/');
     await page.keyboard.type('zebra');
     await expect(page.getByText('There is nothing like that in here yet.')).toBeVisible();
+    await expect(says(page)).toHaveText('There is nothing like that in here yet.');
+    await expect(field(page)).toHaveAttribute('aria-expanded', 'false');
     await page.keyboard.press('Enter');
     await expect(field(page)).toBeVisible();
   });
@@ -262,6 +277,105 @@ test.describe('finding something in the house', () => {
     });
   });
 
+});
+
+test.describe('leafing through the card catalogue', () => {
+  test('leads to Crop without a single letter', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit();
+    await page.keyboard.press('/');
+    await expect(front(page, 'Workshop')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await expect(front(page, 'Workshop')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(front(page, 'Workshop')).toHaveAttribute('aria-expanded', 'true');
+    await expect(fronts(page)).toHaveCount(1);
+    const crop = cards(page).filter({ hasText: /^Crop/ });
+    await expect(crop).toContainText('Cut a picture to size.');
+    const before = (await cards(page).allInnerTexts()).findIndex((it) => it.startsWith('Crop'));
+    for (let i = 0; i <= before; i++) await page.keyboard.press('ArrowDown');
+    await expect(crop).toBeFocused();
+    await page.keyboard.press('Enter');
+    await land(page, 'workshop/crop');
+    await expect(field(page)).toBeHidden();
+  });
+
+  test('shows every room, and says nothing about the one that wants to be found', async ({ visit }) => {
+    const page = await visit();
+    await touch(page, 'find');
+    // One for each door, one for the library, and one for the exercises.
+    await expect(fronts(page)).toHaveCount(doors.length + 2);
+    const names = await fronts(page).allInnerTexts();
+    const seen: string[] = [];
+    for (const name of names) {
+      await front(page, name).click();
+      await expect(front(page, name)).toHaveAttribute('aria-expanded', 'true');
+      for (const it of await cards(page).all()) seen.push(`${await it.getAttribute('href')} ${await it.innerText()}`);
+      await page.getByRole('button', { name: 'All the drawers' }).click();
+      await expect(fronts(page)).toHaveCount(names.length);
+      await expect(front(page, name)).toBeFocused();
+    }
+    for (const room of doors) for (const { id } of inside[room as keyof typeof inside]) expect(seen.filter((it) => it.startsWith(`/${room}/${id}/ `)), `${room}/${id}`).toHaveLength(1);
+    expect(seen.filter((it) => /backroom|back room/i.test(it))).toEqual([]);
+    // Whoever knows its name still gets there.
+    await field(page).fill('the back room');
+    await expect(fits(page).first()).toContainText('The back room');
+  });
+
+  test('goes one step back at a time, and makes room for whoever writes something', async ({ visit }) => {
+    const page = await visit('gym/');
+    await page.keyboard.press('/');
+    await expect(front(page, 'Workshop')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await expect(front(page, 'Gym')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await expect(cards(page).last()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(front(page, 'Gym')).toBeFocused();
+    await expect(cards(page)).toHaveCount(0);
+    await page.keyboard.press('ArrowUp');
+    await expect(field(page)).toBeFocused();
+    // What fits is more important than the drawers.
+    await page.keyboard.type('crop');
+    await expect(fits(page).first()).toContainText('Crop');
+    await expect(fronts(page)).toHaveCount(0);
+    await field(page).fill('');
+    await front(page, 'Exercises').click();
+    await expect(cards(page).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(field(page)).toBeHidden();
+    expect(address(page)).toBe('/gym/');
+    // All of them are shut again for whoever comes next.
+    await page.keyboard.press('/');
+    await front(page, 'Exercises').click();
+    await page.getByRole('button', { name: 'Never mind' }).click();
+    await page.keyboard.press('/');
+    await expect(fronts(page)).toHaveCount(doors.length + 2);
+  });
+
+  for (const [name, width, height] of [['small phone', 320, 568], ['phone', 390, 664], ['phone on its side', 667, 375]] as const) {
+    test.describe(`on a ${name}`, () => {
+      test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+      test('needs no more than the window', async ({ visit }) => {
+        const page = await visit();
+        await touch(page, 'find');
+        await expect(front(page, 'Exercises')).toBeVisible();
+        const away = page.getByRole('button', { name: 'Never mind' });
+        for (const it of [...(await fronts(page).all()), away]) await expect(it).toBeInViewport({ ratio: 1 });
+        // A thumb needs some room.
+        for (const it of await fronts(page).all()) expect((await it.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        // The drawer with the most in it.
+        await front(page, 'Exercises').tap();
+        await expect(cards(page).first()).toBeInViewport({ ratio: 1 });
+        for (const it of [away, page.getByRole('button', { name: 'All the drawers' })]) await expect(it).toBeInViewport({ ratio: 1 });
+        await cards(page).filter({ hasText: 'Wall sit' }).tap();
+        await land(page, 'gym/exercises');
+        await expect(page.locator('[data-gym=exercises] .move.open')).toContainText('Wall sit');
+      });
+    });
+  }
 });
 
 test.describe('the card catalogue in the library', () => {

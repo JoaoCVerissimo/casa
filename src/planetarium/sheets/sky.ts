@@ -184,7 +184,10 @@ export function mount({ body, tell }: Desk<News['sky']>): Told {
 
   const KINDS: Record<Thing['kind'], string> = { planet: 'Solar system', figure: 'Constellation', star: 'Star' };
   const find = finder('Find something', 'Orion, Saturn, the Big Dipper', {
-    look: async (text) => (await things()).find(text).map((it) => ({ says: [h('span', null, it.kind === 'figure' ? called(it.figure) : it.name), h('small', null, KINDS[it.kind])], take: () => open(it, true) })),
+    look: async (text) => (await things()).find(text).map((it) => {
+      const name = it.kind === 'figure' ? called(it.figure) : it.name;
+      return { says: [h('span', null, name), h('small', null, KINDS[it.kind])], does: `shows ${name}`, take: () => open(it, true) };
+    }),
     none: 'Nothing up there is called that. Only the brightest stars have a name.',
     ready: () => void things().catch(() => undefined),
   });

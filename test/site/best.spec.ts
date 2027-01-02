@@ -2,9 +2,10 @@ import type { Page } from '@playwright/test';
 import { solve } from '../../src/games/patience/solve';
 import { dayOf, dealOfDay } from '../../src/games/patience/today';
 import { clear } from '../pool';
+import { onlyAsks, REAL } from './house';
 import { expect, PATIENT, SILENCE, test } from './kit';
 
-/** The lists of the best in the games room. The house at home plays everything again, the way the real one does. */
+/** The lists of the best in the games room. The house at home plays everything again, the way the real one does. There, nobody in here gets on a list, see `onlyAsks`. */
 const sheet = (page: Page) => page.locator('[data-games].here');
 const list = (page: Page) => sheet(page).locator('.best');
 const says = (page: Page) => list(page).getByRole('status');
@@ -44,6 +45,19 @@ test.describe('the list of the best', () => {
     await sign(page, 'EVA');
     await expect(list(page).getByRole('alert')).toHaveText('I have played it again, and it came out differently. So it cannot go on the list.');
     await expect(list(page).getByRole('listitem').filter({ hasText: 'EVA' })).toHaveCount(0);
+  });
+
+  test('never has anybody on it who is only made up for a round through the real house', { tag: '@core' }, async ({ visit, page, request }) => {
+    test.skip(REAL, 'Somebody real may have the same three letters.');
+    await onlyAsks(page.context());
+    const strokes = clear(0.0113);
+    await cleared(page, strokes);
+    await visit('games/pool/');
+    await sign(page, 'ZOE');
+    await expect(list(page).locator('[aria-current]')).toHaveText(`ZOE ${strokes.length}`);
+    await page.reload();
+    await expect(says(page)).toHaveText('You are number 1.');
+    expect(await (await request.get('/api/scores/?board=pool')).text()).not.toContain('ZOE');
   });
 
   test('of the day is for the same cards everybody has', { tag: '@core' }, async ({ visit, page }) => {

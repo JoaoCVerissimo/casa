@@ -746,7 +746,7 @@ NYSE:KR	Kroger
 NYSE:MFG	Mizuho Financial Group
 NYSE:TRV	Travelers Companies
 NASDAQ:CHKP	Check Point
-NASDAQ:FLEX	Flex		*
+NASDAQ:FLEX	Flex
 NASDAQ:KMB	Kimberly-Clark
 NASDAQ:NTAP	NetApp
 NASDAQ:PCAR	PACCAR

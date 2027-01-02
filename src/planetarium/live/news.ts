@@ -20,9 +20,18 @@ export interface Theirs {
   published_at?: string | null;
 }
 
+/** What belongs to the universe. Each of them may have an s at the end. */
+const SKY = ['telescope', 'galaxy', 'galaxies', 'black hole', 'exoplanet', 'asteroid', 'comet', 'nebula', 'nebulae', 'supernova', 'supernovae', 'cosmic', 'moon', 'mars', 'planet', 'eclipse', 'meteor', 'meteorite', 'star'];
+const WHOLE = new RegExp(`\\b(?:${SKY.join('|')})s?\\b`, 'i');
+/**
+ * Whether a title is about the universe. Whoever gathers the news looks for letters and not for words: with "star" they also
+ * find Starlink and every startup, and with "mars" a Tim Marshall.
+ */
+export const universal = ({ title }: Pick<Story, 'title'>): boolean => WHOLE.test(title);
+
 export const TOPICS = {
   all: '',
-  sky: '&title_contains_one=telescope,galaxy,galaxies,black%20hole,exoplanet,asteroid,comet,nebula,supernova,cosmic,moon,mars,planet,eclipse,meteor,star%20',
+  sky: `&title_contains_one=${SKY.map(encodeURIComponent).join(',')}`,
   spacex: '&title_contains_one=spacex,starship,falcon,starlink,dragon',
   nasa: '&title_contains_one=nasa,artemis,orion,sls',
 } as const;
@@ -44,5 +53,10 @@ export function tidy(all: readonly Theirs[]): Story[] {
   });
 }
 
+/** How many of them are in the paper, and how many it takes to find as many about the universe: more than a third of those are about rockets. */
+const [MANY, MORE] = [14, 40];
 export const news = (topic: Topic = 'all'): Promise<Kept<Story[]>> =>
-  sparing(`news ${topic} 1`, 20, async () => tidy((await ask<{ results: Theirs[] }>(`${HOST}?limit=14${TOPICS[topic]}`, 15)).results));
+  sparing(`news ${topic} 2`, 20, async () => {
+    const all = tidy((await ask<{ results: Theirs[] }>(`${HOST}?limit=${topic === 'sky' ? MORE : MANY}${TOPICS[topic]}`, 15)).results);
+    return topic === 'sky' ? all.filter(universal).slice(0, MANY) : all;
+  });

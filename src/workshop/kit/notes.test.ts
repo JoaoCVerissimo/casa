@@ -6,7 +6,7 @@ import { mainColours } from './colours';
 import { facts } from './facts';
 import { join } from './jpeg';
 import { kindOf } from './kind';
-import { cameraName, dated, everything, inDegrees, know, sections, story, telling, timed, towards, when } from './notes';
+import { cameraName, dated, doubt, everything, inDegrees, know, sections, story, telling, timed, towards, when } from './notes';
 
 const plate = (w: number, h: number, channels: 3 | 4 = 3) => sharp({ create: { width: w, height: h, channels, background: channels === 4 ? { r: 200, g: 90, b: 30, alpha: 0.5 } : '#c85a1e' } });
 const u8 = (b: Buffer) => new Uint8Array(b);
@@ -38,6 +38,28 @@ describe('what a picture is made of', () => {
   it('notices what comes after the end', async () => {
     const zip = zipSync({ 'a.txt': strToU8('hello') });
     for (const b of [await plate(9, 9).jpeg().toBuffer(), await plate(9, 9).png().toBuffer(), await plate(9, 9).gif().toBuffer(), await plate(9, 9).webp().toBuffer()]) expect(about(join([u8(b), zip])).end).toBe(b.length);
+  });
+  it('notices when its end is missing, and does not say so about a whole one', async () => {
+    const film = () => sharp(Buffer.alloc(30 * 60 * 3, 90), { raw: { width: 30, height: 60, channels: 3, pageHeight: 20 } });
+    const noise = () => sharp(Uint8Array.from({ length: 300 * 200 * 3 }, (_, i) => (i * i * 31) >> 5), { raw: { width: 300, height: 200, channels: 3 } });
+    const all = {
+      jpeg: await noise().withExif({ IFD0: { Make: 'Casa' } }).jpeg().toBuffer(), layers: await noise().jpeg({ progressive: true }).toBuffer(), png: await noise().png().toBuffer(), webp: await noise().webp().toBuffer(),
+      gif: await noise().gif().toBuffer(), film: await film().gif({ delay: [100, 200, 300] }).toBuffer(), moving: await film().webp({ delay: [100, 200, 300] }).toBuffer(),
+      avif: await noise().avif().toBuffer(), tiff: await noise().tiff({ compression: 'lzw' }).toBuffer(), tiles: await noise().tiff({ compression: 'deflate', tile: true }).toBuffer(),
+    };
+    const zip = zipSync({ 'a.txt': strToU8('hello') });
+    for (const [name, b] of Object.entries(all)) {
+      expect(about(u8(b)).cut, name).toBe(false);
+      // What somebody has put behind it does not make it half a picture.
+      expect(about(join([u8(b), zip])).cut, name).toBe(false);
+      for (const part of [0.1, 0.6, 0.9, 0.999]) expect(about(u8(b.subarray(0, Math.max(40, Math.floor(b.length * part))))), `${name}, ${part * 100}%`).toMatchObject({ cut: true, end: null });
+      // The last byte of a TIFF need not have anything to do with the picture.
+      if (!name.startsWith('ti')) expect(about(u8(b.subarray(0, -1))).cut, name).toBe(true);
+    }
+    // Some PNGs are broken in the middle, and that is something else.
+    const odd = u8(all.png).slice();
+    odd.fill(1, 33, 41);
+    expect(about(odd).cut).toBe(false);
   });
   it('does not mind when half of it is missing', async () => {
     for (const b of [await plate(300, 200).jpeg().toBuffer(), await plate(300, 200, 4).avif().toBuffer(), await plate(300, 200).tiff().toBuffer(), await plate(30, 20).gif().toBuffer()]) for (let n = 12; n < b.length; n += 37) expect(() => about(u8(b.subarray(0, n)))).not.toThrow();
@@ -71,6 +93,16 @@ describe('what a picture says', () => {
     const tags = ExifReader.load(u8(await plate(30, 20).png().toBuffer()).buffer, { expanded: true });
     expect(sections(tags, know(tags))).toEqual([]);
     expect(story(know(tags), { drawing: false, name: 'a.png', extra: 0, notes: 0 })[0]).toContain('keeps everything to itself');
+  });
+  it('does not promise that the original has no place, if a phone may have taken it out', async () => {
+    const tags = ExifReader.load(u8(await plate(30, 20).jpeg().toBuffer()).buffer, { expanded: true });
+    const [none, phone] = [know(tags), { phone: true, apple: false }];
+    expect(doubt(none, 'jpeg', phone)).toMatch(/the original may still know where that was\.$/);
+    expect(doubt(none, 'heic', { phone: true, apple: true })).toContain('On an iPhone there is a switch for it');
+    // With a mouse there is no phone in between, a place that is there has not been taken out, and nobody takes one out of a drawing.
+    expect(doubt(none, 'jpeg', { phone: false, apple: true })).toBe('');
+    expect(doubt({ ...none, place: { lat: 38.7, lon: -9.1 } }, 'jpeg', phone)).toBe('');
+    for (const kind of ['png', 'svg', 'webp']) expect(doubt(none, kind, phone)).toBe('');
   });
   it('spells names, dates and places', () => {
     expect(cameraName('Canon', 'Canon EOS R5')).toBe('Canon EOS R5');

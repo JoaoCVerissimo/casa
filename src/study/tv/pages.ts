@@ -355,15 +355,19 @@ projects.forEach((p, i) => {
 page(450, 'Writing', [key('Paper', links.paper), key('Article', links.article), key('Projects', 400), key('Index', 100)], (s) => {
   masthead(s, 'WRITING', WHITE, MAGENTA);
   const paper = chapters.find((c) => c.id === 'paper')!;
-  s.put(6, 1, 'Spotting attacks from behaviour', YELLOW, { tall: true, go: links.paper });
-  let row = s.flow(8, paper.story, WHITE);
-  s.put(row, 1, 'March 2022. Red key to read', RED, { go: links.paper });
+  let row = s.flow(6, paper.printed!, YELLOW, { tall: true, go: links.paper });
+  s.put(row, 1, paper.place, CYAN);
+  row = s.flow(row + 2, paper.story, WHITE);
+  s.put(row + 1, 1, 'March 2022. Red key to read', RED, { go: links.paper });
+  s.say('p', `${paper.printed}. ${paper.place}.`);
   s.say('p', paper.story);
   s.say('p', 'Read the paper', links.paper);
+}, (s) => {
+  masthead(s, 'WRITING', WHITE, MAGENTA);
   const article = writing[0];
-  row = s.put(row + 2, 1, article.title.split(',')[0]!, YELLOW, { tall: true, go: article.url }) && row + 4;
-  row = s.flow(row, article.line, WHITE);
-  s.put(row, 1, 'October 2024. Green key to read', GREEN, { go: article.url });
+  s.put(6, 1, article.title.split(',')[0]!, YELLOW, { tall: true, go: article.url });
+  const row = s.flow(8, article.line, WHITE);
+  s.put(row + 1, 1, 'October 2024. Green key to read', GREEN, { go: article.url });
   s.say('p', article.line);
   s.say('p', 'Read the article', article.url);
 });

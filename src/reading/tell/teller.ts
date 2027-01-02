@@ -35,8 +35,10 @@ export class Teller {
   word: Span | null = null;
   /** Everybody in this computer who can read this book. */
   voices: Who[] = [];
-  /** False until the computer has said which voices it has. */
+  /** False until it is clear which voices there are, or at least that one of them may read this. */
   asked = false;
+  /** The browser has had its time to think. */
+  private thought = false;
 
   private kept = keep('teller', { speed: 1, volume: 0.9, by: {} as Record<string, 'person' | 'voice'>, voice: {} as Record<string, string> }, 'reading');
   private listeners = new Set<(news: News) => void>();
@@ -76,19 +78,22 @@ export class Teller {
 
   private late = 0;
   private ask(): void {
-    clearTimeout(this.late);
     const { volume } = this;
     if (!volume || volume.sound || volume.scanned) return;
     const all = globalThis.speechSynthesis?.getVoices() ?? [];
     this.voices = speakers(all, volume.lang || 'en');
-    this.asked = !!all.length || !globalThis.speechSynthesis;
+    const { voice } = this;
+    // The voices from the internet can be there before the ones that live here. Nobody gets asked about those too early.
+    this.asked = this.thought || !globalThis.speechSynthesis || (voice ? this.may(voice) : !!all.length);
     if (!this.asked) {
-      this.late = window.setTimeout(() => {
-        this.asked = true;
-        this.tell('state');
+      this.late ||= window.setTimeout(() => {
+        this.thought = true;
+        this.ask();
       }, THINKS);
     }
-    this.tell('state');
+    // Somebody has pressed Play before anybody knew.
+    if (this.asked && this.on && !this.reads) this.play();
+    else this.tell('state');
   }
 
   /* Who reads --------------------------------------------------------------------------------- */
@@ -108,24 +113,45 @@ export class Teller {
   private get tongue(): string {
     return (this.volume?.lang || 'en').slice(0, 2).toLowerCase();
   }
+  /** A voice that lives somewhere else gets the text of the book. So it only reads if somebody has picked it for this language. */
+  private may(who: Who): boolean {
+    return !who.far || this.kept.voice[this.tongue] === who.id;
+  }
+  /** Whoever could read this one, but only over the internet, and nobody has said yet that it may. */
+  get asks(): Who | null {
+    const { voice } = this;
+    return this.asked && !this.person && voice && !this.may(voice) ? voice : null;
+  }
+  /** Somebody has read what that means, and wants to hear it. */
+  agree(): void {
+    const { asks } = this;
+    if (!asks) return;
+    this.by(asks.id);
+    this.play();
+  }
   /** Lets somebody else read, from where it is. */
   by(who: 'person' | string): void {
     if (!this.volume) return;
     const person = who === 'person' && this.recorded;
-    if (!person && who !== 'person') this.kept.voice = { ...this.kept.voice, [this.tongue]: who };
+    if (!person && who !== 'person') {
+      this.kept.voice = { ...this.kept.voice, [this.tongue]: who };
+      this.asked = true;
+    }
     this.kept.by = { ...this.kept.by, [this.volume.id]: person ? 'person' : 'voice' };
+    this.problem = '';
     const { on } = this;
     this.hush();
     if (on) this.play();
     else this.tell('state');
   }
-  /** Why nobody can read this one, or nothing if somebody can. */
+  /** Why nobody can read this one, or not yet. Nothing if somebody can. */
   get mute(): string {
     const { volume } = this;
     if (!volume) return '';
     if (volume.scanned) return 'These are pictures of pages. There are no letters in them that anybody could read aloud.';
-    if (this.person || !this.asked || this.voices.length) return '';
+    if (this.person || !this.asked || (this.voices.length && !this.asks)) return '';
     const name = new Intl.DisplayNames('en', { type: 'language' }).of(volume.lang || 'en');
+    if (this.asks) return `Only a voice from the internet can read ${name} here, and whoever made it gets the text.`;
     return globalThis.speechSynthesis ? `This computer has no voice for ${name}. Its settings have some to choose from.` : 'This browser cannot read aloud.';
   }
 
@@ -155,6 +181,7 @@ export class Teller {
     const { volume } = this;
     if (!volume) return;
     if (this.mute) {
+      this.on = this.waiting = false;
       this.problem = this.mute;
       return this.tell('state');
     }
@@ -164,7 +191,10 @@ export class Teller {
     this.letter = to >= end - 1 ? volume.start : Math.max(0, to);
     this.problem = '';
     this.on = this.waiting = true;
+    // Without one of its voices, a browser takes whichever it likes, and that one may live anywhere.
+    if (!this.person && !this.asked) return this.tell('state');
     this.reads ??= this.reader(volume);
+    if (this.reads instanceof Voice) this.reads.who = this.voice;
     this.reads.speed = this.kept.speed;
     this.reads.volume = this.kept.volume ** 2;
     this.reads.play(this.letter);
@@ -365,9 +395,7 @@ export class Teller {
       tape.halted = () => mine() && this.pause();
       it = tape;
     } else {
-      const voice = new Voice(speechSynthesis, (text) => new SpeechSynthesisUtterance(text), says, volume.chapters, volume.at, volume.lang);
-      voice.who = this.voice;
-      it = voice;
+      it = new Voice(speechSynthesis, (text) => new SpeechSynthesisUtterance(text), says, volume.chapters, volume.at, volume.lang);
     }
     it.until = this.stops;
     return it;

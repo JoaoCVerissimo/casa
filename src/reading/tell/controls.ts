@@ -1,4 +1,4 @@
-import { choice, field, h, tick } from '../../casa/dom';
+import { choice, field, h, key, tick } from '../../casa/dom';
 import { weather } from '../weather';
 import { SPEEDS, teller } from './teller';
 
@@ -16,7 +16,21 @@ function better(): string {
   return '';
 }
 
-export function controls(): HTMLElement {
+/** The key that lets a voice from the internet read. It is only there if nobody else can. */
+export function consent(then: () => void): HTMLElement {
+  const it = h('div', { class: 'row' }, key('Let it read over the internet', () => {
+    teller.agree();
+    // The key goes away, and whoever has pressed it on a keyboard should not get lost.
+    then();
+  }));
+  const write = () => (it.hidden = !teller.asks);
+  teller.listen((news) => news === 'state' && write());
+  write();
+  return it;
+}
+
+/** `asks` is false where that key is somewhere else already. */
+export function controls(asks = true): HTMLElement {
   const who = h('select', { onchange: () => teller.by(who.value) });
   const hint = h('small');
   const whose = field('Who reads', who, null);
@@ -48,5 +62,6 @@ export function controls(): HTMLElement {
   };
   teller.listen((news) => news === 'state' && write());
   write();
-  return h('div', { class: 'stack listening' }, whose, pace.el, field('How loud', loud), nap.el, sounds);
+  const all: HTMLElement = h('div', { class: 'stack listening', tabIndex: -1 }, whose, asks && consent(() => all.focus()), pace.el, field('How loud', loud), nap.el, sounds);
+  return all;
 }

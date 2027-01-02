@@ -1,6 +1,10 @@
-/** Finds whatever there is in the house, from wherever somebody stands: one key, a few letters, and they are there. */
+/**
+ * Finds whatever there is in the house, from wherever somebody stands: one key, a few letters, and they are there. Whoever
+ * does not know what to write leafs through the drawers.
+ */
 import type { Casa } from './casa';
-import { follow, h } from './dom';
+import { follow, h, type Kid } from './dom';
+import { chest } from './drawers';
 import { finder } from './finder';
 import { everything, look } from './things';
 
@@ -17,10 +21,13 @@ export function seek(root: HTMLElement, casa: Pick<Casa, 'seeking' | 'next'>): v
     casa.next();
   };
 
+  function link(to: string, ...says: Kid[]): HTMLAnchorElement {
+    const out = to.startsWith('https:');
+    return h('a', { href: out ? to : base + to, ...(out && { target: '_blank', rel: 'noopener' }) }, says);
+  }
   function go(to: string): void {
     box?.close();
-    const out = to.startsWith('https:');
-    const a = h('a', { href: out ? to : base + to, ...(out && { target: '_blank', rel: 'noopener' }) });
+    const a = link(to);
     // Whoever is there already stays there. But they may have closed or left what they are looking for again.
     if (a.pathname === location.pathname && a.origin === location.origin && !a.hash) return;
     if (a.href === location.href) return void dispatchEvent(new HashChangeEvent('hashchange'));
@@ -29,16 +36,30 @@ export function seek(root: HTMLElement, casa: Pick<Casa, 'seeking' | 'next'>): v
 
   function build(): HTMLDialogElement {
     const field = finder('Find something in the house', 'Crop, chess, squat …', {
-      ready: () => void all().catch(() => undefined),
+      ready: () => void all().then(leaf.stock).catch(() => undefined),
       look: async (text) => look(await all(), text, innerHeight < 620 ? 5 : 8).map(({ to, name, where }) => ({
         says: [h('span', null, name), h('small', null, where)],
+        does: `opens ${name}, ${where.startsWith('the ') ? `in ${where}` : where}`,
         take: () => go(to),
       })),
       none: 'There is nothing like that in here yet.',
       alone: true,
     });
-    const it = h('dialog', { class: 'sheet seek', 'aria-label': 'Find something in the house' }, field,
-      h('div', { class: 'row' }, h('p', { class: 'source' }, 'Rooms, tools, games, books, records, projects and exercises.'), h('button', { type: 'button', class: 'key quiet', onclick: () => it.close() }, 'Never mind')));
+    const leaf = chest(field.querySelector('input')!, ({ to, name, where, text }) => {
+      // On every card of a drawer that says so already, it would only be in the way.
+      const a = link(to, h('span', null, name), where !== 'an exercise' && h('small', null, text || where));
+      a.addEventListener('click', (e) => {
+        // Whoever wants it in a window of its own gets that from the browser.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        go(to);
+      });
+      return a;
+    });
+    const it = h('dialog', { class: 'sheet seek', 'aria-label': 'Find something in the house' }, field, leaf.el,
+      h('div', { class: 'row' }, leaf.back, h('p', { class: 'source' }, 'Rooms, tools, games, books, records, projects and exercises.'), h('button', { type: 'button', class: 'key quiet', onclick: () => it.close() }, 'Never mind')));
+    // First back to all the drawers, and only then out of here.
+    it.addEventListener('keydown', (e) => e.key === 'Escape' && leaf.shut() && e.preventDefault());
     // Next to it is out of it.
     it.addEventListener('click', (e) => e.target === it && it.close());
     // The next time begins with an empty field.

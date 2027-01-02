@@ -12,6 +12,7 @@ import { EXERCISES } from '../gym/training/exercises';
 import { sheets as kitchen } from '../kitchen/pages';
 import { HOUSE } from '../kitchen/recipes/house';
 import { things as library } from '../library/pages';
+import { texts } from '../library/texts';
 import { plainly } from '../lib/search';
 import { ALBUMS } from '../music/records';
 import { sheets as music } from '../music/pages';
@@ -98,7 +99,10 @@ export const ALSO: Record<string, string> = {
   'study/tv/': 'teletext ceefax tv remote',
 };
 
-const thing = (to: string, name: string, where: string, more = ''): Line => [to, name, where, `${ALSO[to] ?? ''} ${more}`.trim()];
+const thing = (to: string, name: string, where: string, more = '', text = ''): Line => {
+  const words = `${ALSO[to] ?? ''} ${more}`.trim();
+  return text ? [to, name, where, words, text] : [to, name, where, words];
+};
 /** A name in plain letters, to be found by. */
 const plain = (...names: (string | undefined)[]) => plainly(names.join(' '));
 
@@ -107,12 +111,12 @@ const called: Record<string, string> = { ...Object.fromEntries(library.map(({ id
 
 export const EVERYTHING: readonly Line[] = [
   // What is well known comes first. That counts when two of them fit equally well.
-  ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, ['rules', 'key', 'paper'].includes(it.id) ? 'the library' : 'a room'))),
+  ...library.map((it) => ('out' in it ? thing(it.out, it.label, 'another house') : thing(`${it.id}/`, it.label, ['rules', 'key', 'paper'].includes(it.id) ? 'the library' : 'a room', '', (texts as Record<string, string>)[it.id]))),
   thing('', 'The library', 'a room'),
   thing('rules/#pace', 'How well it runs', 'the house rules'),
   // Nobody finds this one by looking around in the library. Whoever knows its name may as well be let in.
   thing('backroom/', 'The back room', 'behind the games room'),
-  ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!))),
+  ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name, text }) => thing(`${room}/${id}/`, name, called[room]!, plain(id), text))),
   ...BOOKS.map((b) => thing(`reading/book/#${b.id}`, b.title, `a book by ${b.author}`, plain(b.author, b.by, b.more))),
   ...ALBUMS.map((a) => thing(`music/player/#${a.id}`, a.title, 'a record', plain(a.artist))),
   ...PIECES.map((p) => thing(`music/piano/#${p.id}`, p.title, 'a piece for the piano', plain(p.composer, 'piano'))),

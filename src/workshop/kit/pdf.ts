@@ -1,4 +1,4 @@
-import { jpegInfo } from './jpeg';
+import { jpegInfo, plainParts } from './jpeg';
 import { chunks, deflate, pngInfo, profileOf, samples } from './png';
 
 /** Points, 72 to an inch, the way PDF counts. */
@@ -92,15 +92,16 @@ export interface Print {
   mask?: { dict: string; data: Uint8Array };
 }
 
-/** A JPEG goes in as it is, bit by bit. */
+/** A JPEG goes in as it is, bit by bit. Only its notes stay behind: a PDF does not read them, but whoever gets it can. */
 export function printJpeg(b: Uint8Array, file: Blob): Print | null {
   const it = jpegInfo(b);
   if (!it || it.bits !== 8) return null;
   const space = it.channels === 1 ? 'Gray' : it.channels === 4 ? 'CMYK' : 'RGB';
+  const data = new Blob(plainParts(b).map(([from, to]) => file.slice(from, to)));
   return {
-    width: it.width, height: it.height, turn: it.turn, size: it.end,
+    width: it.width, height: it.height, turn: it.turn, size: data.size,
     dict: `/ColorSpace /Device${space} /BitsPerComponent 8 /Filter /DCTDecode${it.channels === 4 && it.adobe ? ' /Decode [1 0 1 0 1 0 1 0]' : ''}`,
-    data: file.slice(0, it.end),
+    data,
     profile: it.profile ? { data: it.profile, channels: it.channels } : undefined,
   };
 }

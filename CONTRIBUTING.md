@@ -153,7 +153,7 @@ A book that still belongs to somebody can have a place on the shelf, but there c
 
 A tool is something on a bench in the workshop, and a sheet of paper next to it that does the work.
 
-1. **Its name.** Give it a line in `src/workshop/tools.ts`. That gives it a page, `/workshop/<id>/`, and a link in the workshop.
+1. **Its name.** Give it a line in `src/workshop/tools.ts`. That gives it a page, `/workshop/<id>/`, and a link in the workshop. What search engines show of that page says that nothing leaves the computer. If sending something is what the tool is for, its name belongs in `SENDS` in the same file, and then it doesn't.
 2. **What it does.** `src/workshop/tools/<id>.ts` exports `mount({ body, tell })` and fills the sheet. It only gets loaded when somebody picks the tool up. Tell `src/workshop/desk.ts` where it is.
 3. **What it looks like.** `src/workshop/things/<id>.ts` builds the thing. Its place is in `SPOTS` in `src/workshop/plan.ts`, and `src/workshop/things/index.ts` has to know it.
 4. **The light on it.** `pnpm bake workshop`, then `pnpm postcards workshop`.
@@ -162,7 +162,7 @@ A tool is something on a bench in the workshop, and a sheet of paper next to it 
 
 `random.ts` is the smallest one, in both folders, and a good one to copy.
 
-What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `src/casa/chart.ts` draws a chart. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a progress bar, password fields, workers, and everything about pictures and films.
+What helps: `src/casa/dom.ts` makes elements, buttons, choices and fields, and `amiss` in there says in words what is wrong with one. `src/casa/chart.ts` draws a chart. `src/casa/drops.ts` takes files, however somebody brings them. `src/workshop/kit/` has a progress bar, password fields, workers, and everything about pictures and films.
 
 A tool about money works the same way, but it belongs in `src/finance/`: its name is in `pages.ts`, the sheet in `sheets/`, the thing in `things/`, and prices come from `market/`.
 

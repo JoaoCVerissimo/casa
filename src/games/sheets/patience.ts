@@ -20,9 +20,16 @@ export function mount({ body }: Desk): Hand {
   }, true);
   const help = key('Give me a hint', () => {
     open();
-    game.help();
+    void game.help();
     toTable(body);
   }, true);
+  const rewind = key('Go back to there', () => {
+    open();
+    game.rewind();
+    // The button is gone now, and whoever was on it should not have to begin at the top again.
+    help.focus({ preventScroll: true });
+    toTable(body);
+  });
   const finish = key('Put the rest home', () => {
     open();
     game.finish();
@@ -107,6 +114,7 @@ export function mount({ body }: Desk): Hand {
     back.disabled = !game.moves || game.won || game.finishing;
     help.disabled = game.won || game.finishing;
     finish.hidden = !game.open || game.finishing;
+    rewind.hidden = !game.ago;
     cards.value = game.day ? 'today' : 'any';
     draw.el.hidden = !!game.day;
     if (day === game.day) best.show();
@@ -117,7 +125,7 @@ export function mount({ body }: Desk): Hand {
     }
   };
 
-  body.append(status, figures, board, h('div', { class: 'row' }, finish, back, help, again), cards.el, best.el, draw.el, sound.el,
+  body.append(status, figures, board, h('div', { class: 'row' }, finish, rewind, back, help, again), cards.el, best.el, draw.el, sound.el,
     h('p', { class: 'source' }, 'A card goes onto the next higher one of the other colour. At home, each suit begins with its ace. Only a king may go into a gap.'),
     keys([['Tab', 'to the cards, and on to the rest'], ['← →', 'from pile to pile'], ['↑ ↓', 'more cards of a pile, or fewer'], ['Enter', 'picks them up, and puts them down. Twice sends them where they help']]));
   game.hear(show);

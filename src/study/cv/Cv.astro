@@ -65,7 +65,7 @@ const home = Astro.site?.href;
 
     <h3>Published</h3>
     <ul class="list">
-      <li><b><a href={links.paper}>{paper.place}</a></b>, {month(paper.from)}. {paper.facts[1]}. {paper.facts[0]}, {paper.facts[2]!.charAt(0).toLowerCase()}{paper.facts[2]!.slice(1)}.</li>
+      <li><b><a href={links.paper}>{paper.printed}</a></b>, {paper.place}, {month(paper.from)}, {bare(links.paper)}. {paper.facts[1]}. {paper.facts[0]}, {paper.facts[2]!.charAt(0).toLowerCase()}{paper.facts[2]!.slice(1)}.</li>
       {writing.map((w) => <li><b><a href={w.url}>{w.title}</a></b>, {w.where}, {w.when}. {w.line}</li>)}
     </ul>
 

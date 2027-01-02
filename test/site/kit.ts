@@ -1,6 +1,7 @@
 import { expect, test as plain, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { letIn } from '../door';
+import { onlyAsks, REAL } from './house';
 
 export { expect };
 
@@ -143,6 +144,7 @@ async function guide(page: Page, context: BrowserContext, baseURL: string, wrong
   // Whoever answers for others like this has Chrome keep nothing any more, so it would send for the picture in its tab at
   // every step. A round through the real house did that several times a second, and Vercel took it for an attack.
   await context.route(`${home}/favicon.svg`, (route) => route.fulfill({ path: 'public/favicon.svg', contentType: 'image/svg+xml' }));
+  if (REAL) await onlyAsks(context);
   // Nobody picks up. A test that needs a live line lays one itself.
   await context.routeWebSocket(() => true, (line) => void line.close());
   return async (path = '', { at = '2026-03-21T15:00', answers: some = {}, hash = '', fine: may } = {}) => {
@@ -178,16 +180,24 @@ export const settled = (page: Page): Promise<void> => page.evaluate(async () => 
 /** On to the next thing that can be pressed. On a Mac, Safari passes by the links, unless somebody holds down Option as well. */
 export const tab = (page: Page): Promise<void> => page.keyboard.press(process.platform === 'darwin' && page.context().browser()!.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
 
-/** Touches something in a room, the way somebody with a mouse does. */
-export async function touch(page: Page, id: string): Promise<void> {
-  const { x, y } = await page.locator(`.here [data-spot="${id}"]`).evaluate((a: HTMLElement) => {
+/** Where somebody with a mouse would touch something in a room. */
+const spotOf = (page: Page, id: string): Promise<{ x: number; y: number }> =>
+  page.locator(`.here [data-spot="${id}"]`).evaluate((a: HTMLElement) => {
     const { x, y } = a.getBoundingClientRect();
     // Something may be in front of it. Then people touch the part that they see.
     const high = parseFloat(a.style.getPropertyValue('--h')) || 0;
     const free = [0, -0.38, 0.38].map((k) => y + high * k).find((y) => document.elementFromPoint(x, y)?.closest('.spot') === a);
     return { x, y: free ?? y };
   });
+/** Touches it. */
+export async function touch(page: Page, id: string): Promise<void> {
+  const { x, y } = await spotOf(page, id);
   await page.mouse.click(x, y);
+}
+/** Only reaches for it, and stays there. */
+export async function hold(page: Page, id: string): Promise<void> {
+  const { x, y } = await spotOf(page, id);
+  await page.mouse.move(x, y);
 }
 
 /**

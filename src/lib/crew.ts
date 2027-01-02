@@ -21,9 +21,14 @@ export class Crew<J extends Jobs> {
 
   /** Asks them to come in, because there will be work soon. */
   warm(): void {
-    clearTimeout(this.home);
     this.worker ??= this.start();
-    this.home = window.setTimeout(() => this.stop(), this.patience);
+    this.rest();
+  }
+
+  /** Nobody goes home in the middle of something, and nobody forgets when they wanted to. */
+  private rest(): void {
+    clearTimeout(this.home);
+    if (!this.waiting.size) this.home = window.setTimeout(() => this.stop(), this.patience);
   }
 
   do<K extends keyof J & string>(job: K, args: Parameters<J[K]>, report?: (share: number) => void): Promise<Awaited<ReturnType<J[K]>>> {
@@ -53,7 +58,7 @@ export class Crew<J extends Jobs> {
       this.waiting.delete(data.id);
       if (data.error === undefined) asked.done(data.value);
       else asked.failed(data.plainly ? new Plainly(data.error) : new Error(data.error));
-      if (!this.waiting.size) this.home = window.setTimeout(() => this.stop(), this.patience);
+      this.rest();
     };
     it.onerror = (e) => {
       e.preventDefault();

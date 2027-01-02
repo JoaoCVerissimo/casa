@@ -1,5 +1,5 @@
 import type { Desk, Hand } from '../../casa/desk';
-import { choice, field, fill, h, key } from '../../casa/dom';
+import { choice, field, fill, h, key, unique } from '../../casa/dom';
 import { twice } from '../../casa/twice';
 import { match, type Match } from '../chess/match';
 import { BISHOP, from, KING, KNIGHT, nameOf, PAWN, QUEEN, ROOK, to, type Side } from '../chess/rules';
@@ -71,7 +71,8 @@ export function mount({ body }: Desk): Hand {
 
   /* For whoever would rather write than point. */
   const text = h('input', { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'Nf3', autocapitalize: 'off' });
-  const wrong = h('p', { class: 'problem', role: 'alert', hidden: true });
+  const wrong = h('p', { class: 'problem', role: 'alert', hidden: true, id: unique('wrong') });
+  text.setAttribute('aria-describedby', wrong.id);
   const write = h('form', {
     onsubmit: (e: SubmitEvent) => {
       e.preventDefault();
@@ -81,6 +82,7 @@ export function mount({ body }: Desk): Hand {
       wrong.hidden = !why;
       wrong.textContent = why;
       text.classList.toggle('wrong', !!why);
+      text.ariaInvalid = String(!!why);
       if (m === null) return;
       text.value = '';
       game.play(m);

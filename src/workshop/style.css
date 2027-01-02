@@ -147,6 +147,38 @@
       border-left: 2px dashed #7a4a16;
       background: none;
     }
+    /* The square looks as large as ever, or there would not be much left of the page. But a finger gets some room around it. */
+    @media (pointer: coarse) {
+      .sheet-of button {
+        top: -6px;
+        right: -6px;
+        width: 44px;
+        height: 44px;
+        box-shadow: none;
+        isolation: isolate;
+
+        &,
+        &:hover {
+          background: none;
+        }
+        &::before {
+          position: absolute;
+          inset: 8px;
+          z-index: -1;
+          background: var(--paper);
+          box-shadow: inset 0 0 0 1px #90713f;
+          content: '';
+        }
+      }
+      .turns :is(button, input) {
+        height: 44px;
+      }
+      .here-before::before,
+      .here-after::before,
+      .last::after {
+        inset-block: 0 48px;
+      }
+    }
   }
 
   /* A page to write on. */

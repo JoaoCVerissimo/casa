@@ -30,7 +30,7 @@ export function speakers<V extends Speaks>(all: readonly V[], lang: string): Spe
   const want = tag(lang);
   const [base] = want.split('-');
   const worth = (v: V) =>
-    (v.localService ? 100 : 0) +
+    (v.localService ? 200 : 0) +
     (/premium/i.test(v.name + v.voiceURI) ? 40 : /enhanced|natural|neural|siri/i.test(v.name + v.voiceURI) ? 30 : 0) +
     // Somebody from the right country, but only if they are any good.
     (tag(v.lang) === want ? 8 : 0) +
