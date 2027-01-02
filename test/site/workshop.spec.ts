@@ -1492,3 +1492,180 @@ test.describe('making a PDF smaller', () => {
     await expect(it.locator('.problem')).toHaveText('notes.pdf is not a PDF.');
   });
 });
+
+test.describe('the developer’s drawers', () => {
+  const open = (page: Page, name: string) => tool(page, 'drawer').getByRole('radio', { name, exact: true }).check();
+  const shown = (page: Page) => tool(page, 'drawer').locator('pre[role=region]');
+
+  test('lay out JSON, and say where it is wrong', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    const paper = it.getByLabel('JSON', { exact: true }).and(it.locator('textarea'));
+    await paper.fill('{"id":12345678901234567890,"rooms":["library","study"]}');
+    await expect(shown(page)).toHaveText('{\n  "id": 12345678901234567890,\n  "rooms": [\n    "library",\n    "study"\n  ]\n}', { useInnerText: true });
+    await open(page, 'As small as it gets');
+    await expect(shown(page)).toHaveText('{"id":12345678901234567890,"rooms":["library","study"]}');
+    await paper.fill('{\n  "a": 1\n  "b": 2\n}');
+    await expect(it.locator('.problem')).toHaveText('Line 3, letter 3. There has to be a comma in front of this.');
+    await expect(shown(page)).toBeHidden();
+    await press(page, 'drawer', 'Go there')();
+    await expect(paper).toBeFocused();
+    expect(await paper.evaluate((t: HTMLTextAreaElement) => [t.selectionStart, t.selectionEnd])).toEqual([13, 14]);
+    // What somebody writes in there is nobody's business, not even this browser's on the next day.
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('\\"b\\"');
+  });
+
+  test('open a large file, and the page does not stand still', async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    // It is made in the page, because handing over ten megabytes from outside makes the page stand still as well, and that is not what this is about.
+    await it.locator('input[type=file]').first().evaluate((input: HTMLInputElement) => {
+      const all = new DataTransfer();
+      all.items.add(new File([JSON.stringify(Array.from({ length: 220_000 }, (_, id) => ({ id, name: `thing number ${id}`, fine: true })))], 'many.json'));
+      input.files = all.files;
+      const w = window as unknown as { longest: number };
+      let last = performance.now();
+      w.longest = 0;
+      setInterval(() => ([w.longest, last] = [Math.max(w.longest, performance.now() - last), performance.now()]), 10);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(it).toContainText('Nothing is wrong with it.', { timeout: 30_000 * PATIENT });
+    await expect(it.locator('.lying')).toContainText('many.json');
+    await expect(it).toContainText('This is only the beginning.');
+    if (PATIENT === 1) expect(await page.evaluate(() => (window as unknown as { longest: number }).longest)).toBeLessThan(300);
+    const [file] = await saves(page, press(page, 'drawer', 'Save'));
+    expect(file!.name).toBe('many.json');
+    const laid = file!.data.toString();
+    expect(laid).toBe(JSON.stringify(JSON.parse(laid), null, 2));
+    expect((JSON.parse(laid) as unknown[]).length).toBe(220_000);
+    await press(page, 'drawer', 'Take it away')();
+    await expect(shown(page)).toBeHidden();
+  });
+
+  test('compare two texts, and nobody has to tell red from green', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    await open(page, 'Compare');
+    await it.getByLabel('Before').fill('one\nthe cat sat on the mat\nthree');
+    await expect(it).toContainText('Now the other one.');
+    await it.getByLabel('After').fill('one\nthe dog sat on the mat\nthree\nfour');
+    await expect(it).toContainText('One line changed and one new line.');
+    await expect(it.locator('del')).toHaveText('cat');
+    await expect(it.locator('ins')).toHaveText('dog');
+    await expect(it.locator('del')).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(it.locator('ins')).toHaveCSS('text-decoration-line', 'underline');
+    // Every line says which side it is on, for eyes and for ears.
+    await expect(it.locator('.gone .sign')).toHaveText('−before: ');
+    await expect(it.locator('.new .sign')).toHaveText(['+after: ', '+after: ']);
+    await press(page, 'drawer', 'Swap them')();
+    await expect(it.locator('del')).toHaveText('dog');
+    await it.getByLabel('Before').fill('a  b');
+    await it.getByLabel('After').fill('a b');
+    await expect(it).toContainText('One line changed.');
+    await it.getByRole('checkbox', { name: 'Spaces do not count' }).check();
+    await expect(it).toContainText('Only their spaces are different.');
+    // Two files at once are before and after.
+    await it.getByLabel('Before').fill('');
+    await it.getByLabel('After').fill('');
+    await expect(it.locator('.compared')).toBeHidden();
+  });
+
+  test('bring a text and a picture through Base64 and back', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    await open(page, 'Base64 and addresses');
+    const words = 'João, 東京 👩‍🚀';
+    await it.getByLabel('From').fill(words);
+    await expect(shown(page)).toHaveText(Buffer.from(words).toString('base64'));
+    await open(page, 'Out of Base64');
+    await it.getByLabel('From').fill(Buffer.from(words).toString('base64'));
+    await expect(shown(page)).toHaveText(words);
+    await it.getByLabel('From').fill('Zm9v*');
+    await expect(it.locator('.problem')).toHaveText('* is not a letter of Base64. It is at letter 5.');
+    const photo = await picture('tree.png', painted(40, 30));
+    await it.getByLabel('From').fill(photo.buffer.toString('base64'));
+    await expect(it).toContainText('This is not a text, but a file: PNG');
+    const [file] = await saves(page, press(page, 'drawer', 'Save the file'));
+    expect(file!.name).toBe('from base64.png');
+    expect(file!.data.equals(photo.buffer)).toBe(true);
+    await open(page, 'Into Base64');
+    await it.getByLabel('From').fill('');
+    await give(page, 'drawer', photo);
+    await it.getByRole('checkbox', { name: 'As an address that has the file in it (data:)' }).check();
+    await expect(shown(page)).toHaveText(`data:image/png;base64,${photo.buffer.toString('base64')}`);
+  });
+
+  test('write addresses, and read them', async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    await open(page, 'Base64 and addresses');
+    await open(page, 'Into an address');
+    await it.getByLabel('From').fill('https://example.com/a b?q=ção');
+    await expect(shown(page)).toHaveText('https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D%C3%A7%C3%A3o');
+    await open(page, 'A whole address');
+    await expect(shown(page)).toHaveText('https://example.com/a%20b?q=%C3%A7%C3%A3o');
+    await open(page, 'Out of an address');
+    await it.getByLabel('From').fill('a+b%20%C3%A7');
+    await expect(shown(page)).toHaveText('a+b ç');
+    await it.getByRole('checkbox', { name: 'A plus is a space, as in forms' }).check();
+    await expect(shown(page)).toHaveText('a b ç');
+    await it.getByLabel('From').fill('100%');
+    await expect(it.locator('.problem')).toHaveText('There is a % at letter 4, and no two digits after it.');
+  });
+
+  test('know the fingerprint of a text and of a file', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    await open(page, 'Fingerprints');
+    await it.getByLabel('Text').fill('abc');
+    // Out of the standard, see prints.test.ts.
+    const print = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+    const row = (name: string) => it.getByRole('row', { name: new RegExp(`^${name}`) });
+    await expect(row('SHA-256').locator('code')).toHaveText(print);
+    await expect(row('MD5')).toContainText('broken');
+    await it.getByLabel('What it should be').fill(`SHA256: ${print.toUpperCase()}`);
+    await expect(it).toContainText('They match. This is its SHA-256.');
+    await give(page, 'drawer', text('abc.txt', 'abd'));
+    await expect(it).toContainText('They do not match.');
+    await expect(it.locator('.lying')).toContainText('abc.txt');
+  });
+
+  test('know what time it is, even when the clocks change', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    await open(page, 'Unix time');
+    const row = (name: string) => it.getByRole('row', { name: new RegExp(`^${name}`) });
+    await it.getByLabel('Unix time', { exact: true }).and(it.locator('input[autocomplete=off]')).fill('1792888200');
+    // The last Sunday of October 2026, half past one in Lisbon, and it is going to be half past one once more.
+    await expect(row('Where you are')).toContainText('01:30:00');
+    await expect(row('Where you are')).toContainText('2026-10-25T01:30:00+01:00');
+    await expect(row('In Greenwich')).toContainText('2026-10-25T00:30:00Z');
+    await expect(row('Milliseconds')).toContainText('1792888200000');
+    await it.getByLabel('In', { exact: true }).selectOption('Europe/Lisbon');
+    await expect(it.getByLabel('Day')).toHaveValue('2026-10-25');
+    await it.getByLabel('Time', { exact: true }).fill('01:45:00');
+    await expect(it).toContainText('The clocks went back that day, so this comes twice.');
+    await expect(row('Seconds')).toContainText('1792889100');
+    await open(page, 'The second time');
+    await expect(row('Seconds')).toContainText('1792892700');
+    await it.getByLabel('Day').fill('2026-03-29');
+    await it.getByLabel('Time', { exact: true }).fill('01:30:00');
+    await expect(it).toContainText('That hour does not exist in Europe/Lisbon.');
+    await expect(row('In Greenwich')).toContainText('2026-03-29T01:30:00Z');
+  });
+
+  test('can be opened with the keyboard, and remember what was in them', async ({ visit }) => {
+    const page = await visit('workshop/drawer/');
+    const it = tool(page, 'drawer');
+    await it.locator('textarea').fill('[1]');
+    await it.getByRole('radio', { name: 'JSON' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(it.getByRole('radio', { name: 'Compare' })).toBeChecked();
+    await expect(it.getByLabel('After')).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(it.locator('textarea')).toHaveValue('[1]');
+    await page.keyboard.press('ArrowRight');
+    await page.reload();
+    await expect(it.getByRole('radio', { name: 'Compare' })).toBeChecked({ timeout: 30_000 * PATIENT });
+  });
+});

@@ -239,6 +239,28 @@ PDF.js reads PDFs, and it can fill in a form. It can't put a signature on a page
 
 `qr.ts` in `src/workshop/kit` makes a code, and before anybody gets it, it reads its own code back. The camera and a photo go through the same reader. What it finds is only shown: an address never opens by itself, because nobody can see where a code leads before reading it.
 
+## A developer’s drawers
+
+Five small tools on one page, because whoever needs one of them usually needs the next one a minute later. Each has its own file in `src/workshop/tools/drawer`, and its sums are in `kit`. All the work is done in a worker. An answer that comes after the next question is thrown away, and a long one only shows its beginning. Copying and saving still take all of it.
+
+`json.ts` reads JSON itself, and never makes anything out of it. A browser would turn `12345678901234567890` into another number, and if a name is there twice, it would throw one away. Here every number, name and string stays as somebody has written it, and only the space between them changes. It also knows what it was expecting when something goes wrong. What browsers say then is different in each of them, and some don't say where.
+
+`compare.ts` looks for the shortest way from one text to the other, which is what Myers wrote down in 1986. With two long texts that have nothing in common that takes forever. So it gives up at some point, and holds on to the lines that are there exactly once on both sides. The answer is still right then, only not always the shortest. A changed line says so with a sign and a word, and what is different in it is crossed out or underlined. Red and green are only on top of that.
+
+`stamps.ts` gets the other way around from a browser, because browsers only know what time it is somewhere at a given moment, and not which moment that was. So it tries every offset there is around that day. Once a year nothing fits, because the clocks skipped that hour, and once a year two do. The sheet says both.
+
+MD5 and SHA-1 are only in there to check old files with. They are labelled, because somebody can make a second file with the same one.
+
+## Recording
+
+`recorder.ts` asks for nothing before somebody has pressed the key, and switches everything off as soon as they stop, leave the sheet or close the page. Whoever takes too long to say yes may find that nobody is there any more, and then what comes is switched off right away. While it goes on, a lamp is lit on the thing in the room, there is a sign on the sheet, and a dot in the title for whoever looks at another tab.
+
+A browser writes a recording as it goes, and at its beginning it can't know how long it is going to be. What comes out often has no length, and many players can't wind it forward. So the same picture and the same sound go into a new box afterwards, the same way as in a clean copy. Nothing gets saved a second time. If that fails, the sheet hands over the first one and says so.
+
+It takes an MP4 if the browser can write one, because that plays nearly everywhere. A window can be made larger in the middle of a recording, though, and a phone can be turned around, and an MP4 then has pictures of two sizes in it. So those two become a WebM where that is possible.
+
+`Permissions-Policy` in `vercel.json` allows this house the camera and the microphone, and nobody it shows in a frame. If it says `camera=()`, a browser says no before it asks anybody. `pnpm dev` doesn't send it, so try that with `pnpm build && pnpm preview`.
+
 ## Games
 
 In the games room, three look at the same game: the table, the sheet next to it, and the keyboard. None of them knows about the others. Each game is one object (`match.ts`, `game.ts` or `play.ts`), and whoever wants to know when something has changed asks it with `hear`.
