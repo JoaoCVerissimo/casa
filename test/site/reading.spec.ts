@@ -529,7 +529,7 @@ test.describe('a word in the book', () => {
     await opened(page, 'banqueiro-anarquista');
     await turnTo(page, 'Tínhamos acabado de jantar');
     const before = await at(page);
-    await volume(page).getByRole('button', { name: 'What a word means' }).focus();
+    await volume(page).getByRole('button', { name: 'Words, and what they mean' }).focus();
     await page.keyboard.press('Enter');
     await expect(paper(page)).toBeFocused();
     // So many words come before that one on this page, and the slip begins with the first.
@@ -545,7 +545,7 @@ test.describe('a word in the book', () => {
     await expect(paper(page).getByRole('heading', { name: 'ter', exact: true })).toBeVisible();
     expect(await at(page)).toEqual(before);
     await page.keyboard.press('Escape');
-    await expect(volume(page).getByRole('button', { name: 'What a word means' })).toBeFocused();
+    await expect(volume(page).getByRole('button', { name: 'Words, and what they mean' })).toBeFocused();
     // From here on, the arrows turn pages again.
     await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await at(page)).from).not.toBe(before.from);

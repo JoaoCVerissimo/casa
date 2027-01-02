@@ -85,7 +85,7 @@ export function mount({ body }: Desk): Hand {
     it.shown?.();
   }
 
-  const ask = h('button', { type: 'button', class: 'slip words', 'aria-expanded': 'false', 'aria-label': 'What a word means', onclick: () => {
+  const ask = h('button', { type: 'button', class: 'slip words', 'aria-expanded': 'false', 'aria-label': 'Words, and what they mean', onclick: () => {
     if (means.on) return means.close(true);
     close();
     foot.hidden = true;
