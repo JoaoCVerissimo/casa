@@ -88,7 +88,13 @@ const wound = (page: Page) => tool(page).locator('.takes :is(video, audio)').fir
   return { long, at: it.currentTime };
 });
 
+/** On a Mac it can. On GitHub's computers it has neither a camera nor anything to record with, and then the sheet only says so. */
+const nothing = ({ browserName }: { browserName: string }) => browserName === 'webkit' && process.platform === 'linux';
+const WHY = 'The Safari of the tests cannot record anything on Linux';
+
 test.describe('the recorder', () => {
+  test.skip(nothing, WHY);
+
   test('records the camera, shows it, and saves a film that knows how long it is', { tag: '@core' }, async ({ visit }) => {
     const page = await visit('workshop/recorder/');
     const it = tool(page);
@@ -212,13 +218,36 @@ test.describe('the recorder', () => {
     await expect(tool(page).locator('.since')).toHaveText('0:02', { timeout: 15_000 * PATIENT });
     // Nobody but the browser can press that button. But this is all a page hears of it.
     await page.evaluate(() => (window as unknown as { tracks: MediaStreamTrack[] }).tracks.find((t) => t.kind === 'video')!.dispatchEvent(new Event('ended')));
-    await expect(tool(page).locator('.takes li')).toHaveCount(1, { timeout: 15_000 * PATIENT });
+    // If there is no film, this says what the sheet says instead.
+    await expect(tool(page)).toContainText('Take it along', { timeout: 15_000 * PATIENT });
+    await expect(tool(page).locator('.takes li')).toHaveCount(1);
     expect((await tracks(page)).every((t) => t.endsWith('ended'))).toBe(true);
     const { long, at } = await wound(page);
     expect(long).toBeGreaterThan(1);
     expect(long).toBeLessThan(6 * PATIENT);
     expect(at).toBeCloseTo(1, 1);
     if (browserName === 'chromium') await expect(tool(page).locator('.takes strong')).toHaveText(/\.webm$/);
+  });
+
+  test('only begins once it can mix what it hears', async ({ visit, page }) => {
+    await page.addInitScript(() => {
+      const { resume } = AudioContext.prototype;
+      const can = new Promise<void>((go) => Object.assign(window, { go }));
+      AudioContext.prototype.resume = async function () {
+        await can;
+        return resume.call(this);
+      };
+    });
+    await visit('workshop/recorder/');
+    await pick(page, 'The screen');
+    await button(page, 'Record').click();
+    await expect.poll(() => asked(page), { timeout: 15_000 * PATIENT }).toEqual(['getDisplayMedia', 'getUserMedia']);
+    await page.waitForTimeout(500);
+    await expect(button(page, 'Never mind')).toBeVisible();
+    await page.evaluate(() => (window as unknown as { go(): void }).go());
+    await expect(tool(page).locator('.on-air')).toHaveText(/^Recording/, { timeout: 15_000 * PATIENT });
+    await button(page, 'Stop').click();
+    await expect(tool(page)).toContainText('Take it along', { timeout: 15_000 * PATIENT });
   });
 
   test('asks before it throws something away that nobody has saved', async ({ visit }) => {
@@ -249,7 +278,19 @@ test.describe('the recorder', () => {
   });
 });
 
+test('in a browser that can record nothing, there is nothing to press', async ({ visit, page }) => {
+  await page.addInitScript(() => void Reflect.deleteProperty(window, 'MediaRecorder'));
+  await visit('workshop/recorder/');
+  for (const what of ['The camera', 'Only my voice']) {
+    await tool(page).getByRole('radio', { name: what, exact: true }).check();
+    await expect(tool(page)).toContainText('This browser cannot record anything.');
+    await expect(button(page, 'Record')).toBeHidden();
+  }
+});
+
 test.describe('a recorder that cannot', () => {
+  test.skip(nothing, WHY);
+
   const refuse = (name: string) => (page: Page) => page.addInitScript((name) => {
     for (const how of ['getUserMedia', 'getDisplayMedia'] as const) if (navigator.mediaDevices) MediaDevices.prototype[how] = () => Promise.reject(new DOMException('no', name));
   }, name);

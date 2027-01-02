@@ -203,6 +203,9 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
         fill(number);
         if (mine !== turn) return;
       }
+      // Several sounds need somebody who mixes them, and on a slow computer it takes Firefox two seconds until it can. There is nothing to record before that.
+      if (heard.length > 1) await Promise.race([sounds?.resume().catch(() => {}), new Promise((next) => setTimeout(next, 5000))]);
+      if (mine !== turn) return;
       const { width = 1280, height = 720, displaySurface } = picture?.getSettings() ?? {};
       // A window can be made larger, and a phone can be turned around. A whole screen stays as it is.
       const steady = kind === 'screen' ? displaySurface === 'monitor' : DEVICE === 'computer';
