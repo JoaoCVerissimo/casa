@@ -50,8 +50,9 @@ export interface Hindsight {
 /** How far it looks the first time, and how far the second time. */
 export const FIRST = { deep: 9, nodes: 14_000 };
 export const SECOND = { deep: 14, nodes: 110_000 };
-/** How many moves get a second look, and how many of them anybody hears about. */
+/** How many moves get a second look, how many of them if there is hardly any time, and how many anybody hears about. */
 const LOOKS = 8;
+const FEW = 3;
 const MOST = 6;
 /** From here on it is a mistake: a pawn and a half, and that much on the scales. If nobody can say what has gone, it takes more. */
 const CLEAR = { worth: 150, tipped: 0.24 };
@@ -119,7 +120,7 @@ function reason(was: { own: number[]; other: number[] }, now: { own: number[]; o
   return { how, what: kind ?? null, worth };
 }
 
-/** Nobody waits longer than about this, however slow their phone is. In milliseconds. It looks less closely then, but never less than this share. */
+/** Hardly anybody waits longer than about this. In milliseconds. A slow phone looks less closely, but never less than this share, or it would say things that are wrong. */
 const PATIENCE = 32_000;
 const LEAST = 0.4;
 
@@ -174,7 +175,14 @@ export function lookBack(moves: readonly string[], report: (share: number) => vo
     return before <= NEAR && soon(-worth[i + 1]!) > before;
   };
   const some = played.map((_, i) => i).filter((i) => !fine[i] && (cost(i) > CLEAR.tipped * 0.7 || missed(i)));
-  const closer = some.sort((a, b) => cost(b) + (missed(b) ? 0.2 : 0) - cost(a) - (missed(a) ? 0.2 : 0)).slice(0, LOOKS).sort((a, b) => a - b);
+  let looks = LOOKS;
+  if (clock) {
+    // The end of a game is quicker to look at than the middle, so there may be less time left than it seemed at first.
+    const took = clock() - began;
+    const each = (took / nodes) * second.nodes * 3;
+    looks = Math.max(FEW, Math.min(LOOKS, Math.floor((PATIENCE - took) / each)));
+  }
+  const closer = some.sort((a, b) => cost(b) + (missed(b) ? 0.2 : 0) - cost(a) - (missed(a) ? 0.2 : 0)).slice(0, looks).sort((a, b) => a - b);
 
   /**
    * How good a move was for whoever made it, as far as the rest of the game can tell. What looks like a mistake may be the
