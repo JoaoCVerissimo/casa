@@ -176,16 +176,24 @@ export const settled = (page: Page): Promise<void> => page.evaluate(async () => 
 /** On to the next thing that can be pressed. On a Mac, Safari passes by the links, unless somebody holds down Option as well. */
 export const tab = (page: Page): Promise<void> => page.keyboard.press(process.platform === 'darwin' && page.context().browser()!.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
 
-/** Touches something in a room, the way somebody with a mouse does. */
-export async function touch(page: Page, id: string): Promise<void> {
-  const { x, y } = await page.locator(`.here [data-spot="${id}"]`).evaluate((a: HTMLElement) => {
+/** Where somebody with a mouse would touch something in a room. */
+const spotOf = (page: Page, id: string): Promise<{ x: number; y: number }> =>
+  page.locator(`.here [data-spot="${id}"]`).evaluate((a: HTMLElement) => {
     const { x, y } = a.getBoundingClientRect();
     // Something may be in front of it. Then people touch the part that they see.
     const high = parseFloat(a.style.getPropertyValue('--h')) || 0;
     const free = [0, -0.38, 0.38].map((k) => y + high * k).find((y) => document.elementFromPoint(x, y)?.closest('.spot') === a);
     return { x, y: free ?? y };
   });
+/** Touches it. */
+export async function touch(page: Page, id: string): Promise<void> {
+  const { x, y } = await spotOf(page, id);
   await page.mouse.click(x, y);
+}
+/** Only reaches for it, and stays there. */
+export async function hold(page: Page, id: string): Promise<void> {
+  const { x, y } = await spotOf(page, id);
+  await page.mouse.move(x, y);
 }
 
 /**

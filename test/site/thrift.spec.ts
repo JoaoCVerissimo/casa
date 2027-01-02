@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
 import { rooms, type Room } from './addresses';
-import { expect, land, PATIENT, rested, test } from './kit';
+import { expect, hold, land, PATIENT, rested, test } from './kit';
 import { ways, world } from './world';
 
 /**
@@ -170,6 +170,32 @@ test.describe('nothing gets drawn', () => {
     });
     await burns();
   });
+
+  test('when it is as dark as a minute ago, unless there are stars to see', async ({ visit, page }) => {
+    await count(page);
+    /** How many windows get drawn in the next four minutes. They go by quickly. */
+    const minutes = async () => {
+      const before = (await asked(page)).area;
+      for (let i = 0; i < 4; i++) {
+        await page.evaluate(() => {
+          window.casa['frozen'] += 60_000;
+          window.casa.next();
+        });
+        await page.waitForTimeout(400);
+      }
+      return (await asked(page)).area - before;
+    };
+    const during = async (room: Room, at: string) => {
+      await visit(room, { ...ways(room), at });
+      await page.waitForTimeout(3000);
+      // Somebody has just come in, so the light is set once more.
+      await minutes();
+      return minutes();
+    };
+    expect(await during('music', '2026-12-21T17:10'), 'at dusk').toBeGreaterThan(3.9);
+    expect(await during('music', '2026-12-21T23:00'), 'at night').toBeLessThan(0.5);
+    expect(await during('planetarium', '2026-12-21T23:00'), 'under the stars').toBeGreaterThan(3.9);
+  });
 });
 
 /**
@@ -188,6 +214,21 @@ test.describe('only what moves is drawn again', () => {
       // The coach gets tired of it when nothing happens.
       await page.waitForTimeout(12_000);
       expect((await busy(page, 2)).windows).toBeLessThan(0.5);
+    });
+
+  for (const [room, door] of [['', 'music'], ['games', 'backroom']] as const)
+    test(`also while a hand rests on the door from the ${called(room)} to the ${door}`, async ({ visit, page }) => {
+      await count(page);
+      await visit(room, ways(room));
+      /** The rooms in the last picture. */
+      const shown = () => page.evaluate(() => window.casa['shown']);
+      await hold(page, door);
+      await expect.poll(shown, { timeout: 15_000 * PATIENT }).toBe(`${room},${door}`);
+      // Until the door stands still, and the head as well.
+      await page.waitForTimeout(3000);
+      expect((await busy(page, 4)).windows).toBeLessThan(MOST[room]);
+      await page.mouse.move(2, 2);
+      await expect.poll(shown).toBe(room);
     });
 
   test('but the room behind an open book is only a picture of it', async ({ visit, page }) => {
@@ -215,11 +256,17 @@ test.describe('only what moves is drawn again', () => {
   /** And whatever is not drawn again has to be what would have been there. */
   test.describe('without leaving anything behind', () => {
     test.use({ drawn: true });
-    for (const room of [...rooms, 'study/book'])
-      test(called(room), async ({ visit, page }) => {
+    // Behind two of these doors something moves all the time.
+    const doors = [['', 'reading'], ['', 'gym'], ['games', 'backroom']] as const;
+    for (const [room, door] of [...[...rooms, 'study/book'].map((id) => [id, ''] as const), ...doors])
+      test(called(room) + (door && `, with a hand on the door to the ${door}`), async ({ visit, page }) => {
         // On GitHub it has that much time already.
         test.slow(!process.env.CI);
-        await visit(room, ways(room));
+        await visit(room, ways(room as Room));
+        if (door) {
+          await hold(page, door);
+          await expect.poll(() => page.evaluate(() => window.casa['seen'].length), { timeout: 15_000 * PATIENT }).toBe(2);
+        }
         if (room === 'study/book') await page.keyboard.press('ArrowRight');
         // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
         if (room === 'study') {

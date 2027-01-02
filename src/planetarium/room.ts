@@ -30,5 +30,6 @@ export async function open(casa: Casa): Promise<Room> {
     things,
     alive: [{ it: clock.hands }],
     light: (light, sun) => planetarium.light(light, sun, casa.now()),
+    timely: true,
   };
 }
