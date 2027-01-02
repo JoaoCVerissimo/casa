@@ -67,4 +67,4 @@ pnpm exec astro build && pnpm exec playwright test --project=works --no-deps tes
 - **Music and books** only with a reason in `rights` and a link in `source`. CONTRIBUTING.md says which reasons count.
 - **Files never leave the computer** of whoever opens them, in any tool but the tube post, which is there to send them. Whatever goes to `api/mine.ts` or `api/post.ts` is locked before that, in the browser. Nothing here is advice about money.
 
-These are made by scripts and too long to be read. Change the script, not the file: `src/planetarium/live/paths.json`, `src/planetarium/sky/*.json`, `src/finance/market/names.txt`, `src/reading/books/*/heard.json`, and every `light.json`.
+These are made by scripts and too long to be read. Change the script, not the file: `src/planetarium/live/paths.json`, `src/planetarium/sky/*.json`, `src/finance/market/names.txt`, `src/reading/books/*/heard.json`, `src/reading/words/en/*.json`, `src/reading/words/pt/*.json`, and every `light.json`.

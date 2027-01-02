@@ -70,7 +70,7 @@ export const ALSO: Record<string, string> = {
   'planetarium/orbit/': 'iss space station satellites starlink hubble',
   'planetarium/news/': 'articles astronomy',
   'reading/books/': 'library epub pdf ebooks upload own',
-  'reading/book/': 'read page',
+  'reading/book/': 'read page dictionary dicionario meaning definition look up word',
   'reading/radio/': 'audiobook listen aloud voice podcast',
   'reading/bindery/': 'convert converter epub pdf ebook kindle print press',
   'games/chess/': 'board computer friend link',

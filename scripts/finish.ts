@@ -78,7 +78,7 @@ export const listed: AstroIntegration = {
       const keeper = files.filter((f) => /^_astro\/keeper-[^/]+\.js$/.test(f));
       if (keeper.length !== 1) throw new Error(`There should be one keeper, and there are ${keeper.length}.`);
       const pages: Piece[] = [];
-      const parts: Record<Bundle, Piece[]> = { house: [], engines: [], records: [] };
+      const parts: Record<Bundle, Piece[]> = { house: [], engines: [], records: [], words: [] };
       const hash = createHash('sha256');
       for (const file of files) {
         if (file === keeper[0]) continue;

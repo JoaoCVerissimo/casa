@@ -9,8 +9,8 @@ export interface Piece {
   at: string;
   bytes: number;
 }
-/** The house is what everything else needs. The other two are large, and not everybody wants them. */
-export const BUNDLES = ['house', 'engines', 'records'] as const;
+/** The house is what everything else needs. The others are large, and not everybody wants them. */
+export const BUNDLES = ['house', 'engines', 'records', 'words'] as const;
 export type Bundle = (typeof BUNDLES)[number];
 
 export interface List {
@@ -36,6 +36,8 @@ const HEAVY = 3e6;
 export function bundleOf(file: string, bytes: number): Bundle | null {
   if (/^share\/|^app\/.*\.(png|jpg)$|^favicon\.ico$/.test(file)) return null;
   if (file.endsWith('.mp3')) return 'records';
+  // Small ones, but there are hundreds of them.
+  if (/^_astro\/words-(?:en|pt)-\d/.test(file)) return 'words';
   return file.endsWith('.wasm') && bytes > HEAVY ? 'engines' : 'house';
 }
 
