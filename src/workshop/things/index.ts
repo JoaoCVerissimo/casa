@@ -13,6 +13,7 @@ import { post, type PostNews } from './post';
 import { qr, type QrNews } from './qr';
 import { random, type RandomNews } from './random';
 import { recorder, type RecorderNews } from './recorder';
+import { scan, type ScanNews } from './scan';
 import { sign, type SignNews } from './sign';
 import { slim, type SlimNews } from './slim';
 import { trunk, type TrunkNews } from './trunk';
@@ -37,7 +38,8 @@ export interface News {
   trunk: TrunkNews;
   drawer: DrawerNews;
   recorder: RecorderNews;
+  scan: ScanNews;
 }
 
 /** How to build the things themselves. */
-export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock, cut, pages, qr, sign, slim, post, trunk, drawer, recorder };
+export const things: { [K in ToolId]: () => Gadget<News[K]> } = { random, pdf, crop, convert, metadata, hide, xray, lock, cut, pages, qr, sign, slim, post, trunk, drawer, recorder, scan };

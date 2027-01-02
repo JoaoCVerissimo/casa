@@ -212,7 +212,7 @@ While somebody reads, or the film in the vault is on, `talk.on` in `src/casa/tal
 
 - **To paper.** `pages.ts` sets the pages itself, because a browser can only print through its own window. `lines.ts` looks at a whole paragraph before it breaks its first line, so that no line ends up full of holes. A page doesn't end with a heading, or with a single line of a paragraph. What comes out has real letters that can be searched and copied, a table of contents, and links that work. The fonts in `letters/` have Latin, Greek and Cyrillic. Everything else, like Chinese, Arabic or a cat, gets drawn by the browser and goes in as a small picture of itself, with the letter behind it, so it can still be searched.
 - **To an e-book.** A PDF doesn't know what a paragraph is. It only knows where each letter is. `src/reading/text/print.ts` and `pdf.ts` work out the rest: paragraphs that go on across pages, headings, what is a footer and not part of the story, and where the pictures were. `write.ts` puts it into an EPUB. `pnpm bind` uses the same one.
-- **A scan** has no letters at all, only photographs of them. Nobody in here can read those, so the e-book gets a picture for every page, and the sheet says so.
+- **A scan** has no letters at all, only photographs of them. Somebody has to read those first, see “Reading what was scanned”. What comes out of that goes the same way as the letters of any other PDF, so it ends up with paragraphs and chapters (`src/reading/text/scan.ts`). Such a book is a guess, and in ten years nobody will know that any more. So it says so itself, on its first page, with the number of words it was not sure of. A page nobody can read goes in as a picture. Whoever doesn't trust all this gets pictures of all the pages, as before.
 
 Making a book there and back again should change nothing, so a test does just that with two whole books. What is in them has to be the same, letter for letter.
 
@@ -257,6 +257,36 @@ PDF.js reads PDFs, and it can fill in a form. It can't put a signature on a page
 **Smaller PDF** writes the whole file anew (`write`): packed better, with everything that is in there twice only once, and without what nothing points at. Then it looks at the pictures (`slim.ts`). It follows the drawing of every page to know how large each of them really is on the paper, and only takes away dots that are too many for that. It leaves a picture alone if the result would hardly be smaller, if somebody has been through it before, or if it is of a kind where I can't be sure about its colours. A browser can only write JPEGs with colour in them, so the ones for grey pictures come from `grey.ts`. In the end it draws a few pages from before and after, and if they don't look the same, nobody gets the file.
 
 `test/paper.ts` makes PDFs out of a few lines, for tests that need one with something special in it.
+
+## Reading what was scanned
+
+`src/lib/scan/` reads the words on a picture of a page. The workshop uses it, and so does the bindery. What reads is [Tesseract](https://github.com/tesseract-ocr/tesseract), in a worker. I only took its core, and not the package that most people use with it: that one sends for its parts somewhere else unless it is told not to, and brings nine more packages along, to do what `scan.worker.ts` does in a hundred lines. The core, and what it knows about a language, come from the house: 4 MB for English, 2.5 MB for Portuguese, 5.5 MB for both. Nobody sends for that before there is a page to read, and it only goes into the pocket together with the other large engines.
+
+**Nearly everything is decided before it starts reading.** Tesseract learned from clean and level pages, and somebody with a phone has neither. So `light.ts` does three things first:
+
+- **The grain goes.** In the dark, a camera sees dots that are not there. With too many of them, Tesseract takes the whole page for a photo of something, and reads nothing.
+- **The light becomes even.** The brightest dots around a place say how much light there is, and everything gets measured against that. So a shadow is gone, and so is the yellow of old paper.
+- **The lines get level.** It tries some hundred angles, and takes the one where the feet of the letters lie in the neatest rows. That also tells whether a page lies on its side. Upside down looks just as neat, so there it has to read the page both ways, and it only does that if it understood next to nothing.
+
+I have drawn the same two pages, one in English and one in Portuguese, the way a camera would see them in thirteen situations, and counted the wrong letters:
+
+| The page is | As it is | Only level | Level, and even light |
+| --- | --- | --- | --- |
+| clean | 0 % | 0 % | 0 % |
+| crooked by 5 degrees | 0.2 % and 48 % | 0 % | 0 % |
+| crooked by 9 degrees | 100 % | 0 % | 0 % |
+| half in the shadow | 9 % and 6 % | 9 % and 6 % | 0 % |
+| a photo: crooked, a shadow, little light | 79 % and 72 % | 100 % | 0 % and 0.1 % |
+| a bad photo: the same, and darker | 100 % and 96 % | 100 % | 0.4 % |
+| on a dark table | 92 % and 100 % | 0.4 % | 0.4 % |
+
+So neither of them is enough on its own. Real pages are worse than mine: they are bent, and printed on bad paper. What it can't do is flatten a page that is curved, or one that was photographed from the side.
+
+**It expects English and Portuguese at once**, unless somebody says otherwise. Reading Portuguese as English gets every accent wrong, and Tesseract is quite sure of it. Expecting both gave the same results on my pages as expecting the right one, in about the same time. If a page looks like another language, the sheet says so after the first one.
+
+**How sure it is** comes from Tesseract, for each word. Below 80 of 100 a word gets underlined, and the sheet leads from one to the next. Whoever changes a word has taken care of it. A line below 35 is a stain or a drawing, and it stays out, but the sheet says how many there were. It can also be quite sure and wrong, and the sheet says that as well.
+
+**Two hundred pages** go one after the other. While one is being read, the next one gets drawn, and nobody keeps more than these two. Whoever stops keeps what has been read until then. Stopping ends the worker, and that gives all of its memory back.
 
 ## QR codes
 

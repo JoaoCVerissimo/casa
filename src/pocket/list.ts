@@ -26,7 +26,7 @@ export interface List {
   moved: Record<string, string>;
 }
 
-/** The converter's two engines are that large, and nothing else is. */
+/** The converter's two engines are that large, and nothing else is. What reads scans is smaller, and not everybody needs it either. */
 const HEAVY = 3e6;
 /**
  * Which bundle a file belongs to. On the way, nobody needs the pictures that go along with a link, those that a browser only
@@ -38,6 +38,7 @@ export function bundleOf(file: string, bytes: number): Bundle | null {
   if (file.endsWith('.mp3')) return 'records';
   // Small ones, but there are hundreds of them.
   if (/^_astro\/words-(?:en|pt)-\d/.test(file)) return 'words';
+  if (/^_astro\/(?:tesseract|[a-z]+\.traineddata)/.test(file)) return 'engines';
   return file.endsWith('.wasm') && bytes > HEAVY ? 'engines' : 'house';
 }
 

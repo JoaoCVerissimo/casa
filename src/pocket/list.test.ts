@@ -12,7 +12,7 @@ const list: List = {
 
 describe('what comes along', () => {
   it.each([
-    ['_astro/three.js', 200_000, 'house'], ['_astro/small.wasm', 400_000, 'house'], ['_astro/ffmpeg.wasm', 10_000_000, 'engines'], ['_astro/song.mp3', 900_000, 'records'], ['_astro/words-pt-012-CxY_1.json', 30_000, 'words'], ['gym/index.html', 18_000, 'house'],
+    ['_astro/three.js', 200_000, 'house'], ['_astro/small.wasm', 400_000, 'house'], ['_astro/ffmpeg.wasm', 10_000_000, 'engines'], ['_astro/song.mp3', 900_000, 'records'], ['_astro/words-pt-012-CxY_1.json', 30_000, 'words'], ['_astro/tesseract-core-simd-lstm-B1x.wasm', 1_100_000, 'engines'], ['_astro/eng.traineddata-C2y.gz', 2_950_000, 'engines'], ['gym/index.html', 18_000, 'house'],
     // A picture may be as large as it likes, that does not make an engine out of it.
     ['_astro/wall.webp', 5_000_000, 'house'],
     ['share/gym.jpg', 90_000, null], ['app/door-512.png', 14_000, null], ['app/gym.jpg', 100_000, null], ['favicon.ico', 5000, null], ['favicon.svg', 300, 'house'],

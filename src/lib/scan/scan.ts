@@ -1,0 +1,56 @@
+import { Crew } from '../crew';
+import type { ScanJobs } from './scan.worker';
+import type { Read } from './words';
+
+/** Reads what is on pictures of pages, in a worker of its own. What happens there is in `scan.worker.ts`. */
+const readers = new Crew<ScanJobs>(() => new Worker(new URL('./scan.worker.ts', import.meta.url), { type: 'module' }));
+
+/** What it can read, in the words of Tesseract. */
+export type Tongue = 'eng' | 'por' | 'eng+por';
+export const TONGUES: readonly (readonly [Tongue, string, string])[] = [
+  ['eng+por', 'Either of them', 'For a mixture as well, or if you are not sure. 5.5 MB, sent for once'],
+  ['eng', 'English', '4 MB, sent for once'],
+  ['por', 'Portuguese', '2.5 MB, sent for once'],
+];
+/**
+ * Whoever reads Portuguese and expects English gets every accent wrong, and is quite sure of it. Expecting both is just as
+ * exact as expecting the right one, and hardly any slower. So that is what happens unless somebody knows better.
+ */
+export const USUAL: Tongue = 'eng+por';
+
+const NAMES: Record<string, string> = { en: 'English', pt: 'Portuguese', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', nl: 'Dutch' };
+/** What to say if a text turns out to be in another language than somebody thought. `lang` is what `languageOf` says. */
+export function surprise(lang: string, tongue: Tongue): { says: string; better?: Tongue } | null {
+  const name = NAMES[lang.slice(0, 2)];
+  const code = ({ en: 'eng', pt: 'por' } as const)[lang.slice(0, 2)];
+  if (!name || (code && tongue.includes(code))) return null;
+  return code ? { says: `This looks like ${name} to me, and I was told to expect something else.`, better: code } : { says: `This looks like ${name} to me. I have only learned English and Portuguese, so I get the letters wrong that those two do not have.` };
+}
+
+/** Drops everything, and gives the memory back. */
+export const halt = (): void => readers.stop();
+
+/** Reads one page. */
+export const read = (page: ImageBitmap, tongue: Tongue, { quarters = 0, picture = false, report }: { quarters?: number; picture?: boolean; report?: (share: number) => void } = {}): Promise<Read & { picture?: Blob }> =>
+  readers.do('page', [page, tongue, quarters, picture], report).finally(() => page.close());
+
+/**
+ * Reads many pages, one after the other, and never has more than two of them in memory: while one is being read, the next one
+ * gets drawn. `each` gets every page as soon as it is there.
+ */
+export async function readAll(count: number, draws: (n: number) => Promise<ImageBitmap>, tongue: Tongue, each: (n: number, it: Read & { picture?: Blob }) => void, { picture, report, goes = () => true }: { picture?: boolean; report?: (share: number) => void; goes?: () => boolean } = {}): Promise<void> {
+  let next = count ? draws(0) : undefined;
+  for (let n = 0; n < count && goes(); n++) {
+    const page = await next!;
+    if (n + 1 < count) {
+      next = draws(n + 1);
+      // If somebody stops before it is needed, nobody waits for it any more.
+      next.catch(() => {});
+    }
+    if (!goes()) return page.close();
+    const it = await read(page, tongue, { picture, report: (share) => report?.((n + share) / count) });
+    if (!goes()) return;
+    each(n, it);
+    report?.((n + 1) / count);
+  }
+}
