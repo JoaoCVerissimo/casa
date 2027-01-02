@@ -167,7 +167,7 @@ export const pages: readonly Page<PatienceFilm>[] = [
     title: 'At this table',
     text: [
       'Drag a card, or touch it and then touch where it should go. Touch it twice, and it goes to where it helps most. A touch on the stock turns over the next.',
-      'If you do not see anything any more, ask for a hint. It does not tell you what is best, only what is possible and not stupid.',
+      'If you do not see anything any more, ask for a hint. The house knows all the cards, and looks for a way to win. If there is none any more, it says so, and how far back there was one. With the cards of the day it does not tell you which way, only what is possible and not stupid.',
       'With the keyboard, the left and right arrows go from pile to pile, up and down choose how many cards, and Enter picks them up and puts them down.',
       'Once a day there are cards that are the same for everybody, until midnight in Greenwich. Whoever needs the fewest moves is at the top of the list, and a move you have taken back does not count.',
     ],
