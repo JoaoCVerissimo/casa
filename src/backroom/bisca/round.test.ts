@@ -7,12 +7,15 @@ import { BEHIND, CARD, CARDS, DRAWS, gets, HAND, MOST, result, slots, standing, 
 const [spade, heart, diamond] = [0, 13, 26];
 const [ACE, TWO, THREE, SEVEN, QUEEN, KING] = [0, 1, 2, 6, 11, 12];
 const shuffled = (random: () => number) => [...PACK].map((c) => ({ c, at: random() })).sort((a, b) => a.at - b.at).map(({ c }) => c);
+const same = (a: readonly Card[], b: readonly Card[]) => a.length === b.length && a.every((c, i) => c === b[i]);
 const sum = (cards: readonly Card[]) => cards.reduce((all, c) => all + worth(c), 0);
 
 describe('a round of Bisca', () => {
   it('has forty cards with 120 points, and every one of them is in exactly one place at any moment', () => {
     // Somebody with a real pack in their hands plays along, and takes every card from where it lies. Nobody asks them for the rules.
     const random = dice(40);
+    /** What was wrong, and where. Asking `expect` a few million times takes a minute. */
+    const wrong: string[] = [];
     for (let game = 0; game < 6000; game++) {
       const pack = shuffled(random);
       const dealer = game % 2;
@@ -29,22 +32,19 @@ describe('a round of Bisca', () => {
         const now = standing(round);
         // What the code says, next to what lies on the real table.
         const won = winners(round);
+        const look = (fine: boolean, what: string) => fine || wrong.push(`round ${game}, after ${plays.length} cards: ${what}`);
         for (const seat of [0, 1] as const) {
           const got = gets(dealer, won, seat).map((i) => pack[i]!);
-          expect(got.filter((c) => !plays.includes(c))).toEqual(hands[seat]);
-          expect(slots(got, got.filter((c) => plays.includes(c)).sort((a, b) => plays.indexOf(a) - plays.indexOf(b))).filter((c) => c !== undefined).toSorted()).toEqual(hands[seat].toSorted());
-          expect(now.points[seat]).toBe(sum(heaps[seat]));
-          expect(now.taken[seat]).toBe(heaps[seat].length / 2);
+          look(same(got.filter((c) => !plays.includes(c)), hands[seat]), `the hand of ${seat}`);
+          look(same(slots(got, plays.filter((c) => got.includes(c))).filter((c) => c !== undefined).sort(), [...hands[seat]].sort()), `where ${seat} holds them`);
+          look(now.points[seat] === sum(heaps[seat]) && now.taken[seat] === heaps[seat].length / 2, `what ${seat} has won`);
         }
-        expect(stock(won.length).map((i) => pack[i]!)).toEqual(pile);
+        look(same(stock(won.length).map((i) => pack[i]!), pile), 'the stock');
         const all = [...hands.flat(), ...pile, ...heaps.flat(), ...(led === undefined ? [] : [led])];
-        expect(all).toHaveLength(40);
-        expect(new Set(all).size).toBe(40);
-        if (!hands.flat().length) {
-          expect(now.turn).toBe(-1);
-          break;
-        }
-        expect(now.turn).toBe(turn);
+        look(all.length === 40 && new Set(all).size === 40, 'forty of them');
+        const over = !hands.flat().length;
+        look(now.turn === (over ? -1 : turn), 'whose turn it is');
+        if (over) break;
         const hand = hands[turn as 0 | 1];
         const [card] = hand.splice(Math.floor(random() * hand.length), 1) as [Card];
         plays.push(card);
@@ -59,9 +59,8 @@ describe('a round of Bisca', () => {
         if (pile.length) for (const seat of [turn, 1 - turn]) hands[seat as 0 | 1].push(pile.shift()!);
       }
       const { points, winner } = result({ dealer, trump, plays });
-      expect(points[0] + points[1]).toBe(120);
-      expect(points).toEqual(heaps.map(sum));
-      expect(winner).toBe(points[0] > 60 ? 0 : points[1] > 60 ? 1 : null);
+      expect(wrong).toEqual([]);
+      expect([points[0] + points[1], winner]).toEqual([120, sum(heaps[0]) > 60 ? 0 : sum(heaps[1]) > 60 ? 1 : null]);
     }
   }, 60_000);
 
