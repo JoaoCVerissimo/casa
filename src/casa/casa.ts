@@ -8,7 +8,7 @@ import { Hints } from './hints';
 import { walk, wayTo } from './house';
 import { keep } from './keep';
 import { lightAt, type Light } from './light';
-import { Patience } from './patience';
+import { early, Patience } from './patience';
 import { aim, alike, aside, blend, overlook, travel, type Pose } from './pose';
 import { join, meet, outline, roomy, type Rect } from './rect';
 import { isPlace, type Place, type Room, type Thing } from './room';
@@ -74,7 +74,7 @@ export class Casa {
   readonly small = Math.min(screen.width, screen.height) < 620;
   /** The least time between two pictures, in milliseconds. Whoever moves for half an hour goes easy on the battery with it. */
   pace = 0;
-  /** Only something small has moved lately. That looks fine at 60 pictures a second, however fast the screen is. */
+  /** Only something small has moved lately. That looks fine at 60 pictures a second, however fast the screen is, see `early`. */
   private calm = false;
   private hints: Hints;
   /** A window without enough room for a sheet next to something, so it goes underneath. The same line is in `sheet.css`. */
@@ -362,7 +362,7 @@ export class Casa {
     this.pose = this.view(this.here);
     this.approach(this.here);
     this.pose = this.view(this.here);
-    this.paint(0);
+    this.paint(0, performance.now());
     this.settle(true);
     this.root.classList.add('ready');
     // The house rules tell whoever wants to know how long that took.
@@ -708,19 +708,18 @@ export class Casa {
   private tick = (t: number): void => {
     this.frame = 0;
     if (document.hidden) return;
-    const least = Math.max(this.pace, this.calm && !this.stale ? 1000 / 60 : 0);
-    if (least && this.before && !this.flight && t - this.before < least - 4) return this.next();
+    if (this.before && !this.flight && early(t - this.before, this.pace, this.calm && !this.stale)) return this.next();
     const passed = this.patience.counts(this.before ? (t - this.before) / 1000 : 0.016);
     if (this.before && this.flight) this.sharp.took(t - this.before);
     clearTimeout(this.later);
-    const soon = this.paint(passed);
+    const soon = this.paint(passed, t);
     this.before = soon === 0 ? t : 0;
     if (soon === 0) this.next();
     else if (soon < Infinity) this.later = window.setTimeout(() => this.next(), soon * 1000);
   };
 
-  /** Draws the next picture, after so many seconds. Says in how many there is another one to come, if there is. */
-  private paint(passed: number): number {
+  /** Draws the next picture, after so many seconds. `t` is the time the browser has given to it. Says in how many seconds there is another one to come, if there is. */
+  private paint(passed: number, t: number): number {
     const time = performance.now();
     const rooms = this.seen;
     const place = this.place(this.here);
@@ -750,14 +749,16 @@ export class Casa {
     const goal = this.view(this.here);
     if (this.flight) {
       const { from, eye, path, long } = this.flight;
-      // A picture that takes a while to draw makes the way longer, so that nothing gets skipped.
-      this.flight.gone += this.flight.patience.counts((time - this.flight.last) / 1000) * 1000;
-      this.flight.last = time;
-      const t = long ? clamp(this.flight.gone / long) : 1;
-      share = this.flight.share = ease(t);
+      // A picture that takes a while to draw makes the way longer, so that nothing gets skipped. How long it takes until somebody
+      // gets around to drawing is different every time, so that does not count, or the steps would be uneven. And they may have set
+      // out a moment after the time of the first one.
+      this.flight.gone += this.flight.patience.counts(Math.max(0, t - this.flight.last) / 1000) * 1000;
+      this.flight.last = t;
+      const far = long ? clamp(this.flight.gone / long) : 1;
+      share = this.flight.share = ease(far);
       if (path) this.pose = { ...blend(from, goal, share), at: path.getPointAt(share) };
       else this.pose = eye ? travel(from, goal, eye, this.width / this.height, share) : blend(from, goal, share);
-      landed = t >= 1;
+      landed = far >= 1;
       if (landed) this.pose = goal;
       busy = all = true;
     } else if (!this.blinks || this.heading === this.here) {

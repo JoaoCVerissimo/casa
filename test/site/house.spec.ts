@@ -134,6 +134,32 @@ test.describe('walking around', () => {
     }
   });
 
+  test('in even steps, even if the page has something else to do before each of them', async ({ visit, page }) => {
+    await page.addInitScript(() => {
+      window.seen = [];
+      const next = window.requestAnimationFrame.bind(window);
+      let [turn, before, gone] = [0, 0, 0];
+      window.requestAnimationFrame = (then) =>
+        next((t) => {
+          // Up to four milliseconds, and never the same twice in a row.
+          const until = performance.now() + ((turn++ * 2) % 5);
+          while (performance.now() < until);
+          then(t);
+          const now = window.casa?.['flight']?.gone ?? 0;
+          if (now === gone) return;
+          // How far off this step was, in milliseconds. After a picture that takes very long, everybody waits.
+          if (gone && now && t - before < 90) window.seen.push(Math.abs(now - gone - (t - before)));
+          [before, gone] = [t, now];
+        });
+    });
+    await visit('');
+    await page.evaluate(() => window.casa.go('music'));
+    await land(page, 'music');
+    const off = await page.evaluate(() => window.seen);
+    expect(off.length).toBeGreaterThan(20);
+    expect(Math.max(...off)).toBeLessThan(0.01);
+  });
+
   test('for somebody who does not want things to move', async ({ visit, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await visit('', { answers: world });
