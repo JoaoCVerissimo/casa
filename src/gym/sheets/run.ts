@@ -1,4 +1,5 @@
 /** A workout that is going on: what to do now, for how long, and what comes next. */
+import { Awake } from '../../casa/awake';
 import { fill, h, key } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import type { News } from '../desk';
@@ -79,12 +80,12 @@ export class Run {
   private step = 0;
   private shown = -1;
   private timer = 0;
-  private lock: WakeLockSentinel | null = null;
+  /** Nobody touches the screen for a while, and it has to stay on. */
+  private awake = new Awake();
 
   constructor(private tell: (news: News) => void, private weigh: (id: Id) => number | undefined, private over: (entry: Entry | null, whole: boolean) => void) {
     document.addEventListener('visibilitychange', () => {
       if (!this.running) return;
-      if (!document.hidden) void this.stayAwake();
       this.beat();
     });
     addEventListener('pagehide', () => this.clock && this.save());
@@ -136,7 +137,7 @@ export class Run {
     this.pause.textContent = 'Pause';
     this.figure?.play();
     this.el.classList.remove('paused');
-    void this.stayAwake();
+    this.awake.on = true;
     this.beat();
   }
 
@@ -152,7 +153,7 @@ export class Run {
     this.pause.textContent = 'Go on';
     this.figure?.rest();
     this.el.classList.add('paused');
-    void this.lock?.release();
+    this.awake.on = false;
     this.save();
     this.show();
     this.news.textContent = 'Paused';
@@ -309,7 +310,7 @@ export class Run {
     this.clock = null;
     training.on = false;
     forget();
-    void this.lock?.release();
+    this.awake.on = false;
     this.el.hidden = true;
     delete this.el.closest<HTMLElement>('.sheet')!.dataset.phase;
     this.tell({ time: null });
@@ -323,17 +324,6 @@ export class Run {
     kept.worked = [...this.worked];
     kept.when = Date.now();
     if (kept.plan !== this.plan) kept.plan = this.plan;
-  }
-
-  /** The screen has to stay on, because nobody touches it for a while. */
-  private async stayAwake(): Promise<void> {
-    if (this.lock && !this.lock.released) return;
-    try {
-      this.lock = await navigator.wakeLock.request('screen');
-      if (!this.running) void this.lock.release();
-    } catch {
-      // Too old for that, or the battery is nearly empty.
-    }
   }
 
   private press(e: KeyboardEvent): void {

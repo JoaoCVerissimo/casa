@@ -62,7 +62,7 @@ export const ALSO: Record<string, string> = {
   'finance/cycles/': 'btc crypto realized balanced terminal price',
   'finance/savings/': 'invest investment compound interest calculator inflation money coins',
   'finance/vault/': 'video film movie youtube watch this is financial advice andrei jikh important reminder safe',
-  'planetarium/sky/': 'stars planets constellations moon night map',
+  'planetarium/sky/': 'stars planets constellations moon night map point hold up phone compass augmented what is that star',
   'planetarium/missions/': 'probes voyager mars nasa esa spacecraft solar system',
   'planetarium/launches/': 'rockets spacex nasa esa start',
   'planetarium/orbit/': 'iss space station satellites starlink hubble',

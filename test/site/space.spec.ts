@@ -378,3 +378,117 @@ test.describe('the sky', () => {
     await expect(it.locator('.one h3')).toHaveText('Rigel');
   });
 });
+
+test.describe('the sky behind a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const sky = (page: Page) => sheet(page, 'sky');
+  /** No browser on a computer has anything to say about how it is held. So this one gets the words for it, and a voice. */
+  const phone = (page: Page, kind: 'android' | 'iphone' | 'dumb', may = 'granted') => page.addInitScript(([kind, may]) => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+    class Held extends Event {}
+    if (kind === 'iphone') Object.assign(Held, { requestPermission: async () => may });
+    Object.assign(window, {
+      DeviceOrientationEvent: Held,
+      /** Held that way until somebody holds it another way. Real ones never stop talking either. */
+      holds: null,
+      /** How many have asked for the screen to stay on, and have not let go of it. */
+      awake: 0,
+    });
+    const count = (by: number) => ((window as unknown as { awake: number }).awake += by);
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => (count(1), { released: false, async release() { this.released = true; count(-1); } }) } });
+    const type = kind === 'android' ? 'deviceorientationabsolute' : 'deviceorientation';
+    setInterval(() => {
+      const how = (window as unknown as { holds: object | null }).holds;
+      if (how) dispatchEvent(Object.assign(new Held(type), { absolute: kind === 'android' }, how));
+    }, 30);
+  }, [kind, may] as const);
+  const hold = (page: Page, how: object) => page.evaluate((how) => void Object.assign(window, { holds: how }), how);
+  const awake = (page: Page) => page.evaluate(() => (window as unknown as { awake: number }).awake);
+  const name = (page: Page, text: string) => sky(page).locator('.names > .on', { hasText: new RegExp(`^${text}$`) });
+  /** How far something is from the middle of the window, in pixels. */
+  const off = async (page: Page, text: string) => {
+    const { x, y } = await settled(name(page, text));
+    const { width, height } = page.viewportSize()!;
+    return { x: Math.round(x - width / 2), y: Math.round(y - height / 2) };
+  };
+  const begin = (page: Page) => sky(page).getByRole('button', { name: 'Hold the phone up to the sky' }).click();
+
+  for (const kind of ['android', 'iphone'] as const) {
+    test(`shows what is behind it, on an ${kind}`, { tag: kind === 'iphone' ? '@core' : [] }, async ({ page, visit }) => {
+      await phone(page, kind);
+      await visit('planetarium/sky/', there);
+      const it = sky(page);
+      // An iPhone counts from wherever it was, and says next to that where its top points. Here that is off by 50 degrees.
+      const from = kind === 'iphone' ? 50 : 0;
+      const way = (az: number, up: number, roll = 0) => ({ alpha: (360 - az + from) % 360, beta: 90 + up, gamma: roll, ...(kind === 'iphone' && { webkitCompassHeading: 180, webkitCompassAccuracy: 10 }) });
+      // Flat in the hand, with its top to the south. An iPhone only trusts its compass like that.
+      await hold(page, { ...way(180, 0), beta: 30 });
+      await begin(page);
+      await expect(it.locator('.strip-held')).toContainText('The sky over Lisbon, where the phone points.');
+      await expect(it.locator('.date')).toBeHidden();
+      await hold(page, way(180, 8));
+      const south = await off(page, 'South');
+      expect(Math.abs(south.x), 'South is straight ahead').toBeLessThan(40);
+      expect(south.y, 'and below the middle').toBeGreaterThan(30);
+      // Turned by a quarter, there is Saturn, going down right in the west.
+      await hold(page, way(270, 8));
+      expect(Math.abs((await off(page, 'Saturn')).x)).toBeLessThan(40);
+      await expect(name(page, 'South')).toHaveCount(0);
+
+      // The compass is off, and somebody pushes the sky into place.
+      const was = await off(page, 'Saturn');
+      await drag(page, { x: 200, y: 300 }, { x: 260, y: 300 });
+      expect((await off(page, 'Saturn')).x - was.x).toBeGreaterThan(40);
+
+      await it.getByRole('button', { name: 'Put it down' }).click();
+      await expect(it.locator('.date')).toBeVisible();
+      await expect(it.getByRole('button', { name: 'Hold the phone up to the sky' })).toBeFocused();
+      // Now it can be held any way, and nothing moves.
+      const rest = await settled(name(page, 'Saturn'));
+      await hold(page, way(20, 50));
+      await page.waitForTimeout(400);
+      expect(await settled(name(page, 'Saturn'))).toEqual(rest);
+    });
+  }
+
+  test('says what somebody touches, and lets them read about it', async ({ page, visit }) => {
+    await phone(page, 'android');
+    await visit('planetarium/sky/', there);
+    const it = sky(page);
+    // Orion is high up in the south at one in the morning.
+    await hold(page, { alpha: 160, beta: 130, gamma: 0 });
+    await begin(page);
+    const at = await settled(name(page, 'Rigel'));
+    // Nobody touches the screen for a while, and it stays on.
+    expect(await awake(page)).toBe(1);
+    await page.mouse.click(at.x, at.y);
+    await expect(it.locator('.strip-held b')).toHaveText('Rigel');
+    await it.getByRole('button', { name: 'Read about it' }).click();
+    await expect(it.locator('.one h3')).toHaveText('Rigel');
+    await expect(it.locator('.strip-held')).toBeHidden();
+    expect(await awake(page)).toBe(0);
+  });
+
+  test('says so if it may not know', async ({ page, visit }) => {
+    await phone(page, 'iphone', 'denied');
+    await visit('planetarium/sky/', there);
+    await begin(page);
+    await expect(sky(page).getByText('Your browser does not let this page know how the phone is held.')).toBeVisible();
+    await expect(sky(page).locator('.date')).toBeVisible();
+  });
+
+  test('says so if there is nothing to know', async ({ page, visit }) => {
+    await phone(page, 'dumb');
+    await visit('planetarium/sky/', there);
+    await begin(page);
+    await expect(sky(page).getByText('This device does not say how it is held.')).toBeVisible();
+    await expect(sky(page).locator('.date')).toBeVisible();
+  });
+
+  test('is not offered where nobody can hold it up', async ({ page, visit }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 }));
+    await visit('planetarium/sky/', there);
+    await expect(sky(page).getByRole('button', { name: 'Play the night' })).toBeVisible();
+    await expect(sky(page).getByRole('button', { name: 'Hold the phone up to the sky' })).toBeHidden();
+  });
+});

@@ -1,4 +1,5 @@
 import { Desks, type Hand } from '../casa/desk';
+import type { Phone } from './held/phone';
 import type { Launch } from './live/launches';
 import type { Path } from './live/satellites';
 import type { Story } from './live/news';
@@ -9,13 +10,15 @@ import type { Flight } from './things/orrery';
 export interface News {
   /**
    * The sky at some other time, or as it is if there is none. `turned` is for whoever watches a whole year go by, always
-   * at the same hour. Then what it is about, and whether to turn there. And which way to look, and what to show.
+   * at the same hour. Then what it is about, and whether to turn there. And which way to look, and what to show. And the
+   * phone, for as long as somebody holds it up to the sky.
    */
   sky:
     | { kind: 'when'; at: number | null; turned?: number }
     | { kind: 'about'; on: Thing | null; go: boolean }
     | { kind: 'look'; way: 'north' | 'east' | 'south' | 'west' | 'up' }
-    | { kind: 'show'; figures: boolean; names: boolean; way: boolean };
+    | { kind: 'show'; figures: boolean; names: boolean; way: boolean }
+    | { kind: 'hold'; phone: Phone | null };
   /** Which mission is on the table, or who else is out there if it is none in particular. And at what time: null is now. */
   missions: { kind: 'mission'; flight: Flight | null; others: Flight[] } | { kind: 'when'; at: number | null };
   /** Which launch the board is about. */

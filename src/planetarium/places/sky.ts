@@ -5,6 +5,8 @@ import { alike, type Pose } from '../../casa/pose';
 import type { Place } from '../../casa/room';
 import { desks, listen, pickUp, putDown } from '../desk';
 import { onSpot, spot } from '../ground';
+import { LOWEST, mod, short } from '../held/aim';
+import type { Phone } from '../held/phone';
 import { type Name, Names } from '../names';
 import { DOME, MACHINE, MIDDLE } from '../plan';
 import type { Planetarium } from '../planetarium';
@@ -22,9 +24,6 @@ const EYE = new THREE.Vector3(MIDDLE.x, DOME.y, MIDDLE.z);
 const [CLOSE, FIRST, WIDE] = [0.1, 0.72, 1.15];
 /** The time it takes the sky to turn once, in milliseconds. */
 const ROUND = 86_164_091;
-const mod = (v: number, n: number) => ((v % n) + n) % n;
-/** The shorter way around, in degrees. */
-const short = (v: number) => mod(v + 180, 360) - 180;
 
 /** Which way something is in the room: from the north by the east, and how high up. In degrees. */
 const looks = ([x, y, z]: Xyz) => ({ az: mod(Math.atan2(x, -z) * DEG, 360), up: Math.asin(clamp(y, -1, 1)) * DEG });
@@ -46,6 +45,10 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
   let wish: { az: number; up: number; lens?: number } | null = null;
   /** How fast it does that: nobody turns their head all at once. */
   let ramp = 0;
+  /** The phone that somebody holds up to the sky. Then that decides, and not a finger. */
+  let phone: Phone | null = null;
+  /** How the phone is held. It follows with a little delay, because hands tremble. */
+  const held = new THREE.Quaternion();
   /** What the sheet is about, and whether it stays in the middle. */
   let on: Thing | null = null;
   let follow = false;
@@ -104,7 +107,9 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
     }
   }
   function write(pose: Pose): void {
-    const { w, h, beside } = free(casa, root, casa.width, casa.height);
+    const { w, h, beside } = room(casa.width, casa.height);
+    // While somebody holds up the phone, there is only a strip of paper left, at the bottom.
+    const low = phone ? root.querySelector<HTMLElement>('.sheet')!.getBoundingClientRect().top : h;
     const about = (t: Tag) => t.thing === on || t.thing === over;
     const some = tags.filter((t) => t.up && (about(t) || (shows.names && (t.lens >= hold.lens) && (t.kind !== 'figure' || shows.figures))))
       .map((t) => ({ ...t, ...(about(t) && { rank: t.thing === on ? -2 : -1 }), ...(shows.figures && t.next && { lines: t.next.map((to) => onDome(dome.into(to))) }) }));
@@ -114,16 +119,19 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
     const wide = !it || on!.kind === 'figure' ? 0 : on!.id === 'moon' ? (2.2 * it.off * casa.height) / 2 / (DOME.r - 0.1) / pose.lens + 16 : 32;
     const spare = on?.kind === 'star' && !on.star.name ? dome.into(on.way) : null;
     names.ring = wide && it?.up ? { at: it.at, wide } : spare && spare[1] > 0 ? { at: onDome(spare), wide: 32 } : null;
-    names.show([...ways, ...some], pose, casa.width, casa.height, beside ? w + 14 : w, h);
+    names.show([...ways, ...some], pose, casa.width, casa.height, beside ? w + 14 : w, low);
   }
 
   /* Looking around ---------------------------------------------------------------------------- */
 
+  /** How much of the window there is for the sky: all of it, for whoever holds up their phone. */
+  const room = (width: number, height: number) => (phone ? { w: width, h: height, beside: true } : free(casa, root, width, height));
+  const turned = (az: number, up: number, roll = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(up / DEG, -az / DEG, roll / DEG, 'YXZ'));
   const pose = (width: number, height: number): Pose => {
-    const { w, h, beside } = free(casa, root, width, height);
+    const { w, h, beside } = room(width, height);
     return {
       at: EYE,
-      turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(hold.up / DEG, -hold.az / DEG, 0, 'YXZ')),
+      turn: phone ? held.clone() : turned(hold.az, hold.up),
       lens: (hold.lens * height) / h,
       shift: [w / width - 1, 1 - (h * (beside ? 1 : 1.12)) / height],
       exposure: 1,
@@ -203,18 +211,28 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
   handled(layer, {
     turn(dx, dy) {
       const k = step();
+      if (phone) {
+        // Up and down, it knows better than any compass does.
+        phone.push((-dx * k) / Math.max(0.2, Math.cos(hold.up / DEG)));
+        stale = true;
+        return casa.next();
+      }
       hold.az = mod(hold.az - (dx * k) / Math.max(0.2, Math.cos(hold.up / DEG)), 360);
-      hold.up = clamp(hold.up + dy * k, -6, 89.5);
+      hold.up = clamp(hold.up + dy * k, LOWEST, 89.5);
       grab();
     },
     zoom(by, x, y) {
       const before = looks(wayAt(x, y));
       hold.lens = clamp(hold.lens / by, CLOSE, WIDE);
+      if (phone) {
+        stale = true;
+        return casa.next();
+      }
       // What somebody points at stays there. Off to the side, looking up further does not take it up by as much, so this gets closer step by step.
       for (let i = 0; i < 4; i++) {
         const after = looks(wayAt(x, y));
         hold.az = mod(hold.az + short(before.az - after.az), 360);
-        hold.up = clamp(hold.up + before.up - after.up, -6, 89.5);
+        hold.up = clamp(hold.up + before.up - after.up, LOWEST, 89.5);
       }
       const kept = follow;
       grab();
@@ -240,6 +258,18 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
     else if (it.kind === 'show') {
       Object.assign(shows, it);
       seen = false;
+    } else if (it.kind === 'hold') {
+      // It has moved, and the next picture shows where to.
+      if (phone && phone === it.phone) {
+        casa.next();
+        return true;
+      }
+      phone = it.phone;
+      wish = null;
+      first = follow = false;
+      phone?.from(hold.az);
+      held.copy(turned(hold.az, hold.up));
+      names.measure();
     } else if (it.kind === 'look') {
       follow = false;
       const at = { north: 0, east: 90, south: 180, west: 270 } as const;
@@ -325,6 +355,18 @@ export function sky(casa: Casa, planetarium: Planetarium): Place {
         const to = clamp(up, 5, 89);
         if (wish) Object.assign(wish, { az, up: to });
         else if (Math.abs(short(az - hold.az)) * Math.cos(up / DEG) > 0.02 || Math.abs(to - hold.up) > 0.02) wish = { az, up: to };
+      }
+      if (phone?.at) {
+        const { az, up, roll } = phone.at;
+        const to = turned(az, up, roll);
+        const far = held.angleTo(to) * DEG;
+        // A hand always trembles a bit. Nobody sees a hundredth of a degree, but the battery does.
+        if (far > 0.015) {
+          held.slerp(to, casa.still ? 1 : 1 - Math.exp(-dt * 13));
+          moved = true;
+        }
+        // Once somebody puts it down, the sky stays there.
+        Object.assign(hold, { az, up: clamp(up, LOWEST, 89.5) });
       }
       if (wish) {
         ramp = Math.min(1, ramp + dt * 1.6);

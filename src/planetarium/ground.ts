@@ -30,7 +30,7 @@ export const SPOTS: Spot[] = [
   { name: 'Sydney', lat: -33.8688, lon: 151.2093, zone: 'Australia/Sydney' },
   { name: 'The South Pole', lat: -89.99, lon: 0, zone: 'Pacific/Auckland' },
 ];
-const HERE = 'Where I am';
+export const HERE = 'Where I am';
 
 const my = keep('ground', { name: 'Lisbon', lat: NaN as number | null, lon: NaN as number | null }, 'planetarium');
 const own = (): Spot | null => (typeof my.lat === 'number' && typeof my.lon === 'number' ? { name: HERE, lat: my.lat, lon: my.lon } : null);
@@ -51,9 +51,24 @@ export const named = ({ name }: Spot): string => (name === HERE ? 'where you are
 /** What the clocks say there. */
 export const local = (ms: number, how: Intl.DateTimeFormatOptions): string => dated(ms, on.zone ? { ...how, timeZone: on.zone } : how);
 
+/** Goes to where somebody is. The browser asks them first. False if it would rather not say. */
+export const goHere = (): Promise<boolean> => new Promise((done) => {
+  if (!navigator.geolocation) return done(false);
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      // A tenth of a degree is plenty, so that is all that gets kept.
+      [my.lat, my.lon] = [Math.round(coords.latitude * 10) / 10, Math.round(coords.longitude * 10) / 10];
+      go(own()!);
+      done(true);
+    },
+    () => done(false),
+    { maximumAge: 3_600_000, timeout: 20_000 },
+  );
+});
+
 /** Lets somebody pick a place. The one they are at stays on their own computer. */
 export function picker(label = 'Looking up from'): HTMLElement {
-  const list = h('select', { onchange: () => pick(list.value) });
+  const list = h('select', { onchange: () => void pick(list.value) });
   const says = h('small', { role: 'status', hidden: true });
   const names = () => {
     fill(list, [...SPOTS.map((s) => s.name), HERE].map((n) => h('option', { value: n }, n)));
@@ -63,23 +78,13 @@ export function picker(label = 'Looking up from'): HTMLElement {
     says.textContent = text;
     says.hidden = !text;
   };
-  function pick(name: string): void {
+  async function pick(name: string): Promise<void> {
     say('');
     if (name !== HERE) return go(SPOTS.find((s) => s.name === name)!);
     say('Your browser asks you first. Nobody else gets to know.');
-    navigator.geolocation?.getCurrentPosition(
-      ({ coords }) => {
-        // A tenth of a degree is plenty, so that is all that gets kept.
-        [my.lat, my.lon] = [Math.round(coords.latitude * 10) / 10, Math.round(coords.longitude * 10) / 10];
-        say('');
-        go(own()!);
-      },
-      () => {
-        say('Your browser would rather not say. Here is the list again.');
-        list.value = on.name;
-      },
-      { maximumAge: 3_600_000, timeout: 20_000 },
-    );
+    const may = await goHere();
+    say(may ? '' : 'Your browser would rather not say. Here is the list again.');
+    if (!may) list.value = on.name;
   }
   names();
   onSpot(names);
