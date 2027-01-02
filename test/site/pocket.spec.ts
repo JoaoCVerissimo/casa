@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import sharp from 'sharp';
 import type { List } from '../../src/pocket/list';
 import vercel from '../../vercel.json' with { type: 'json' };
@@ -27,12 +27,20 @@ test.describe('without the internet', () => {
       await copy.cut();
       const lost = new Set<string>();
       page.on('requestfailed', (r) => r.url().startsWith(copy.address) && lost.add(new URL(r.url()).pathname));
+      // Firefox calls it lost as well if somebody leaves while it is still on its way. A few things never end, like a record.
+      const coming = new Set<Request>();
+      page.on('request', (r) => coming.add(r));
+      page.on('requestfinished', (r) => coming.delete(r));
+      page.on('requestfailed', (r) => coming.delete(r));
+      const arrived = () => expect.poll(() => coming.size, { timeout: 4000 }).toBe(0).catch(() => undefined);
       for (const id of here) {
         await test.step(`/${id}`, async () => {
           await visit(id && `${id}/`, { ...ways(id), ...OFF });
           await expect(page.locator('.casa')).toHaveAttribute('data-here', id);
           // What was sent for when somebody went there has arrived as well.
           await expect(page.locator('.casa')).not.toContainText(/(page|paper|tool|book|This) did not arrive/);
+          await arrived();
+          coming.clear();
         });
       }
       // What needs a server can't be here, and the sheet asks how large everything is by now. The browser also wants to know whether there is a new keeper.
