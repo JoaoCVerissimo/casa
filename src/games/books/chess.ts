@@ -262,7 +262,7 @@ export const pages: readonly Page<ChessFilm>[] = [
   {
     title: 'In a line',
     text: [
-      'If a piece stands between an attacker and its own king, it may not move at all. That is a *pin*. If what is behind it is not the king but the queen, it may move. It only should not.',
+      'If a piece stands between an attacker and its own king, it may only move along that line, and a knight cannot even do that. That is a *pin*. If what is behind it is not the king but the queen, it may move. It only should not.',
       'The other way round it is a *skewer*: the more important one stands in front, has to leave, and what is behind it gets taken.',
       'Rooks, bishops and queens can do both. So it is worth looking along the lines, right through whoever stands there.',
     ],

@@ -151,7 +151,8 @@ export const pages: readonly Page<PatienceFilm>[] = [
   {
     title: 'The end',
     text: [
-      'At some point the last hidden card turns over. From then on nothing can go wrong any more, and the rest is only work. In here the cards do it by themselves, if you like.',
+      'At some point the last hidden card turns over. With one card at a time, nothing can go wrong from then on. With three it still can, if the one you need stays buried in the stock.',
+      'Once the stock is used up as well, the rest is only work. In here the cards do it by themselves, if you like.',
       'Not every deal can be won. Nobody knows exactly how many of them can. But the ones in this house have all been played through before they were allowed in, so if you get stuck, it was not the cards.',
       'If you do, take moves back, as many as you like, until you come to a place where you could have done something else.',
     ],
