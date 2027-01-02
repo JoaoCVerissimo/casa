@@ -31,7 +31,7 @@ A new one also needs a door in `src/casa/house.ts`, a line in `rooms` in `src/ca
 
 All rooms share x (east) and z (south), so that a door in one is a door in the other. But in every room the floor you stand on is y = 0, upstairs as well. `Room.floor` says how high that is.
 
-While somebody reaches for a door, the library and the room behind it get drawn one after the other. A room is larger than its walls: there is a sky around it, and the sun shines through its windows and out on the other side. So from the library a room only gets drawn in the opening of its door (`opening` in `src/casa/casa.ts`), and nothing of it can end up between the bookshelves.
+While somebody reaches for a door, the library and the room behind it get drawn one after the other. A room is larger than its walls: there is a sky around it, and the sun shines through its windows and out on the other side. So from the library a room only gets drawn in the opening of its door (`opening` in `src/casa/casa.ts`), and nothing of it can end up between the bookshelves. A hand can rest on a door for an hour, so that is no reason to draw everything all the time: once the door stands still, only what moves is drawn, in both rooms.
 
 ## Light
 
@@ -68,6 +68,8 @@ Nothing is drawn while nothing moves. When something does, `update` says so:
 - `true`: everything has to be drawn again. That is only for whoever changes the light of a whole room.
 
 After something has changed from outside, `casa.next()` has everybody asked once. `casa.wake()` draws all of it, which is rarely necessary.
+
+The sun moves on every 15 seconds, and then the whole room is drawn, unless the light is exactly the same as before, as it is for most of the night. Where the time itself can be seen, like under the stars of the planetarium, a room says `timely`.
 
 `src/casa/sharp.ts` takes care of slow graphics cards: on the way from one place to another every picture is a new one, and if they keep coming late, they get half as many dots until somebody arrives. That is one step and never more, because a house that falls apart on the way makes people dizzy. If even that is too slow, nobody walks any more: `casa.blinks` is true, the picture fades out, and it comes back where they wanted to go. The same happens for whoever has asked for less movement, or ticked the box in the house rules. Whatever moves the camera asks `casa.blinks`, and whatever only moves asks `casa.still`. `src/casa/patience.ts` takes care of computers without any: if a single picture takes long, everything waits for it, so that nobody misses anything, but if all of them do, time goes on.
 

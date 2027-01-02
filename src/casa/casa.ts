@@ -8,7 +8,7 @@ import { Hints } from './hints';
 import { walk, wayTo } from './house';
 import { keep } from './keep';
 import { lightAt, type Light } from './light';
-import { Patience } from './patience';
+import { early, Patience } from './patience';
 import { aim, alike, aside, blend, overlook, travel, type Pose } from './pose';
 import { join, meet, outline, roomy, type Rect } from './rect';
 import { isPlace, type Place, type Room, type Thing } from './room';
@@ -74,7 +74,7 @@ export class Casa {
   readonly small = Math.min(screen.width, screen.height) < 620;
   /** The least time between two pictures, in milliseconds. Whoever moves for half an hour goes easy on the battery with it. */
   pace = 0;
-  /** Only something small has moved lately. That looks fine at 60 pictures a second, however fast the screen is. */
+  /** Only something small has moved lately. That looks fine at 60 pictures a second, however fast the screen is, see `early`. */
   private calm = false;
   private hints: Hints;
   /** A window without enough room for a sheet next to something, so it goes underneath. The same line is in `sheet.css`. */
@@ -108,6 +108,8 @@ export class Casa {
   private frame = 0;
   /** Everything has to be drawn again, not only what moves. */
   private stale = true;
+  /** The rooms in the last picture. When there is another one in the next, all of it is new. */
+  private shown = '';
   /** Where in the window each thing that moves on its own was drawn last. */
   private drawn = new Map<string, Rect>();
   private before = 0;
@@ -127,8 +129,8 @@ export class Casa {
   /** The room whose door somebody holds open, and until when, in case they let go of it. */
   private peek = { id: '', until: 0 };
   private day: { from: number } | null = null;
-  /** The moment each room is lit for. */
-  private lit = new Map<Room, number>();
+  /** The moment each room is lit for, and the light it got. That is empty once it has been drawn for any other reason. */
+  private lit = new Map<Room, { at: number; light: string }>();
   /** The ones that can be drawn without waiting for anything. */
   private ready = new Set<Room>();
   private home = $<HTMLAnchorElement>('.home');
@@ -337,6 +339,11 @@ export class Casa {
     return next && this.ready.has(next) ? [room, next] : [room];
   }
 
+  /** Whether any of a room can be seen from where somebody is. Through its door is enough. */
+  sees(id: string): boolean {
+    return this.seen.some((room) => room.id === id);
+  }
+
   /** The room the camera is in. On the way, that is not always the one somebody is heading for. */
   private get inside(): string {
     if (!this.flight?.path) return this.roomOf(this.here);
@@ -355,7 +362,7 @@ export class Casa {
     this.pose = this.view(this.here);
     this.approach(this.here);
     this.pose = this.view(this.here);
-    this.paint(0);
+    this.paint(0, performance.now());
     this.settle(true);
     this.root.classList.add('ready');
     // The house rules tell whoever wants to know how long that took.
@@ -639,12 +646,17 @@ export class Casa {
     const said = `It is ${dated(date, { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })} in Lisbon`;
     for (const room of rooms) {
       room.clock?.set(this.day ? hours : Math.floor(hours * 3600) / 3600, !this.day && !this.still);
-      if (Math.abs(now - (this.lit.get(room) ?? 0)) > 15_000) {
-        this.lit.set(room, now);
+      const before = this.lit.get(room);
+      if (Math.abs(now - (before?.at ?? 0)) > 15_000) {
         const sun = sunOver(date);
         this.light = lightAt(sun);
-        room.light(this.light, sun);
-        changed = true;
+        const light = Object.values(this.light).join();
+        this.lit.set(room, { at: now, light });
+        // Half of a winter's day is night, and then it is as dark as it was before.
+        if (room.timely || light !== before?.light) {
+          room.light(this.light, sun);
+          changed = true;
+        }
       }
       const clock = this.halls.get(room.id)?.clock;
       if (clock && !this.day && clock.dataset.time !== said) {
@@ -696,28 +708,30 @@ export class Casa {
   private tick = (t: number): void => {
     this.frame = 0;
     if (document.hidden) return;
-    const least = Math.max(this.pace, this.calm && !this.stale ? 1000 / 60 : 0);
-    if (least && this.before && !this.flight && t - this.before < least - 4) return this.next();
+    if (this.before && !this.flight && early(t - this.before, this.pace, this.calm && !this.stale)) return this.next();
     const passed = this.patience.counts(this.before ? (t - this.before) / 1000 : 0.016);
     if (this.before && this.flight) this.sharp.took(t - this.before);
     clearTimeout(this.later);
-    const soon = this.paint(passed);
+    const soon = this.paint(passed, t);
     this.before = soon === 0 ? t : 0;
     if (soon === 0) this.next();
     else if (soon < Infinity) this.later = window.setTimeout(() => this.next(), soon * 1000);
   };
 
-  /** Draws the next picture, after so many seconds. Says in how many there is another one to come, if there is. */
-  private paint(passed: number): number {
+  /** Draws the next picture, after so many seconds. `t` is the time the browser has given to it. Says in how many seconds there is another one to come, if there is. */
+  private paint(passed: number, t: number): number {
     const time = performance.now();
     const rooms = this.seen;
     const place = this.place(this.here);
-    // A day that flies by changes everything, and so does whoever opens a door.
-    let busy = !!this.day || rooms.length > 1;
-    let all = this.stale || busy;
-    let soon = Infinity;
+    const shown = rooms.map(({ id }) => id).join();
+    // A day that flies by changes everything, and so does whoever opens a door. But only once: they may well stand there for an hour.
+    let busy = !!this.day;
+    let all = this.stale || busy || shown !== this.shown;
+    // Somebody has let go of it, so it is about to fall shut.
+    let soon = rooms.length > 1 && !this.flight ? Math.max(0, this.peek.until - time) / 1000 : Infinity;
     this.stale = false;
-    if (this.tellTime(rooms)) all = true;
+    this.shown = shown;
+    const told = this.tellTime(rooms);
 
     // A shy version of moving your head.
     const near = Math.abs(this.look.tx - this.look.x) + Math.abs(this.look.ty - this.look.y);
@@ -735,14 +749,16 @@ export class Casa {
     const goal = this.view(this.here);
     if (this.flight) {
       const { from, eye, path, long } = this.flight;
-      // A picture that takes a while to draw makes the way longer, so that nothing gets skipped.
-      this.flight.gone += this.flight.patience.counts((time - this.flight.last) / 1000) * 1000;
-      this.flight.last = time;
-      const t = long ? clamp(this.flight.gone / long) : 1;
-      share = this.flight.share = ease(t);
+      // A picture that takes a while to draw makes the way longer, so that nothing gets skipped. How long it takes until somebody
+      // gets around to drawing is different every time, so that does not count, or the steps would be uneven. And they may have set
+      // out a moment after the time of the first one.
+      this.flight.gone += this.flight.patience.counts(Math.max(0, t - this.flight.last) / 1000) * 1000;
+      this.flight.last = t;
+      const far = long ? clamp(this.flight.gone / long) : 1;
+      share = this.flight.share = ease(far);
       if (path) this.pose = { ...blend(from, goal, share), at: path.getPointAt(share) };
       else this.pose = eye ? travel(from, goal, eye, this.width / this.height, share) : blend(from, goal, share);
-      landed = t >= 1;
+      landed = far >= 1;
       if (landed) this.pose = goal;
       busy = all = true;
     } else if (!this.blinks || this.heading === this.here) {
@@ -754,8 +770,19 @@ export class Casa {
     const { renderer, backdrop } = this;
     const steps = Math.max(1, Math.ceil(passed / STEP));
     const dt = passed / steps;
-    for (const room of rooms) {
+    // The first one is where the visitor is, or closer to the library. The second one is behind a door of it.
+    const openings = rooms.map((room, i) => (i ? this.opening(room) : null));
+    /** The same as `partOf`, but behind a door there is no more to see than its opening. */
+    const sight = (i: number, id: string, box: THREE.Box3): Rect | null => {
+      const part = this.partOf(id, box);
+      const door = openings[i];
+      return i && part ? door && meet(part, door) : part;
+    };
+    const some: Rect[] = [];
+    for (const [i, room] of rooms.entries()) {
       this.aimed(room);
+      const ticks = room.clock && !this.still && sight(i, `clock ${room.id}`, room.clock.box);
+      if (ticks) some.push(ticks);
       for (const thing of room.things) {
         const { id } = thing;
         const goes = this.shareOf(id);
@@ -767,9 +794,12 @@ export class Casa {
         for (let left = steps; left--; ) more = both(more, thing.update?.(time / 1000 - left * dt, dt, now, beyond) ?? false);
         if (more === true) busy = all = true;
         else if (typeof more === 'number') soon = Math.min(soon, more);
-        else if (more) moved.set(id, this.partOf(id, more));
+        else if (more) moved.set(id, sight(i, id, more));
       }
     }
+    // Whatever it was may also show in something polished. The mirror looks around when the light is set, so that has to happen once more.
+    if (all) for (const room of rooms) this.lit.get(room)!.light = '';
+    if (told) all = true;
 
     // Whoever has arrived wants to see everything as sharp as it gets.
     const dots = this.sharp.dots(!!this.flight && !landed);
@@ -778,11 +808,6 @@ export class Casa {
       this.sized();
     }
 
-    const { clock } = rooms[0]!;
-    this.aimed(rooms[0]!);
-    const some: Rect[] = [];
-    const ticks = clock && !this.still && this.partOf('clock', clock.box);
-    if (ticks) some.push(ticks);
     /** Somebody who draws in front of the room, and the part of the window that only they have moved in. */
     const front = !this.flight && place?.draw ? place.id : null;
     let own: Rect | null = null;
@@ -805,8 +830,6 @@ export class Casa {
       if (part) renderer.setScissor(part.x, this.height - part.y - part.h, part.w, part.h);
       renderer.setScissorTest(!!part);
     };
-    // The first one is where the visitor is, or closer to the library. The second one is behind a door of it.
-    const openings = rooms.map((room, i) => (i ? this.opening(room) : null));
     /** Goes through the rooms, and draws no more of each one than there is to see. */
     const each = (part: Rect | null, draw: (room: Room, i: number) => void) => {
       rooms.forEach((room, i) => {
