@@ -31,6 +31,8 @@ export interface Chapter {
   org: string;
   role: string;
   title: string;
+  /** What came of it, by the title it was printed under. The one above is only that of the chapter. */
+  printed?: string;
   story: string;
   facts: string[];
 }
@@ -93,6 +95,8 @@ export const chapters: Chapter[] = [
     org: 'Informatics (MDPI)',
     role: 'Co-author',
     title: 'The paper',
+    // Letter by letter as on the page of the journal, which `links.paper` leads to.
+    printed: 'Benchmarking Deep Learning Methods for Behaviour-Based Network Intrusion Detection',
     story:
       'Can a neural network spot an attack from behaviour alone? Six of us benchmarked CNN, LSTM and hybrid models on a public intrusion dataset and wrote it up. It passed peer review, and people keep citing it.',
     facts: [
