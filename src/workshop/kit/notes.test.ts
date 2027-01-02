@@ -6,7 +6,7 @@ import { mainColours } from './colours';
 import { facts } from './facts';
 import { join } from './jpeg';
 import { kindOf } from './kind';
-import { cameraName, dated, everything, inDegrees, know, sections, story, telling, timed, towards, when } from './notes';
+import { cameraName, dated, doubt, everything, inDegrees, know, sections, story, telling, timed, towards, when } from './notes';
 
 const plate = (w: number, h: number, channels: 3 | 4 = 3) => sharp({ create: { width: w, height: h, channels, background: channels === 4 ? { r: 200, g: 90, b: 30, alpha: 0.5 } : '#c85a1e' } });
 const u8 = (b: Buffer) => new Uint8Array(b);
@@ -71,6 +71,16 @@ describe('what a picture says', () => {
     const tags = ExifReader.load(u8(await plate(30, 20).png().toBuffer()).buffer, { expanded: true });
     expect(sections(tags, know(tags))).toEqual([]);
     expect(story(know(tags), { drawing: false, name: 'a.png', extra: 0, notes: 0 })[0]).toContain('keeps everything to itself');
+  });
+  it('does not promise that the original has no place, if a phone may have taken it out', async () => {
+    const tags = ExifReader.load(u8(await plate(30, 20).jpeg().toBuffer()).buffer, { expanded: true });
+    const [none, phone] = [know(tags), { phone: true, apple: false }];
+    expect(doubt(none, 'jpeg', phone)).toMatch(/the original may still know where that was\.$/);
+    expect(doubt(none, 'heic', { phone: true, apple: true })).toContain('On an iPhone there is a switch for it');
+    // With a mouse there is no phone in between, a place that is there has not been taken out, and nobody takes one out of a drawing.
+    expect(doubt(none, 'jpeg', { phone: false, apple: true })).toBe('');
+    expect(doubt({ ...none, place: { lat: 38.7, lon: -9.1 } }, 'jpeg', phone)).toBe('');
+    for (const kind of ['png', 'svg', 'webp']) expect(doubt(none, kind, phone)).toBe('');
   });
   it('spells names, dates and places', () => {
     expect(cameraName('Canon', 'Canon EOS R5')).toBe('Canon EOS R5');

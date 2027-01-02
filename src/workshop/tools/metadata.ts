@@ -13,7 +13,7 @@ import { filmSections, filmStory, knowFilm, tellingFilm, type FilmKnown } from '
 import { ending, kindOf, KINDS, look, stem, type Kind } from '../kit/kind';
 import { AGAIN } from '../kit/again';
 import type { KindId } from '../kit/magick';
-import { everything, know, sections, story, telling, type Known, type Row } from '../kit/notes';
+import { doubt, everything, know, sections, story, telling, type Known, type Row } from '../kit/notes';
 import { bytes, many, plain } from '../../lib/numbers';
 import { close, draw, open, PICTURES, type Opened } from '../kit/picture';
 import { Plainly, told } from '../../lib/plainly';
@@ -182,10 +182,12 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
     const lines = kind.id === 'svg' ? aboutDrawing(new TextDecoder().decode(b)) : [];
     const words = story(known, { drawing: kind.id === 'svg' && !lines.length, name: file.name, extra: rest?.length ?? 0, notes: talk.length });
     if (lines.length) words.splice(0, 1, `A drawing. It is written in words, and ${lines.length > 1 ? 'some of them say' : 'one of them says'} more than what to draw.`);
+    const maybe = doubt(known, kind.id, { phone: matchMedia('(hover: none)').matches, apple: /^Apple/.test(navigator.vendor) });
+    if (maybe) words.push(maybe);
 
     fill(sheet,
       h('div', { class: 'row meet' }, h('div', { class: 'mounted' }, h('img', { src: it.url, alt: file.name })), h('div', { class: 'story' }, words.map((line) => h('p', null, line)))),
-      copyOf(it, b, known, talk.length || lines.length, !!rest),
+      copyOf(it, b, known, talk.length || lines.length, !!rest, !!maybe),
       lines.length > 0 && [h('h3', null, 'Written in it'), table(lines)],
       sections(tags, known).map(({ name, rows }) => [h('h3', null, name), table(rows), name === 'Where' && known.place && map(known.place, facing(tags))]),
       signed && signature(),
@@ -201,7 +203,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
   }
 
   /** The key that saves a copy without all of it. */
-  function copyOf(it: Opened, b: Uint8Array, known: Known, notes: number, extra: boolean): Kid {
+  function copyOf(it: Opened, b: Uint8Array, known: Known, notes: number, extra: boolean, maybe: boolean): Kid {
     const { kind } = it;
     const same = kind.id in CLEANERS || (AGAIN as readonly string[]).includes(kind.id);
     const drawn = kind.id === 'svg';
@@ -221,7 +223,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       go.disabled = false;
     });
     const gone = [notes > 0 && many(notes, 'note'), known.place && 'the place', known.serial && 'the serial number', extra && 'what comes after the picture'].filter(Boolean) as string[];
-    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${and(gone)}. ${same ? 'The picture itself stays the same, to the last pixel.' : drawn ? 'It looks the same.' : 'This format cannot be cleaned as it is.'}` : 'There is hardly anything to clean.')), out);
+    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${and(gone)}. ${same ? 'The picture itself stays the same, to the last pixel.' : drawn ? 'It looks the same.' : 'This format cannot be cleaned as it is.'}` : `There is hardly anything to clean${maybe ? ' in the file that got here' : ''}.`)), out);
   }
 
   function looks(it: Opened, about: Facts, tags: ExpandedTags): Row[] {
