@@ -49,6 +49,7 @@ export function mount({ body, tell }: Desk<SavingsNews>): Hand {
     high: Math.min(320, Math.max(220, innerHeight * 0.34)),
     axis: (v) => short(v, my.currency),
     say: (i) => `${month(i)}: ${amount(now!.worth[i]!)}`,
+    tell: (i) => `${month(i)}: you put in ${amount(now!.paid[i]!)}, there is ${amount(now!.worth[i]!)}, and that buys what ${amount(now!.real[i]!)} does today`,
     pick: (i) => write(i),
   });
   const turn = h('p');

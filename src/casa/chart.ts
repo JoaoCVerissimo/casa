@@ -18,6 +18,8 @@ interface Options {
   axis(value: number): string;
   /** What there is to say about one moment. */
   say(i: number): string;
+  /** The same for a screen reader, if a table next to the chart has the rest of it. Nobody hears that change. */
+  tell?(i: number): string;
   /** Somebody points at a moment, or stops doing so. */
   pick?(i: number | null): void;
 }
@@ -109,7 +111,8 @@ export function thin(values: readonly (number | null)[], columns: number): numbe
 export class Chart {
   readonly el: HTMLElement;
   private picture = svg('svg', { 'aria-hidden': 'true' });
-  private flag = h('output', { class: 'flag' });
+  /** Only for the eyes. The slider says the same, and a screen reader would read it twice. */
+  private flag = h('span', { class: 'flag', 'aria-hidden': 'true' });
   private slider: HTMLInputElement;
   private times: readonly number[] = [];
   private lines: readonly Line[] = [];
@@ -121,7 +124,7 @@ export class Chart {
   private hair?: SVGGElement;
 
   constructor(private how: Options) {
-    this.slider = h('input', { type: 'range', class: 'aside', 'aria-label': how.label, min: '0', step: '1', oninput: () => this.point(Number(this.slider.value)), onblur: () => this.point(null) });
+    this.slider = h('input', { type: 'range', class: 'aside', 'aria-label': how.label, min: '0', step: '1', oninput: () => (this.point(Number(this.slider.value)), this.tell()), onblur: () => this.point(null) });
     this.el = h('div', { class: 'chart', style: `height:${how.high}px` }, this.picture, this.slider, this.flag);
     this.picture.addEventListener('pointermove', (e) => this.point(this.near(e.offsetX)));
     this.picture.addEventListener('pointerdown', (e) => this.point(this.near(e.offsetX)));
@@ -136,7 +139,11 @@ export class Chart {
   show(times: readonly number[], lines: readonly Line[], log = false): void {
     [this.times, this.lines, this.log] = [times, lines, log];
     this.slider.max = String(Math.max(0, times.length - 1));
-    if (document.activeElement !== this.slider) this.slider.value = this.slider.max;
+    if (document.activeElement !== this.slider) {
+      this.slider.value = this.slider.max;
+      this.slider.setAttribute('aria-label', this.sum());
+    }
+    this.tell();
     this.el.classList.remove('waiting');
     this.draw();
   }
@@ -144,6 +151,30 @@ export class Chart {
   /** Keeps what is there, but shows that something newer is on its way. */
   wait(): void {
     this.el.classList.add('waiting');
+  }
+
+  /** Says what there is where the slider stands, which is not always where somebody points. Otherwise it would only be a number, like 364. */
+  private tell(): void {
+    const i = Number(this.slider.value);
+    if (this.times[i] === undefined) this.slider.removeAttribute('aria-valuetext');
+    else this.slider.setAttribute('aria-valuetext', (this.how.tell ?? this.how.say)(i));
+  }
+
+  /** What the line does, for whoever can't see it: where it begins and ends, and how far down and up it goes. */
+  private sum(): string {
+    const { times, lines, how } = this;
+    const { values } = lines.find((l) => l.main) ?? lines[0] ?? { values: [] };
+    let [first, last, low, high] = [-1, -1, Infinity, -Infinity];
+    values.forEach((v, i) => {
+      if (v === null) return;
+      if (first < 0) first = i;
+      last = i;
+      low = Math.min(low, v);
+      high = Math.max(high, v);
+    });
+    if (first < 0) return how.label;
+    const day = (i: number) => dated(times[i]!, times[last]! - times[first]! > 730 * DAY ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' });
+    return `${how.label}. From ${day(first)} to ${day(last)} it goes from ${how.axis(values[first]!)} to ${how.axis(values[last]!)}. The lowest is ${how.axis(low)}, and the highest ${how.axis(high)}.`;
   }
 
   private near(px: number): number | null {
@@ -177,9 +208,7 @@ export class Chart {
       if (v !== null && !(this.log && v <= 0)) this.hair.append(svg('circle', { class: 'dot', cx: x, cy: this.y(v), r: 5, fill: colour }));
     }
     this.picture.append(this.hair);
-    const said = this.how.say(i);
-    this.flag.textContent = said;
-    this.slider.setAttribute('aria-valuetext', said);
+    this.flag.textContent = this.how.say(i);
     const half = this.flag.offsetWidth / 2;
     this.flag.style.left = `${Math.min(this.wide - half, Math.max(half, x))}px`;
   }
