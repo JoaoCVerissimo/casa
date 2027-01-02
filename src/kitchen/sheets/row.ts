@@ -10,6 +10,10 @@ interface Row {
   id: string;
 }
 
+const write = (el: HTMLElement, text: string) => {
+  if (el.textContent !== text) el.textContent = text;
+};
+
 /** `watch` says whether anybody can see it. Nobody has to count for an empty room. */
 export function row(watch: () => boolean): { el: HTMLUListElement; look(): void } {
   const el = h('ul', { 'data-timers': '', 'aria-label': 'Timers' });
@@ -43,10 +47,11 @@ export function row(watch: () => boolean): { el: HTMLUListElement; look(): void 
       let it = rows.get(id);
       if (!it) rows.set(id, (it = make(id)));
       const { face, spoken, over, stopped } = say(t);
-      if (it.face.textContent !== face) it.face.textContent = face;
+      // Safari forgets a press if the word under it is written again before the finger is up, even if it is the same word.
+      write(it.face, face);
+      write(it.name, t.of ? `${t.name}, ${t.of}` : t.name);
+      write(it.go, over ? 'Stop' : stopped ? 'Go on' : 'Wait');
       it.face.setAttribute('aria-label', spoken);
-      it.name.textContent = t.of ? `${t.name}, ${t.of}` : t.name;
-      it.go.textContent = over ? 'Stop' : stopped ? 'Go on' : 'Wait';
       it.el.toggleAttribute('data-rings', over);
       it.el.toggleAttribute('data-held', stopped);
       // Moving something takes the focus away from it, so only what is in the wrong place moves.

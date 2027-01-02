@@ -247,7 +247,12 @@ test.describe('the timers', () => {
     await visit('kitchen/timers/');
     const row = sheet(page, 'timers').getByRole('list', { name: 'Timers' }).getByRole('listitem');
     await expect(row.getByRole('timer')).toHaveText(/^\+1:\d\d$/);
-    await row.getByRole('button', { name: 'Stop' }).click();
+    // Safari forgets a press if the word under it changes, and it counts as a change to write the same word again.
+    const stop = row.getByRole('button', { name: 'Stop' });
+    const word = await stop.evaluateHandle((key) => key.firstChild);
+    await expect(row.getByRole('timer')).not.toHaveText((await row.getByRole('timer').textContent())!);
+    expect(await stop.evaluate((key, before) => key.firstChild === before, word)).toBe(true);
+    await stop.click();
     await expect(row).toHaveCount(0);
   });
 
@@ -271,7 +276,7 @@ test.describe('the timers', () => {
 
 test.describe('the shopping list', () => {
   const list = (page: Page) => sheet(page, 'list');
-  const rows = async (page: Page) => (await list(page).locator('[data-aisles] li').allInnerTexts()).map((t) => t.split('\n')[0]!.replace(/\s+/g, ' ').trim());
+  const rows = async (page: Page) => (await list(page).locator('[data-aisles] li').allInnerTexts()).map((t) => t.trim().split('\n')[0]!.replace(/\s+/g, ' '));
 
   test('adds up what several recipes need, in the order of a shop', { tag: '@core' }, async ({ visit, page }) => {
     await visit('kitchen/recipes/', { hash: 'caldo-verde' });
