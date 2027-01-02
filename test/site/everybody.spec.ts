@@ -233,6 +233,80 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
   });
 }
 
+/* Fingers, and the corner where a phone has its camera. */
+test.describe('on a phone that somebody holds', () => {
+  /** Goes to every sheet in the house, and returns what is wrong with any of them. */
+  async function everywhere(page: Page, look: (page: Page) => Promise<string[]>): Promise<string[]> {
+    const wrong: string[] = [];
+    for (const id of pages.filter((it) => it.includes('/') || ['rules', 'key', 'paper'].includes(it))) {
+      await page.evaluate((to) => window.casa.go(to), id);
+      await land(page, id);
+      if (!(await page.locator('.here .sheet').count())) continue;
+      await expect(page.locator('.here .sheet')).toBeVisible();
+      await settled(page);
+      wrong.push(...(await look(page)).map((it) => `${id}: ${it}`));
+    }
+    return wrong;
+  }
+
+  test.describe('upright', () => {
+    test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+    /** Everything to press that is less than 44 pixels high. Apple asks for that much. */
+    const small = (page: Page) => page.locator('.here .sheet').evaluate((sheet) =>
+      [...sheet.querySelectorAll<HTMLElement>('.key, .choice label, .tick, select, .leaves button, .leaves input')]
+        // What looks like a key on a place for files is not one. All of that place can be pressed.
+        .filter((it) => it.checkVisibility() && !it.closest('.drop') && it.getBoundingClientRect().height < 43.5)
+        .map((it) => `${it.textContent || it.getAttribute('aria-label')}, ${Math.round(it.getBoundingClientRect().height)} px`));
+
+    test('every key, every choice and every box to tick is large enough for a finger', async ({ visit, page }) => {
+      test.slow();
+      await visit('', { answers: world });
+      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      expect(await everywhere(page, small)).toEqual([]);
+    });
+
+    test('so is the key that leaves out a page of a PDF, and whatever the search has found', async ({ visit, page }) => {
+      await visit('workshop/pages/');
+      await page.locator('[data-tool=pages] .drop:visible input').first().setInputFiles([kept('alpha.pdf')]);
+      const out = page.getByRole('button', { name: 'Take it out: page 2 of alpha.pdf' });
+      await expect(out).toBeVisible();
+      expect(await small(page)).toEqual([]);
+      const { width, height } = (await out.boundingBox())!;
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      await page.getByRole('button', { name: 'Find something' }).tap();
+      await page.keyboard.type('che');
+      await expect(page.getByRole('option').first()).toBeVisible();
+      expect(Math.min(...(await page.getByRole('option').evaluateAll((all) => all.map((it) => it.getBoundingClientRect().height))))).toBeGreaterThanOrEqual(43.5);
+    });
+  });
+
+  test.describe('on its side', () => {
+    test.use({ viewport: { width: 852, height: 340 }, hasTouch: true, isMobile: true });
+
+    test('no words on a sheet lie next to the camera', async ({ visit, page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Only Chrome can pretend to have a camera there.');
+      test.slow();
+      const EDGE = 62;
+      await visit('', { answers: world });
+      const chrome = await page.context().newCDPSession(page);
+      await chrome.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: EDGE, leftMax: EDGE, right: EDGE, rightMax: EDGE, bottom: 21, bottomMax: 21 } });
+      expect(await everywhere(page, (page) => page.locator('.here .sheet').evaluate((sheet, edge) => {
+        const words = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+        const over = new Set<string>();
+        while (words.nextNode()) {
+          const at = words.currentNode.parentElement!;
+          if (!words.currentNode.textContent!.trim() || !at.checkVisibility() || at.closest('.aside, [aria-hidden=true]')) continue;
+          const range = document.createRange();
+          range.selectNodeContents(words.currentNode);
+          if ([...range.getClientRects()].some((it) => it.width > 1 && it.right > innerWidth - edge + 0.5)) over.add(words.currentNode.textContent!.trim().slice(0, 40));
+        }
+        return [...over];
+      }, EDGE))).toEqual([]);
+    });
+  });
+});
+
 /* What does not fit into a field, and what would be right instead. A red line alone says neither, and some people never get to hear of it. */
 test.describe('a field that gets something it does not understand says what would be right', () => {
   const odd = async (page: Page, sheet: string, name: string, words: string, says: string, press?: string) => {

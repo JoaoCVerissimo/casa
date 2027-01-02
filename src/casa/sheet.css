@@ -84,7 +84,8 @@
 @media (max-width: 920px) {
   .live .sheet {
     margin: 12px 12px 12px auto;
-    padding: 28px 26px 34px;
+    /* On its side, a phone has its camera at the edge, or a round corner. The paper may lie below that, but no words. */
+    padding: 28px max(26px, calc(env(safe-area-inset-right) - 12px)) 34px 26px;
   }
   .sheet h2 {
     font-size: 36px;
@@ -728,6 +729,29 @@ html:not(.live) .sheet {
 @media (hover: none) {
   .sheet .by-mouse {
     display: none;
+  }
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .sheet {
+    /* A place to drop files is large enough, and what looks like a key in there is only words. */
+    .key:not(:where(.drop .key)),
+    .choice label {
+      min-height: 44px;
+      align-content: center;
+    }
+    .fits li {
+      padding-block: 9px 11px;
+    }
+    a.key {
+      display: inline-block;
+    }
+    /* This one reaches into the gaps around it, and those are 8 pixels or more. So the page hardly gets any longer. */
+    .tick {
+      margin-block: -4px;
+      padding-block: 9px;
+    }
   }
 }
 

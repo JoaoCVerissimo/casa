@@ -250,6 +250,9 @@ html:not(.live) [data-music] .touch {
     &:not(:has(> :not([hidden]))) {
       display: none;
     }
+    @media (pointer: coarse) {
+      row-gap: 8px;
+    }
   }
 }
 @container sheet (max-width: 380px) {

@@ -194,7 +194,6 @@ html:not(.live) [data-planetarium] .touch {
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: -0.02em;
     line-height: 1;
-    white-space: nowrap;
   }
   .step {
     font-style: italic;
