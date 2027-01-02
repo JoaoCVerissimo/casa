@@ -311,8 +311,11 @@ test('the microphone hears which note was played, and is off again afterwards', 
   await press(page, 'Begin');
   await play(261.63);
   await expect(says(page)).toHaveText('D, finger 2.');
+  // Nobody plays the next one before they have read which one it is. The one before has faded by then.
+  await page.waitForTimeout(700);
   await play(329.63);
   await expect(says(page)).toHaveText('That was E. D is the next white key to the left.');
+  await page.waitForTimeout(700);
   await play(293.66);
   await expect(says(page)).toHaveText('E, finger 3.');
   await page.keyboard.press('Escape');
