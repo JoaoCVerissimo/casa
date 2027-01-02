@@ -162,9 +162,12 @@ export const grand = {
   get now(): number {
     return context?.currentTime ?? 0;
   },
-  /** When something that is meant for a moment on that clock really comes out of the loudspeakers, on the clock of the keys. */
-  heardAt(at: number): number {
-    return performance.now() + (at - grand.now + (context?.outputLatency || context?.baseLatency || 0)) * 1000;
+  /**
+   * What somebody heard when the clock of the keys showed `time`, on the clock in here. To be asked when a key is down, and
+   * not before: loudspeakers can take two seconds to begin, and this clock stands still until then.
+   */
+  heard(time: number): number {
+    return grand.now - (context?.outputLatency || context?.baseLatency || 0) + (time - performance.now()) / 1000;
   },
 
   /** Somebody presses a key. */

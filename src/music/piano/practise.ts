@@ -128,9 +128,10 @@ export class Practise {
       this.told.at(null, null);
       this.told.over({ way: 'wait', slips });
     } else if (this.way === 'beat') {
-      const it = this.timed!.press(key, time, loosely);
+      const heard = grand.heard(time) * 1000;
+      const it = this.timed!.press(key, heard, loosely);
       if (it) this.told.right(it.stroke, it.how === 'missed' ? 'right' : it.how);
-      else if (time > (this.timed!.strokes[0]?.time ?? 0) - 400) this.told.wrong(key, null);
+      else if (heard > (this.timed!.strokes[0]?.time ?? 0) - 400) this.told.wrong(key, null);
     }
   }
   /** While the house waits, it plays what the other hand has to do until the next note somebody is asked for. */
@@ -178,7 +179,7 @@ export class Practise {
     if (way === 'hear' && wish.other && this.others) for (const s of this.within(strokes(score, this.others))) this.house(s, when(s.at), tick, SOFT);
     const end = when(last.at + last.long);
     if (way === 'beat') {
-      const own = this.within(strokes(score, wish.hands)).map((s) => ({ ...s, time: grand.heardAt(when(s.at)) }));
+      const own = this.within(strokes(score, wish.hands)).map((s) => ({ ...s, time: when(s.at) * 1000 }));
       const timed = (this.timed = new Timed(own, beat * 1000));
       const most = windows(beat * 1000).most / 1000;
       for (const [i, s] of own.entries()) this.sights.push({ at: when(s.at) + most + 0.02, run: () => timed.results[i]!.how === 'missed' && this.told.missed(s) });

@@ -106,6 +106,19 @@ test('with the beat, it says whether somebody was in time', async ({ visit }) =>
   await expect(piano(page).locator('.result')).toContainText('I did not hear any of the notes.', { timeout: 20_000 });
 });
 
+test('nobody is late because the loudspeakers took their time', async ({ visit, page }) => {
+  // In Firefox, and on a slow computer, the clock of the sound stands still for a while before it begins.
+  await page.addInitScript(() => {
+    const { get } = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!;
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get() { return Math.max(0, (get!.call(this) as number) - 1.5); } });
+  });
+  await open(visit, 'how-long');
+  await piano(page).getByLabel(/^Speed/).fill('1.3');
+  await press(page, 'Begin');
+  await plays(page, 0);
+  await expect(piano(page).locator('.result')).toContainText('All 7 notes, and all of them in time.', { timeout: 25_000 });
+});
+
 test('a piece can be taken apart: one hand, a few bars, over and over', async ({ visit }) => {
   const page = await open(visit, 'hot-cross-buns');
   await piano(page).getByRole('radio', { name: 'Right' }).check();
