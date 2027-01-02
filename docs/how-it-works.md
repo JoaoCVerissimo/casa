@@ -139,7 +139,7 @@ How well the house runs on somebody’s phone is something I can’t find out, b
 - **What to train** gets most of it. `ORDER` says which muscles get their turn, and how often, for every kind of day.
 - **The first three exercises stay the same** from one time to the next, because nobody gets better at something they do once. The others take turns.
 - **Nobody trains the same muscle twice in a row.** It would still be tired, and the second exercise would bring less. If the order cannot be changed so that it fits, a different exercise steps in, and for that there is `spare`.
-- **There is one exercise with jumps at most**, and none for whoever does not want any.
+- **There is one exercise with jumps at most**, and none for whoever does not want any. The warm-up walks before it jumps.
 - **Whatever somebody swaps** gets replaced by something for the same muscles, and all of the above still counts.
 
 There are not many possible wishes, so `test/training.test.ts` simply goes through all of them, sixty workouts in a row and every single swap. If a new exercise breaks one of these rules, that is where it shows.

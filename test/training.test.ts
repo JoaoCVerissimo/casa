@@ -158,6 +158,13 @@ describe('a workout', () => {
       expect(early.some((muscle) => ZONES[zone].muscles.includes(muscle)), `${says}: ${it.warm.map((w) => w.id).join(', ')}`).toBe(true);
     });
   });
+  it('walks before it jumps', () => {
+    everyPlan(({ warm }, _, says) => expect(exercise(warm[0]!.id).impact, `${says}: ${warm.map((w) => w.id).join(', ')}`).toBeUndefined());
+  });
+  it('leaves the superman to whoever asks for it', () => {
+    everyPlan((it, _, says) => expect(ids(it), says).not.toContain('superman'));
+    expect(choices('lower', { zone: 'pull', minutes: 30, dumbbells: true, impact: true })).toContain('superman');
+  });
   it('jumps once at most, and never on legs that have just been squatting', () => {
     everyPlan((it, wish, says) => {
       const jumps = ids(it).filter((id) => exercise(id).impact);

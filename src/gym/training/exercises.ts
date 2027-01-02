@@ -213,7 +213,8 @@ export const BEST: Record<Group, Choice & {
   // On the back, half of the body is what gets lifted. For the other two it is only the arms.
   rear: { loaded: ['reverse-fly', 'y-raise', 'snow-angel', 'elbow-drive'], free: ['elbow-drive', 'y-raise', 'snow-angel'] },
   biceps: { loaded: ['curl', 'hammer-curl', 'concentration-curl'], free: ['door-curl', 'towel-curl'], easy: { loaded: ['curl', 'hammer-curl', 'concentration-curl'], free: ['towel-curl', 'door-curl'] }, spare: ['door-curl', 'towel-curl'] },
-  lower: { loaded: ['superman', 'bird-dog'], free: ['superman', 'bird-dog'] },
+  // Of what Callaghan and others looked at in 1998, lifting the trunk loaded the spine the most, and one leg only a little. The superman lifts it.
+  lower: { loaded: ['bird-dog'], free: ['bird-dog'], spare: ['superman'] },
   grip: { loaded: ['suitcase-march'], free: [] },
   // Without weights, one leg at a time is as heavy as it gets.
   squat: { loaded: ['goblet-squat'], free: ['bench-split-squat'], easy: { loaded: ['goblet-squat'], free: ['squat'] }, spare: ['squat', 'jump-squat', 'wall-sit', 'sit-to-stand'] },

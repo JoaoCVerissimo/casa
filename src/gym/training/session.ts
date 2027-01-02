@@ -101,10 +101,12 @@ const ELSE: Record<Group, Group> = {
   squat: 'lunge', hinge: 'glutes', lunge: 'squat', glutes: 'hinge', calves: 'glutes', core: 'side', side: 'core', pulse: 'core',
 };
 
+/** Everybody walks before they jump. Second comes what is going to work, because there may only be time for two. */
 const WARM: Record<Zone, readonly Id[]> = {
-  push: ['jumping-jacks', 'step-jacks', 'arm-circles', 'inchworm', 'cat-cow', 'squat-and-reach', 'march', 'good-morning'],
-  pull: ['jumping-jacks', 'march', 'y-raise', 'arm-circles', 'good-morning', 'cat-cow', 'step-jacks', 'squat-and-reach', 'inchworm'],
-  legs: ['jumping-jacks', 'march', 'squat-and-reach', 'good-morning', 'lunge-and-turn', 'cat-cow', 'step-jacks', 'arm-circles'],
+  push: ['march', 'arm-circles', 'jumping-jacks', 'inchworm', 'cat-cow', 'squat-and-reach', 'step-jacks', 'good-morning'],
+  // Whatever is good for the back is more important here than jumping.
+  pull: ['march', 'y-raise', 'arm-circles', 'good-morning', 'cat-cow', 'step-jacks', 'jumping-jacks', 'squat-and-reach', 'inchworm'],
+  legs: ['march', 'squat-and-reach', 'jumping-jacks', 'good-morning', 'lunge-and-turn', 'cat-cow', 'step-jacks', 'arm-circles'],
 };
 const COOL: Record<Zone, readonly Id[]> = {
   push: ['chest-opener', 'arm-across', 'child', 'cobra', 'side-bend', 'cat-cow'],
@@ -200,8 +202,7 @@ export function plan(wish: Wish, habits: Habits = {}): Plan {
   const shape = SHAPES[minutes]!;
   const picks = pick(wish, shape.picks, habits);
   const blocks = circles(picks).map((b) => ({ picks: b, rounds: shape.rounds }));
-  // Jumping jacks and marching do the same thing, so only one of them opens the day.
-  const warmUps = WARM[wish.zone].filter((id, i, all) => !(wish.impact && i === 1 && all[0] === 'jumping-jacks') && !picks.some((p) => p.id === id));
+  const warmUps = WARM[wish.zone].filter((id) => !picks.some((p) => p.id === id));
   const warm = share(warmUps, shape.warm, shape.warm > 200 ? 45 : 30, wish);
   const cool = share(COOL[wish.zone], shape.cool, shape.cool > 200 ? 45 : 30, wish, 'breathing');
 
