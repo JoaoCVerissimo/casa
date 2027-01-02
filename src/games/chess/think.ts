@@ -7,9 +7,9 @@ import { becomes, BISHOP, from, Game, KING, KNIGHT, type Move, PAWN, QUEEN, ROOK
  */
 
 export const WORTH = [0, 100, 320, 333, 500, 950, 0];
-const MATE = 30_000;
+export const MATE = 30_000;
 /** Everything beyond this is a mate that somebody can see coming. */
-const SURE = MATE - 200;
+export const SURE = MATE - 200;
 
 /** How good a place is for a piece, for white. Two of them each: while there is a lot on the board, and at the end. */
 const PLACES = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING].map((piece) =>
@@ -77,6 +77,7 @@ export function judge(game: Game): number {
   return Math.round((now * share + late * (1 - share) + both) * turn) + 8;
 }
 
+/** What is known about a position. */
 interface Known {
   spare: number;
   deep: number;
@@ -95,9 +96,11 @@ export interface Thought {
   nodes: number;
 }
 
-/** Looks for the best move until it has been so many moves deep, or has seen so many positions. */
-export function think(game: Game, most: { deep: number; nodes: number }): Thought {
-  const known = new Map<number, Known>();
+/** Everything somebody knows by now about the positions they have seen, by their mark. */
+export type Memory = Map<number, Known>;
+
+/** Looks for the best move until it has been so many moves deep, or has seen so many positions. Whoever has thought about the same game before may bring what they remember. */
+export function think(game: Game, most: { deep: number; nodes: number }, known: Memory = new Map()): Thought {
   const lately = new Int32Array(128 * 128);
   const killers: Move[] = [];
   let nodes = 0;

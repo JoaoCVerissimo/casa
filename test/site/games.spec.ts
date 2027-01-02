@@ -150,6 +150,104 @@ test.describe('chess against the house', () => {
     await expect(moves(page)).toHaveCount(1);
   });
 
+  test.describe('once it is over', () => {
+    /** The scholar's mate: black has let it happen at the third move. */
+    const over = { moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'], side: -1 };
+    const slide = (page: Page) => sheet(page, 'chess').getByRole('slider', { name: 'Where in the game' });
+    const status = (page: Page) => sheet(page, 'chess').locator('.news');
+    const turned = (page: Page) => sheet(page, 'chess').getByRole('list', { name: 'Where it turned' }).getByRole('listitem');
+    const button = (page: Page, name: string) => sheet(page, 'chess').getByRole('button', { name, exact: true });
+    /** What the board on the table shows, and not only the sheet. */
+    const lies = (page: Page, square: string) => sheet(page, 'chess').getByRole('grid').getByRole('gridcell', { name: new RegExp(`^${square},`) });
+
+    test('the house shows where it turned, and leads back to the end', { tag: '@core' }, async ({ visit, page }) => {
+      await left(page, 'chess', over);
+      await visit('games/chess/');
+      await expect(status(page)).toHaveText('Qxf7# Checkmate. The house wins this one.');
+      await button(page, 'Look back at it').click();
+      await expect(slide(page)).toBeFocused();
+      await expect(turned(page)).toHaveCount(1, { timeout: 40_000 * PATIENT });
+      await expect(turned(page)).toContainText(/^This lets White mate at once, with Qxf7#\. Better was \S+\./);
+      await expect(sheet(page, 'chess').getByRole('progressbar')).toBeHidden();
+
+      await button(page, '3… Nf6').click();
+      await expect(status(page)).toHaveText('3… Nf6, by Black. White has a mate in one.');
+      await expect(lies(page, 'f6')).toHaveAccessibleName('f6, black knight');
+      await expect(lies(page, 'f7')).toHaveAccessibleName('f7, black pawn');
+      // What would have been better is on the board as well, and the knight is back where it was.
+      await turned(page).getByRole('button', { name: /^Show me/ }).click();
+      await expect(status(page)).toHaveText(/^3… \S+ would have been better for Black\.$/);
+      await expect(lies(page, 'f6')).not.toHaveAccessibleName('f6, black knight');
+
+      await button(page, 'Done looking').click();
+      await expect(status(page)).toHaveText('Qxf7# Checkmate. The house wins this one.');
+      await expect(lies(page, 'f7')).toHaveAccessibleName('f7, white queen');
+      await expect(button(page, 'Look back at it')).toBeFocused();
+      // Nothing of that has touched the game.
+      expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('games:chess')!) as { moves: string[] }).moves)).toEqual(over.moves);
+      await button(page, 'Look back at it').click();
+      await expect(turned(page)).toHaveCount(1);
+    });
+
+    test('with nothing but a keyboard, and somebody may have enough of it', async ({ visit, page }) => {
+      await left(page, 'chess', over);
+      await visit('games/chess/');
+      await button(page, 'Look back at it').focus();
+      await page.keyboard.press('Enter');
+      await expect(slide(page)).toBeFocused();
+      await button(page, 'Stop').focus();
+      await page.keyboard.press('Enter');
+      await expect(sheet(page, 'chess').getByRole('progressbar')).toBeHidden();
+      await expect(turned(page)).toHaveCount(0);
+      // Looking around works all the same.
+      await slide(page).focus();
+      await page.keyboard.press('ArrowLeft');
+      await expect(slide(page)).toHaveAttribute('aria-valuetext', '3… Nf6, by Black.');
+      await expect(lies(page, 'h5')).toHaveAccessibleName('h5, white queen');
+      await page.keyboard.press('Home');
+      await expect(status(page)).toHaveText('Before the first move.');
+      await expect(lies(page, 'e2')).toHaveAccessibleName('e2, white pawn');
+      await expect(button(page, 'Back')).toBeDisabled();
+      await button(page, 'On').press('Enter');
+      await expect(status(page)).toHaveText('1. e4, by White.');
+      await button(page, 'Go through it').press('Enter');
+      await expect(turned(page)).toHaveCount(1, { timeout: 40_000 * PATIENT });
+    });
+
+    test('and nobody gets any help before that', async ({ visit, page }) => {
+      await left(page, 'chess', over);
+      await visit('games/chess/');
+      await button(page, 'Look back at it').click();
+      await expect(slide(page)).toBeVisible();
+      // Whoever takes their move back still plays, so there is nothing more to see.
+      await button(page, 'Take it back').click();
+      await expect(slide(page)).toBeHidden();
+      await expect(button(page, 'Look back at it')).toBeHidden();
+      await expect(turned(page)).toHaveCount(0);
+      await expect(moves(page)).toHaveCount(5);
+    });
+
+    test.describe('on a phone', () => {
+      test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+      test('with a finger', async ({ visit, page }) => {
+        await left(page, 'chess', over);
+        await visit('games/chess/');
+        await button(page, 'Look back at it').tap();
+        await expect(slide(page)).toBeVisible();
+        for (const name of ['Start', 'Back', 'On', 'End']) {
+          const { width, height } = (await button(page, name).boundingBox())!;
+          expect(Math.min(width, height), name).toBeGreaterThanOrEqual(40);
+        }
+        // The slide runs from the first position to the last one, and a finger can go anywhere on it.
+        const box = (await slide(page).boundingBox())!;
+        await page.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height / 2);
+        await expect(status(page)).toHaveText(/^2\. Bc4, by White\.|^2… Nc6, by Black\./);
+        await expect(turned(page)).toHaveCount(1, { timeout: 40_000 * PATIENT });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      });
+    });
+  });
+
   test('asks what a pawn becomes, once there is one that gets there', async ({ visit, page }) => {
     await left(page, 'chess', { moves: ['a2a4', 'b7b5', 'a4b5', 'a7a6', 'b5a6', 'c8b7', 'a6b7', 'g8f6'], side: 1 });
     await visit('games/chess/');
