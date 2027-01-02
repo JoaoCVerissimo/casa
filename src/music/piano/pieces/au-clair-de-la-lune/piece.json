@@ -1,0 +1,27 @@
+{
+  "title": "Au clair de la lune",
+  "composer": "Traditional",
+  "lived": null,
+  "year": "18th century",
+  "level": 2,
+  "added": "2027-01-02",
+  "text": "The right hand begins on G, and moves for the third line: its thumb goes down to D. That is the only thing to look out for, and the black key with it.",
+  "key": "G major",
+  "time": "4/4",
+  "speed": 100,
+  "right": [
+    "G4:q=1 G4 G4 A4=2 | B4:h=3 A4=2 | G4:q=1 B4=3 A4=2 A4 | G4:w=1",
+    "G4:q=1 G4 G4 A4=2 | B4:h=3 A4=2 | G4:q=1 B4=3 A4=2 A4 | G4:w=1",
+    "A4:q=5 A4 A4 A4 | E4:h=2 E4 | A4:q=5 G4=4 F#4=3 E4=2 | D4:w=1",
+    "G4:q=1 G4 G4 A4=2 | B4:h=3 A4=2 | G4:q=1 B4=3 A4=2 A4 | G4:w=1"
+  ],
+  "left": [
+    "G3:w=1 | G3:h=1 D3=4 | G3:h=1 D3=4 | G3:w=1",
+    "G3:w=1 | G3:h=1 D3=4 | G3:h=1 D3=4 | G3:w=1",
+    "D3:w=4 | C3:w=5 | D3:w=4 | D3:w=4",
+    "G3:w=1 | G3:h=1 D3=4 | G3:h=1 D3=4 | G3:w=1"
+  ],
+  "from": "A French song from the 18th century. Nobody knows who made it.",
+  "rights": "Traditional, so it belongs to everybody. The arrangement is my own.",
+  "source": "https://en.wikipedia.org/wiki/Au_clair_de_la_lune"
+}

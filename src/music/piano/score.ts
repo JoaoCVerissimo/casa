@@ -131,14 +131,16 @@ export function score({ key, time, speed, upbeat, right, left, pedal = [] }: Lin
   if (!many || ![2, 4, 8].includes(of)) throw new Error(`“${time}” is not a time`);
   const full = (many * 32) / of;
   const [r, l] = [read(right, 'right'), read(left, 'left')];
-  if (left.length && r.longs.length !== l.longs.length) throw new Error(`The right hand has ${r.longs.length} bars, and the left one ${l.longs.length}`);
+  // Sometimes only one hand has something to do.
+  const lead = right.length ? r : l;
+  if (right.length && left.length && r.longs.length !== l.longs.length) throw new Error(`The right hand has ${r.longs.length} bars, and the left one ${l.longs.length}`);
   const first = upbeat ? lengthOf(upbeat).long : 0;
   const bars: Bar[] = [];
   let at = 0;
-  r.longs.forEach((long, i) => {
+  lead.longs.forEach((long, i) => {
     // What the piece begins with is missing in its last bar.
-    const may = !i && first ? [first] : i === r.longs.length - 1 && first ? [full, full - first] : [full];
-    for (const [hand, it] of [['right', long], ...(left.length ? [['left', l.longs[i]!] as const] : [])] as const) if (!may.includes(it) || it !== long) throw new Error(`Bar ${i + 1}, ${hand} hand: it is ${it / QUARTER} quarters long, and should be ${may[0]! / QUARTER}`);
+    const may = !i && first ? [first] : i === lead.longs.length - 1 && first ? [full, full - first] : [full];
+    for (const [hand, it] of [...(right.length ? [['right', r.longs[i]!] as const] : []), ...(left.length ? [['left', l.longs[i]!] as const] : [])]) if (!may.includes(it) || it !== long) throw new Error(`Bar ${i + 1}, ${hand} hand: it is ${it / QUARTER} quarters long, and should be ${may[0]! / QUARTER}`);
     bars.push({ at, long });
     at += long;
   });

@@ -1,0 +1,27 @@
+{
+  "title": "Largo",
+  "composer": "Antonín Dvořák",
+  "lived": [1841, 1904],
+  "year": "1893",
+  "level": 2,
+  "added": "2027-01-02",
+  "text": "The slow tune from the symphony he wrote in New York. Two notes at once in the left hand, and a lot of time. Nothing here is fast, so listen to how long each note sounds.",
+  "key": "C major",
+  "time": "4/4",
+  "speed": 66,
+  "right": [
+    "E4:q.=3 G4:e=5 G4:h=5 | E4:q.=3 D4:e=2 C4:h=1 | D4:q=2 E4=3 G4:q.=5 E4:e=3 | D4:w=2",
+    "E4:q.=3 G4:e=5 G4:h=5 | E4:q.=3 D4:e=2 C4:h=1 | D4:q=2 E4=3 D4:q.=2 C4:e=1 | C4:w=1"
+  ],
+  "left": [
+    "C3+G3:w=5.1 | C3+G3:w=5.1 | G3:h=1 E3=3 | F3+G3:w=2.1",
+    "C3+G3:w=5.1 | C3+G3:w=5.1 | F3+G3:w=2.1 | C3+G3:w=5.1"
+  ],
+  "pedal": [
+    "w | w | h h | w",
+    "w | w | w | w"
+  ],
+  "from": "Symphony No. 9, “From the New World”, second movement. It is in D flat major there, and a cor anglais plays it.",
+  "rights": "Dvořák died in 1904, so it belongs to everybody. The arrangement is my own.",
+  "source": "https://en.wikipedia.org/wiki/Symphony_No._9_(Dvo%C5%99%C3%A1k)"
+}

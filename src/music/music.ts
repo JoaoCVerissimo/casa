@@ -11,7 +11,7 @@ import { carved, decal, dress, litBy, shell, slab } from '../casa/shell';
 import { Stage } from '../casa/stage';
 import { around, View } from '../casa/view';
 import type { Sun } from '../lib/sun';
-import { damask, harmonograph, INTERVALS, keys, pleats, rug, score } from './patterns';
+import { damask, harmonograph, INTERVALS, pleats, rug, score } from './patterns';
 import { ALCOVE, BARS, CLOCK, knobs, LAMPS, NICHE, OPENINGS, PARQUET, PICTURES, plan, ROOM, RUG, WINDOW, WINDOWS, X } from './plan';
 import { Sleeves } from './sleeves';
 import { air, made, probe } from './stuff';
@@ -111,9 +111,8 @@ export class Music {
       this.scene.add(it);
     };
     PICTURES.forEach((_, i) => put(boxOf(`picture ${i}`), 'x', harmonograph(INTERVALS[i]!)));
-    put(boxOf('keys'), 'Y', keys());
     plan.boxes.flatMap((b, i) => (b.tag === 'score' ? [i] : [])).forEach((i, page) => put(i, 'Z', score(page as 0 | 1)));
-    // The sides of the keys and of what they lie on.
+    // What the keys of the piano lie on.
     this.stage.solid(new THREE.Mesh(shell(plan, (tag) => tag === 'keys'), made()));
   }
 

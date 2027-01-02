@@ -55,3 +55,13 @@ it('a beat takes as long as the metronome says', () => {
   // In three eight, a beat is an eighth.
   expect(tickOf(score(lines({ time: '3/8', right: ['C4:q.'], left: [] }))) * 4).toBeCloseTo(0.5);
 });
+
+describe('one hand alone', () => {
+  it('can be either of them', () => {
+    const it_ = score({ key: 'C major', time: '4/4', speed: 60, right: [], left: ['C3:w | G3:w'] });
+    expect(it_.bars).toHaveLength(2);
+    expect(it_.right).toEqual([]);
+    expect(strokes(it_).map((s) => s.hand)).toEqual(['left', 'left']);
+  });
+  it('still has to add up', () => expect(() => score({ key: 'C major', time: '4/4', speed: 60, right: [], left: ['C3:w | G3:h'] })).toThrow(/Bar 2, left hand/));
+});

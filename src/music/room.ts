@@ -7,6 +7,7 @@ import { sheetFrom } from '../casa/shell';
 import sheetUrl from './light.webp?url';
 import { Music, stand } from './music';
 import { records } from './crate/place';
+import { piano } from './piano/place';
 import { player } from './player/place';
 
 export async function open(casa: Casa): Promise<Room> {
@@ -17,7 +18,7 @@ export async function open(casa: Casa): Promise<Room> {
   await pause();
   const music = new Music(casa.renderer, sheet, casa.small);
   const { stage, clock } = music;
-  const things = [player(casa, music), records(casa, music)];
+  const things = [player(casa, music), records(casa, music), piano(casa, music)];
   // There is more to come, but the graphics card can already begin.
   await stage.begin();
   return {
