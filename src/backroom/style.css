@@ -8,7 +8,8 @@
   pointer-events: none;
   touch-action: auto;
 }
-[data-backroom='sueca'] .touch {
+[data-backroom='sueca'] .touch,
+[data-backroom='bisca'] .touch {
   pointer-events: auto;
   touch-action: manipulation;
 }
@@ -117,7 +118,8 @@
   }
 }
 /* There are only names in here, and fewer than half as many people as around the large table. */
-[data-backroom='sueca'] .who:not(.note) {
+[data-backroom='sueca'] .who:not(.note),
+[data-backroom='bisca'] .who:not(.note) {
   min-width: 84px;
 
   span:has(i:empty) {
@@ -127,14 +129,17 @@
 /* Right above one's own cards, there is only room for a single line. */
 @media (max-width: 760px) {
   /* The two at the sides are close to the edge. */
-  [data-backroom='sueca'] .who:not(.near, .note) {
+  [data-backroom='sueca'] .who:not(.near, .note),
+  [data-backroom='bisca'] .who:not(.near, .note) {
     max-width: 96px;
   }
   /* The sign next to the word says which one it is, and it stands in full on the sheet. */
-  [data-backroom='sueca'] .who.note i {
+  [data-backroom='sueca'] .who.note i,
+  [data-backroom='bisca'] .who.note i {
     display: none;
   }
-  [data-backroom='sueca'] .who.near:not([hidden]) {
+  [data-backroom='sueca'] .who.near:not([hidden]),
+  [data-backroom='bisca'] .who.near:not([hidden]) {
     display: flex;
     gap: 7px;
     min-width: 0;
@@ -263,6 +268,28 @@
     gap: 8px;
   }
 }
+/* With three of them, there is room for large ones. Each stays in its place, even if the one next to it is gone. */
+[data-backroom='bisca'] .hand:not([hidden]) {
+  grid-template-columns: repeat(3, minmax(0, 112px));
+  gap: 10px;
+
+  li:nth-child(1) {
+    grid-column: 1;
+  }
+  li:nth-child(2) {
+    grid-column: 2;
+  }
+  li:nth-child(3) {
+    grid-column: 3;
+  }
+  li {
+    grid-row: 1;
+  }
+  .card {
+    padding: 14px 0 18px;
+    font-size: 34px;
+  }
+}
 [data-backroom] .before {
   color: var(--soft);
   font-size: 18px;
@@ -309,6 +336,25 @@
     margin-left: auto;
     padding: 3px 12px 5px;
     font-size: 17px;
+  }
+}
+/* Both chairs, one below the other. */
+[data-backroom='bisca'] .teams {
+  grid-template-columns: 1fr;
+  gap: 6px;
+
+  > li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    align-items: center;
+    min-height: 44px;
+  }
+  .won {
+    margin-left: 0;
+  }
+  .tight {
+    min-height: 44px;
   }
 }
 [data-backroom] .worth ol {

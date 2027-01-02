@@ -1,70 +1,37 @@
 import * as THREE from 'three';
-import { Bright } from '../../casa/bright';
 import type { Casa } from '../../casa/casa';
 import { h } from '../../casa/dom';
-import { ease } from '../../casa/gadget';
 import type { Place } from '../../casa/room';
-import { FLAT, Front, NONE, put } from '../../games/front';
-import { ACROSS, DOWN } from '../../games/patience/faces';
-import { CARD as PRINTED } from '../../games/patience/layout';
-import { sheet } from '../../games/patience/paper';
+import { Front } from '../../games/front';
 import { SUITS, suit, type Card } from '../../games/patience/rules';
 import { pointer } from '../../games/point';
-import { open, sound } from '../../games/sounds';
+import { open } from '../../games/sounds';
 import { pickUp, putDown } from '../desk';
 import { SMALL } from '../plan';
-import { made, probe } from '../stuff';
+import { probe } from '../stuff';
 import { red, sign } from '../table/cards';
-import { pictures } from '../table/pictures';
+import { lying, NONE_YET, Papers, send, SHORT, THICK, type Lying, type Paper as Any } from '../table/papers';
 import { layerOf, rootOf, view } from '../table/view';
 import { HOUSE, THINK } from './game';
 import { host } from './host';
-import { covers, HELD, HIGH, names, notes, own, PACK, played, reach, seen, sorted, taken, theirs, turned, under, WIDE, type Lies } from './layout';
+import { covers, HELD, names, notes, own, PACK, played, reach, seen, sorted, taken, theirs, turned, under, WIDE } from './layout';
 import { CARDS, next, SEATS, sideOf, who } from './round';
 import { many } from './words';
 
 const { x: X, z: Z, top: TOP } = SMALL;
 const ALL = SEATS * CARDS;
-/** A card that nobody here knows. */
-const NONE_YET = -1;
-/** How thick a card is. They would be thinner, but then nobody could see which one is on top. */
-const THICK = 0.0005;
 /** How far the ones somebody can play move away from the others, and the one they are about to play. */
 const READY = 0.013;
 /** On a phone, it says right above them who plays them. */
 const picks = (tall: boolean): number => (tall ? 0.023 : 0.034);
-/** How long a card is on its way, in seconds: from hand to table, to whoever has won it, back into the pack, and only a little. */
-const [LONG, SWEEP, BACK, SHORT] = [0.32, 0.42, 0.25, 0.13];
+/** How long a card is on its way, in seconds: from hand to table, to whoever has won it, and back into the pack. */
+const [LONG, SWEEP, BACK] = [0.32, 0.42, 0.25];
 /** When the next one gets dealt, in seconds. All forty together take as long as the server thinks they do. */
 const [FIRST, APART] = [0.05, 0.033];
-/** They lie in the light of the lamps on the walls. */
-const WHITE = '#ddd6c8';
-
-interface Lying {
-  x: number;
-  y: number;
-  z: number;
-  wide: number;
-  tilt: number;
-  /** 0 on its back, 1 on its face. */
-  up: number;
-}
-interface Goal extends Lying {
-  long: number;
-  wait: number;
-}
-/** One of the forty cards: whose it was, which one it is, and where it goes. */
-interface Paper {
+/** One of the forty cards, and whose it was. */
+interface Paper extends Any {
   seat: number;
-  card: Card;
-  now: Lying;
-  was: Lying;
-  goals: Goal[];
-  gone: number;
 }
-
-const lying = ({ at: [x, z], tilt }: Lies, wide: number, up: boolean, y: number): Lying => ({ x, y, z, wide, tilt, up: Number(up) });
-const same = (a: Lying, b: Lying) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z) + Math.abs(a.y - b.y) + Math.abs(a.wide - b.wide) < 1e-6 && a.up === b.up && a.tilt === b.tilt;
 
 /** The small table for Sueca, while somebody looks at it. */
 export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
@@ -74,20 +41,9 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
 
   /* What there is ------------------------------------------------------------------------------ */
 
-  const lit = probe('sueca');
-  const paper = { colour: '#ffffff', grain: 'mottled', depth: 0, gloss: 0.3 } as const;
-  const { faces, back, soft, frame } = pictures(casa.small);
-  const shape = sheet(1);
-  const tile = new THREE.InstancedBufferAttribute(new Float32Array(ALL * 4), 4);
-  shape.setAttribute('tile', tile);
-  const fronts = front.many(shape, made({ map: faces, tiles: true, colour: WHITE, skin: paper, lit }), ALL);
-  const backs = front.many(sheet(-1), made({ map: back, colour: WHITE, skin: paper, lit }), ALL);
-  const shades = front.many(FLAT, new Bright({ color: '#050302', map: soft, transparent: true, opacity: 0.42, depthWrite: false }), ALL, -1);
-  /** Around the card that takes the trick, and the one somebody is about to play. */
-  const rings = front.many(FLAT, new Bright({ map: frame, color: '#ffcf5a', transparent: true, depthWrite: false }), 2, 2);
-
   const pack = (i: number): Lying => lying({ at: PACK, tilt: 0 }, WIDE.theirs, false, 0.001 + i * THICK);
   const papers: Paper[] = Array.from({ length: ALL }, (_, i) => ({ seat: i % SEATS, card: NONE_YET, now: pack(i), was: pack(i), goals: [], gone: 0 }));
+  const cards = new Papers(front, papers, { on: SMALL, lit: probe('sueca'), small: casa.small, under, ringed: (card) => card === best || card === picked, lone: (i) => !(Math.floor(i / SEATS) % 4) });
 
   /* What is written next to it ------------------------------------------------------------------ */
 
@@ -111,23 +67,6 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
   let finger = false;
   let best: Card = NONE_YET;
   let fresh = true;
-
-  const send = (it: Paper, goal: Goal, now: boolean) => {
-    if (now) {
-      it.now = { ...goal };
-      it.goals = [];
-      it.gone = 0;
-      return;
-    }
-    const last = it.goals.at(-1);
-    if (same(last ?? it.now, goal)) return;
-    // Whatever has not set out yet can still go somewhere else.
-    if (last && (it.goals.length > 1 || it.gone === 0)) it.goals[it.goals.length - 1] = { ...goal, wait: last.wait, long: last.long };
-    else {
-      it.goals = [goal];
-      it.gone = 0;
-    }
-  };
 
   /** Finds out what has changed on the table, and sends everything on its way. */
   function follow(now: boolean): void {
@@ -287,57 +226,6 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
     else pick(card);
   });
 
-  /* Drawing it ---------------------------------------------------------------------------------- */
-
-  const [turn, flip] = [new THREE.Quaternion(), new THREE.Quaternion()];
-  const [ahead, upright] = [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)];
-  function draw(): void {
-    let [dark, ring] = [0, 0];
-    papers.forEach(({ card, now: it, goals }, k) => {
-      const grow = it.wide / PRINTED.wide;
-      flip.setFromAxisAngle(ahead, (1 - it.up) * Math.PI);
-      turn.setFromAxisAngle(upright, it.tilt).multiply(flip);
-      put(fronts, k, X + it.x, TOP + it.y, Z + it.z, turn, grow, 1, grow);
-      put(backs, k, X + it.x, TOP + it.y, Z + it.z, turn, grow, 1, grow);
-      const i = Math.max(0, card);
-      tile.setXYZW(k, (i % ACROSS) / ACROSS, 1 - (Math.floor(i / ACROSS) + 1) / DOWN, 1 / ACROSS, 1 / DOWN);
-      turn.setFromAxisAngle(upright, it.tilt);
-      // A pack throws one shadow, and so do cards in somebody's hand.
-      const [high, lone] = [Math.max(0, it.y - 0.012), it.up > 0 || goals.length > 0 || !(Math.floor(k / SEATS) % 4)];
-      if (lone) put(shades, dark++, X + it.x + 0.002 + high * 0.2, TOP + 0.0005 + under({ at: [it.x, it.z], tilt: it.tilt }, it.wide), Z + it.z + 0.003 + high * 0.4, turn, it.wide * 1.18 + high, 1, it.wide * HIGH * 1.13 + high);
-      if (it.up === 1 && card !== NONE_YET && (card === best || card === picked) && ring < 2) put(rings, ring++, X + it.x, TOP + it.y + 0.0004, Z + it.z, turn, it.wide * 1.07, 1, it.wide * HIGH * 1.05);
-    });
-    [shades.count, rings.count] = [dark, ring];
-    for (const it of [fronts, backs, shades, rings]) it.instanceMatrix.needsUpdate = true;
-    tile.needsUpdate = true;
-  }
-
-  /** Moves everything along. Says whether anything is still on its way. */
-  function move(dt: number): boolean {
-    let busy = false;
-    for (const it of papers) {
-      const [goal] = it.goals;
-      if (!goal) continue;
-      busy = true;
-      if ((goal.wait -= dt) > 0) continue;
-      if (it.gone === 0) {
-        it.was = { ...it.now };
-        if (goal.long > SHORT) sound('card', goal.up ? 0.5 : 0.25);
-      }
-      it.gone = Math.min(1, it.gone + dt / goal.long);
-      const [t, a, b] = [ease(it.gone), it.was, goal];
-      const at = (k: keyof Lying, s = t) => a[k] + (b[k] - a[k]) * s;
-      const far = Math.hypot(b.x - a.x, b.z - a.z);
-      it.now = { x: at('x'), y: at('y') + Math.sin(t * Math.PI) * Math.min(0.05, far * 0.14 + (a.up === b.up ? 0 : 0.03)), z: at('z'), wide: at('wide'), tilt: at('tilt'), up: at('up', Math.min(1, t * 1.15)) };
-      if (it.gone < 1) continue;
-      const { long: _, wait: __, ...end } = goal;
-      it.now = end;
-      it.goals.shift();
-      it.gone = 0;
-    }
-    return busy;
-  }
-
   /* As a place ---------------------------------------------------------------------------------- */
 
   const box = new THREE.Box3(new THREE.Vector3(X - SMALL.half, TOP - 0.02, Z - SMALL.half), new THREE.Vector3(X + SMALL.half, TOP + 0.09, Z + SMALL.half + 0.08));
@@ -383,12 +271,12 @@ export function sueca(casa: Casa, renderer: THREE.WebGLRenderer): Place {
     draw: front.draw,
     around: true,
     update(_, dt) {
-      if (!move(dt) && !fresh) return false;
+      if (!cards.move(dt) && !fresh) return false;
       fresh = false;
-      draw();
+      cards.draw();
       return box;
     },
   };
-  draw();
+  cards.draw();
   return place;
 }
