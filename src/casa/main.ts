@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Casa, type Open, type Rooms } from './casa';
 import { flagged } from '../mine/held';
+import { waiting } from '../kitchen/timers/waiting';
 import { begin as listen } from '../pocket/offer';
 import { untouched } from './screen';
 import { seek } from './seek';
@@ -41,6 +42,7 @@ const rooms: Rooms = {
   reading: () => import('../reading/room'),
   games: () => import('../games/room'),
   study: () => import('../study/room'),
+  kitchen: () => import('../kitchen/room'),
   backroom: () => import('../backroom/room'),
 };
 
@@ -58,7 +60,11 @@ if (room === 'music' && sheet) void import('../music/desk').then(({ pickUp }) =>
 if (room === 'planetarium' && sheet) void import('../planetarium/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'reading' && sheet) void import('../reading/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'backroom' && sheet) void import('../backroom/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+if (room === 'kitchen' && sheet) void import('../kitchen/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
 if (room === 'games' && sheet) void import('../games/desk').then(({ pickUp }) => pickUp(sheet as Parameters<typeof pickUp>[0]));
+
+// Somebody has something on the stove, and it has to ring no matter which room they are in.
+if (waiting()) void import('../kitchen/timers/bell');
 
 // The browser may offer to make an app of it any moment now.
 listen();

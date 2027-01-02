@@ -3,6 +3,7 @@ import { pages } from '../../test/site/addresses';
 import { chapters, projects, writing } from '../data/profile';
 import { EXERCISES } from '../gym/training/exercises';
 import { games } from '../games/pages';
+import { HOUSE } from '../kitchen/recipes/house';
 import { ALBUMS } from '../music/records';
 import { BOOKS } from '../reading/books';
 import { ALSO, EVERYTHING as LINES } from './everything';
@@ -22,6 +23,7 @@ describe('what there is to find in the house', () => {
     const known: Record<string, string[]> = {
       'reading/book/': BOOKS.map((b) => b.id), 'music/player/': ALBUMS.map((a) => a.id), 'games/books/': games.map((g) => g.id), 'study/book/': chapters.map((c) => c.id),
       'study/shelf/': [...projects, ...writing].map((p) => p.id), 'gym/exercises/': Object.keys(EXERCISES), 'rules/': ['pace'],
+      'kitchen/recipes/': HOUSE.map((r) => r.id),
     };
     const parts = inside.filter((it) => it.to.includes('#')).map((it) => it.to);
     expect(parts.sort()).toEqual(Object.entries(known).flatMap(([page, ids]) => ids.map((id) => `${page}#${id}`)).sort());

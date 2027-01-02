@@ -1,0 +1,525 @@
+/* What is running on the stove, for the rest of the house. It gets large as soon as it rings. */
+.corner [data-kitchen-due],
+[data-kitchen-cook] [data-kitchen-due] {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-variant-numeric: lining-nums tabular-nums;
+
+  a {
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .key {
+    margin: -4px -8px -5px 0;
+    padding: 12px 26px 14px;
+    border: 0;
+    background: #7a2a1b;
+    box-shadow: inset 0 0 0 1px #d9a45a;
+    color: #f6e9cb;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+.corner [data-kitchen-due][data-rings] {
+  font-size: 24px;
+  box-shadow:
+    0 0 0 3px #b98f4d,
+    0 14px 30px -10px rgb(0 0 0 / 0.7);
+}
+/* Whoever cooks along has all of them in front of them already, with a key on each. */
+[data-kitchen-cook] [data-kitchen-due],
+[data-here='kitchen/timers'] .corner [data-kitchen-due] {
+  display: none;
+}
+[data-kitchen-said]:empty {
+  display: none;
+}
+
+/* On all sheets ---------------------------------------------------------------------------------- */
+
+[data-kitchen] .sheet ul,
+[data-kitchen] .sheet ol,
+[data-kitchen-cook] ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-kitchen] [data-way] {
+  margin: 0;
+  font-size: 18px;
+}
+/* Whoever has a recipe open does not have to read again what the box is for. */
+[data-kitchen][data-deep] .what {
+  display: none;
+}
+[data-kitchen] .stack h3,
+[data-kitchen] [data-recipe] h3 {
+  margin: 0;
+  font-size: 34px;
+  outline-offset: 6px;
+}
+
+/* A time in a step, which starts a timer when somebody touches it. */
+[data-kitchen] [data-wait],
+[data-kitchen-cook] [data-wait] {
+  display: inline-flex;
+  gap: 0.28em;
+  align-items: center;
+  padding: 0.06em 0.45em 0.16em 0.32em;
+  border: 0;
+  background: rgb(120 80 30 / 0.15);
+  box-shadow: inset 0 0 0 1px #a5824c;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.3s;
+
+  svg {
+    width: 0.86em;
+    height: 0.86em;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  &:hover {
+    background: rgb(120 80 30 / 0.28);
+  }
+  &[data-going] {
+    background: #48291a;
+    color: #f6e9cb;
+  }
+}
+
+/* For how many, with a key on both sides. */
+[data-kitchen] [data-many] {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+
+  output {
+    min-width: 1.9em;
+    font-size: 27px;
+    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 1;
+    text-align: center;
+  }
+  button {
+    width: 48px;
+    height: 48px;
+    padding: 0 0 4px;
+    border: 0;
+    background: #48291a;
+    box-shadow:
+      inset 0 0 0 3px #48291a,
+      inset 0 0 0 4px #b98f4d;
+    color: #f6e9cb;
+    font: inherit;
+    font-size: 27px;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover {
+    background: #653d25;
+  }
+}
+/* Takes something off a list. */
+[data-kitchen] [data-off] {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 3px;
+  border: 0;
+  background: none;
+  color: #7a5a35;
+  font: inherit;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    color: #96281b;
+  }
+}
+
+/* The recipe box --------------------------------------------------------------------------------- */
+
+[data-kitchen] [data-cards] {
+  border-top: 1px solid #b89a6a;
+
+  li {
+    border-bottom: 1px solid #dbc79d;
+  }
+  a {
+    display: block;
+    padding: 11px 4px 13px;
+    text-decoration: none;
+  }
+  a:hover {
+    background: rgb(120 80 30 / 0.1);
+  }
+  b {
+    display: block;
+    font-size: 25px;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+}
+[data-kitchen] [data-bin] li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+[data-kitchen] [data-recipe] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  > * {
+    margin-block: 0;
+  }
+  h3 + .source {
+    margin-top: -12px;
+  }
+}
+[data-kitchen] [data-for] {
+  align-items: center;
+}
+[data-kitchen] [data-whom-for] {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+[data-kitchen] [data-lines] {
+  border-top: 1px solid #b89a6a;
+
+  li {
+    padding: 6px 0 8px;
+    border-bottom: 1px solid #dbc79d;
+    line-height: 1.25;
+  }
+  b {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  small {
+    display: block;
+  }
+  [data-heading] {
+    padding-top: 16px;
+    color: #5f462d;
+    font-style: italic;
+  }
+}
+[data-kitchen] [data-hints] li {
+  padding: 2px 0 4px 15px;
+  border-left: 3px solid #b98f4d;
+  line-height: 1.3;
+
+  & + li {
+    margin-top: 8px;
+  }
+}
+[data-kitchen] .sheet [data-steps] {
+  counter-reset: step;
+
+  li {
+    display: grid;
+    grid-template-columns: 1.5em 1fr;
+    padding: 9px 0 11px;
+    line-height: 1.4;
+    counter-increment: step;
+  }
+  li::before {
+    color: #96281b;
+    font-size: 27px;
+    line-height: 1;
+    content: counter(step);
+  }
+}
+[data-kitchen] [data-note] {
+  padding: 13px 18px 15px;
+  background: #ecdcb6;
+  white-space: pre-line;
+}
+/* What the house makes of every line, while somebody writes. */
+[data-kitchen] [data-made] {
+  font-size: 17px;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 9px;
+    align-items: baseline;
+    padding: 3px 0 4px;
+    border-top: 1px solid #dbc79d;
+  }
+  b {
+    font-weight: 600;
+  }
+  small {
+    margin-left: auto;
+    font-size: 16px;
+  }
+}
+
+/* The shopping list ------------------------------------------------------------------------------ */
+
+[data-kitchen] [data-whom] li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+
+  a {
+    flex: 1;
+    min-width: 0;
+  }
+}
+[data-kitchen] [data-aisles] {
+  columns: 1;
+
+  section + section {
+    margin-top: 20px;
+  }
+  h3 {
+    margin: 0 0 4px;
+    color: #5f462d;
+    font-size: 19px;
+    font-style: italic;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid #dbc79d;
+  }
+  b {
+    font-weight: 600;
+  }
+  small {
+    display: block;
+  }
+  /* All of the row can be hit, not only the small box. */
+  .tick {
+    flex: 1;
+    gap: 14px;
+    min-height: 48px;
+    padding: 9px 4px 11px;
+    box-sizing: border-box;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .tick input {
+    width: 24px;
+    height: 24px;
+    border: 1px solid #90713f;
+    border-radius: 0;
+    background: #fbf3e1 50% / 20px no-repeat;
+    translate: 0 4px;
+    appearance: none;
+    cursor: pointer;
+
+    &:checked {
+      background-color: #48291a;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10.5 4 4 8-9.5' fill='none' stroke='%23f0cf86' stroke-width='2.4'/%3E%3C/svg%3E");
+    }
+  }
+  [data-done] .tick span {
+    color: #7d6547;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+}
+
+/* The timers ------------------------------------------------------------------------------------- */
+
+[data-kitchen] [data-timers],
+[data-kitchen-cook] [data-timers] {
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 16px;
+    align-items: center;
+    padding: 12px 0 14px;
+    border-top: 1px solid #b89a6a;
+  }
+  li > b {
+    font-size: 54px;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  li > span {
+    min-width: 0;
+    font-size: 23px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .row {
+    grid-column: 1 / -1;
+  }
+  .key {
+    min-height: 48px;
+  }
+  [data-held] > b {
+    color: #8b7353;
+  }
+  [data-rings] {
+    margin-inline: -12px;
+    padding-inline: 12px;
+    background: #7a2a1b;
+    color: #f6e9cb;
+
+    .quiet {
+      box-shadow: inset 0 0 0 1px #d9a45a;
+      color: inherit;
+    }
+  }
+}
+[data-kitchen] [data-quick] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+
+  button {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    justify-content: center;
+    min-height: 62px;
+    padding: 11px 0 15px;
+    border: 0;
+    background: #ecdcb6;
+    box-shadow: inset 0 0 0 1px #b08d57;
+    color: inherit;
+    font: inherit;
+    font-size: 17px;
+    font-variant-numeric: lining-nums;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover {
+    background: #e2cd9d;
+  }
+  b {
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1;
+  }
+}
+
+/* Cooking along ---------------------------------------------------------------------------------- */
+
+.live .sheet[data-kitchen-cook][open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  padding: max(26px, env(safe-area-inset-top)) max(34px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(34px, env(safe-area-inset-left));
+  border: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-size: 24px;
+
+  p {
+    margin: 0;
+  }
+  header,
+  footer {
+    display: flex;
+    flex: none;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  footer .key {
+    flex: 1;
+    min-height: 76px;
+    max-width: 24em;
+    font-size: 29px;
+    touch-action: manipulation;
+  }
+  header .key {
+    min-height: 48px;
+  }
+  [data-cook-of] {
+    min-width: 0;
+    overflow: hidden;
+    color: #5f462d;
+    font-style: italic;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-cook-count] {
+    color: #96281b;
+  }
+  [data-cook-page] {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+  }
+  [data-cook-step] {
+    max-width: 23em;
+    margin: 8px 0 24px;
+    font-size: clamp(31px, 4.6vw, 54px);
+    letter-spacing: -0.006em;
+    line-height: 1.24;
+    outline: none;
+    text-wrap: pretty;
+  }
+  [data-cook-needs] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    li {
+      padding: 7px 15px 10px;
+      background: #ecdcb6;
+      box-shadow: inset 0 0 0 1px #c9ab74;
+      line-height: 1.2;
+    }
+    b {
+      font-weight: 600;
+    }
+    small {
+      display: block;
+    }
+  }
+  /* Two or three pots at once still leave enough room for the step. */
+  [data-timers] {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+    gap: 0 26px;
+    max-height: 34dvh;
+    overflow: hidden auto;
+
+    li {
+      padding: 8px 12px 10px;
+      margin: 0;
+    }
+    li > b {
+      font-size: 40px;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .live .sheet[data-kitchen-cook][open] {
+    padding-inline: max(22px, env(safe-area-inset-left));
+  }
+}

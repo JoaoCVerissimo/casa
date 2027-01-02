@@ -41,6 +41,23 @@ describe('two devices that have both changed something', () => {
     expect(THINGS['games:pool']!(undefined, pool(5, 0), pool(9, 0), true)).toEqual(pool(5, 0));
   });
 
+  it('have a recipe the way somebody has written it last, and what one of them has thrown away can be taken back on both', () => {
+    const it = (title: string, changed: number) => ({ title, changed });
+    const rule = THINGS['kitchen:recipes']!;
+    const base = { mine: { soup: it('Soup', 1), pie: it('Pie', 1) }, bin: {} };
+    const mine = { mine: { soup: it('Soup with more garlic', 9) }, bin: { pie: { ...it('Pie', 1), thrown: 8 } } };
+    const theirs = { mine: { soup: it('Soup without garlic', 5), pie: it('Pie', 1), cake: it('Cake', 6) }, bin: {} };
+    for (const newer of [true, false]) expect(rule(base, mine, theirs, newer)).toEqual({ mine: { soup: it('Soup with more garlic', 9), cake: it('Cake', 6) }, bin: { pie: { ...it('Pie', 1), thrown: 8 } } });
+  });
+
+  it('have one shopping list, no matter who writes on it and who ticks something off', () => {
+    const soup = { title: 'Soup', serves: 4, base: 4, lines: ['1 onion'] };
+    const base = { recipes: { soup }, own: {}, ticked: {} };
+    const mine = { recipes: { soup: { ...soup, serves: 6 } }, own: { a: { text: 'Candles', at: 1 } }, ticked: {} };
+    const theirs = { recipes: { soup }, own: { b: { text: 'Matches', at: 2 } }, ticked: { onion: '1' } };
+    expect(THINGS['kitchen:list']!(base, mine, theirs, false)).toEqual({ recipes: mine.recipes, own: { ...theirs.own, ...mine.own }, ticked: theirs.ticked });
+  });
+
   it('never mix two games into one', () => {
     const chess = (side: number, ...moves: string[]) => ({ moves, side, level: 'casual' });
     expect(THINGS['games:chess']!(chess(1, 'e2e4'), chess(-1), chess(1, 'e2e4', 'e7e5'), true)).toEqual(chess(-1));

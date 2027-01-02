@@ -38,4 +38,9 @@ describe('a shopping list', () => {
     expect(all.map((w) => w.aisle)).toEqual(['greens', 'meat', 'fish', 'dairy', 'spices']);
     expect(all[0]!.for).toEqual(['Soup', 'Pie']);
   });
+
+  it('knows pepper from peppers', () => {
+    const all = gather([{ title: 'Soup', lines: ['pepper to taste', '2 peppers', '1 tsp pepper'], times: 1 }]);
+    expect(all.map((it) => [it.aisle, it.what])).toEqual([['greens', 'peppers'], ['spices', 'black pepper']]);
+  });
 });

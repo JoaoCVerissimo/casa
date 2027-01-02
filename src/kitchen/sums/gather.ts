@@ -1,7 +1,7 @@
 /** Makes one shopping list out of many lines: the same thing only once, added up, and where it is in a shop. */
 import { dense } from './dense';
 import { read, without } from './read';
-import { type Aisle, AISLES, aisleOf, core, idOf, named, type Tongue, unitOf } from './words';
+import { type Aisle, AISLES, aisleOf, bare, core, idOf, named, type Tongue, unitOf } from './words';
 import { counted, figure, type Way } from './write';
 
 export interface Batch {
@@ -47,7 +47,9 @@ export function gather(batches: readonly Batch[], way: Way = 'as'): Wanted[] {
     for (const text of lines) {
       const line = read(text);
       if (!line.raw || heading(text)) continue;
-      const what = without(line.what) || line.what;
+      const said = without(line.what) || line.what;
+      // Two peppers are vegetables. A pinch of pepper, or some of it to taste, is not.
+      const what = bare(core(said)) === 'pepper' && (line.from === null || (line.unit && line.unit.kind !== 'weight')) ? 'black pepper' : said;
       const id = idOf(what);
       if (id === 'water') continue;
       let heap = heaps.get(id);
