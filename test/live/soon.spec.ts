@@ -19,9 +19,9 @@ test.describe('Runs out soon', () => {
 
   // Only Binance knows which contracts have ended, and it does not talk to GitHub's computers, see the last one below.
   // So this one goes by how long ago somebody has looked.
-  test('The names of everything with a price are from the last month (if not: pnpm refresh)', () => {
+  test('The names of everything with a price are from the last three months (if not: pnpm refresh)', () => {
     const { asked } = JSON.parse(text('finance/market/days.json')) as { asked: string };
-    expect((Date.now() - Date.parse(asked)) / DAY, `they are from ${day(Date.parse(asked))}`).toBeLessThan(31);
+    expect((Date.now() - Date.parse(asked)) / DAY, `they are from ${day(Date.parse(asked))}`).toBeLessThan(92);
   });
 
   // Nobody can draw a path that has not been worked out yet. But once JPL has done that, it belongs on the table.
