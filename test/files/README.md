@@ -9,3 +9,4 @@ Files for the tests that would be too much work to make on the spot. Nobody owns
 - `six.wmv`: the same six seconds as WMV 8 and WMA. Its own list of places is only a rough one, so whoever jumps to the whole picture at four seconds ends up at the one before.
 - `rising.flac`: three seconds of a tone that rises and never repeats itself, in pieces of 512 samples.
 - `alpha.pdf` and `beta.pdf`: four pages of A4 and three of American paper, printed by Chrome, with bookmarks and with links to other pages. `locked.pdf` is the first one with the password `secret`, saved by the PDF software of a Mac.
+- `tulips.pdf`: one page printed by Chrome, with a photograph (a pattern made of numbers), a chart made of lines with words on it, and a table. Whoever makes an e-book of it has to find the first two.

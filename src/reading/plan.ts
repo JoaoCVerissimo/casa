@@ -26,7 +26,7 @@ export const BRICK: Skin = { colour: '#80584a', grain: 'mottled', depth: 0.5, gl
 /** Brick as well, after a hundred winters. */
 export const SOOT: Skin = { colour: '#3a2a23', grain: 'mottled', depth: 0.5, gloss: 0 };
 const STONE: Skin = { colour: '#776a5b', grain: 'mottled', depth: 0.5, gloss: 0.22 };
-const IRON: Skin = { colour: '#2b2623', grain: 'mottled', depth: 0.3, gloss: 0.3 };
+export const IRON: Skin = { colour: '#2b2623', grain: 'mottled', depth: 0.3, gloss: 0.3 };
 const BARK: Skin = { colour: '#5b4433', grain: 'straight', depth: 0.8, gloss: 0 };
 const SAWN: Skin = { colour: '#b48f61', grain: 'mottled', depth: 0.3, gloss: 0 };
 /** The chair by the fire. */
@@ -377,7 +377,7 @@ for (const s of [-1, 1] as const) {
 
 /* The table with the book ------------------------------------------------------------------------ */
 
-export const TABLE = { x: X - 1.2, z: -13.85, top: 0.755, wide: 1.36, deep: 0.8 } as const;
+export const TABLE = { x: X - 1.2, z: -13.85, top: 0.755, wide: 1.5, deep: 0.8 } as const;
 /** A brass lamp with a shade of parchment. Where its light is, and how large the shade. */
 export const SHADES: { at: Vec; r: number; high: number }[] = [];
 {
@@ -425,30 +425,44 @@ export const onRest = (across: number, up: number, out: number): Vec => {
   piece(rod([0, 0.36, 0], [0, 0.535, 0], 0.003, 6), [x, y, z], { skin: 'brass' });
   piece(ball(0.0095, 10, 8), [x, y + 0.538, z], { skin: 'brass' });
   // Tea. It has been there for a while.
-  const [cx, cz] = [TABLE.x + 0.53, TABLE.z + 0.14];
+  const [cx, cz] = [TABLE.x - 0.5, TABLE.z + 0.17];
   piece(turned([[0.045, 0], [0.05, 0.003], [0.074, 0.012], [0.076, 0.0145], [0.05, 0.0085], [0.03, 0.007], [0, 0.007]], 28), [cx, y, cz], { skin: CHINA });
   piece(turned([[0.02, 0.008], [0.022, 0.013], [0.034, 0.024], [0.041, 0.042], [0.0435, 0.062], [0.0445, 0.0635], [0.042, 0.062], [0.039, 0.044], [0.037, 0.0425]], 28), [cx, y, cz], { skin: CHINA });
   piece(new THREE.CircleGeometry(0.0395, 24).rotateX(-Math.PI / 2), [cx, y + 0.048, cz], { skin: { colour: '#5a2d14', grain: 'mottled', depth: 0.02, gloss: 0.9 } });
   piece(bent([[0.04, 0.054, 0], [0.056, 0.056, 0], [0.062, 0.042, 0], [0.052, 0.028, 0], [0.037, 0.027, 0]], 0.0032, 14, 7), [cx, y, cz], { skin: CHINA, turn: -0.5 });
-  // Two more books, for when this one is done.
-  let up: number = y;
-  for (const [turn, wide, thick, deep, skin] of [[0.2, 0.17, 0.034, 0.24, 'green'], [-0.12, 0.155, 0.026, 0.22, 'oxblood']] as const) {
-    up = lying(TABLE.x + 0.5, up, TABLE.z - 0.22, turn, [wide, thick, deep], skin);
-  }
-  // And a pair of glasses on top of them.
-  const [gx, gz] = [TABLE.x + 0.5, TABLE.z - 0.2];
-  for (const s of [-1, 1]) piece(ring(0.02, 0.0014, 22, 5).rotateX(-0.12), [gx + s * 0.026, up + 0.021, gz], { skin: 'brass' });
-  piece(bent([[-0.007, 0.024, 0], [0, 0.029, 0.002], [0.007, 0.024, 0]], 0.0013, 8, 5), [gx, up, gz], { skin: 'brass' });
-  for (const s of [-1, 1]) piece(bent([[s * 0.046, 0.026, 0], [s * 0.047, 0.027, -0.05], [s * 0.044, 0.004, -0.115]], 0.0012, 10, 5), [gx, up, gz], { skin: 'brass' });
+  // And a pair of glasses.
+  const [gx, gz] = [TABLE.x - 0.36, TABLE.z + 0.31];
+  for (const s of [-1, 1]) piece(ring(0.02, 0.0014, 22, 5).rotateX(-0.12), [gx + s * 0.026, y + 0.021, gz], { skin: 'brass' });
+  piece(bent([[-0.007, 0.024, 0], [0, 0.029, 0.002], [0.007, 0.024, 0]], 0.0013, 8, 5), [gx, y, gz], { skin: 'brass' });
+  for (const s of [-1, 1]) piece(bent([[s * 0.046, 0.026, 0], [s * 0.047, 0.027, -0.05], [s * 0.044, 0.004, -0.115]], 0.0012, 10, 5), [gx, y, gz], { skin: 'brass' });
 }
-/** A book that lies on something: two boards with paper between them. Gives back how high it is there now. */
-function lying(x: number, y: number, z: number, turn: number, [wide, thick, deep]: Vec, skin: Skin | 'oxblood' | 'green'): number {
-  const put = (dy: number, size: Vec, dx: number, some: Some['skin'], sides: string) => part(x, z, turn, [dx, y + dy, 0], size, { sides, fine: 14, skin: some, along: 0 });
-  put(0.0015, [wide, 0.003, deep], 0, skin, 'xXYzZ');
-  put(thick / 2, [wide - 0.008, thick - 0.006, deep - 0.01], -0.002, 'paper', 'xXzZ');
-  put(thick - 0.0015, [wide, 0.003, deep], 0, skin, 'xXYzZ');
-  put(thick / 2, [0.004, thick, deep], wide / 2 - 0.002, skin, 'xXzZ');
-  return y + thick;
+/* The press ------------------------------------------------------------------------------------- */
+
+/** A small one of cast iron. Offices copied letters with it, and bookbinders still use them. */
+export const PRESS = { x: TABLE.x + 0.56, z: TABLE.z - 0.08, turn: -0.2, wide: 0.29, deep: 0.205, high: 0.27 } as const;
+/** A point on it, from the middle of its foot: to the right, up, and to the front. */
+export const onPress = (across: number, up: number, out: number): Vec => from(PRESS)(across, TABLE.top + up, out);
+/** How high its plate is, and how thick the book that lies on it. */
+export const BED = { top: 0.036, book: 0.046 } as const;
+{
+  const { x, z, turn, wide, deep, high } = PRESS;
+  const put = (shape: THREE.BufferGeometry, y: number, skin: Skin | 'brass' = IRON, dx = 0, dz = 0) => piece(shape, onPress(dx, y, dz), { skin, turn });
+  put(sawn([[-wide / 2, 0], [wide / 2, 0], [wide / 2, 0.02], [wide / 2 - 0.008, 0.026], [-wide / 2 + 0.008, 0.026], [-wide / 2, 0.02]], deep, 0.003), 0.01);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) put(turned([[0.011, 0], [0.014, 0.003], [0.013, 0.01], [0.01, 0.012]], 12), 0, IRON, s * (wide / 2 - 0.02), t * (deep / 2 - 0.02));
+  // The arch that holds against the screw. It gets thicker towards the top, where the force is.
+  const arch = (inset: number, top: number) => Array.from({ length: 25 }, (_, i): [number, number] => {
+    const t = (i / 24) * 2 - 1;
+    const a = Math.min(1, Math.abs(t) * 1.6);
+    return Math.abs(t) > 0.625 ? [Math.sign(t) * (wide / 2 - 0.022 - inset), 0.16 - (Math.abs(t) - 0.625) * 0.36] : [Math.sign(t) * (wide / 2 - 0.022 - inset) * Math.sin((a * Math.PI) / 2) ** 0.8, 0.16 + (top - 0.16) * Math.cos((a * Math.PI) / 2) ** 0.7];
+  });
+  put(sawn([...arch(0, high - 0.012), ...arch(0.02, high - 0.046).reverse()], 0.046, 0.004), 0);
+  put(stepped([[0.03, high - 0.05], [0.03, high - 0.03], [0.026, high - 0.012], [0.026, high - 0.002], [0.022, high + 0.004], [0.012, high + 0.004]], 22), 0);
+  // A name plate without a name.
+  put(sawn([[-0.03, 0.006], [0.03, 0.006], [0.03, 0.019], [-0.03, 0.019]], 0.0022, 0.0006), 0.01, 'brass', 0, deep / 2 + 0.001);
+  // As far as the light is concerned.
+  part(x, z, turn, [0, TABLE.top + 0.022, 0], [wide, 0.028, deep], { sides: '', ghost: true, skin: IRON });
+  part(x, z, turn, [0, TABLE.top + 0.075, 0], [wide - 0.07, 0.075, deep - 0.03], { sides: '', ghost: true, skin: IRON });
+  for (const s of [-1, 1]) part(x, z, turn, [s * (wide / 2 - 0.032), TABLE.top + 0.11, 0], [0.02, 0.15, 0.046], { sides: '', ghost: true, skin: IRON });
 }
 
 /* The chair, and what plays next to it ------------------------------------------------------------- */
@@ -567,5 +581,6 @@ plan.finish({
     book: onRest(0, REST.high / 2, 0.09), radio: onRadio(0, 0.2, 0.1), clock: [CLOCK.x, CLOCK.y, CLOCK.z + 0.25],
     shade: [SHADES[0]!.at[0], SHADES[0]!.at[1], SHADES[0]!.at[2] + 0.3], tall: [SHADES[1]!.at[0], SHADES[1]!.at[1], SHADES[1]!.at[2] + 0.34], lantern: [LANTERN.x, LANTERN.y, LANTERN.z + 0.2],
     shelf: [(CASE.west + CASE.east) / 2, 1.45, north + 0.6],
+    press: onPress(0, 0.18, 0.14),
   }),
 });

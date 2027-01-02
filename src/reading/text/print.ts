@@ -1,4 +1,5 @@
 import { type Block, LOOK, type Run, type Strip } from './blocks.ts';
+import type { Box } from './figures.ts';
 import { tidy } from './markup.ts';
 
 /**
@@ -20,6 +21,8 @@ export interface Sheet {
   wide: number;
   high: number;
   ink: Ink[];
+  /** Pictures that are on it, and what they are called. */
+  pictures?: (Box & { src: string })[];
 }
 
 interface Line {
@@ -102,13 +105,15 @@ function marginOf(lines: readonly Line[]): number {
 }
 
 const DONE = /[.!?:;…]["”’»)\]]*\s*$/;
-const FRESH = /^["“‘«(¿¡—–-]*[\p{Lu}\d]/u;
+/** In Portuguese and French, whoever says something begins with a dash and a space. */
+const FRESH = /^["“‘«(¿¡…—–\-\s]*[\p{Lu}\d]/u;
 
 /** One paragraph on its way: the lines it has so far. */
 interface Part {
   lines: Line[];
-  kind: 'p' | 'h' | 'note';
+  kind: 'p' | 'h' | 'note' | 'picture';
   center: boolean;
+  src?: string;
 }
 
 /** All of them as one strip. `lies` says which block something on a page is in, for tables of contents. */
@@ -117,7 +122,7 @@ export function printed(sheets: readonly Sheet[]): Strip & { lies(sheet: number,
   const gone = furniture(sheets, raw);
   const pages = raw.map((lines) => lines.filter((l) => !gone.has(l)));
   const all = pages.flat();
-  const body = most(count(all.map((l) => [half(l.size), l.text.length] as const))) ?? 10;
+  const body = bodyOf(all);
   const font = most(count(all.filter((l) => half(l.size) === body).map((l) => [l.font, l.text.length] as const)));
   const steps = pages.flatMap((lines) => lines.slice(1).flatMap((l, i) => {
     const d = lines[i]!.y - l.y;
@@ -148,7 +153,17 @@ export function printed(sheets: readonly Sheet[]): Strip & { lies(sheet: number,
     let foot = lines.length;
     while (foot > 1 && lines[foot - 1]!.size < body * 0.93 && lines[foot - 1]!.y < sheets[sheet]!.high * 0.5) foot--;
 
+    // From the top of the page down. A picture waits for the end of the paragraph it is in, like the notes do.
+    const pictures = [...(sheets[sheet]!.pictures ?? [])].sort((a, b) => b.y + b.high - a.y - a.high);
+    const show = (down: number) => {
+      while (pictures[0] && pictures[0].y + pictures[0].high / 2 > down) {
+        const { src, y, high } = pictures.shift()!;
+        where.push({ sheet, y: y + high, part: parts.length + later.length });
+        later.push({ lines: [], kind: 'picture', center: false, src });
+      }
+    };
     lines.forEach((l, i) => {
+      show(l.y);
       const last = parts.at(-1);
       const before = last?.lines.at(-1);
       const note = i >= foot;
@@ -161,8 +176,10 @@ export function printed(sheets: readonly Sheet[]): Strip & { lies(sheet: number,
       const kind: Part['kind'] = note ? 'note' : large || loud ? 'h' : 'p';
       const drop = l.size > body * 1.8 && /^\W?\p{Lu}$/u.test(l.text.trim());
       const add = () => {
-        if (!last) return false;
-        const cut = before!.sheet !== l.sheet;
+        if (!last || last.kind === 'picture') return false;
+        // A picture in the middle of a sentence does not end it.
+        if (later.some((p) => p.kind === 'picture') && (DONE.test(before!.text) || FRESH.test(l.text))) return false;
+        const cut = before!.sheet !== l.sheet || later.some((p) => p.kind === 'picture');
         // A large first letter belongs to the line next to it.
         if (last.lines.length === 1 && before!.size > body * 1.8 && /^\W?\p{Lu}$/u.test(before!.text.trim()) && !large) return (last.kind = 'p'), true;
         if (drop || last.kind !== kind) return false;
@@ -184,10 +201,10 @@ export function printed(sheets: readonly Sheet[]): Strip & { lies(sheet: number,
         where.push({ sheet, y: l.y, part: parts.length });
         return void later.push({ lines: [l], kind: 'note', center: false });
       }
-      if (note && later.length) {
-        const it = later.at(-1)!;
+      const waits = later.at(-1);
+      if (note && waits?.kind === 'note') {
         if (/^\s*(?:\d{1,3}|[*†‡§])[\s.)]?\s*\p{L}/u.test(l.text)) later.push({ lines: [l], kind: 'note', center: false });
-        else it.lines.push(l);
+        else waits.lines.push(l);
         return;
       }
       if (add()) last!.lines.push(l);
@@ -196,12 +213,14 @@ export function printed(sheets: readonly Sheet[]): Strip & { lies(sheet: number,
         where.push({ sheet, y: l.y, part: parts.length - 1 });
       }
     });
+    show(-Infinity);
   });
   parts.push(...later.splice(0));
 
   const words = vocabulary(all);
   const sizes = [...new Set(parts.filter((p) => p.kind === 'h').map((p) => half(p.lines[0]!.size)))].sort((a, b) => b - a);
-  const blocks = parts.map(({ lines, kind, center }): Block => {
+  const blocks = parts.map(({ lines, kind, center, src }): Block => {
+    if (kind === 'picture') return { kind: 'picture', runs: [], src };
     if (/^[*•·⁂_=~\s-]{1,12}$/.test(lines.map((l) => l.text).join(''))) return { kind: 'rule', runs: [] };
     const runs = joined(lines, words, center);
     if (kind === 'h') return { kind: 'h', level: Math.min(6, sizes.indexOf(half(lines[0]!.size)) + 1), runs: runs.map(({ text, look }) => ({ text, ...((look ?? 0) & LOOK.raised && { look }) })) };
@@ -269,5 +288,7 @@ function joined(lines: readonly Line[], words: ReadonlySet<string>, keep: boolea
   return out.map((r) => ({ ...r, text: r.text.replace(/[ \t]+/g, ' ') })).filter((r) => r.text);
 }
 
+/** How large most of the letters are. */
+export const bodyOf = (all: readonly { size: number; text: string }[]): number => most(count(all.map((l) => [half(l.size), l.text.length] as const))) ?? 10;
 /** How many letters a page has on it. Pictures of pages have none. */
 export const lettersOn = (sheets: readonly Sheet[]): number => middle(sheets.map((s) => s.ink.reduce((n, it) => n + it.text.trim().length, 0)));

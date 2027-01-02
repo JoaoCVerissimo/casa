@@ -120,7 +120,7 @@ async function theirs(card: Card): Promise<Volume> {
   const at = begins(words);
   let zip: Promise<Uint8Array> | null = null;
   const bytes = () => (zip ??= filesIn(card.id).then(async ([file]) => new Uint8Array(await file!.arrayBuffer())));
-  let scan: Promise<(n: number, wide: number) => Promise<Blob | null>> | null = null;
+  let scan: Promise<(src: string, wide: number) => Promise<Blob | null>> | null = null;
   return {
     id: card.id,
     title: card.title,
@@ -138,11 +138,14 @@ async function theirs(card: Card): Promise<Volume> {
     async picture(src, wide) {
       if (card.sort === 'epub') return (await import('./text/epub')).pictureIn(await bytes(), src);
       if (card.sort !== 'pdf') return null;
-      scan ??= Promise.all([import('../lib/mozilla'), bytes()]).then(async ([{ drawn, mozilla }, data]) => {
+      scan ??= Promise.all([import('../lib/mozilla'), import('./text/figures'), bytes()]).then(async ([{ cutOut, drawn, mozilla }, { whereIs }, data]) => {
         const doc = await (await mozilla())(data);
-        return (n: number, w: number) => drawn(doc, n, w);
+        return (src: string, w: number) => {
+          const { page, box } = whereIs(src);
+          return box ? cutOut(doc, page, box, w) : drawn(doc, page, w);
+        };
       });
-      return (await scan)(Number(src), wide);
+      return (await scan)(src, wide);
     },
     close: () => {},
   };

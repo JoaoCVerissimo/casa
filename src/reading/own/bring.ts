@@ -12,7 +12,7 @@ import { type Card, put, type Track } from './store';
 /** What somebody can bring along, for the window that asks which file it should be. */
 export const TAKES = '.epub,.pdf,.txt,.md,.html,.htm,.xhtml,.mp3,.m4a,.m4b,.ogg,.oga,.opus,.flac,.wav,.aac,application/epub+zip,application/pdf,text/plain,text/html,audio/*';
 /** If I get better at reading files, this gets one more, and everybody's books are read once more. */
-export const MADE = 1;
+export const MADE = 2;
 
 const sounds = (file: File) => file.type.startsWith('audio/') || /\.(?:mp3|m4a|m4b|ogg|oga|opus|flac|wav|aac)$/i.test(file.name);
 const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();

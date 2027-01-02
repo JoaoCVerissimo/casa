@@ -4,7 +4,7 @@ import { aim, facing } from '../casa/pose';
 import type { Place } from '../casa/room';
 import { namesOf } from './book/names';
 import { listen, pickUp, putDown } from './desk';
-import { CASE, FRONT, onRadio, RADIO, ROOM } from './plan';
+import { CASE, FRONT, onPress, onRadio, PRESS, RADIO, ROOM } from './plan';
 import type { Reading } from './reading';
 import { tuning } from './radio/tuning';
 import { shelf } from './shelf';
@@ -12,7 +12,7 @@ import { table } from './table';
 import { teller } from './tell/teller';
 import type { Volume } from './volume';
 
-/** The bookcase and the radio, as places to go to. */
+/** The bookcase, the radio and the press, as places to go to. */
 
 /** What a sheet leaves free of the window. */
 interface Free {
@@ -226,5 +226,37 @@ export function radio(casa: Casa, { radio: it }: Reading): Place {
       } else it.voice = 0;
       return it.update(teller.on ? Math.min(0.1, since) : dt, casa.still) ? box : teller.on ? 1 / RATE : false;
     },
+  };
+}
+
+/* The press --------------------------------------------------------------------------------------- */
+
+export function bindery(casa: Casa, { press }: Reading): Place {
+  const root = casa.root.querySelector<HTMLElement>('[data-reading="bindery"]')!;
+  const sheet = root.querySelector<HTMLElement>('.sheet')!;
+  // With its wheel, it is a good bit higher than its frame.
+  const high = PRESS.high + 0.09;
+  const middle = new THREE.Vector3(...onPress(0, high / 2, 0));
+  const box = new THREE.Box3().setFromPoints([-1, 1].flatMap((s) => [0, 1].flatMap((up) => [-1, 1].map((out) => new THREE.Vector3(...onPress(s * (PRESS.wide / 2 + 0.01), up * high, out * (PRESS.deep / 2 + 0.01)))))));
+  let free: Free = { w: casa.width, h: casa.height, beside: true };
+  listen('bindery', ({ share, cloth }) => {
+    if (share !== undefined) press.press(share);
+    if (cloth) press.dress(cloth);
+    casa.next();
+    return true;
+  });
+  return {
+    id: 'reading/bindery',
+    root,
+    handle: box,
+    middle: () => middle,
+    pose(width, height) {
+      const scale = Math.min((free.w * 0.62) / PRESS.wide, (free.h * (free.beside ? 0.56 : 0.8)) / high);
+      return { ...facing(middle, PRESS.turn, scale, 0.34, width, height, free.w / 2 + (free.beside ? 6 : 0), free.h * (free.beside ? 0.5 : 0.56), 0.2), exposure: 1.25 };
+    },
+    resize: () => void (free = freeOf(casa, sheet)),
+    approach: () => void pickUp('bindery'),
+    leave: () => putDown('bindery'),
+    update: (_, dt) => (press.update(Math.min(0.1, dt), casa.still) ? box : false),
   };
 }

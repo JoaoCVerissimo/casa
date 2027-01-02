@@ -70,6 +70,7 @@ export const ALSO: Record<string, string> = {
   'reading/books/': 'library epub pdf ebooks upload own',
   'reading/book/': 'read page',
   'reading/radio/': 'audiobook listen aloud voice podcast',
+  'reading/bindery/': 'convert converter epub pdf ebook kindle print press',
   'games/chess/': 'board computer friend link',
   'games/pool/': 'billiards snooker balls friend link',
   'games/patience/': 'solitaire klondike cards',

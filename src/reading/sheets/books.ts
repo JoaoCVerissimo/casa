@@ -103,6 +103,8 @@ export function mount({ body, tell }: Desk<News['books']>): Hand {
       long,
       ...(where ? [where] : []),
       buttons,
+      // The press makes one kind into the other.
+      ...(card?.kind === 'sound' ? [] : [h('p', { class: 'source' }, h('a', { href: `${base}reading/bindery/#${id}` }, card?.sort === 'pdf' ? 'Make an e-book of it' : 'Make a PDF of it'), '.')]),
     ];
   };
   const names = ({ look, book }: Item) => h('div', { class: 'names' }, h('h3', null, look.title), book?.more && h('p', { class: 'more' }, book.more), h('p', { class: 'by' }, [look.author, book?.year].filter(Boolean).join(', '), book?.by && `. Translated by ${book.by}`));

@@ -1,9 +1,15 @@
 import { h, key, type Kid } from '../../casa/dom';
 import { bytes } from '../../lib/numbers';
 
+/**
+ * An iPhone does not save a PDF. It shows it where the page was, and whoever goes back has to begin again. If it does not
+ * know what it gets, it asks politely, and the page stays. The name still says that it is a PDF.
+ */
+const shown = ({ type }: Blob): boolean => type === 'application/pdf' && navigator.maxTouchPoints > 1 && /^Apple/.test(navigator.vendor);
+
 /** Lets the browser save something, the way it saves a download. */
 export function save(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(shown(blob) ? new Blob([blob], { type: 'application/octet-stream' }) : blob);
   const a = h('a', { href: url, download: name });
   document.body.append(a);
   a.click();

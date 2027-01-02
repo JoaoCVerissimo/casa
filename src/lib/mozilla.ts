@@ -37,10 +37,33 @@ export async function painted(doc: PDFDocumentProxy, n: number, wide: number): P
   return canvas;
 }
 
+const packed = (canvas: HTMLCanvasElement, type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.86));
+
 /** The same as a picture, for books that are only pictures of pages. */
 export async function drawn(doc: PDFDocumentProxy, n: number, wide: number): Promise<Blob | null> {
   const canvas = await painted(doc, n, wide);
-  const picture = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.86));
+  const picture = await packed(canvas, 'image/jpeg');
   canvas.width = canvas.height = 0;
   return picture;
+}
+
+/** Only a part of a page: a picture that is on it. In points, from its bottom left. */
+export async function cutOut(doc: PDFDocumentProxy, n: number, { x, y, wide, high }: { x: number; y: number; wide: number; high: number }, pixels: number): Promise<Blob | null> {
+  const page = await doc.getPage(n);
+  const [left, low] = page.view as [number, number];
+  const edges = (scale: number) => {
+    const view = page.getViewport({ scale });
+    const [[a, b], [c, d]] = [view.convertToViewportPoint(left + x, low + y), view.convertToViewportPoint(left + x + wide, low + y + high)] as [[number, number], [number, number]];
+    return [Math.min(a, c), Math.min(b, d), Math.abs(a - c), Math.abs(b - d)] as const;
+  };
+  // More than 300 to an inch is more than anybody can see.
+  const scale = Math.min(300 / 72, pixels / edges(1)[2]);
+  const [at, down, across, tall] = edges(scale);
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.ceil(across), height: Math.ceil(tall) });
+  await page.render({ canvas, viewport: page.getViewport({ scale, offsetX: -at, offsetY: -down }) }).promise;
+  page.cleanup();
+  // A drawing is smaller, and sharper, without any loss. A photograph is not.
+  const [photo, drawing] = [await packed(canvas, 'image/jpeg'), await packed(canvas, 'image/png')];
+  canvas.width = canvas.height = 0;
+  return drawing && photo && drawing.size < photo.size * 1.3 ? drawing : photo;
 }

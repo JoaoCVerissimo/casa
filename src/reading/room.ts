@@ -8,7 +8,7 @@ import sheetUrl from './light.webp?url';
 import { book } from './book/place';
 import { ready } from './covers/print';
 import { label } from './label';
-import { bookcase, radio } from './nooks';
+import { bindery, bookcase, radio } from './nooks';
 import { Reading, stand } from './reading';
 import { keys } from './tell/keys';
 import { teller } from './tell/teller';
@@ -24,9 +24,10 @@ export async function open(casa: Casa): Promise<Room> {
   const { stage, clock } = reading;
   // Whoever prints the covers needs their letters.
   await ready();
-  const things = [bookcase(casa, reading), book(casa, reading.leaves), radio(casa, reading), reading.fire, reading.rain];
+  const things = [bookcase(casa, reading), book(casa, reading.leaves), radio(casa, reading), bindery(casa, reading), reading.fire, reading.rain];
   reading.shown.update(0);
   reading.radio.update(0, true);
+  reading.press.update(0, true);
   label(casa, casa.root.querySelector<HTMLElement>('[data-radio]')!.dataset.radio!);
   keys();
   // The console can have something read aloud as well, and so can the tests.
