@@ -44,12 +44,13 @@ function keep(name: string, what: object): void {
 
 /**
  * Asks, and keeps the answer in this browser for some minutes, even if somebody closes the page in between. Some
- * servers answer everybody for free, but only a few times an hour. `form` says which form the answer has: whoever
- * changes what is in it, changes that as well.
+ * servers answer everybody for free, but only a few times an hour. `minutes` can depend on what they said the last time.
+ * The name says which form the answer has: whoever changes what is in it, changes that as well.
  */
-export function sparing<T>(name: string, minutes: number, get: () => Promise<T>, now = Date.now): Promise<Kept<T>> {
+export function sparing<T>(name: string, minutes: number | ((it: T) => number), get: () => Promise<T>, now = Date.now): Promise<Kept<T>> {
   const before = kept<T>(name);
-  if (before && before.at > now() - minutes * 60_000 && before.at <= now() + 60_000 && 'it' in before) return Promise.resolve({ at: before.at, it: before.it });
+  const long = (it: T) => (typeof minutes === 'function' ? minutes(it) : minutes) * 60_000;
+  if (before && 'it' in before && before.at > now() - long(before.it) && before.at <= now() + 60_000) return Promise.resolve({ at: before.at, it: before.it });
   const on = asking.get(name) as Promise<Kept<T>> | undefined;
   if (on) return on;
   const go = async (): Promise<Kept<T>> => {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ahead, type Launch, next, quiet, span, type Theirs, tidy } from './launches';
+import { ahead, counted, good, type Launch, next, quiet, span, type Theirs, tidy } from './launches';
 import { tidy as stories, universal } from './news';
 
 const starlink: Theirs = {
@@ -60,6 +60,31 @@ it('looks forward to what has not flown yet, and to nothing else', () => {
   // Whoever has watched it leave gets to know how that went. But not for the rest of the day.
   expect(ahead(all, now, 'worked').map(({ id }) => id)).toEqual(['worked', ...still]);
   expect(ahead(all, now + 3 * 3_600_000, 'worked').map(({ id }) => id)).not.toContain('worked');
+});
+
+it('asks more often when something is about to fly', () => {
+  const now = 1e12;
+  const l = (minutes: number, more: Partial<Launch> = {}): Launch => ({ ...tidy(starlink), net: now + minutes * 60_000, status: 'go', ...more });
+  for (const minutes of [29, 10, 0, -14]) expect([minutes, good([l(minutes), l(1440)], now)]).toEqual([minutes, 4]);
+  for (const minutes of [1440, 31, -16, -60]) expect([minutes, good([l(minutes)], now)]).toEqual([minutes, 20]);
+  // Nobody knows when on that day, so nobody has to look.
+  expect(good([l(10, { sure: 'day' })], now)).toBe(20);
+  expect(good([], now)).toBe(20);
+});
+it('stops the clock when somebody stops the countdown', () => {
+  const now = 1e12;
+  const l: Launch = { ...tidy(starlink), id: 'held', net: now + 600_000, status: 'go' };
+  const held: Launch = { ...l, status: 'hold' };
+  expect([counted(l, now), counted(l, now + 540_000)]).toEqual([-600, -60]);
+  expect([counted(held, now + 560_000), counted(held, now + 580_000), counted(held, now + 900_000)]).toEqual([-40, -40, -40]);
+  // Somebody has found a new time for it, and still holds it.
+  expect(counted({ ...held, net: now + 1_500_000 }, now + 900_000)).toBe(-600);
+  // It goes on, and is stopped once more.
+  expect(counted({ ...l, net: now + 1_500_000 }, now + 1_480_000)).toBe(-20);
+  expect(counted({ ...held, net: now + 1_500_000 }, now + 1_490_000)).toBe(-10);
+  // Whoever hears of it too late does not know where the clock has stopped.
+  expect(counted({ ...held, id: 'late' }, now + 700_000)).toBeNull();
+  expect(counted({ ...l, sure: 'day' }, now)).toBeNull();
 });
 
 it('knows when nobody has said yet how it went', () => {

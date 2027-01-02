@@ -31,6 +31,35 @@ test.describe('launches', () => {
     await expect(count).not.toHaveText(before);
   });
 
+  test('stops the clock when somebody stops the countdown', async ({ visit }) => {
+    // Ten minutes before it starts.
+    const answers = space(new Date(Date.now() - 73 * 60_000).toISOString());
+    let held = false;
+    const library = (url: URL) => {
+      const all = answers['ll.thespacedevs.com']!(url) as { results: { name: string; status?: object }[] };
+      return { results: all.results.map((l) => (held && l.name.endsWith('A Telescope') ? { ...l, status: { id: 5 } } : l)) };
+    };
+    const page = await visit('', { answers: { ...answers, 'll.thespacedevs.com': library } });
+    await page.goto('/planetarium/launches/');
+    const it = launches(page);
+    await expect(it.locator('.one .state')).toHaveText('Ready to go');
+    await expect(it.locator('.count')).toHaveText(/^T− 00:0\d:\d\d$/);
+    held = true;
+    // Six minutes go by. An answer about some other day would still be good enough then.
+    await page.evaluate(() => {
+      const name = 'asked:launches coming 2';
+      const kept = JSON.parse(localStorage.getItem(name)!) as { at: number };
+      localStorage.setItem(name, JSON.stringify({ ...kept, at: kept.at - 6 * 60_000 }));
+    });
+    await it.getByRole('radio', { name: 'Just flown' }).check();
+    await it.getByRole('radio', { name: 'Coming up' }).check();
+    await expect(it.locator('.one .state')).toHaveText('On hold');
+    const stopped = await it.locator('.count').innerText();
+    expect(stopped).toMatch(/^T− 00:0\d:\d\d$/);
+    await page.waitForTimeout(2500);
+    await expect(it.locator('.count')).toHaveText(stopped);
+  });
+
   test('says what is known about the ones that come', async ({ visit }) => {
     const page = await visit('planetarium/launches/', there);
     const it = launches(page);

@@ -25,6 +25,16 @@ describe('whoever answers for free', () => {
     expect((await sparing('a', 30, get, now)).it).toBe(2);
     expect(get).toHaveBeenCalledTimes(2);
   });
+  it('is asked sooner when the last answer says that something is about to happen', async () => {
+    const get = answer(1, 2, 3);
+    const minutes = (it: number) => (it === 1 ? 5 : 30);
+    await sparing('f', minutes, get, now);
+    time += 6 * 60_000;
+    expect((await sparing('f', minutes, get, now)).it).toBe(2);
+    time += 6 * 60_000;
+    expect((await sparing('f', minutes, get, now)).it).toBe(2);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
   it('is only asked once, however many want to know', async () => {
     const get = answer(7);
     const all = await Promise.all([1, 2, 3].map(() => sparing('b', 30, get, now)));

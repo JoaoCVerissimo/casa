@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Casa } from '../../casa/casa';
 import type { Place } from '../../casa/room';
 import { listen } from '../desk';
-import { type Launch, next } from '../live/launches';
+import { counted, type Launch, next } from '../live/launches';
 import { BOARD, FACE, MACHINE, ROOM, STAND, X } from '../plan';
 import type { Planetarium } from '../planetarium';
 import { box, place } from './place';
@@ -36,7 +36,8 @@ export function board(casa: Casa, { countdown }: Planetarium): Board {
     update(_, dt) {
       const it = shown();
       const t = casa.now();
-      countdown.count(it && it.sure === 'time' ? (it.net - t) / 1000 : null);
+      const since = it && counted(it, t);
+      countdown.count(since === null ? null : -since);
       const what = countdown.update(dt, casa.still);
       return what || (1000 - (((t % 1000) + 1000) % 1000)) / 1000 + 0.004;
     },
