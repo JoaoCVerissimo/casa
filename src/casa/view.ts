@@ -168,6 +168,8 @@ void main() {
     });
     this.mesh = new THREE.Mesh(canvas, material);
     this.mesh.position.set(...at);
+    // three.js would paint it first, and then the walls on top of nearly all of it. This way, it only paints what can be seen.
+    this.mesh.renderOrder = 1;
   }
 
   light({ above, sky, night }: Light, { height }: Sun): void {
