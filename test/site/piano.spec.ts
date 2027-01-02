@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { hear, level, listen, note, part } from './ear';
+import { tone } from './files';
 import { expect, land, settled, test } from './kit';
+import { puts, state } from './turntable';
 
 const piano = (page: Page) => page.locator('[data-music=piano]');
 const says = (page: Page) => piano(page).locator('.dock .says');
@@ -228,13 +230,46 @@ test('a browser that knows nothing of cables says so', async ({ visit, page }) =
   await expect(piano(page).getByRole('button', { name: 'Connect it with a cable' })).toHaveCount(0);
 });
 
+test('a record stops when somebody begins with a piece', async ({ visit }) => {
+  const page = await visit('music/records/');
+  await puts(page, tone('a.wav', { seconds: 90, loud: 0.3 }));
+  await expect.poll(async () => (await state(page)).playing).toBe(true);
+  await page.evaluate(() => window.casa.go('music/piano'));
+  await land(page, 'music/piano');
+  await piano(page).getByRole('link', { name: '1. Sitting down' }).click();
+  await press(page, 'Begin');
+  await expect.poll(async () => (await state(page)).playing).toBe(false);
+});
+
+test('whoever only plays the piano does not get a record player built for it', async ({ visit, page }) => {
+  await page.addInitScript(() => {
+    const made = { many: 0 };
+    Object.assign(window, { made });
+    window.AudioContext = class extends AudioContext {
+      constructor(how?: AudioContextOptions) {
+        super(how);
+        made.many++;
+      }
+    };
+  });
+  await open(visit, 'sitting-down');
+  await press(page, 'Begin');
+  await types(page, 'KeyQ');
+  await expect(says(page)).toHaveText('D, finger 2.');
+  expect(await page.evaluate(() => (window as unknown as { made: { many: number } }).made.many)).toBe(1);
+});
+
 test('the microphone hears which note was played, and is off again afterwards', async ({ visit, page }) => {
   // No real one is ever opened: this one only hears what the test plays into it.
   await page.addInitScript(() => {
     const made = { asked: 0, stream: null as MediaStream | null, play: (_: number) => {} };
-    Object.assign(window, { made });
+    // An iPhone has to be told what the sound is for. Whoever has said it is only for playing gets no microphone.
+    const session = { type: 'playback' };
+    Object.assign(window, { made, session });
+    Object.defineProperty(navigator, 'audioSession', { configurable: true, value: session });
     navigator.mediaDevices.getUserMedia = async () => {
       made.asked++;
+      if (session.type !== 'play-and-record') throw new DOMException('AudioSession category is not compatible with audio capture.', 'InvalidStateError');
       const air = new AudioContext();
       const out = new MediaStreamAudioDestinationNode(air);
       made.play = (hz) => {
@@ -269,6 +304,7 @@ test('the microphone hears which note was played, and is off again afterwards', 
   await page.keyboard.press('Escape');
   await land(page, 'music');
   expect(await page.evaluate(() => (window as unknown as Made).made.stream.getTracks().map((t) => t.readyState))).toEqual(['ended']);
+  expect(await page.evaluate(() => (window as unknown as { session: { type: string } }).session.type)).toBe('playback');
 });
 
 test.describe('what comes out of the piano', { tag: '@heard' }, () => {
@@ -300,6 +336,7 @@ test.describe('what comes out of the piano', { tag: '@heard' }, () => {
     await page.waitForTimeout(2000);
     await piano(page).getByLabel(/^Speed/).fill('1');
     const it = await hear(page, 3, () => press(page, 'Hear it first'));
+    expect(it.data.length / it.rate).toBeGreaterThan(2.9);
     expect(level(it)).toBeGreaterThan(-45);
     // It begins with an E, and the F comes after two of them: 1.2 seconds later.
     expect(Math.abs(note(part(it, 1.6, 1.9), 300, 500) / 349.23 - 1)).toBeLessThan(0.03);

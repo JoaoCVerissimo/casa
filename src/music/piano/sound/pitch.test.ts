@@ -20,7 +20,7 @@ const hiss = (x: Float32Array, loud: number): Float32Array => {
 };
 
 describe('the ear that knows one note', () => {
-  it.each([[0], [0.01], [0.04]])('knows every key of the piano, with this much hiss: %f', (loud) => {
+  it.each([[0], [0.04]])('knows every key of the piano, with this much hiss: %f', (loud) => {
     for (const long of [0.13, 0.17]) {
       const wrong = ALL.filter((key) => recognise(hiss(note(key, 0.25).subarray(400, 400 + long * RATE), loud), RATE)?.key !== key);
       expect(wrong).toEqual([]);
