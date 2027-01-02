@@ -206,6 +206,17 @@ The table in the planetarium knows where everything we have sent to other worlds
 
 Everything that can be done with a mouse can also be done with a keyboard and with a finger, and whoever has their screen read to them hears about each move. The names of games often belong to somebody, so please use the plain one.
 
+## A recipe
+
+One that only you need goes into the box in the kitchen, and stays in your browser. One that everybody should find when they come in goes into `HOUSE` in `src/kitchen/recipes/house.ts`.
+
+- `lines` are the ingredients the way somebody would write them, one in each line: `600 g floury potatoes, peeled`. The house works out the amount, the unit and what it is from that, see `src/kitchen/sums/read.ts`. A line that ends with a colon is a heading. A word it does not know yet belongs in `GOODS` in `words.ts`, and then the shopping list also knows in which aisle it is.
+- `steps` say how long something takes the way people say it, “simmer for 20 minutes”, and a timer comes out of that.
+- `from` has at least two pages that agree on the amounts and the times. Write all of it in your own words: an amount belongs to nobody, but a text belongs to whoever wrote it.
+- `safe` has an official page for anything that could make somebody ill, like the temperature in the middle of a chicken. Without one it can't be in here.
+
+**How much a cup of something weighs** is in `src/kitchen/sums/dense.ts`, with the number under which the source has it. What is not on that list stays in cups: better no weight than one that is made up.
+
 ## A special day
 
 On a few days a year there is something in the library that is not there on the others: a tree, carnations, chestnuts.

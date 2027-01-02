@@ -1,0 +1,48 @@
+---
+import Hall from '../casa/Hall.astro';
+import { person } from '../data/profile';
+import { sheets } from './pages';
+import { HOUSE } from './recipes/house';
+import './style.css';
+
+interface Props {
+  /** The address the page is for. */
+  at: string;
+}
+const { at } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Hall room="kitchen" name="the kitchen" title={`The kitchen, ${person.name}`} here={at === 'kitchen'} things={sheets.map((s) => ({ id: `kitchen/${s.id}`, label: s.name }))}>
+  <h2 slot="name" class="aside" tabindex="-1">The kitchen</h2>
+  <nav aria-label="In the kitchen">
+    {sheets.map((s) => <a data-to={`kitchen/${s.id}`} href={`${base}kitchen/${s.id}/`}>{s.name}</a>)}
+  </nav>
+</Hall>
+{
+  sheets.map((s) => (
+    <section class:list={['place', 'tool', { here: at === `kitchen/${s.id}` }]} data-kitchen={s.id} data-title={`${s.name}, ${person.name}`}>
+      <div class="sheet">
+        <h2 tabindex="-1">{s.name}</h2>
+        <p class="what">{s.text}</p>
+        <div class="body">
+          <noscript>
+            {s.id === 'recipes' && at === 'kitchen/recipes' ? (
+              HOUSE.map((r) => (
+                <article>
+                  <h3>{r.title}</h3>
+                  <p>For {r.serves} {r.makes}, {r.minutes} minutes.</p>
+                  <ul>{r.lines.map((line) => <li>{line}</li>)}</ul>
+                  <ol>{r.steps.map((step) => <li>{step}</li>)}</ol>
+                  <p>{r.note}</p>
+                </article>
+              ))
+            ) : (
+              <p>This works out everything in your browser, so it needs JavaScript.</p>
+            )}
+          </noscript>
+        </div>
+      </div>
+    </section>
+  ))
+}

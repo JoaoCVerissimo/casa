@@ -89,6 +89,19 @@ test.describe('the trunk', () => {
     }, soon).toEqual(cards);
   });
 
+  test('takes the recipes and the shopping list along', async ({ visit, friend, page }) => {
+    const recipe = { id: 'acorda', title: 'Açorda', serves: 2, makes: 'people', minutes: 20, lines: ['1/2 kg de pão'], steps: ['Simmer for 10 minutes.'], note: '', source: '', words: [], changed: 5 };
+    await has(page, { 'kitchen:recipes': { mine: { acorda: recipe }, bin: {} }, 'kitchen:list': { recipes: {}, own: { a: { text: 'Candles', at: 1 } }, ticked: {} } });
+    await visit('workshop/trunk/');
+    await unlock(page, 'trunk');
+    await expect(says(page)).toHaveText(OPEN, soon);
+    await expect(it(page).getByText(/^The same here and in the trunk since/)).toBeVisible(soon);
+    const other = await friend('workshop/trunk/');
+    await unlock(other, 'trunk');
+    await expect.poll(() => keeps(other, 'kitchen:recipes'), soon).toEqual({ mine: { acorda: recipe }, bin: {} });
+    expect(await keeps(other, 'kitchen:list')).toEqual({ recipes: {}, own: { a: { text: 'Candles', at: 1 } }, ticked: {} });
+  });
+
   test('stays shut without the password', async ({ visit, page }) => {
     await has(page, { 'games:pinball': { best: 5000 } });
     await visit('workshop/trunk/');

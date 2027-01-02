@@ -20,6 +20,7 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Whoever holds up their phone sees what is behind it. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
 | `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. Touch a word and a slip of paper says what it means, in English or in Portuguese. On the table is a press that makes a PDF out of an e-book, and an e-book out of a PDF. |
 | `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to, or against somebody else, who only needs a link. Once a game is over, the house goes through it again and shows where it turned. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
+| `/kitchen/` | **The kitchen.** A box of recipes that work out their amounts for two or for nine, in grams or in cups, and go through every step in letters that can be read from the stove. Six of them came with the house, and everybody can write down their own: paste the lines, and the house reads them, in English and in Portuguese. There are as many timers as there are pots, and they ring wherever in the house somebody is. What several recipes need ends up on one shopping list, in the order of a shop. |
 | `/backroom/` | **The back room.** Nobody sees it from the library: one of the books in the games room is loose, and whoever pulls it finds out what it is for. There is a table for Texas hold’em, for two to six people who each have a browser of their own. One of them opens it, and the others come by its link or its code. The chips are worth nothing. Next to it stands a small one for Sueca, two against two, the way every café in Portugal has them. The house plays wherever nobody sits, so one person is enough to begin. In the other corner, there is one for Bisca, for two people with three cards each. |
 
 ## Running it
@@ -118,7 +119,7 @@ Two people who play chess or pool through a link need somewhere to put their mov
 | `src/data/neighbours.ts` | Everybody the house asks for something. No page gets through to anybody else. |
 | `src/data/contributions.json` | The GitHub activity, one number per day. `src/lib/market.ts` turns it into a price: the contributions of the last twelve months. |
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
-| `src/library/`, `src/study/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/`, `src/backroom/` | The rooms. |
+| `src/library/`, `src/study/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/`, `src/kitchen/`, `src/backroom/` | The rooms. |
 | `src/pages/` | The addresses. |
 | `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/backroom/poker/`, `src/backroom/sueca/`, `src/backroom/bisca/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
 | `src/mine/` | The trunk: what goes along from one device to the next, how it gets locked, and what happens when two devices have both changed something. |
@@ -169,6 +170,8 @@ Most of what this is built on is under the MIT licence: [three.js](https://three
 All of them want their own words to go along. The build puts these together at `/licences.txt`, see `src/lib/licences.ts`, and a test complains when something new comes without any.
 
 Every record says in its `record.json` whom the music belongs to, and why it may be here. Every book does the same in its `book.json`, and every piece for the piano in its `piece.json`.
+
+How much a cup of flour weighs is from [FoodData Central](https://fdc.nal.usda.gov) of the US Department of Agriculture, which is in the public domain (CC0). The recipes in the kitchen are in my own words, and each of them says which pages I have compared the amounts with.
 
 ## The five that came before
 

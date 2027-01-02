@@ -9,6 +9,8 @@ import { sheets as finance } from '../finance/pages';
 import { sheets as games, TITLES } from '../games/pages';
 import { sheets as gym } from '../gym/sheets';
 import { EXERCISES } from '../gym/training/exercises';
+import { sheets as kitchen } from '../kitchen/pages';
+import { HOUSE } from '../kitchen/recipes/house';
 import { things as library } from '../library/pages';
 import { plainly } from '../lib/search';
 import { ALBUMS } from '../music/records';
@@ -85,6 +87,10 @@ export const ALSO: Record<string, string> = {
   'backroom/poker/': 'cards texas holdem hold em chips friends link bluff casino',
   'backroom/sueca/': 'cards portuguese portugal tricks trumps partners friends link',
   'backroom/bisca/': 'briscola brisca cards portuguese portugal tricks trumps two friend link',
+  'kitchen/': 'cook cooking food cozinha receitas',
+  'kitchen/recipes/': 'cook cooking food dish meal portuguese receitas ingredients servings scale convert cups grams ounces',
+  'kitchen/list/': 'groceries supermarket buy basket lista compras',
+  'kitchen/timers/': 'countdown alarm minutes cook boil kitchen timer stopwatch',
   'study/cv/': 'resume curriculum vitae print pdf jobs experience work hire',
   'study/shelf/': 'projects portfolio github work chart',
   'study/book/': 'story life career path',
@@ -95,7 +101,7 @@ const thing = (to: string, name: string, where: string, more = ''): Line => [to,
 /** A name in plain letters, to be found by. */
 const plain = (...names: (string | undefined)[]) => plainly(names.join(' '));
 
-const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study, backroom };
+const rooms = { workshop: tools, gym, music, finance, planetarium, reading, games, study, kitchen, backroom };
 const called: Record<string, string> = { ...Object.fromEntries(library.map(({ id, label }) => [id, label.replace(/^The /, 'the ')])), backroom: 'the back room' };
 
 export const EVERYTHING: readonly Line[] = [
@@ -111,6 +117,7 @@ export const EVERYTHING: readonly Line[] = [
   ...PIECES.map((p) => thing(`music/piano/#${p.id}`, p.title, 'a piece for the piano', plain(p.composer, 'piano'))),
   ...LESSONS.map((l) => thing(`music/piano/#${l.id}`, l.title, 'a piano lesson', 'piano')),
   ...Object.entries(TITLES).map(([id, { title }]) => thing(`games/books/#${id}`, title, 'a book about a game')),
+  ...HOUSE.map((r) => thing(`kitchen/recipes/#${r.id}`, r.title, 'a recipe', plain(r.about, ...r.words))),
   ...chapters.map((c) => thing(`study/book/#${c.id}`, c.title, 'the pop-up book', plain(c.org, c.place))),
   ...projects.map((p) => thing(`study/shelf/#${p.id}`, p.name, 'a project on the shelf', plain(p.language, 'project'))),
   ...writing.map((w) => thing(`study/shelf/#${w.id}`, w.title, 'an article on the shelf', plain(w.short, 'article'))),

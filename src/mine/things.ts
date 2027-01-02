@@ -73,6 +73,10 @@ export const THINGS: Record<string, Rule> = {
   'backroom:poker': parts({ keys: each() }),
   'backroom:sueca': parts({ keys: each() }),
   'backroom:bisca': parts({ keys: each() }),
+  // A recipe stays the way somebody has written it last. Whatever is thrown away on one of them can be taken back on all.
+  'kitchen:recipes': parts({ mine: each(later('changed')), bin: each() }),
+  // One writes it at the table, the other one ticks it off in the shop.
+  'kitchen:list': parts({ recipes: each(), own: each(), ticked: each() }),
 };
 /** What that is, for whoever wants to know. */
-export const SAYS = 'Your workouts, where you are in every book, how far you are at the piano, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';
+export const SAYS = 'Your workouts, where you are in every book, how far you are at the piano, your recipes and your shopping list, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';

@@ -343,6 +343,18 @@ Bisca does all of that the same way, and with the same cards. What is different:
 - **The cards of the day** come from the same deals as all the others, which can all be won, one after the other. A day ends at midnight in Greenwich, so everybody has the same one, and whoever has begun before midnight may still finish.
 - **A browser doesn't ask often**, and Vercel remembers each list for a minute, so a hundred visitors are one question to the database.
 
+## Cooking
+
+Everything the kitchen knows about a recipe it reads from plain lines, see `src/kitchen/`. What is kept is what somebody has written, and the sums are done again every time somebody looks. So when the house learns a new word, it also understands all the recipes that are in the box already, and a line it does not understand is never lost: it stays as it is.
+
+- **Reading a line** (`sums/read.ts`) takes it apart into an amount, a unit and a thing, in English and in Portuguese. “3–4 cloves of garlic” is from three to four, and “salt to taste” has no amount, so nobody multiplies it.
+- **Writing an amount** (`sums/write.ts`) is the other way round. Nobody has a spoon for 0.4999, so it rounds to what can be measured, and the larger something is, the more coarsely. Eggs and bay leaves only come whole. If that is off by much, there is a note.
+- **From a cup to grams** only works for things of which the US Department of Agriculture says how much a cup of them weighs (`sums/dense.ts`). Everything else stays in cups.
+- **Twice as much does not take twice as long.** `advice` in `sums/times.ts` says in a few words what somebody has to look out for when they change a recipe by much: the tin, the pot and the time. It does no sums about that, because those would be made up.
+- **The shopping list** (`sums/gather.ts`) adds up whatever is the same thing, and turns units into each other where that is honest. A tick also remembers how much it was for. If one more recipe needs more of it, the tick is gone.
+- **The timers** (`timers/`) don't count. Each one knows at what time it is over, so it is right no matter how long a phone has slept. A page that nobody looks at may sleep, but a worker may not, so that one does the waiting. As long as there is a timer, every room loads `bell.ts`, and that rings for three minutes, or until somebody has heard it. After that it only says so. A phone with a dark screen can't be woken by any page, and the sheet says so.
+- **In and out** it goes as JSON-LD in the words of [schema.org/Recipe](https://schema.org/Recipe) (`recipes/ld.ts`). Most pages with recipes have that in them, for search engines. So a page that somebody has saved can be read, and nobody has to ask a server for it, which would then know what people eat.
+
 ## Without the internet
 
 Whoever takes the key from the table in the library has the whole house in their browser from then on. It is all in `src/pocket/`.
