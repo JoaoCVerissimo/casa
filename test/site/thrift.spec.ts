@@ -67,6 +67,8 @@ const go = async (page: Page, id: string) => {
   await page.evaluate((id) => window.casa.go(id), id);
   await land(page, id);
 };
+/** Waits until the room behind a door can be seen. */
+const opens = (page: Page, door: string) => expect.poll(() => page.evaluate(() => window.casa['seen'].at(-1)!.id), { timeout: 15_000 * PATIENT }).toBe(door);
 /** What the graphics card had to do in the next seconds: how many windows a second it filled, how many things it drew, and in how many pictures. */
 async function busy(page: Page, seconds: number): Promise<{ windows: number; draws: number; pictures: number }> {
   const [a, from] = [await asked(page), Date.now()];
@@ -220,15 +222,14 @@ test.describe('only what moves is drawn again', () => {
     test(`also while a hand rests on the door from the ${called(room)} to the ${door}`, async ({ visit, page }) => {
       await count(page);
       await visit(room, ways(room));
-      /** The rooms in the last picture. */
-      const shown = () => page.evaluate(() => window.casa['shown']);
       await hold(page, door);
-      await expect.poll(shown, { timeout: 15_000 * PATIENT }).toBe(`${room},${door}`);
+      await opens(page, door);
       // Until the door stands still, and the head as well.
       await page.waitForTimeout(3000);
       expect((await busy(page, 4)).windows).toBeLessThan(MOST[room]);
+      // And once they let go, there has to be a picture with the door shut.
       await page.mouse.move(2, 2);
-      await expect.poll(shown).toBe(room);
+      await expect.poll(() => page.evaluate(() => window.casa['shown'])).toBe(room);
     });
 
   test('and a television that somebody has left on rests until they are back', async ({ visit, page }) => {
@@ -283,7 +284,7 @@ test.describe('only what moves is drawn again', () => {
         await visit(room, ways(room as Room));
         if (door) {
           await hold(page, door);
-          await expect.poll(() => page.evaluate(() => window.casa['seen'].length), { timeout: 15_000 * PATIENT }).toBe(2);
+          await opens(page, door);
         }
         if (room === 'study/book') await page.keyboard.press('ArrowRight');
         // A television that is on is one more thing that moves. One that only flickers as a hint never looks the same twice.
