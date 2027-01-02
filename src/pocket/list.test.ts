@@ -35,6 +35,11 @@ describe('whoever asks for something', () => {
     expect(way('https://house.test/_astro/a.js', 'no-cors')).toBe('part');
     expect(way('https://house.test/_astro/song.mp3?x=1')).toBe('part');
   });
+  it('gets the newest list of what can be found in here, like a page', () => {
+    expect(way('https://house.test/everything.json')).toBe('page');
+    expect(way('https://house.test/casa/everything.json', 'cors', 'GET', '/casa/')).toBe('page');
+    expect(way('https://house.test/_astro/words-en-000-x.json')).toBe('part');
+  });
   it('is left alone, if it is none of our business', () => {
     expect(way('https://elsewhere.test/a.js')).toBeNull();
     expect(way('https://house.test/api/game', 'navigate')).toBeNull();
