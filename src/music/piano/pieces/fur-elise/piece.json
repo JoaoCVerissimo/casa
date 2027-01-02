@@ -1,0 +1,28 @@
+{
+  "title": "Für Elise, the beginning",
+  "composer": "Ludwig van Beethoven",
+  "lived": [1770, 1827],
+  "year": "1810",
+  "level": 5,
+  "added": "2027-01-02",
+  "text": "The part that everybody knows. The hands hand the tune to each other, so that it sounds like one. Nobody knows for certain who Elise was.",
+  "key": "A minor",
+  "time": "3/8",
+  "speed": 126,
+  "upbeat": "e",
+  "right": [
+    "E5:s=5 D#5=4 | E5=5 D#5=4 E5=5 B4=2 D5=4 C5=3 | A4:e=1 -:s C4=1 E4=2 A4=4 | B4:e=5 -:s E4=1 G#4=2 B4=4 | C5:e=5 -:s E4=1 E5=5 D#5=4",
+    "E5:s=5 D#5=4 E5=5 B4=2 D5=4 C5=3 | A4:e=1 -:s C4=1 E4=2 A4=4 | B4:e=5 -:s E4=1 C5=4 B4=3 | A4:q=2"
+  ],
+  "left": [
+    "-:e | -:q. | A2:s=5 E3=2 A3=1 -:s -:e | E2:s=5 E3=1 G#3=2 -:s -:e | A2:s=5 E3=2 A3=1 -:s -:e",
+    "-:q. | A2:s=5 E3=2 A3=1 -:s -:e | E2:s=5 E3=1 G#3=2 -:s -:e | A2:s=5 E3=2 A3:e=1"
+  ],
+  "pedal": [
+    "-e | -q. | e. -e. | e. -e. | e. -e.",
+    "-q. | e. -e. | e. -e. | q"
+  ],
+  "from": "Bagatelle WoO 59, dated 1810 and only printed in 1867.",
+  "rights": "Beethoven died in 1827, so it belongs to everybody. These are his notes, and the fingers are mine.",
+  "source": "https://imslp.org/wiki/F%C3%BCr_Elise,_WoO_59_(Beethoven,_Ludwig_van)"
+}

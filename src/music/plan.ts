@@ -24,8 +24,10 @@ export const VELVET: Skin = { colour: '#56191c', grain: 'leather', depth: 0.3, g
 const HIDE: Skin = { colour: '#653d29', grain: 'leather', depth: 0.42, gloss: 0.45 };
 /** Sleeves nobody has put a record into yet. */
 export const KRAFT: Skin = { colour: '#a98256', grain: 'mottled', depth: 0.1, gloss: 0 };
-const EBONY: Skin = { colour: '#1d1411', grain: 'straight', depth: 0.1, gloss: 0.86 };
-const IVORY: Skin = { colour: '#e8dcc0', grain: 'mottled', depth: 0.04, gloss: 0.45 };
+/** The piano. It is polished, but one can still see that it was a tree. */
+const NUT: Skin = { colour: '#5a3520', grain: 'straight', depth: 0.42, gloss: 0.74 };
+export const EBONY: Skin = { colour: '#1d1411', grain: 'straight', depth: 0.1, gloss: 0.6 };
+export const IVORY: Skin = { colour: '#e8dcc0', grain: 'mottled', depth: 0.04, gloss: 0.45 };
 /** Brushed metal, the colour of champagne. It is so finely brushed that it hardly mirrors anything. */
 export const CHAMPAGNE: Skin = { colour: '#c9b48c', grain: 'straight', depth: 0.1, gloss: 0.42 };
 export const SATIN: Skin = { colour: '#bd9550', grain: 'mottled', depth: 0.06, gloss: 0.62 };
@@ -468,10 +470,12 @@ piece(turned([[0.15, 0], [0.154, 0.01], [0.14, 0.022], [0.05, 0.036], [0.022, 0.
 /* A piano, for when somebody wants to play instead --------------------------------------------- */
 
 export const PIANO = { x: X + 2.62, z: north + 3.55, turn: -1.02 } as const;
+/** Where its keys are, from the middle of it: how high they are on top, where they end at the back and at the front, and how wide all of them are. */
+export const KEYS = { top: 0.756, back: 0.115, front: 0.265, wide: 1.34 } as const;
 {
   const { x, z, turn } = PIANO;
   const at = from(PIANO);
-  const put = (d: Vec, size: Vec, more: Partial<Some> = {}) => part(x, z, turn, d, size, { sides: ALL, fine: 9, skin: EBONY, ...more });
+  const put = (d: Vec, size: Vec, more: Partial<Some> = {}) => part(x, z, turn, d, size, { sides: ALL, fine: 9, skin: NUT, ...more });
   /** Seen from above: straight where the low strings are, and bent in on the other side. The keys are at the front. */
   const outline = (less = 0): [number, number][] => {
     const line: [number, number][] = [[-0.74 + less, -0.02], [0.74 - less, -0.02], [0.74 - less, -0.42]];
@@ -489,37 +493,47 @@ export const PIANO = { x: X + 2.62, z: north + 3.55, turn: -1.02 } as const;
     return line;
   };
   const flat = (points: [number, number][], thick: number, bevel: number) => sawn(points.map(([a, b]): [number, number] => [a, -b]), thick, bevel).rotateX(-Math.PI / 2);
-  piece(flat(outline(), 0.34, 0.008), at(0, 0.82, 0), { skin: EBONY, turn, along: 0 });
+  piece(flat(outline(), 0.34, 0.008), at(0, 0.82, 0), { skin: NUT, turn, along: 0 });
   // Its lid, propped open.
   const lid = flat(outline(-0.012), 0.02, 0.004).translate(0.752, 0, 0).rotateZ(0.5).translate(-0.752, 0, 0);
-  piece(lid, at(0, 1.004, 0), { skin: EBONY, turn, along: 0 });
-  piece(rod([0.5, 0.99, -0.5], [0.47, 1.6, -0.52], 0.009, 8), [x, 0, z], { skin: EBONY, turn });
+  piece(lid, at(0, 1.004, 0), { skin: NUT, turn, along: 0 });
+  piece(rod([0.5, 0.99, -0.5], [0.47, 1.6, -0.52], 0.009, 8), [x, 0, z], { skin: NUT, turn });
   // The keys, in a bed between two cheeks, and a board that keeps the dust away from them.
   put([0, 0.7, 0.13], [1.48, 0.05, 0.3]);
   for (const s of [-1, 1]) put([s * 0.705, 0.775, 0.125], [0.07, 0.11, 0.29]);
   put([0, 0.732, 0.27], [1.34, 0.022, 0.02]);
-  put([0, 0.745, 0.19], [1.34, 0.022, 0.15], { sides: 'YZ', fine: 12, skin: IVORY, tag: 'keys' });
+  // What the keys lie on. They move, so they are in `piano/place.ts`.
+  put([0, 0.7315, 0.19], [1.34, 0.013, 0.15], { sides: 'YZ', fine: 12, skin: IVORY, tag: 'keys' });
   put([0, 0.83, 0.01], [1.34, 0.19, 0.02], { sides: 'YZ' });
   // Something to put the music on.
-  piece(sawn([[-0.38, 0], [0.38, 0], [0.38, 0.14], [0.3, 0.21], [0.12, 0.24], [-0.12, 0.24], [-0.3, 0.21], [-0.38, 0.14]], 0.014, 0.003).rotateX(-0.28), at(0, 1.0, -0.1), { skin: EBONY, turn });
+  piece(sawn([[-0.38, 0], [0.38, 0], [0.38, 0.14], [0.3, 0.21], [0.12, 0.24], [-0.12, 0.24], [-0.3, 0.21], [-0.38, 0.14]], 0.014, 0.003).rotateX(-0.28), at(0, 1.0, -0.1), { skin: NUT, turn });
   put([-0.09, 1.13, -0.115], [0.2, 0.24, 0.002], { sides: 'Z', fine: 14, skin: 'paper', tag: 'score' });
   put([0.115, 1.13, -0.115], [0.2, 0.24, 0.002], { sides: 'Z', fine: 14, skin: 'paper', tag: 'score' });
   for (const [dx, dz] of [[-0.62, -0.16], [0.62, -0.16], [-0.4, -1.28]] as const) {
-    piece(turned([[0.024, 0.05], [0.03, 0.06], [0.026, 0.1], [0.036, 0.3], [0.05, 0.5], [0.056, 0.56], [0.044, 0.58], [0.06, 0.6], [0.062, 0.66]], 14), at(dx, 0, dz), { skin: EBONY });
+    piece(turned([[0.024, 0.05], [0.03, 0.06], [0.026, 0.1], [0.036, 0.3], [0.05, 0.5], [0.056, 0.56], [0.044, 0.58], [0.06, 0.6], [0.062, 0.66]], 14), at(dx, 0, dz), { skin: NUT });
     piece(ball(0.026, 12, 8), at(dx, 0.026, dz), { skin: 'brass' });
   }
   // The pedals hang from something that looks like a lyre.
-  for (const s of [-1, 1]) piece(bent([[s * 0.07, 0.66, 0], [s * 0.1, 0.5, 0], [s * 0.05, 0.3, 0], [s * 0.07, 0.12, 0]], 0.013, 14, 8), at(0, 0, -0.2), { skin: EBONY, turn });
+  for (const s of [-1, 1]) piece(bent([[s * 0.07, 0.66, 0], [s * 0.1, 0.5, 0], [s * 0.05, 0.3, 0], [s * 0.07, 0.12, 0]], 0.013, 14, 8), at(0, 0, -0.2), { skin: NUT, turn });
   put([0, 0.12, -0.2], [0.24, 0.05, 0.07]);
   for (const k of [-1, 0, 1]) piece(cushion(0.022, 0.012, 0.13, 0.005, 2), at(k * 0.06, 0.07, -0.11), { skin: 'brass', turn });
-  put([0, 0.82, -0.66], [1.2, 0.3, 1.24], { sides: '', ghost: true, skin: EBONY });
+  put([0, 0.82, -0.66], [1.2, 0.3, 1.24], { sides: '', ghost: true, skin: NUT });
   // And a stool.
   const seat = from({ x: at(0, 0, 0.62)[0], z: at(0, 0, 0.62)[2], turn: turn + 0.12 });
   piece(cushion(0.62, 0.07, 0.34, 0.03, 3), seat(0, 0.49, 0), { skin: HIDE, turn: turn + 0.12, along: 0 });
-  piece(cushion(0.6, 0.06, 0.32, 0.006, 2), seat(0, 0.43, 0), { skin: EBONY, turn: turn + 0.12, along: 0 });
-  for (const s of [-1, 1]) for (const e of [-1, 1]) piece(turned([[0.014, 0], [0.018, 0.02], [0.022, 0.3], [0.026, 0.41]], 10), seat(s * 0.26, 0, e * 0.12), { skin: EBONY });
+  piece(cushion(0.6, 0.06, 0.32, 0.006, 2), seat(0, 0.43, 0), { skin: NUT, turn: turn + 0.12, along: 0 });
+  for (const s of [-1, 1]) for (const e of [-1, 1]) piece(turned([[0.014, 0], [0.018, 0.02], [0.022, 0.3], [0.026, 0.41]], 10), seat(s * 0.26, 0, e * 0.12), { skin: NUT });
   const [sx, , sz] = seat(0, 0, 0);
   part(sx, sz, turn + 0.12, [0, 0.46, 0], [0.56, 0.1, 0.3], { sides: '', ghost: true });
+  // Two arms for candles, one on each side of the music. Nobody lights them, with all that paper around.
+  for (const s of [-1, 1]) {
+    piece(turned([[0.03, 0], [0.032, 0.004], [0.02, 0.01], [0.008, 0.016], [0.008, 0.03]], 18), at(s * 0.58, 0.998, -0.1), { skin: 'brass' });
+    piece(bent([[0, 0.02, 0], [s * 0.01, 0.06, 0.01], [s * -0.03, 0.1, 0.04], [s * -0.045, 0.085, 0.075], [s * -0.03, 0.1, 0.1]], 0.0055, 18, 8), at(s * 0.58, 0.998, -0.1), { skin: 'brass', turn });
+    const tip = at(s * 0.55, 1.098, 0);
+    piece(turned([[0.004, 0], [0.034, 0.006], [0.037, 0.011], [0.013, 0.01], [0.0145, 0.016], [0.0145, 0.036], [0.0115, 0.037]], 20), tip, { skin: 'brass' });
+    piece(turned([[0.0105, 0.03], [0.0105, s < 0 ? 0.168 : 0.15], [0.008, s < 0 ? 0.172 : 0.154], [0, s < 0 ? 0.171 : 0.153]], 14), tip, { skin: CREAM });
+    piece(rod([0, s < 0 ? 0.17 : 0.152, 0], [0.0012, s < 0 ? 0.18 : 0.162, 0], 0.0009, 5), tip, { skin: 'dark' });
+  }
 }
 
 /* On top of the shelves, and on the wall -------------------------------------------------------- */
@@ -623,5 +637,6 @@ plan.finish({
     clock: [X, CLOCK.y, north + 0.32],
     shade: [X, 1.9, north + 4.6],
     shows: [X - 3.4, rowAt(SHELVES.shows + 1) - 0.1, FRONT + 0.3],
+    piano: [PIANO.x + Math.sin(PIANO.turn) * 0.24, KEYS.top + 0.12, PIANO.z + Math.cos(PIANO.turn) * 0.24],
   }),
 });

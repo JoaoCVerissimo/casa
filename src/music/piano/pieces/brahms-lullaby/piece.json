@@ -1,0 +1,28 @@
+{
+  "title": "Lullaby",
+  "composer": "Johannes Brahms",
+  "lived": [1833, 1897],
+  "year": "1868",
+  "level": 3,
+  "added": "2027-01-02",
+  "text": "The left hand rocks: one low note, and two higher ones. Only three different places for it, and it always goes back to the first one. Play it more softly than the right hand.",
+  "key": "C major",
+  "time": "3/4",
+  "speed": 84,
+  "upbeat": "q",
+  "right": [
+    "E4:e=1 E4 | G4:q.=3 E4:e=1 E4:q=1 | G4=3 -:q E4:e=1 G4=2 | C5:q=5 B4:q.=4 A4:e=3 | A4:q=3 G4=2 D4:e=1 E4=2",
+    "F4:q=3 D4=1 D4:e=1 E4=2 | F4:q=3 -:q D4:e=1 F4=2 | B4:e=5 A4=4 G4:q=3 B4=4 | C5:q=5 -:q C4:e=1 C4",
+    "C5:h=5 A4:e=3 F4=1 | G4:h=5 E4:e=3 C4=1 | F4:q=2 G4=3 A4=4 | G4:h=3 C4:e=1 C4",
+    "C5:h=5 A4:e=3 F4=1 | G4:h=5 E4:e=3 C4=1 | F4:q=4 E4=3 D4=2 | C4:h=1"
+  ],
+  "left": [
+    "-:q | C3:q=5 E3=3 G3=1 | C3=5 E3=3 G3=1 | C3=5 E3=3 G3=1 | D3=4 F3=2 G3=1",
+    "D3:q=4 F3=2 G3=1 | D3=4 F3=2 G3=1 | D3=4 F3=2 G3=1 | C3=5 E3=3 G3=1",
+    "C3:q=5 F3=2 A3=1 | C3=5 E3=3 G3=1 | D3=4 F3=2 G3=1 | C3=5 E3=3 G3=1",
+    "C3:q=5 F3=2 A3=1 | C3=5 E3=3 G3=1 | D3=4 F3=2 G3=1 | C3:h=5"
+  ],
+  "from": "Op. 49, No. 4. It is in E flat major there. Some of it goes back to a song by Alexander Baumann.",
+  "rights": "Brahms died in 1897, so it belongs to everybody. The arrangement is my own.",
+  "source": "https://en.wikipedia.org/wiki/Wiegenlied_(Brahms)"
+}

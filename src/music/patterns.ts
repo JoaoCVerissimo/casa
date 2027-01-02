@@ -295,33 +295,6 @@ export function harmonograph({ name, low, high, ink }: (typeof INTERVALS)[number
   });
 }
 
-/** The keys of a piano, seven white ones and five black ones at a time, from the lowest A to the highest C. */
-export function keys(): THREE.CanvasTexture {
-  const [W, H] = [2048, 224];
-  return lettering(W, H, (g) => {
-    g.fillStyle = '#e9dfc6';
-    g.fillRect(0, 0, W, H);
-    const many = 52;
-    const w = W / many;
-    g.fillStyle = 'rgb(60 40 20 / .62)';
-    for (let i = 0; i <= many; i++) g.fillRect(i * w - 1.3, 0, 2.6, H);
-    for (let i = 0; i < many - 1; i++) {
-      // The first one is an A. After a B and an E there is no black one.
-      const note = 'ABCDEFG'[i % 7]!;
-      if (note === 'B' || note === 'E') continue;
-      const x = (i + 1) * w;
-      g.fillStyle = 'rgb(40 24 12 / .35)';
-      g.fillRect(x - w * 0.24, 0, w * 0.62, H * 0.64);
-      g.fillStyle = '#17110f';
-      g.fillRect(x - w * 0.29, 0, w * 0.58, H * 0.61);
-      g.fillStyle = '#463b35';
-      g.fillRect(x - w * 0.2, 0, w * 0.4, H * 0.54);
-      g.fillStyle = '#2a2220';
-      g.fillRect(x - w * 0.2, H * 0.03, w * 0.4, H * 0.49);
-    }
-  });
-}
-
 /** Two pages of music. They are the first bars of a prelude in C that Bach wrote down in 1722. */
 export function score(page: 0 | 1): THREE.CanvasTexture {
   /** The five notes of every half bar, counted in steps from the C below the one in the middle. */
