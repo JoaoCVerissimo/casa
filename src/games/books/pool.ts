@@ -204,7 +204,7 @@ export const pages: readonly Page<PoolFilm>[] = [
       'With a finger, drag on the table to aim, then hold *Play* and let go. With the keyboard, the arrows aim, and with Shift only by a hair. The space bar is the cue.',
       'If you do not know what to play, let the house choose: under *Aim for me* there are all the balls that can go straight into a pocket, the easiest one first.',
       'The table remembers where everything lies, so you can go and come back tomorrow.',
-      'For a game against somebody, press *Play with somebody* and send them the link. Either of you can be anywhere, and take as long as you like.',
+      'For a game against somebody, press *Play with somebody* and send them the link. Either of you can be anywhere, and take your time. Only a table where nobody has played for a week gets cleared away.',
     ],
     about: 'The cue is aimed at a ball, drawn back, and the ball goes down.',
     film: [

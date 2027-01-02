@@ -1,12 +1,12 @@
 /** Today's workout: what to train, for how long, and with what. It becomes a clock once somebody starts. */
 import { choice, fill, h, key, unique, type Kid } from '../../casa/dom';
 import type { Desk, Hand } from '../../casa/desk';
-import { keep } from '../../casa/keep';
 import { loudspeakers } from '../../casa/loud';
 import type { News } from '../desk';
 import { due, entries, lastOf, load, listen, thisWeek, write, type Entry } from '../training/diary';
 import { exercise, MUSCLE_NAMES, ZONES, type Id, type Zone } from '../training/exercises';
 import { instead, MINUTES, plan, type Pick, type Plan, type Wish } from '../training/session';
+import { wish as kept } from '../training/wish';
 import { INKS, type Inks } from '../coach/ink';
 import { Inked } from './inked';
 import { hush, settings } from './noise';
@@ -21,19 +21,8 @@ const NIGHT: Inks = { body: '#f6e8cb', far: '#b79a76', work: '#e2523d', help: '#
 /** What each part looks like at a glance. */
 const FACES: Record<Zone, Id> = { push: 'push-up', pull: 'bent-over-row', legs: 'squat' };
 
-interface Kept {
-  minutes: number;
-  dumbbells: boolean;
-  impact: boolean;
-  /** What to do instead of what. */
-  swaps: Partial<Record<Id, Id>>;
-  /** How heavy the dumbbells were, in kilograms. */
-  weights: Partial<Record<Id, number>>;
-}
-
 export function mount({ body, tell }: Desk<News>): Hand {
   loudspeakers();
-  const kept = keep<Kept>('wish', { minutes: 30, dumbbells: true, impact: true, swaps: {}, weights: {} }, 'gym');
   let zone = due(entries());
   /** Somebody has chosen it, so it does not change by itself anymore. */
   let chosen = false;
