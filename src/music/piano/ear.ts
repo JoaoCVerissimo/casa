@@ -10,8 +10,18 @@ const LONG = 0.25;
 
 /** Asks for the microphone, and gives back how to let go of it again. */
 export async function listen(level: (loud: number) => void): Promise<() => void> {
+  // An iPhone wants to know what the sound is for. If a record has said it is only for playing, there is no microphone.
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  const before = session?.type;
+  const give = () => {
+    if (session && before) session.type = before;
+  };
+  if (session) session.type = 'play-and-record';
   // What makes a telephone call better makes a piano worse.
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).catch((why: unknown) => {
+    give();
+    throw why;
+  });
   const context = new AudioContext();
   void context.resume();
   const look = new AnalyserNode(context, { fftSize: 16_384 });
@@ -43,5 +53,6 @@ export async function listen(level: (loud: number) => void): Promise<() => void>
     if (key >= 0) hub.release(key);
     for (const track of stream.getTracks()) track.stop();
     void context.close();
+    give();
   };
 }

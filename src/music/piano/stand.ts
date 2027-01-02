@@ -166,7 +166,8 @@ export class Stand {
     this.stop();
   }
   private start(way: Way): void {
-    deck.stop();
+    // To stop it, a record player has to be there, and it would get built just for that.
+    if (deck.playing) deck.stop();
     fill(this.result);
     this.page.clean();
     this.mine();

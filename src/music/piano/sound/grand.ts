@@ -53,6 +53,9 @@ function block(): AudioBuffer {
 }
 
 function start(): AudioContext {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  // Whoever presses a key wants to hear it, even on an iPhone that is set to silent. Unless the microphone is on, see `ear.ts`.
+  if (session && session.type !== 'play-and-record') session.type = 'playback';
   const it = new AudioContext({ latencyHint: 'interactive' });
   bus = it.createGain();
   out = it.createGain();
