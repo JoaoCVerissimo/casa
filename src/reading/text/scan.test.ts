@@ -36,6 +36,12 @@ describe('a book that was read from pictures', () => {
     expect(textOf(words.chapters[0]!.blocks[0]!)).toContain('nobody has corrected it');
     expect(words.chapters[words.start]!.title).toBe('Chapter One');
   });
+  it('says how sure it was, and never that it was right', () => {
+    const says = (pages: Read[]) => textOf(bookOf(pages, named, 'old book').words.chapters[0]!.blocks[0]!);
+    expect(says(pages)).toContain('it was sure of every one, and it may have been wrong all the same');
+    expect(says([read(filler(10), 70)])).toMatch(/it was not sure of \d+, and it may have been wrong about others/);
+    expect(says([read([['~~ ,, |', 40]], 20)])).toContain('found no words');
+  });
   it('keeps a picture of a page that nobody could read, and says which', () => {
     expect(went.pictures).toEqual([3]);
     expect(words.chapters.flatMap((c) => c.blocks).filter((b) => b.kind === 'picture').map((b) => b.src)).toEqual(['3']);

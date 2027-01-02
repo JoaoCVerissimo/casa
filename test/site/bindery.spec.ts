@@ -212,6 +212,7 @@ test('reads a scanned PDF, and makes a book with real words of it', { tag: '@cor
   // It says what it is, here and in the book. And the page with nothing to read on it is still there.
   expect(words).toContain('A computer has read this book from pictures of its pages, and nobody has corrected it.');
   await expect(sheet.locator('.out')).toContainText(/I have read \d+ words[\s\S]*Page 3 is in there as a picture/);
+  await expect(sheet.locator('.out')).not.toContainText('sure of none');
   // The cover, and that page.
   expect(pictures.length).toBeGreaterThanOrEqual(2);
 });

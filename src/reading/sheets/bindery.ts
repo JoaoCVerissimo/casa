@@ -36,7 +36,7 @@ const MAKES: Record<Goal, string> = { pdf: 'Make the PDF', epub: 'Make the e-boo
 
 /** How well I have read it. */
 function went({ words, doubts, pictures }: Went): string {
-  const all = `I have read ${many(words, 'word')}, and I am not sure of ${doubts ? plain(doubts) : 'none'} of them. Others may be wrong as well.`;
+  const all = `I have read ${many(words, 'word')}. ${doubts ? `I am not sure of ${plain(doubts)} of them, and others may be wrong as well.` : 'I am quite sure of all of them, and some may be wrong all the same.'}`;
   if (!pictures.length) return all;
   const some = pictures.length > 6 ? `${plain(pictures.length)} pages are` : pictures.length === 1 ? `Page ${pictures[0]} is` : `Pages ${pictures.slice(0, -1).join(', ')} and ${pictures.at(-1)} are`;
   return `${words ? `${all} ` : ''}${some} in there as ${pictures.length === 1 ? 'a picture' : 'pictures'}, because I could not read ${pictures.length === 1 ? 'it' : 'them'}.`;

@@ -17,6 +17,12 @@ export interface Went {
 
 const line = (text: string): Block => ({ kind: 'p', runs: [{ text }] });
 
+function says({ words, doubts }: Went): string {
+  if (!words) return 'A computer has tried to read this book from pictures of its pages, and found no words that made sense to it.';
+  const sure = doubts ? `it was not sure of ${plain(doubts)}, and it may have been wrong about others` : 'it was sure of every one, and it may have been wrong all the same';
+  return `A computer has read this book from pictures of its pages, and nobody has corrected it. Of its ${plain(words)} words, ${sure}. Whoever needs to quote from it should look at the original.`;
+}
+
 /**
  * Makes a book out of pages that somebody has read from pictures. What was read is a guess, and whoever opens the book in
  * ten years has no other way to know that. So it says so itself, before it begins.
@@ -32,7 +38,7 @@ export function bookOf(reads: readonly Read[], { title, author }: { title: strin
     title: 'About this text',
     marks: [],
     blocks: [
-      line(`A computer has read this book from pictures of its pages, and nobody has corrected it. Of ${plain(went.words)} words, it was not sure of ${plain(went.doubts)}, and it may have been wrong about others. Whoever needs to quote from it should look at the original.`),
+      line(says(went)),
       ...(pictures.length ? [line(`${pictures.length === 1 ? 'One page is' : `${plain(pictures.length)} pages are`} in here as a picture, because it could not read ${pictures.length === 1 ? 'it' : 'them'}.`)] : []),
     ],
   };
