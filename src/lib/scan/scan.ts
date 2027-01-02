@@ -30,9 +30,13 @@ export function surprise(lang: string, tongue: Tongue): { says: string; better?:
 /** Drops everything, and gives the memory back. */
 export const halt = (): void => readers.stop();
 
-/** Reads one page. */
-export const read = (page: ImageBitmap, tongue: Tongue, { quarters = 0, picture = false, report }: { quarters?: number; picture?: boolean; report?: (share: number) => void } = {}): Promise<Read & { picture?: Blob }> =>
-  readers.do('page', [page, tongue, quarters, picture], report).finally(() => page.close());
+/** Reads one page, and takes the picture away from whoever hands it over. */
+export function read(page: ImageBitmap, tongue: Tongue, { quarters = 0, picture = false, report }: { quarters?: number; picture?: boolean; report?: (share: number) => void } = {}): Promise<Read & { picture?: Blob }> {
+  const it = readers.do('page', [page, tongue, quarters, picture], report);
+  // The worker has one of its own by now, and a page is some thirty megabytes.
+  page.close();
+  return it;
+}
 
 /**
  * Reads many pages, one after the other, and never has more than two of them in memory: while one is being read, the next one
@@ -40,17 +44,20 @@ export const read = (page: ImageBitmap, tongue: Tongue, { quarters = 0, picture 
  */
 export async function readAll(count: number, draws: (n: number) => Promise<ImageBitmap>, tongue: Tongue, each: (n: number, it: Read & { picture?: Blob }) => void, { picture, report, goes = () => true }: { picture?: boolean; report?: (share: number) => void; goes?: () => boolean } = {}): Promise<void> {
   let next = count ? draws(0) : undefined;
-  for (let n = 0; n < count && goes(); n++) {
-    const page = await next!;
-    if (n + 1 < count) {
-      next = draws(n + 1);
-      // If somebody stops before it is needed, nobody waits for it any more.
-      next.catch(() => {});
+  try {
+    for (let n = 0; n < count && goes(); n++) {
+      const page = await next!;
+      next = n + 1 < count ? draws(n + 1) : undefined;
+      // If it goes wrong, that is for whoever asks for it, and by then nobody may.
+      next?.catch(() => {});
+      if (!goes()) return page.close();
+      const it = await read(page, tongue, { picture, report: (share) => report?.((n + share) / count) });
+      if (!goes()) return;
+      each(n, it);
+      report?.((n + 1) / count);
     }
-    if (!goes()) return page.close();
-    const it = await read(page, tongue, { picture, report: (share) => report?.((n + share) / count) });
-    if (!goes()) return;
-    each(n, it);
-    report?.((n + 1) / count);
+  } finally {
+    // Somebody has stopped, and this one is on its way already.
+    void next?.then((page) => page.close(), () => {});
   }
 }

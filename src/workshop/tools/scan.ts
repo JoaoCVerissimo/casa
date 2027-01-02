@@ -130,6 +130,9 @@ export function mount({ body, tell }: Desk<ScanNews>): Hand {
   function says(): void {
     const p = pages[at];
     if (!p) return;
+    // Whoever has corrected something should hear beforehand that it gets lost.
+    turns.textContent = p.mine ? 'Turn it, without my corrections' : 'Turn it';
+    again.textContent = pages.some((one) => one.mine) ? 'Read it again, without my corrections' : 'Read it again';
     const n = p.doubts.length;
     next.hidden = !n;
     next.textContent = doubt < 0 ? 'Show me the first one' : 'Show me the next one';
@@ -181,6 +184,8 @@ export function mount({ body, tell }: Desk<ScanNews>): Hand {
     p.doubts = kept(p.doubts, p.text, words.value);
     p.text = words.value;
     p.mine = true;
+    // The language was right, then.
+    fill(other);
     doubt = -1;
     frame.hidden = true;
     unsure();

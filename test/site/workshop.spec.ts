@@ -1543,6 +1543,7 @@ test.describe('words from a picture', () => {
     await expect(it.getByRole('button', { name: 'Save as a text' })).toBeEnabled(LONG);
     await expect(it.locator('.busy')).toBeHidden(LONG);
     await words(page).fill('I have corrected this.');
+    await expect(it.getByRole('button', { name: 'Turn it, without my corrections' })).toBeVisible();
     await it.getByRole('button', { name: 'The next page' }).click();
     await expect(words(page)).toHaveValue(/^In the study/);
     await it.getByRole('button', { name: 'The page before' }).click();
