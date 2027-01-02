@@ -17,7 +17,7 @@ import { layerOf, rootOf, view } from '../table/view';
 import { HOUSE, THINK } from './game';
 import { host } from './host';
 import { HELD, names, notes, own, played, reach, seen, STOCK, taken, theirs, TURNED as ACROSS, under, WIDE } from './layout';
-import { CARDS, gets, HAND, other, SEATS, slots, stock, TURNED, winners } from './round';
+import { CARDS, gets, other, SEATS, slots, stock, TURNED, winners } from './round';
 
 const { x: X, z: Z, top: TOP } = PAIR;
 /** How far one's own cards come closer to the table when it is their turn, and the one somebody is about to play. */
