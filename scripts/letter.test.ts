@@ -1,7 +1,12 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { before, find, letter, news, reason, type Report, still } from './letter';
 
-const result = (status: 'expected' | 'unexpected' | 'skipped', message?: string, skip?: string) => ({
+const result = (status: 'expected' | 'unexpected' | 'flaky' | 'skipped', message?: string, skip?: string) => ({
   projectName: 'live',
   status,
   annotations: skip ? [{ type: 'skip', description: skip }] : [],
@@ -17,7 +22,19 @@ describe('what the check has found', () => {
   it('is what is still broken the second time', () => {
     const first = report({ 'Gold-API.com says what they cost': result('unexpected', silent), 'Binance knows the past': result('unexpected', 'late'), 'Coinbase steps in': result('expected') });
     const second = report({ 'Gold-API.com says what they cost': result('unexpected', silent), 'Binance knows the past': result('expected') });
-    expect(find([first, second])).toEqual({ tried: ['Gold and silver: Gold-API.com says what they cost', 'Gold and silver: Binance knows the past', 'Gold and silver: Coinbase steps in'], not: [], broken: [{ where: 'Gold and silver', what: 'Gold-API.com says what they cost', why: 'api.gold-api.com should answer' }] });
+    expect(find([first, second])).toEqual({ tried: ['Gold and silver: Gold-API.com says what they cost', 'Gold and silver: Binance knows the past', 'Gold and silver: Coinbase steps in'], not: [], shaky: [{ where: 'Gold and silver', what: 'Binance knows the past', why: 'late' }], broken: [{ where: 'Gold and silver', what: 'Gold-API.com says what they cost', why: 'api.gold-api.com should answer' }] });
+  });
+
+  it('is not what worked the second time, but that gets said as well', () => {
+    const flaky: Report = { suites: [{ title: 'films.spec.ts', specs: [{ title: 'a film becomes a record', tests: [{ ...result('flaky'), results: [{ errors: [{ message: 'Error: it took too long' }] }, { errors: [] }] }] }] }] };
+    const found = find([flaky, report({ 'Binance knows the past': result('unexpected', 'late'), 'Coinbase steps in': result('unexpected', 'gone') }), report({ 'Binance knows the past': result('expected'), 'Coinbase steps in': result('unexpected', 'gone') })]);
+    expect(found.broken.map(({ what }) => what)).toEqual(['Coinbase steps in']);
+    expect(found.shaky).toEqual([{ where: 'Films', what: 'A film becomes a record', why: 'it took too long' }, { where: 'Gold and silver', what: 'Binance knows the past', why: 'late' }]);
+    const { title, body, now } = letter(found, about);
+    expect(title).toBe('One thing does not work: Gold and silver');
+    expect(body).toContain('<details><summary>Two things only worked the second time</summary>\n\n- Films: A film becomes a record.<br>`it took too long`\n- Gold and silver: Binance knows the past.<br>`late`\n</details>');
+    // What the letter carries along is what the next e-mail is about.
+    expect(Object.keys(now)).toEqual(['Gold and silver: Coinbase steps in']);
   });
 
   it('says where that is, even for a test that stands alone', () => {
@@ -92,12 +109,13 @@ describe('the letter', () => {
 
   it('is short when everything breaks at once, because that is one thing', () => {
     const all = Array.from({ length: 30 }, (_, i) => ({ where: i < 28 ? 'The house' : 'Space', what: `/${i}/ opens`, why: i < 29 ? 'Nobody answers' : 'Something else' }));
-    const { title, body } = letter({ tried: all.map((it) => `${it.where}: ${it.what}`), broken: all, not: [] }, about);
+    const { title, body } = letter({ tried: all.map((it) => `${it.where}: ${it.what}`), broken: all, shaky: all, not: [] }, about);
     expect(title).toBe('30 things do not work: The house, Space');
     expect(body).toContain('**29 of them broke in the same way, so it is probably one thing:** `Nobody answers`');
     expect(body).toContain('<summary>And 23 more</summary>');
     expect(body.indexOf('/4/ opens')).toBeLessThan(body.indexOf('And 23 more'));
     expect(Object.keys(before(body))).toHaveLength(30);
+    expect(body).toContain('- And 10 more.\n</details>');
   });
 
   it('says what has changed', () => {
@@ -106,5 +124,20 @@ describe('the letter', () => {
     // What a page has said is only quoted.
     expect(now.body).toContain('`<!-- @somebody ’x’ -->`');
     expect(before(now.body)).toEqual({ 'Gold and silver: Binance knows the past': ['2026-12-24', '2026-12-24'] });
+  });
+
+  it('is not written because of what only worked the second time', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'casa-letter-'));
+    try {
+      mkdirSync(join(folder, 'reports'));
+      writeFileSync(join(folder, 'reports', 'main-1.json'), JSON.stringify(report({ 'Binance knows the past': result('flaky', 'late'), 'Coinbase steps in': result('expected') })));
+      // Somebody who only writes down what GitHub would have been asked for.
+      writeFileSync(join(folder, 'gh'), `#!/bin/sh\necho "$1 $2" >> '${folder}/asked'\necho '[]'\n`, { mode: 0o755 });
+      const said = execFileSync(process.execPath, [fileURLToPath(new URL('letter.ts', import.meta.url)), join(folder, 'reports'), '--send'], { env: { PATH: `${folder}:/usr/bin:/bin` }, encoding: 'utf8' });
+      expect(said).toBe('Everything works. 2 things tried.\n\n<details><summary>One thing only worked the second time</summary>\n\n- Gold and silver: Binance knows the past.<br>`late`\n</details>\n');
+      expect(readFileSync(join(folder, 'asked'), 'utf8')).toBe('issue list\n');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });

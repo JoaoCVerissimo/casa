@@ -60,7 +60,7 @@ With `SITE=https://…` in front, `pnpm exec playwright test --project=works` tr
 | On the second Monday of the month | Everything, in Chrome, in Safari's engine and in Firefox. Only the tests for speed stay at home, because GitHub's computers have no graphics card. | `rounds.yml` |
 | On the first of the month | Newer versions of what this is built with, as pull requests. | `dependabot.yml` |
 
-If something does not work any more, the rounds write an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again.
+If something does not work any more, the rounds write an issue that says what, and GitHub sends an e-mail about it. It closes itself when all is well again. What only worked the second time is no reason for an e-mail. It is on the page of the round, under Actions, with its pictures.
 
 So what only breaks in Safari or Firefox, or in some corner of a tool, can go unnoticed for a month. Nobody has to wait that long: under Actions, Rounds, “Run workflow” starts a round right away, and with the tick it tries everything. It also takes a copy of another branch, which is a good idea before something large gets into `main`, or a new version of three.js. Then there is no issue, only a red cross.
 

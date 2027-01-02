@@ -348,6 +348,6 @@ They have no screen and no loudspeaker either. Chrome and Safari's engine don't 
 
 `test/live/` is the other way around. It asks everybody for real, once, and as a visitor would: one page after the other, and with everything kept that the house keeps. If somebody says that this was enough for today, that is no mistake, so the check only says that nobody could look at it. It also shuts out one neighbour after the other, to see whether the second one steps in.
 
-`scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true.
+`scripts/letter.ts` reads what came out of that and writes the issue. The names of the tests are what it says, so they are sentences about what should be true. Whatever fails gets a second chance. If it works then, nobody has to do anything about it today, so there is no issue. But it gets said, folded away in the issue if there is one, and on the page of the round if not, because something that comes and goes is easiest to find while it is small.
 
 What this house is built with sometimes holds on to something with a known hole in it. Then `overrides` in `package.json` puts the repaired version in its place. Once whoever holds on to it has let go, so can we: take the lines out, `pnpm install`, and `pnpm audit` should still find nothing.

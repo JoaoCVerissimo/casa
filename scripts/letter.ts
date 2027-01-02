@@ -1,7 +1,7 @@
 /**
  * Writes the letter that says what does not work any more: an issue on GitHub, and GitHub sends an e-mail about it.
  * There is only one of them at a time. It gets changed when something else breaks, or works again, and it is closed as
- * soon as all is well.
+ * soon as all is well. What only worked the second time is in there as well, but nobody gets a letter because of that alone.
  *
  *   node scripts/letter.ts <folder>           what the letter would say. Fails if there is something to say
  *   node scripts/letter.ts <folder> --send    writes it, needs GH_TOKEN and what GitHub sets for every workflow
@@ -43,6 +43,8 @@ export interface Found {
   /** The names of everything that has been tried. */
   tried: string[];
   broken: Broken[];
+  /** What only worked the second time, and what was wrong the first time. */
+  shaky: Broken[];
   /** What nobody could look at, and why. */
   not: Broken[];
 }
@@ -62,12 +64,15 @@ export function reason(message = ''): string {
 const BROWSERS: Record<string, string> = { safari: ', in Safari', firefox: ', in Firefox' };
 
 export function find(reports: readonly Report[]): Found {
-  const last = new Map<string, { where: string; what: string; it: Result }>();
+  const last = new Map<string, { where: string; what: string; it: Result; tries: Result[] }>();
   const large = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
   const walk = (suite: Suite, way: string[]): void => {
     // The first of them is the name of the file.
     const where = large(way[1] ?? way[0]!.replace(/^.*\/|\.spec\.ts$/g, ''));
-    for (const { title, tests } of suite.specs ?? []) for (const it of tests) last.set([it.projectName, ...way, title].join('\n'), { where, what: large([...way.slice(2), title].join(', ')) + (BROWSERS[it.projectName] ?? ''), it });
+    for (const { title, tests } of suite.specs ?? []) for (const it of tests) {
+      const key = [it.projectName, ...way, title].join('\n');
+      last.set(key, { where, what: large([...way.slice(2), title].join(', ')) + (BROWSERS[it.projectName] ?? ''), it, tries: [...(last.get(key)?.tries ?? []), it] });
+    }
     for (const inner of suite.suites ?? []) walk(inner, [...way, inner.title]);
   };
   for (const { suites } of reports) for (const suite of suites) walk(suite, [suite.title]);
@@ -78,6 +83,9 @@ export function find(reports: readonly Report[]): Found {
       ...reports.flatMap(({ errors = [] }) => errors.map(({ message }) => ({ where: CHECK, what: 'It did not get through', why: reason(message) }))),
       ...all.filter(({ it }) => it.status === 'unexpected').map(({ where, what, it }) => ({ where, what, why: reason(it.results.at(-1)?.errors?.[0]?.message) })),
     ],
+    // Either Playwright has tried it again by itself, or the second step of the round has.
+    shaky: all.filter(({ it, tries }) => it.status === 'flaky' || (it.status === 'expected' && tries.some(({ status }) => status === 'unexpected')))
+      .map(({ where, what, tries }) => ({ where, what, why: reason(tries.flatMap(({ results }) => results).flatMap(({ errors = [] }) => errors)[0]?.message) })),
     not: all.filter(({ it }) => it.status === 'skipped').flatMap(({ where, what, it }) => {
       const why = [...it.annotations, ...(it.results.at(-1)?.annotations ?? [])].find((a) => a.type === 'skip')?.description;
       return why ? [{ where, what, why }] : [];
@@ -95,6 +103,16 @@ const quoted = (text: string): string => `\`${text.replace(/`/g, '’')}\``;
 export type Before = Record<string, [since: string, tried: string]>;
 const nameOf = ({ where, what }: { where: string; what: string }): string => `${where}: ${what}`;
 export const before = (body: string): Before => JSON.parse(/<!-- before (\{.*\}) -->/.exec(body)?.[1] ?? '{}') as Before;
+
+/** If it is more than this, somebody was away for a while, and GitHub does not take a letter of any length. */
+const ENOUGH = 20;
+/** What only worked the second time, folded away. Nobody has to do anything about it today, so it is no reason for a letter. */
+function second({ shaky }: Found): string[] {
+  if (!shaky.length) return [];
+  const lines = shaky.slice(0, ENOUGH).map((s) => `- ${nameOf(s)}.${s.why && `<br>${quoted(s.why)}`}`);
+  if (shaky.length > ENOUGH) lines.push(`- And ${shaky.length - ENOUGH} more.`);
+  return [`<details><summary>${shaky.length === 1 ? 'One thing' : `${WORDS[shaky.length] ?? shaky.length} things`} only worked the second time</summary>\n\n${lines.join('\n')}\n</details>`];
+}
 
 const CHECK = 'The check';
 /** More than this in one place, and most of them get folded away. */
@@ -132,6 +150,7 @@ export function letter(found: Found, about: { site: string; today: string; run: 
       `I have tried ${tried.length} things at ${about.site}, and what failed got a second chance. This is what is left. The names say what should be true.`,
       ...(times >= LONG / 2 ? [`**${times === broken.length ? `All ${times}` : `${times} of them`} broke in the same way, so it is probably one thing:** ${quoted(same)}`] : []),
       ...parts,
+      ...second(found),
       ...(not.length ? [`<details><summary>Nobody could look at ${not.length === 1 ? 'one thing' : `${not.length} things`}</summary>\n\n${not.map(({ what, why }) => `- ${what}. ${why}.`).join('\n')}\n</details>`] : []),
       `[What the check has seen](${about.run}), with pictures at the end of the page. This letter changes by itself, and it is closed as soon as everything works again.`,
       `Nobody has to wait for that until Monday. [“Run workflow”](${about.rounds}) starts a round right away${broken.some((b) => b.why.startsWith(LEFT)) ? ', and with the tick it also tries what only gets its turn once a month' : ''}.`,
@@ -173,7 +192,7 @@ function main([folder = 'reports', send]: string[]): void {
   found.broken.push(...still(found, was, about.today));
   const it = letter(found, about, was);
   // Without a letter, there is nothing that could change by itself.
-  console.log(found.broken.length ? `${it.title}\n\n${send ? it.body : it.body.split('\n\n[What the check')[0]}` : `Everything works. ${found.tried.length} things tried.${found.not.map(({ what, why }) => `\nNot looked at: ${what}. ${why}.`).join('')}`);
+  console.log(found.broken.length ? `${it.title}\n\n${send ? it.body : it.body.split('\n\n[What the check')[0]}` : [`Everything works. ${found.tried.length} things tried.${found.not.map(({ what, why }) => `\nNot looked at: ${what}. ${why}.`).join('')}`, ...second(found)].join('\n\n'));
   if (!send) return void (process.exitCode = found.broken.length ? 1 : 0);
   const number = String(open?.number);
   if (found.broken.length) {
