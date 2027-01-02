@@ -83,6 +83,8 @@ describe('the ear that listens all the time', () => {
     ['five fingers up and down', [60, 62, 64, 65, 67, 65, 64, 62, 60], 0.28, 0.2],
     ['the same, joined together', [60, 62, 64, 65, 67, 65, 64, 62, 60], 0.28, 0.29],
     ['the same key five times', [64, 64, 64, 64, 64], 0.28, 0.22],
+    // A C and an E together repeat themselves like a much lower C. That is what it used to hear.
+    ['fingers that stay down for too long', [60, 64, 62, 65, 64, 67, 60], 0.4, 0.5],
     ['the left hand', [48, 50, 52, 53, 55, 53, 52, 50, 48], 0.28, 0.28],
     ['octaves', [60, 72, 60, 48, 60], 0.5, 0.4],
     ['leaps', [48, 72, 55, 79, 43, 84, 36, 60], 0.5, 0.4],

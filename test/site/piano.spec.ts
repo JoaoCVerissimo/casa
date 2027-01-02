@@ -66,8 +66,8 @@ test('every lesson and every piece has an address, and something to play', async
   }
 });
 
-/** Presses whatever is wanted, so many milliseconds after it is time for it. */
-const plays = (page: Page, late: number) => page.evaluate((late) => {
+/** Presses whatever is wanted, so many milliseconds after it is time for it. Gives back how to stop that. */
+const plays = (page: Page, late: number) => page.evaluateHandle((late) => {
   const light = document.querySelector('[data-music=piano] .notes .now')!;
   const codes: Record<string, string> = { 60: 'KeyQ', 62: 'KeyW', 64: 'KeyE' };
   let next = '';
@@ -80,7 +80,9 @@ const plays = (page: Page, late: number) => page.evaluate((late) => {
     }, late);
   };
   next = document.querySelector<HTMLElement>('[data-music=piano] .keys .next')!.dataset.key!;
-  new MutationObserver(look).observe(light, { attributes: true, attributeFilter: ['x'] });
+  const watch = new MutationObserver(look);
+  watch.observe(light, { attributes: true, attributeFilter: ['x'] });
+  return watch;
 }, late);
 
 test('with the beat, it says whether somebody was in time', async ({ visit }) => {
@@ -89,21 +91,22 @@ test('with the beat, it says whether somebody was in time', async ({ visit }) =>
   await expect(piano(page).getByRole('radio', { name: 'With the beat' })).toBeChecked();
   await piano(page).getByLabel(/^Speed/).fill('1.3');
   await press(page, 'Begin');
-  await plays(page, 0);
+  const first = await plays(page, 0);
   await expect(says(page)).toHaveText('Two');
   await expect(piano(page).locator('.result')).toContainText('All 7 notes, and all of them in time.', { timeout: 20_000 });
+  await first.evaluate((watch) => watch.disconnect());
   await press(page, 'Begin');
-  await plays(page, 200);
+  const second = await plays(page, 200);
   await expect(piano(page).locator('.result')).toContainText('You came after the beat', { timeout: 20_000 });
   // Whoever does nothing gets no praise.
+  await second.evaluate((watch) => watch.disconnect());
   await press(page, 'Begin');
-  await page.evaluate(() => document.querySelector('[data-music=piano] .notes .now')!.replaceWith(document.querySelector('[data-music=piano] .notes .now')!.cloneNode()));
   await expect(piano(page).locator('.result')).toContainText('I did not hear any of the notes.', { timeout: 20_000 });
 });
 
 test('a piece can be taken apart: one hand, a few bars, over and over', async ({ visit }) => {
   const page = await open(visit, 'hot-cross-buns');
-  await piano(page).getByRole('group', { name: 'Hands' }).getByText('Right').click();
+  await piano(page).getByRole('radio', { name: 'Right' }).check();
   await piano(page).getByLabel('to bar').selectOption('1');
   await expect(says(page)).toHaveText('It begins with E, finger 3.');
   await piano(page).getByLabel('Over and over').check();
@@ -125,7 +128,7 @@ test('a piece can be taken apart: one hand, a few bars, over and over', async ({
 test('notes can be called dó ré mi, and everything can be read aloud', async ({ visit }) => {
   const page = await open(visit, 'five-fingers');
   await piano(page).getByText('How you like it').click();
-  await piano(page).getByRole('group', { name: 'Names of the notes' }).getByText('dó ré mi').click();
+  await piano(page).getByRole('radio', { name: 'dó ré mi' }).check();
   await expect(says(page)).toHaveText('It begins with dó, finger 1.');
   await expect(piano(page).getByText('The thumb on the dó in the middle')).toBeVisible();
   await piano(page).getByText('The notes in words').click();
