@@ -29,7 +29,15 @@ const button = (page: Page, name: string) => tool(page).getByRole('button', { na
 function watched(made: boolean): void {
   const all: MediaStreamTrack[] = [];
   const asked: string[] = [];
-  Object.assign(window, { tracks: all, asked });
+  // In Firefox, a track only hears what the browser itself has to say, and nothing that a test makes up. So whoever wants to know when one ends gets told from here.
+  const ears: [EventTarget, EventListener][] = [];
+  const ends = (kind: string) => ears.filter(([track]) => (track as MediaStreamTrack).kind === kind).forEach(([track, ear]) => ear.call(track, new Event('ended')));
+  const { addEventListener } = EventTarget.prototype;
+  if (globalThis.MediaStreamTrack) MediaStreamTrack.prototype.addEventListener = function (this: MediaStreamTrack, type: string, ear: EventListener, how?: AddEventListenerOptions) {
+    if (type === 'ended') ears.push([this, ear]);
+    addEventListener.call(this, type, ear, how);
+  } as typeof MediaStreamTrack.prototype.addEventListener;
+  Object.assign(window, { tracks: all, asked, ends });
   // On the prototype, because Safari may forget what somebody has written onto `navigator.mediaDevices` itself.
   const media = globalThis.MediaDevices?.prototype;
   if (!media) return;
@@ -43,8 +51,10 @@ function watched(made: boolean): void {
     }, 40);
     return canvas.captureStream(25).getVideoTracks()[0]!;
   };
-  const beep = (): MediaStreamTrack => {
+  const beep = async (): Promise<MediaStreamTrack> => {
     const context = new AudioContext();
+    // A real microphone is switched on before anybody gets it. This one needs a moment, in Firefox up to two seconds.
+    await Promise.race([context.resume(), new Promise((go) => setTimeout(go, 5000))]);
     const out = context.createMediaStreamDestination();
     const tone = new OscillatorNode(context, { frequency: 440 });
     tone.connect(new GainNode(context, { gain: 0.3 })).connect(out);
@@ -58,7 +68,7 @@ function watched(made: boolean): void {
       asked.push(name);
       const seen = name === 'getDisplayMedia' || how?.video;
       const picture = !seen ? [] : made ? [draw()] : (await real.call(navigator.mediaDevices, { ...how, audio: false })).getTracks();
-      const stream = new MediaStream([...picture, ...(how?.audio ? [beep()] : [])]);
+      const stream = new MediaStream([...picture, ...(how?.audio ? [await beep()] : [])]);
       all.push(...stream.getTracks());
       return stream;
     };
@@ -217,7 +227,7 @@ test.describe('the recorder', () => {
     await button(page, 'Record').click();
     await expect(tool(page).locator('.since')).toHaveText('0:02', { timeout: 15_000 * PATIENT });
     // Nobody but the browser can press that button. But this is all a page hears of it.
-    await page.evaluate(() => (window as unknown as { tracks: MediaStreamTrack[] }).tracks.find((t) => t.kind === 'video')!.dispatchEvent(new Event('ended')));
+    await page.evaluate(() => (window as unknown as { ends(kind: string): void }).ends('video'));
     // If there is no film, this says what the sheet says instead.
     await expect(tool(page)).toContainText('Take it along', { timeout: 15_000 * PATIENT });
     await expect(tool(page).locator('.takes li')).toHaveCount(1);
@@ -233,8 +243,11 @@ test.describe('the recorder', () => {
     await page.addInitScript(() => {
       const { resume } = AudioContext.prototype;
       const can = new Promise<void>((go) => Object.assign(window, { go }));
+      // The first two are the microphones of this test. Whoever comes after them mixes.
+      const first = new Set<AudioContext>();
       AudioContext.prototype.resume = async function () {
-        await can;
+        if (first.size < 2) first.add(this);
+        if (!first.has(this)) await can;
         return resume.call(this);
       };
     });
