@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { Course, type Paths, STEP } from './live/courses';
 import raw from './live/paths.json' with { type: 'json' };
 import { groupOf, last, missions, moment } from './missions';
-import { moonFrom, type Planet, planetAt, PLANETS } from './sky/orbits';
+import { AU, moonFrom, type Planet, planetAt, PLANETS } from './sky/orbits';
 import { lost, whereIs } from './things/orrery';
 
 const { paths } = raw as unknown as Paths;
@@ -46,6 +46,35 @@ test('what the list says is also what the path does', () => {
     }
   }
   expect(looked).toBeGreaterThan(40);
+});
+
+test('what the path does is also on the list, so nobody flies past a planet without a word about it', () => {
+  // These two come by so often that the list only has the first time and the last.
+  const often = ['parker venus', 'bepicolombo mercury'];
+  const missing = new Set<string>();
+  for (const m of missions) {
+    if (m.world) continue;
+    const it = new Course(paths[m.id]!, STEP.sun);
+    const told = (t: number) => m.stops.some(([when]) => Math.abs(moment(when) - t) < DAY * (when.length === 4 ? 184 : when.length === 7 ? 17 : 1.5));
+    for (const planet of PLANETS) {
+      if (often.includes(`${m.id} ${planet}`)) continue;
+      for (let t = it.from; t < it.till; ) {
+        const near = far(it.at(t), planetAt(planet, t));
+        if (near < 0.002 && !told(t)) missing.add(`${m.id} at ${planet}, ${new Date(t).toISOString().slice(0, 10)}`);
+        // Not even Parker and Mercury get closer to each other by more than 0.15 in a day. So nothing far away needs a look every hour.
+        t += DAY * Math.max(1 / 24, near / 0.15);
+      }
+    }
+  }
+  expect([...missing]).toEqual([]);
+});
+
+test('DART was as fast as its path says', () => {
+  const { stops } = missions.find((m) => m.id === 'dart')!;
+  const said = Number(/^At ([\d.]+) kilometres a second\.$/.exec(stops.at(-1)![3]!)![1]);
+  const [it, there] = [new Course(paths.dart!, STEP.sun), new Course(paths.dart!.goals!.didymos!, STEP.sun)];
+  const fast = (far(it.way(it.till), there.way(it.till)) * AU) / 86_400;
+  expect(Math.abs(fast - said)).toBeLessThan(0.05);
 });
 
 test('and so does what flies to an asteroid, or around the moon', () => {

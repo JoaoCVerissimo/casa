@@ -131,13 +131,45 @@ export function tidy(l: Theirs): Launch {
   };
 }
 
-const list = (which: string, name: string, minutes: number): Promise<Kept<Launch[]>> =>
+const list = (which: string, name: string, minutes: number | ((all: Launch[]) => number)): Promise<Kept<Launch[]>> =>
   sparing(`launches ${name} 2`, minutes, async () => (await ask<{ results: Theirs[] }>(HOST + which, 20)).results.map(tidy));
 
-/** The next dozen. Asked often enough to notice when somebody holds the countdown. */
-export const coming = (): Promise<Kept<Launch[]>> => list('upcoming/?limit=12&mode=detailed', 'coming', 20);
+/**
+ * For how many minutes an answer about the next ones is good. Around a start that is not long, or nobody in here would
+ * notice that somebody holds the countdown. Whoever shows them looks every five minutes, so it has to be a bit less than
+ * that, or every other look would find the old answer. That makes twelve questions in an hour, and the library allows fifteen.
+ */
+export const good = (all: readonly Launch[], now: number): number =>
+  all.some(({ net, sure }) => sure === 'time' && net - now < 30 * 60_000 && now - net < 15 * 60_000) ? 4 : 20;
+
+/** The next dozen. */
+export const coming = (): Promise<Kept<Launch[]>> => list('upcoming/?limit=12&mode=detailed', 'coming', (all) => good(all, Date.now()));
 /** The last ten. */
 export const flown = (): Promise<Kept<Launch[]>> => list('previous/?limit=10&mode=detailed', 'flown', 45);
+
+/** As much as it takes to find out which of them has taken up what, see `whose.ts`. */
+export type Flight = Pick<Launch, 'id' | 'name' | 'net' | 'status' | 'lat' | 'lon' | 'number'>;
+export const flight = ({ id, name, net, status, lat, lon, number }: Launch): Flight => ({ id, name, net, status, lat, lon, ...(number && { number }) });
+/** The last forty, and that is a good month of them. Without boosters and films, because nobody looks at those here, and it is a long answer anyway. */
+export const lately = (): Promise<Kept<Flight[]>> =>
+  sparing('launches lately 1', 6 * 60, async () => (await ask<{ results: Theirs[] }>(`${HOST}previous/?limit=40&mode=normal`, 20)).results.map((l) => flight(tidy(l))));
+
+/** When somebody in here first heard that a countdown had been stopped, and for which start that was. */
+const stopped = new Map<string, { net: number; at: number }>();
+/**
+ * What its clock says, in seconds: less than nothing before it lifts off. A clock that is on hold stands still. If its time
+ * has passed by then, nobody in here knows where it has stopped, and then there is none. Neither is there without a time.
+ */
+export function counted({ id, net, sure, status }: Launch, now: number): number | null {
+  if (sure !== 'time') return null;
+  if (status !== 'hold') {
+    stopped.delete(id);
+    return (now - net) / 1000;
+  }
+  let it = stopped.get(id);
+  if (it?.net !== net) stopped.set(id, (it = { net, at: now }));
+  return it.at < net ? (it.at - net) / 1000 : null;
+}
 
 /** Whether its time has passed, and nobody has written down yet how it went. That can take them a day or two. */
 export const quiet = ({ net, sure, status }: Launch, now: number): boolean =>

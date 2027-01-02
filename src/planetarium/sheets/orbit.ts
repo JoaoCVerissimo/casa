@@ -7,7 +7,7 @@ import { dated } from '../../lib/written';
 import type { News, Told } from '../desk';
 import { flow } from '../flow';
 import { local, named, onSpot, picker, spot } from '../ground';
-import { flown, type Launch } from '../live/launches';
+import { type Flight, flown, lately } from '../live/launches';
 import { type Person, people } from '../live/people';
 import { above, CAMERA, type Group, lookAt, type Pass, passes, type Path, paths, station, sunny } from '../live/satellites';
 import { whereabouts } from '../live/whereabouts';
@@ -186,12 +186,11 @@ export function mount({ body, tell }: Desk<News['orbit']>): Told {
   async function fresh(all: Path[], me: number): Promise<void> {
     // Some of them only got a new number, but have been up there for years.
     const by = byLaunch(all.filter((p) => Number(p.number.slice(0, 4)) >= new Date(now()).getFullYear() - 1));
-    let launches: Launch[] = [];
-    try {
-      launches = (await flown()).it;
-    } catch {
-      // Then the first name on the list has to do.
-    }
+    // Whoever comes from a launch has just seen the last ten, and that one may be too new for the long list.
+    const lists = await Promise.allSettled(wanted ? [flown(), lately()] : [lately()]);
+    const launches: Flight[] = [];
+    // If nobody answers, the first name on the list has to do.
+    for (const l of lists.flatMap((a): Flight[] => (a.status === 'fulfilled' ? a.value.it : []))) if (!launches.some(({ id }) => id === l.id)) launches.push(l);
     if (me !== asked) return;
     const whose = claimed(launches, by);
     const numbers = [...by.keys()].sort().reverse();
