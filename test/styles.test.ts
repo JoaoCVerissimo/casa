@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { contrast } from './contrast';
 
 /**
  * All rooms are on every page, so what one of them says about `.turn` or `.head` would count for the others as
@@ -99,6 +100,15 @@ describe('the looks of a room', () => {
     const scripts = readdirSync(src, { recursive: true }).map(String).filter((f) => f.endsWith('.ts'));
     // Astro would link it on every page. What comes along later wants `dress` from `casa/dom.ts`.
     expect(scripts.filter((f) => /^import .*\.css'/m.test(readFileSync(src + f, 'utf8')))).toEqual([]);
+  });
+
+  // No browser test can tell: axe does not look at examples.
+  it('have a grey for the example in an empty field that can be read', () => {
+    const css = readFileSync(`${src}casa/sheet.css`, 'utf8');
+    const greys = [...css.matchAll(/::placeholder \{\s*color: (#\w{6})/g)].map(([, colour]) => colour!);
+    const [, ground] = /textarea,\s*select \{[^}]*?background: (#\w{6})/.exec(css)!;
+    expect(greys.length).toBeGreaterThan(0);
+    for (const grey of greys) expect(contrast(grey, ground!), `${grey} on ${ground}`).toBeGreaterThan(4.5);
   });
 
   it('do not share the name of an animation', () => {

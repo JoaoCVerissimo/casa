@@ -206,8 +206,15 @@ html:not(.live) .sheet {
     color: #96281b;
   }
   /* As long as nothing is wrong, it takes no room. But it is still there, or nobody would read out what it says later. */
-  .stack > * + .problem:empty {
+  :is(.stack, .body) > * + .problem:empty {
     margin-top: -18px;
+  }
+  /* What is wrong with a field stands closer to it than whatever comes next. */
+  :is(.stack, .body) > .amiss:not(:empty) {
+    margin-top: -10px;
+    font-size: 17px;
+    line-height: 1.3;
+    text-wrap: pretty;
   }
 
   /* Buttons are leather, with the same gold rule the labels have. */
@@ -414,6 +421,11 @@ html:not(.live) .sheet {
     background: #fbf3e1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2348291a' stroke-width='1.6'/%3E%3C/svg%3E") calc(100% - 12px) 50% / 12px no-repeat;
     appearance: none;
   }
+  /* An example of what to write. Every browser has a grey of its own for that, and some of them can hardly be read on this paper. */
+  ::placeholder {
+    color: #7a6344;
+    opacity: 1;
+  }
   .wrong {
     border-color: #96281b;
     box-shadow: 0 0 0 1px #96281b;
@@ -425,9 +437,6 @@ html:not(.live) .sheet {
     input {
       height: 52px;
       font-size: 23px;
-    }
-    input::placeholder {
-      color: #8b7353;
     }
   }
   .fits {

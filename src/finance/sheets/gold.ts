@@ -1,6 +1,6 @@
 import type { Desk, Hand } from '../../casa/desk';
 import { Chart } from '../../casa/chart';
-import { choice, field, fill, h } from '../../casa/dom';
+import { amiss, choice, field, fill, h } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { dated } from '../../lib/written';
 import { change, money, plain, read, short, type Currency } from '../../lib/numbers';
@@ -49,6 +49,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
   const ratio = h('p', null);
   const source = h('p', { class: 'source' });
   const weight = h('input', { value: my.weight, inputMode: 'decimal', autocomplete: 'off', size: 6, oninput: () => ((my.weight = weight.value), write()) });
+  const line = amiss();
   const purity = h('select', { onchange: () => ((my[my.metal] = Number(purity.value)), write()) });
   const total = h('output', { class: 'total' });
 
@@ -67,7 +68,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
     }
     ratio.textContent = `An ounce of gold buys ${plain(now.gold / now.silver, 1)} ounces of silver.`;
     const amount = read(weight.value);
-    weight.classList.toggle('wrong', amount === null || amount < 0);
+    line.say(weight, amount === null || amount < 0 ? 'The weight should be a number from 0 up, such as 12.5.' : '');
     total.textContent = amount === null || amount < 0 ? '…' : money(worth(amount, my.weighed, my[my.metal], now[my.metal]) * rate, my.currency);
     fill(source, `Updated at ${dated(now.at, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. Prices from ${now.from}${!lost && shown.from ? `, the chart from ${shown.from},` : ''} and exchange rates from ${money_.from}.`);
   }
@@ -129,6 +130,7 @@ export function mount({ body, tell }: Desk<GoldNews>): Hand {
       field('It weighs', h('div', { class: 'joined' }, weight, choice<Unit>('Unit', [['gram', 'grams'], ['ounce', 'ounces']], my.weighed, (u) => ((my.weighed = u), write())).el)),
       field('It says', purity),
     ),
+    line.el,
     h('p', { class: 'answer' }, total, h('span', null, 'for the metal alone. A shop will offer less.')),
     source,
   );

@@ -233,6 +233,73 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
   });
 }
 
+/* What does not fit into a field, and what would be right instead. A red line alone says neither, and some people never get to hear of it. */
+test.describe('a field that gets something it does not understand says what would be right', () => {
+  const odd = async (page: Page, sheet: string, name: string, words: string, says: string, press?: string) => {
+    const it = page.locator(sheet);
+    const field = it.getByLabel(name, { exact: true });
+    await field.fill(words);
+    if (press) await it.getByRole('button', { name: press }).click();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription(says);
+    const line = it.getByRole('status').filter({ hasText: says });
+    await expect(line).toBeVisible();
+    return { field, line: page.locator(`[id="${await line.getAttribute('id')}"]`) };
+  };
+
+  for (const [id, name, words, says] of [
+    ['bitcoin', 'Satoshis', 'a few', 'I cannot read that as a number. Write it like 50,000.'],
+    ['gold', 'It weighs', '-3', 'The weight should be a number from 0 up, such as 12.5.'],
+    ['savings', 'For so many years', '400', '“For so many years” should be a number from 0.1 to 100.'],
+  ] as const) {
+    test(`in ${id}`, async ({ visit, page }) => {
+      await visit(`finance/${id}/`, ways(`finance/${id}`));
+      // Nobody has told it the prices before that, and without them there is nothing to work out.
+      await expect(page.locator(`[data-finance=${id}]`).locator('.hero, .tiles strong, .total').first()).toContainText(/\d/);
+      const { field, line } = await odd(page, `[data-finance=${id}]`, name, words, says);
+      await field.fill('12');
+      await expect(line).toBeEmpty();
+      await expect(field).not.toHaveAttribute('aria-invalid');
+      await expect(field).toHaveAccessibleDescription('');
+      // As long as everything is fine, the sheet is not a pixel longer because of it.
+      expect(await line.evaluate((it) => {
+        const sheet = it.closest<HTMLElement>('.sheet')!;
+        const high = sheet.offsetHeight;
+        it.remove();
+        return high - sheet.offsetHeight;
+      })).toBe(0);
+    });
+  }
+
+  test('in the pages of a PDF', async ({ visit, page }) => {
+    await visit('workshop/pages/');
+    await page.locator('[data-tool=pages] .drop:visible input').first().setInputFiles([kept('alpha.pdf')]);
+    const { field, line } = await odd(page, '[data-tool=pages]', 'Only these pages', '12', 'There are only 4 pages. Say it like this: 1-2, 4.', 'Keep them');
+    await expect(field).toBeFocused();
+    await field.fill('1');
+    await expect(line).toBeEmpty();
+  });
+
+  test('in the converter', async ({ visit, page }) => {
+    await visit('workshop/convert/');
+    await page.locator('[data-tool=convert] .drop:visible input').first().setInputFiles([await picture('a.png', painted(64, 42))]);
+    const { field, line } = await odd(page, '[data-tool=convert]', 'Longest side, in pixels', '90000', 'That should be a number from 1 to 30,000.');
+    await field.fill('900');
+    await expect(line).toBeEmpty();
+  });
+
+  test('where a film gets cut', async ({ visit, page }) => {
+    await visit('workshop/cut/');
+    await page.locator('[data-tool=cut] .drop:visible input').first().setInputFiles([kept('six.mp4')]);
+    await expect(page.locator('[data-tool=cut]').getByLabel('To', { exact: true })).toHaveValue('0:06.0', { timeout: 20_000 * PATIENT });
+    const { field, line } = await odd(page, '[data-tool=cut]', 'To', 'later', 'That should be a moment from 0:00.0 to 0:06.0, or a number of seconds.');
+    // It puts itself right as soon as somebody goes away.
+    await field.blur();
+    await expect(field).toHaveValue('0:06.0');
+    await expect(line).toBeEmpty();
+  });
+});
+
 test('every place in every room can be reached with the Tab key, and left with Escape', async ({ visit, page }) => {
   test.slow();
   await visit('', { answers: world });
