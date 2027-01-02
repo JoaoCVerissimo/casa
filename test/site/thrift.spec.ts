@@ -361,6 +361,25 @@ test.describe('every shader is ready before somebody moves', () => {
     });
 });
 
+/** It fills most of the window, and the walls in front of it leave a few hundredths of that. Whatever is painted over was painted for nothing. */
+test.describe('the town outside', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('is painted once everything in front of it is there', async ({ visit, page }) => {
+    test.slow();
+    await visit('gym', ways('gym'));
+    for (const room of ['gym', 'workshop', 'music', 'finance', 'games', 'study']) {
+      await go(page, room);
+      await page.waitForTimeout(300);
+      const after = await page.evaluate((room) => {
+        const { opaque } = window.casa.renderer.renderLists.get(window.casa['rooms'].get(room)!.stage.scene, 0);
+        const town = opaque.findIndex(({ material }) => 'uWalls' in ((material as { uniforms?: object }).uniforms ?? {}));
+        return town < 0 ? 'there is none' : opaque.length - 1 - town;
+      }, room);
+      expect(after, `how many solid things come after it in the ${room}`).toBe(0);
+    }
+  });
+});
+
 /** A flight is the only time when every picture is a new one. On some computers that is too much, see `sharp.ts`. */
 test('when pictures keep coming late, they are coarser on the way, and sharp again at the end of it', async ({ visit, page }) => {
   await page.addInitScript(() => {
