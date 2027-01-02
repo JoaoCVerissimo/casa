@@ -56,6 +56,8 @@ export const THINGS: Record<string, Rule> = {
   'gym:list': whole,
   // Where somebody is in a book is where they have read last.
   'reading:places': parts({ all: each(later('when')) }),
+  // A lesson that is done stays done, wherever that was. What somebody knows about a piece is what they have played last.
+  'music:piano': parts({ done: each(), pieces: each(later('when')) }),
   'workshop:savings': whole,
   'finance:list': whole,
   'games:chess': whole,
@@ -73,4 +75,4 @@ export const THINGS: Record<string, Rule> = {
   'backroom:bisca': parts({ keys: each() }),
 };
 /** What that is, for whoever wants to know. */
-export const SAYS = 'Your workouts, where you are in every book, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';
+export const SAYS = 'Your workouts, where you are in every book, how far you are at the piano, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';

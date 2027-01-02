@@ -44,6 +44,11 @@ const albums = await Promise.all(ALBUMS.map(async (album) => {
         <h2 tabindex="-1">{s.name}</h2>
         <p class="what">{s.text}</p>
         <div class="body">
+          {s.id === 'piano' && (
+            <noscript>
+              <p>This page needs JavaScript. A real piano doesn’t, and the first lesson is the same there: sit down, and put your right thumb on the C to the left of two black keys.</p>
+            </noscript>
+          )}
           {s.id === 'player' && (
             <noscript>
               <p>This page needs JavaScript. A real record player doesn’t.</p>

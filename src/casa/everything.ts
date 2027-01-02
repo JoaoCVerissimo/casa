@@ -13,6 +13,8 @@ import { things as library } from '../library/pages';
 import { plainly } from '../lib/search';
 import { ALBUMS } from '../music/records';
 import { sheets as music } from '../music/pages';
+import { LESSONS } from '../music/piano/course/lessons.ts';
+import { PIECES } from '../music/piano/pieces';
 import { sheets as planetarium } from '../planetarium/pages';
 import { BOOKS } from '../reading/books';
 import { sheets as reading } from '../reading/pages';
@@ -57,6 +59,7 @@ export const ALSO: Record<string, string> = {
   'gym/diary/': 'history progress weights sets log',
   'music/player/': 'turntable vinyl youtube mp3 listen gramophone',
   'music/records/': 'vinyl albums crate',
+  'music/piano/': 'learn lessons teacher course keyboard keys notes sheet music midi instrument practise beginner grand',
   'finance/stocks/': 'shares etf funds indices currencies ticker quotes exchange rate euro dollar tradingview',
   'finance/markets/': 'stock exchanges open hours clocks new york london tokyo lisbon',
   'finance/gold/': 'metals ounce coins',
@@ -105,6 +108,8 @@ export const EVERYTHING: readonly Line[] = [
   ...Object.entries(rooms).flatMap(([room, all]) => all.map(({ id, name }) => thing(`${room}/${id}/`, name, called[room]!))),
   ...BOOKS.map((b) => thing(`reading/book/#${b.id}`, b.title, `a book by ${b.author}`, plain(b.author, b.by, b.more))),
   ...ALBUMS.map((a) => thing(`music/player/#${a.id}`, a.title, 'a record', plain(a.artist))),
+  ...PIECES.map((p) => thing(`music/piano/#${p.id}`, p.title, 'a piece for the piano', plain(p.composer, 'piano'))),
+  ...LESSONS.map((l) => thing(`music/piano/#${l.id}`, l.title, 'a piano lesson', 'piano')),
   ...Object.entries(TITLES).map(([id, { title }]) => thing(`games/books/#${id}`, title, 'a book about a game')),
   ...chapters.map((c) => thing(`study/book/#${c.id}`, c.title, 'the pop-up book', plain(c.org, c.place))),
   ...projects.map((p) => thing(`study/shelf/#${p.id}`, p.name, 'a project on the shelf', plain(p.language, 'project'))),

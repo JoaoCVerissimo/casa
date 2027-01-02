@@ -18,6 +18,8 @@ const OWN: Record<string, string[]> = {
   workshop: ['[data-tool'],
   // The labels that say what is on follow people around the house.
   music: ['[data-music', '.playing'],
+  // It only comes along when somebody goes to the piano.
+  piano: ["[data-music='piano'"],
   reading: ['[data-reading', "[data-room='reading']", '.aloud'],
   // Those that teach how to play. They only come along when somebody goes to the shelf.
   books: ['[data-games'],

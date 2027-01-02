@@ -67,6 +67,42 @@ Every version of a file stays in the repo for good, so please don't try out ten 
 
 `src/music/records/doctor-who/` is one of these.
 
+## A piece for the piano
+
+A piece is a folder in `src/music/piano/pieces/` with one file in it. The name of the folder is its address: `ode-to-joy` is at `/music/piano/#ode-to-joy`.
+
+```json
+{
+  "title": "Hänschen klein",
+  "composer": "Traditional",
+  "lived": null,
+  "year": "printed 1807",
+  "level": 1,
+  "added": "2027-01-02",
+  "text": "What there is to say about it, in a sentence or two.",
+  "key": "C major",
+  "time": "4/4",
+  "speed": 96,
+  "right": ["G4:q=5 E4=3 E4:h=3 | F4:q=4 D4=2 D4:h=2"],
+  "left": ["C3:w=5 | G3:w=1"],
+  "from": "What it is taken from.",
+  "rights": "Why it may be here.",
+  "source": "https://where-it-says-so.example"
+}
+```
+
+- **A note** is its name, its length and its finger: `G4:q=5` is a quarter on the G above the middle C, with the little finger. `F#4` has a sharp, and `Bb3` a flat.
+- **Lengths** are `w`, `h`, `q`, `e` and `s`, from a whole note to a sixteenth. `q.` has a dot. Whatever has no length is as long as the one before.
+- **More than one note** at once is `C3+E3+G3:h=5.3.1`. A rest is `-:q`. A `~` at the end ties a note to the next one.
+- **Bars** have `|` between them. One string can hold as many as you like, and both hands need the same number.
+- **Fingers** go from 1, the thumb, to 5, on both hands. Only a note that gets repeated straight away can go without.
+- `upbeat` says how long the beginning is, if it isn’t a whole bar: `"q"`. The last bar is then shorter by that much.
+- `pedal` says how long the foot stays down each time, bar by bar: `["w | w | h h"]`. With a `-` in front it is up.
+- `speed` is in beats a minute, `lived` is when the composer was born and died, and `level` goes from 1 to 5. The easiest ones are on top.
+- `pnpm test` counts every bar and says which one doesn’t add up, and which hand would have to do something impossible.
+
+**Which pieces may be in here.** Only those whose composer has been dead for more than seventy years, or that are certainly traditional, like `"composer": "Traditional"` and `"lived": null`. The arrangement has to be your own, because somebody else’s has an owner too. Look up who made it and when, and link to that in `source`.
+
 ## A book
 
 A book is a folder in `src/reading/books/`. The name of the folder is its address: `the-time-machine` is at `/reading/book/#the-time-machine`.

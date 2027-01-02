@@ -103,10 +103,27 @@ export function recognise(x: Float32Array, rate: number): Found | null {
   return key < LOW || key > HIGH ? null : { key, hz, clear: it.clear, ...(near && near.clear > 0.6 && named(near.lag) !== key && { or: named(near.lag) }) };
 }
 
+/**
+ * Takes a note away that is still fading. A sound minus itself one period earlier is nothing at all, and whatever else
+ * there is keeps its own period. Together, a C and an E would repeat themselves like a C two octaves further down.
+ */
+function without(x: Float32Array, from: number, lag: number): Float32Array {
+  const whole = Math.floor(lag);
+  const by = lag - whole;
+  const out = new Float32Array(x.length - from);
+  for (let i = 0; i < out.length; i++) {
+    const k = from + i - whole;
+    out[i] = x[from + i]! - x[k]! * (1 - by) - x[k - 1]! * by;
+  }
+  return out;
+}
+
 /** What it takes to call something a note: how loud, and how much louder than everything in the moment before. */
 const QUIET = 0.006;
 const LOUDER = 1.3;
 const AGAIN = 1.9;
+/** How much has to be left of a sound without the note before, for that to be another note. */
+const REST = 0.3;
 /** It looks at the sound in pieces of so many seconds, and a moment has so many of them. The lowest string needs all of one to move once to each side. */
 const PIECE = 0.006;
 const MOMENT = 10;
@@ -122,6 +139,23 @@ export class Hearing {
 
   constructor(rate: number) {
     this.rate = rate;
+  }
+
+  /** What is new since `from`, if another note was there before and has not gone yet. */
+  private fresh(x: Float32Array, from: number, late: boolean): Found | null {
+    const { rate } = this;
+    const before = x.subarray(Math.max(0, from - Math.round(rate * 0.1)), from - Math.round(rate * 0.004));
+    if (before.length < rate * 0.04) return null;
+    const old = recognise(before, rate);
+    if (!old || old.clear < 0.8) return null;
+    const lag = rate / old.hz;
+    const start = late ? x.length - Math.round(rate * 0.075) : from + Math.round(Math.max(rate * 0.008, lag));
+    if (start - lag < 2 || x.length - start < rate * 0.03) return null;
+    const rest = without(x, start, lag);
+    // The same note again goes away as well, and so does its octave. Then there is nothing to be learnt from this.
+    if (power(rest) < power(x, start) * REST) return null;
+    const found = recognise(rest, rate);
+    return found && found.clear > 0.8 ? { key: found.key, hz: found.hz, clear: found.clear } : null;
   }
 
   /** `x` is the last quarter of a second, and `now` is when it ends, in seconds. */
@@ -147,7 +181,7 @@ export class Hearing {
       // It has been named already. And the hammer makes a noise before the string makes a note.
       if (at < this.said + 0.07 || since < 0.04) return null;
       const late = since > FADED;
-      const found = recognise(x.subarray(late ? x.length - Math.round(rate * 0.075) : from + Math.round(rate * 0.008)), rate) ?? (late ? recognise(x.subarray(from), rate) : null);
+      const found = this.fresh(x, from, late) ?? recognise(x.subarray(late ? x.length - Math.round(rate * 0.075) : from + Math.round(rate * 0.008)), rate) ?? (late ? recognise(x.subarray(from), rate) : null);
       // A low note needs longer. If it is over before anybody could tell, it was something else.
       if (!found || found.clear < 0.8) return null;
       // The same one again, or an octave above it while it fades away? That takes a moment longer.

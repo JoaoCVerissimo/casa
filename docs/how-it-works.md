@@ -148,6 +148,23 @@ There are not many possible wishes, so `test/training.test.ts` simply goes throu
 
 A browser only makes a sound after somebody has touched the page, and starting the loudspeakers takes a moment. `loudspeakers()` in `src/casa/loud.ts` gets them ready early, and everybody shares them. The record player's needle, the platter and the pitch of the music are one piece of arithmetic in `src/music/player/works.ts`, and it runs right where the sound is made, see `worklet.ts`. While nothing moves, that thread sleeps, and the page does the arithmetic itself. Both count the words between them, so that nothing gets lost when one takes over from the other.
 
+## The piano
+
+The grand piano in the music room teaches how to play. Everything that is arithmetic is in files without a browser in them, so nearly all of it can be tested without making a sound: `notes.ts` knows the keys, `score.ts` reads a piece, `follow.ts` judges, `reach.ts` knows what a hand can do, `print/staff.ts` says where every dot goes, and `sound/` makes and recognises notes. What does need a browser is in `practise.ts`, `stand.ts` and the sheet.
+
+- **It waits first, and counts later.** `Patient` stands still until the right key is down, and says where that is from the wrong one. `Timed` goes on with the beat. Somebody who still looks for the keys learns nothing from being late, so a lesson only begins with the beat if it is about time.
+- **Everything that can be played goes through `hub.ts`**: the mouse, fingers, the keys of the computer, the keys in the room, a cable and the microphone. Whoever judges doesn’t know where a note comes from.
+- **The sound is made here, not recorded.** An organ has partials that are exactly two and three times as high as the lowest one. Strings are stiff, so theirs are a bit too high, and they fade, the high ones sooner, fast at first and then slowly. `strings.ts` works that out for thirty notes, in a worker, and the keys in between borrow one and turn it a little. Recordings of a whole piano would be many megabytes.
+- **Time has one clock**, and that is the one of the loudspeakers. Sounds are handed over a seventh of a second ahead, so a busy page doesn’t stumble. `heardAt` says when a note really leaves the loudspeakers, and that is what somebody gets compared with. Otherwise everybody with wireless headphones would be late.
+- **The notes are drawn as they are needed.** `engrave` says where everything goes and `draw` makes an SVG of it, so a phone gets fewer bars in a line instead of a smaller picture. Below it, all of it is also there in words.
+- **On a phone each hand gets a keyboard of its own**, one above the other, as soon as a white key would be narrower than 27 pixels.
+- **The pedal is explained but not judged.** With a mouse there is no foot, and the microphone can’t hear one.
+- **What somebody has done travels in the trunk**: which lessons, how fast a piece went, and which bars need another look. How they like the page stays on the device. Nobody counts days in a row.
+
+**The microphone hears one note at a time.** `pitch.ts` looks for the time after which a sound repeats itself. A chord doesn’t repeat itself in a way that says what is in it, so of a chord one right note is enough, and the sheet says so. A note that still sounds gets taken away before the next one is named, because a C and an E together repeat themselves like a much lower C. I measured that with 116 pairs of notes from `strings.ts` where the first was held a tenth of a second too long, with a bit of hiss: 75 were wrong before, and 13 are now. All of those are an octave or a twelfth above a note that hasn’t gone yet, and there it says nothing, or hears the old one again. With the pedal down it is not to be relied on. All of this was measured with notes that the house has made, not with a real piano in a real room. While it listens the house keeps quiet, or it would hear itself.
+
+**A cable** needs Web MIDI, which Safari doesn’t have. The sheet says so instead of showing a button that does nothing. The browser only asks for either of them after somebody has pressed the button, and both are let go as soon as they leave the piano. `vercel.json` allows the microphone to this site and nobody else. It doesn’t name `midi`, because whatever isn’t named there is allowed to the site itself anyway.
+
 ## Prices
 
 Nobody gives away the prices of a stock exchange to be shown on a page. So there are two kinds in the finance room, and everything says which one it is.
