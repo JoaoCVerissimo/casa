@@ -27,7 +27,7 @@ export const stand: Stand = { x: X, eye: 1.95, z: BACK, up: 0.25, down: 0.47, fa
 export const LIFT = 0.88;
 
 /** Everything in the shell that has a picture on it. */
-const APART = ['floor', 'rug', 'north', 'west', 'east', 'felt', 'baize', ...PRINTS.map((p) => p.tag as string)];
+const APART = ['floor', 'rug', 'north', 'west', 'east', 'felt', 'baize', 'pair', ...PRINTS.map((p) => p.tag as string)];
 
 /** The room behind the bookcase, before anybody sits down. */
 export class Backroom {
@@ -76,12 +76,13 @@ export class Backroom {
     }
   }
 
-  /** The floor, the rug, and the cloth on both tables. */
+  /** The floor, the rug, and the cloth on all the tables. */
   private flat(): void {
     const flat = (m: THREE.Mesh) => (this.stage.large(this.stage.solid(m)).castShadow = false);
     flat(new THREE.Mesh(slab(plan, boxOf('floor')), made({ skin: OAK, parquet: 'herringbone' })));
     flat(new THREE.Mesh(slab(plan, boxOf('rug')), made({ map: rug(RUG.wide, RUG.deep, 'blue'), colour: '#e0d8ca' })));
-    flat(new THREE.Mesh(slab(plan, boxOf('baize')), made({ map: baize(), skin: { ...BAIZE, colour: '#ffffff' } })));
+    const small = made({ map: baize(), skin: { ...BAIZE, colour: '#ffffff' } });
+    for (const tag of ['baize', 'pair']) flat(new THREE.Mesh(slab(plan, boxOf(tag)), small));
     const cloth = new THREE.ShapeGeometry(new THREE.Shape(oval(FIELD.r + 0.004).map(([x, y]) => new THREE.Vector2(x, y))));
     const uv = cloth.attributes.uv!;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / FIELD.x / 2 + 0.5, uv.getY(i) / FIELD.r / 2 + 0.5);

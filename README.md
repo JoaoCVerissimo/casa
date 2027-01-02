@@ -19,8 +19,8 @@ It is a house, and every room in it is for something. You walk around in it, and
 | `/finance/` | **The finance room.** A departures board with live prices of shares, funds, metals and currencies, and a search for a few thousand more. The clocks above it know when seven stock exchanges are open. On the table there are gold, silver, bitcoin and its cycles, and stacks of coins that show what comes of saving a little every month. Behind the round steel door is the one film I want to be reminded of. |
 | `/planetarium/` | **The planetarium.** Under the dome is the sky over Lisbon as it is right now, or over any of twenty places at any other time. Whoever holds up their phone sees what is behind it. Around it: what flies into space next, where our missions are on their way, what goes around the earth and when it can be seen, and what the papers write about it. |
 | `/reading/` | **The reading room**, under the roof. A bookcase, a book that opens and turns its pages, and a radio that reads it aloud: with the voice of a person, if somebody has recorded it, or with the computer's own. Whoever brings along an e-book, a PDF or a recording of their own can use it like all the others, and it stays in their browser. Touch a word and a slip of paper says what it means, in English or in Portuguese. On the table is a press that makes a PDF out of an e-book, and an e-book out of a PDF. |
-| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to, or against somebody else, who only needs a link. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
-| `/backroom/` | **The back room.** Nobody sees it from the library: one of the books in the games room is loose, and whoever pulls it finds out what it is for. There is a table for Texas hold’em, for two to six people who each have a browser of their own. One of them opens it, and the others come by its link or its code. The chips are worth nothing. Next to it stands a small one for Sueca, two against two, the way every café in Portugal has them. The house plays wherever nobody sits, so one person is enough to begin. |
+| `/games/` | **The games room.** Chess against the house, which plays as well as it is asked to, or against somebody else, who only needs a link. Once a game is over, the house goes through it again and shows where it turned. A billiard table to clear with as few shots as possible, patience where every deal can be won, and a pinball machine that goes uphill through Lisbon. On the shelf there is a book on each of them that teaches how to play, with pictures that move. |
+| `/backroom/` | **The back room.** Nobody sees it from the library: one of the books in the games room is loose, and whoever pulls it finds out what it is for. There is a table for Texas hold’em, for two to six people who each have a browser of their own. One of them opens it, and the others come by its link or its code. The chips are worth nothing. Next to it stands a small one for Sueca, two against two, the way every café in Portugal has them. The house plays wherever nobody sits, so one person is enough to begin. In the other corner, there is one for Bisca, for two people with three cards each. |
 
 ## Running it
 
@@ -91,13 +91,14 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 
 ### What needs a server
 
-Two people who play chess or pool through a link need somewhere to put their moves, whoever plays poker or Sueca needs somebody to deal, and so do the ten best at pinball, pool and the patience of the day. Whatever goes from one device to another needs somebody in between as well. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
+Two people who play chess or pool through a link need somewhere to put their moves, whoever plays poker, Sueca or Bisca needs somebody to deal, and so do the ten best at pinball, pool and the patience of the day. Whatever goes from one device to another needs somebody in between as well. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
 
 | Function | What it keeps | How long |
 | --- | --- | --- |
 | `table.ts` | The moves of two people, and nothing about who they are | a week after the last move |
 | `poker.ts` | The cards, the chips, and what everybody at the table wants to be called. It shuffles, and tells nobody what they may not see. | a day after the last card |
 | `sueca.ts` | The same for four people, or for as many as there are and the house | a day after the last card |
+| `bisca.ts` | The same for two people, or for one and the house | a day after the last card |
 | `scores.ts` | Three letters and a number, ten times for each list. It plays every game once more before it believes anybody. | pinball and pool for good, the cards of the day for three days |
 | `mine.ts` | What I keep in the house, for my other devices. It gets there locked, and nothing in there can open it. | a year after something in it has changed |
 | `post.ts` | A note, locked as well, or where two devices can find each other. The files themselves never come by. | until somebody has read it, a week at most. For files, a quarter of an hour |
@@ -119,7 +120,7 @@ Two people who play chess or pool through a link need somewhere to put their mov
 | `src/casa/` | The building: the camera and its walks, the time of day, the light, the page around it all. It knows how to run a room, not what is in one. |
 | `src/library/`, `src/study/`, `src/workshop/`, `src/gym/`, `src/music/`, `src/finance/`, `src/planetarium/`, `src/reading/`, `src/games/`, `src/backroom/` | The rooms. |
 | `src/pages/` | The addresses. |
-| `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/backroom/poker/`, `src/backroom/sueca/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
+| `api/` | The functions that run on a server, a few lines each. What they do is in `src/games/together/`, `src/backroom/poker/`, `src/backroom/sueca/`, `src/backroom/bisca/`, `src/games/scores/`, `src/mine/` and `src/post/`. |
 | `src/mine/` | The trunk: what goes along from one device to the next, how it gets locked, and what happens when two devices have both changed something. |
 | `src/post/` | The tube post: notes that can be read once, and the tube between two devices. |
 | `src/server/` | What all of them need: the door that only lets in what makes sense, the lock of the house, and the line to the database. |

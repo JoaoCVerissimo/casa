@@ -70,6 +70,7 @@ export const THINGS: Record<string, Rule> = {
   // The same chair at a table in the back room, no matter which device somebody sits down with.
   'backroom:poker': parts({ keys: each() }),
   'backroom:sueca': parts({ keys: each() }),
+  'backroom:bisca': parts({ keys: each() }),
 };
 /** What that is, for whoever wants to know. */
 export const SAYS = 'Your workouts, where you are in every book, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';

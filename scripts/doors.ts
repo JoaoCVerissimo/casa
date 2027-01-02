@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AstroIntegration } from 'astro';
+import { answer as bisca } from '../src/backroom/bisca/service.ts';
 import { answer as poker } from '../src/backroom/poker/service.ts';
 import { answer as sueca } from '../src/backroom/sueca/service.ts';
 import { answer as scores } from '../src/games/scores/service.ts';
@@ -15,6 +16,7 @@ const house = houseOf(process.env);
 const DOORS = {
   poker,
   sueca,
+  bisca,
   scores,
   table,
   mine: (ask: Request, line: Line) => mine(ask, line, house),
