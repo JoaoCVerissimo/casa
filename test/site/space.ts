@@ -12,6 +12,7 @@ const pads = {
   cape: { name: 'Space Launch Complex 40', latitude: 28.56194, longitude: -80.57736, location: { name: 'Cape Canaveral SFS, FL, USA' } },
   jiuquan: { name: 'Site 95A', latitude: 40.969117, longitude: 100.343333, location: { name: "Jiuquan Satellite Launch Center, People's Republic of China" } },
   wenchang: { name: 'Commercial LC-1', latitude: 19.597275, longitude: 110.930753, location: { name: "Wenchang Space Launch Site, People's Republic of China" } },
+  taiyuan: { name: 'Launch Complex 9A', latitude: 38.8583, longitude: 111.5802, location: { name: "Taiyuan Satellite Launch Center, People's Republic of China" } },
   texas: { name: 'Orbital Launch Pad 2', latitude: 25.99677, longitude: -97.15799, location: { name: 'SpaceX Starbase, TX, USA' } },
 };
 const LEO = { name: 'Low Earth Orbit', abbrev: 'LEO' };
@@ -32,7 +33,8 @@ const coming = (now: number): unknown[] => [
   { id: '00000000-0000-4000-8000-000000000002', name: 'Long March 2C | Unknown Payload', net: now + 2 * DAY, net_precision: { abbrev: 'DAY' }, status: { id: 2 }, launch_service_provider: { name: 'China Aerospace Science and Technology Corporation', abbrev: 'CASC' }, rocket: { configuration: { name: 'Long March 2C' } }, mission: { name: 'Unknown Payload', type: 'Unknown', description: 'Details TBD.', orbit: { name: 'Unknown' }, agencies: [] }, pad: pads.jiuquan },
   { id: '00000000-0000-4000-8000-000000000003', name: 'Starship | Many Satellites', net: now + 9 * DAY, net_precision: { abbrev: 'HR' }, status: { id: 5 }, launch_service_provider: spacex, rocket: { configuration: { name: 'Starship V3' } }, mission: { name: 'Many Satellites', type: 'Communications', description: 'Sixty of them.', orbit: LEO, agencies: [spacex] }, pad: pads.texas },
 ];
-const DONE: [name: string, rocket: string, who: { name: string; abbrev: string }, net: string, pad: object, number: string | null, more?: object][] = [
+type Done = [name: string, rocket: string, who: { name: string; abbrev: string }, net: string, pad: object, number: string | null, more?: object];
+const DONE: Done[] = [
   // Nobody has written down yet how this one went.
   ['A Late One', 'Electron', { name: 'Rocket Lab', abbrev: 'RL' }, '2026-12-23T04:45:00Z', { name: 'Launch Complex 1A', latitude: -39.262833, longitude: 177.864469, location: { name: 'Mahia Peninsula, New Zealand' } }, null, { status: { id: 1 } }],
   // The library takes its satellites for number 291. They are somebody else's.
@@ -44,9 +46,12 @@ const DONE: [name: string, rocket: string, who: { name: string; abbrev: string }
   ['A Dozen', 'Long March 8A', { name: 'China Aerospace Science and Technology Corporation', abbrev: 'CASC' }, '2026-12-21T00:46:00Z', pads.wenchang, '2026-290'],
   ['A Parcel', 'Falcon 9 Block 5', spacex, '2026-12-19T11:18:00Z', pads.cape, '2026-289'],
 ];
-const flown = (): unknown[] => DONE.map(([name, rocket, who, net, pad, number, more], i) => ({
+/** One from before those. Only whoever asks for a longer list, without all of the details, gets to hear of it. */
+const OLDER: Done = ['An Older One', 'Long March 6A', { name: 'China Aerospace Science and Technology Corporation', abbrev: 'CASC' }, '2026-12-18T17:12:00Z', pads.taiyuan, '2026-288'];
+const flown = (long: boolean): unknown[] => (long ? [...DONE, OLDER] : DONE).map(([name, rocket, who, net, pad, number, more], i) => ({
   id: `00000000-0000-4000-8000-00000000010${i}`, name: `${rocket} | ${name}`, net, net_precision: { abbrev: 'SEC' }, status: { id: 3 }, launch_designator: number, launch_service_provider: who, rocket: { configuration: { name: rocket } },
   mission: { name, type: 'Communications', description: `${name} went up.`, orbit: LEO, agencies: [who] }, pad, ...more,
+  ...(long && { rocket: { configuration: { name: rocket } }, vid_urls: undefined }),
 }));
 
 const HEAD = 'OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT';
@@ -58,6 +63,7 @@ const PATHS: Record<string, string[]> = {
   ],
   hubble: ['HST,1990-037B,2026-12-23T09:42:38.108928,15.32095407,.0001764,28.4679,137.9431,304.8463,55.2075,0,U,20580,999,82650,.17E-3,.5E-4,0'],
   new: [
+    'YAOGAN-50 05,2026-288A,2026-12-22T20:38:51.431136,14.08348034,.01127002,141.9765,227.0499,133.8685,227.1407,0,U,101715,999,59,.39442899E-4,.272E-5,0',
     'KUIPER-00736,2026-289A,2026-12-22T16:00:01.999584,15.40836150,.00048991,51.8955,137.5868,187.3064,294.6242,0,U,101717,999,130,-.2519149E-3,-.10898E-3,0',
     'HULIANWANG DIGUI-259,2026-290A,2026-12-22T11:27:09.757728,13.56546104,.00124998,49.9984,45.8145,254.0795,105.8711,0,U,101741,999,20,-.160411E-6,-.134E-5,0',
     'CENTISPACE-7 01,2026-291A,2026-12-22T23:23:41.910432,13.88872233,.00123548,55.0864,322.2524,288.3616,71.6002,0,U,101751,999,17,.13183484E-4,-.127E-5,0',
@@ -73,10 +79,10 @@ const TOPIC: Record<string, string[]> = { telescope: ['Another Starship on the t
 export const space = (at = NIGHT): Answers => {
   const now = Date.parse(at.length > 16 ? at : `${at}:00Z`);
   return {
-    'll.thespacedevs.com': ({ pathname }) => {
+    'll.thespacedevs.com': ({ pathname, searchParams }) => {
       const at = (all: unknown[]) => ({ results: all.map((l) => ({ ...(l as object), net: new Date((l as { net: number | string }).net).toISOString() })) });
       if (pathname.includes('/upcoming/')) return at(coming(now));
-      if (pathname.includes('/previous/')) return at(flown());
+      if (pathname.includes('/previous/')) return at(flown(searchParams.get('mode') === 'normal'));
       return { results: [{ name: 'Somebody Else', agency: { abbrev: 'ESA' }, last_flight: '2026-10-01T10:00:00Z' }, { name: 'Somebody', agency: { abbrev: 'NASA' }, last_flight: '2026-07-14T10:00:00Z' }, { name: 'A Doll', type: { name: 'Non-Human' } }] };
     },
     'celestrak.org': ({ searchParams }) => {

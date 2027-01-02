@@ -200,8 +200,8 @@ test.describe('what goes around the earth', () => {
     await it.getByRole('radio', { name: 'Hubble' }).check();
     await expect(it.locator('.figures')).toContainText('94 minutes');
     await it.getByRole('radio', { name: 'The new ones' }).check();
-    // By the launch that took them up there. The numbers are the catalogue's.
-    await expect(it.getByLabel('Launch').locator('option')).toHaveText(['A Small One (2 objects)', 'A Dozen (one object)', 'A Parcel (one object)']);
+    // By the launch that took them up there, also if that was before the last few. The numbers are the catalogue's.
+    await expect(it.getByLabel('Launch').locator('option')).toHaveText(['A Small One (2 objects)', 'A Dozen (one object)', 'A Parcel (one object)', 'An Older One (one object)']);
     await it.getByLabel('Follow').selectOption('CENTISPACE-7 02');
     await expect(it.getByText('CENTISPACE-7 02 is number 101752 in the catalogue.')).toBeVisible();
     // With only one of them, there is nothing to choose.

@@ -147,6 +147,13 @@ export const coming = (): Promise<Kept<Launch[]>> => list('upcoming/?limit=12&mo
 /** The last ten. */
 export const flown = (): Promise<Kept<Launch[]>> => list('previous/?limit=10&mode=detailed', 'flown', 45);
 
+/** As much as it takes to find out which of them has taken up what, see `whose.ts`. */
+export type Flight = Pick<Launch, 'id' | 'name' | 'net' | 'status' | 'lat' | 'lon' | 'number'>;
+export const flight = ({ id, name, net, status, lat, lon, number }: Launch): Flight => ({ id, name, net, status, lat, lon, ...(number && { number }) });
+/** The last forty, and that is a good month of them. Without boosters and films, because nobody looks at those here, and it is a long answer anyway. */
+export const lately = (): Promise<Kept<Flight[]>> =>
+  sparing('launches lately 1', 6 * 60, async () => (await ask<{ results: Theirs[] }>(`${HOST}previous/?limit=40&mode=normal`, 20)).results.map((l) => flight(tidy(l))));
+
 /** When somebody in here first heard that a countdown had been stopped, and for which start that was. */
 const stopped = new Map<string, { net: number; at: number }>();
 /**

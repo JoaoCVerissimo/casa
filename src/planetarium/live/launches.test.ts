@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ahead, counted, good, type Launch, next, quiet, span, type Theirs, tidy } from './launches';
+import { ahead, counted, flight, good, type Launch, next, quiet, span, type Theirs, tidy } from './launches';
 import { tidy as stories, universal } from './news';
 
 const starlink: Theirs = {
@@ -34,6 +34,14 @@ it('gets by with almost nothing', () => {
   expect(l).toMatchObject({ name: 'Nobody says what it is', rocket: 'Long March 2C', who: '', sure: 'day', status: 'open', pad: '', boosters: [], steps: [], live: false });
   expect(l.kind ?? l.orbit ?? l.film ?? l.link ?? l.number).toBeUndefined();
   for (const net_precision of [{ abbrev: 'M' }, { abbrev: 'Q1' }, { abbrev: 'Y' }]) expect(tidy({ ...starlink, net_precision }).sure).toBe('later');
+});
+it('keeps only a few words about what has flown in the last month', () => {
+  // The long list comes without boosters, steps and films.
+  const { timeline: _, vid_urls: __, ...rest } = starlink;
+  const l = tidy({ ...rest, status: { id: 3 }, launch_designator: '2026-297', rocket: { configuration: { name: 'Falcon 9 Block 5' } } });
+  expect(l).toMatchObject({ boosters: [], steps: [] });
+  expect(flight(l)).toEqual({ id: 'a', name: 'Starlink Group 15-21', net: Date.parse('2026-12-23T23:08:47Z'), status: 'worked', lat: 34.632, lon: -120.611, number: '2026-297' });
+  expect('number' in flight({ ...l, number: undefined } as unknown as Launch)).toBe(false);
 });
 it('counts in seconds', () => {
   expect(['-PT38M', 'PT8M21S', 'PT1H1M55S', 'P0D', '-PT3S', 'P1DT2H', '-P0D'].map(span)).toEqual([-2280, 501, 3715, 0, -3, 93600, 0]);
