@@ -44,8 +44,14 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
     fill(says);
     show();
   });
-  const voice = tick('My voice as well', my.voice, (on) => (my.voice = on));
-  const sound = tick('With sound', my.sound, (on) => (my.sound = on));
+  const voice = tick('My voice as well', my.voice, (on) => {
+    my.voice = on;
+    show();
+  });
+  const sound = tick('With sound', my.sound, (on) => {
+    my.sound = on;
+    show();
+  });
   const count = tick('Count to three first', my.count, (on) => (my.count = on));
   const side = choice<'user' | 'environment'>('Which camera', [['user', 'Towards me'], ['environment', 'Away from me']], my.side, (v) => (my.side = v), true);
   /** Browsers only say what the devices are called once somebody has allowed one of them. */
@@ -96,7 +102,8 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
     sound.el.hidden = my.what !== 'camera';
     side.el.hidden = my.what !== 'camera' || DEVICE === 'computer';
     cameras.el.hidden = my.what !== 'camera' || DEVICE !== 'computer' || !cameras.many;
-    microphones.el.hidden = !microphones.many;
+    // Nobody has to pick a microphone that stays off.
+    microphones.el.hidden = !microphones.many || !{ screen: my.voice, camera: my.sound, voice: true }[my.what];
     fill(cannot, why);
     cannot.hidden = !why;
     go.hidden = !idle || !!why;
