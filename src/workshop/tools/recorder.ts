@@ -1,4 +1,5 @@
 import { carry, type Desk, type Hand } from '../desk';
+import { Awake } from '../../casa/awake';
 import { choice, field, fill, h, key, tick } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import { twice } from '../../casa/twice';
@@ -33,7 +34,7 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
   let recorder: MediaRecorder | null = null;
   let watch = new Watch();
   let tick_ = 0;
-  let lock: WakeLockSentinel | null = null;
+  const awake = new Awake();
   /** Recordings that nobody has saved yet. */
   const loose = new Set<object>();
 
@@ -207,7 +208,7 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
       const type = formatFor(kind, steady, (t) => MediaRecorder.isTypeSupported(t));
       const stream = new MediaStream([picture, track].filter((t) => t !== null));
       record(new MediaRecorder(stream, { ...(type && { mimeType: type }), ...(picture && { videoBitsPerSecond: bitsFor(width, height) }), audioBitsPerSecond: 160_000 }), kind, mine);
-      void navigator.wakeLock?.request('screen').then((it) => (mine === turn && live() ? (lock = it) : void it.release())).catch(() => {});
+      awake.on = true;
     } catch (e) {
       // Somebody has pressed “Never mind”, or left.
       if (mine !== turn) return;
@@ -277,8 +278,8 @@ export function mount({ body, tell }: Desk<RecorderNews>): Hand {
     streams = [];
     screen.srcObject = null;
     void sounds?.close().catch(() => {});
-    void lock?.release().catch(() => {});
-    sounds = ear = lock = recorder = null;
+    awake.on = false;
+    sounds = ear = recorder = null;
     fill(quiet);
     fill(number);
   }

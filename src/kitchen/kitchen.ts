@@ -73,7 +73,7 @@ export class Kitchen {
   }
 
   private lamps(): void {
-    const { scene, stage, small } = this;
+    const { scene, small } = this;
     for (const { x, y, z, r } of LAMPS) {
       const dome: [number, number][] = [[1.02, -0.015], [1, 0], [0.96, 0.1], [0.84, 0.28], [0.62, 0.45], [0.4, 0.56], [0.25, 0.68]].map(([a, b]) => [a! * r, b! * r]);
       const out = new THREE.Mesh(turned(dome, small ? 28 : 48), this.shade);

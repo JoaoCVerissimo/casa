@@ -3,6 +3,11 @@ export class Awake {
   private lock: WakeLockSentinel | null = null;
   private wanted = false;
 
+  /** Whether this browser can do that at all. */
+  static get possible(): boolean {
+    return 'wakeLock' in navigator;
+  }
+
   constructor() {
     // Whoever looks at something else for a moment gets it back. The browser has let go of it by then.
     document.addEventListener('visibilitychange', () => !document.hidden && this.wanted && void this.ask());

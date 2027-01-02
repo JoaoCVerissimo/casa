@@ -12,7 +12,6 @@ const box = plan.box.bind(plan);
 const part = plan.part.bind(plan);
 const piece = plan.piece.bind(plan);
 type Some = Parameters<typeof box>[2];
-const ALL = 'xXyYzZ';
 
 /** Lime, which has seen a lot of smoke. */
 export const LIME: Skin = { colour: '#d6c29a', grain: 'mottled', depth: 0.07, gloss: 0 };

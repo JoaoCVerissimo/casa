@@ -2,6 +2,7 @@
  * Cooking along: one step at a time, as large as it goes, with what one needs for it. It takes all of the window, because
  * somebody looks at it from two steps away and touches it with an elbow. The screen stays on for as long as it is open.
  */
+import { Awake } from '../../casa/awake';
 import { calmly, h, key, swiped } from '../../casa/dom';
 import { keep } from '../../casa/keep';
 import type { Recipe } from '../recipes/recipe';
@@ -9,7 +10,6 @@ import { heading } from '../sums/gather';
 import { read } from '../sums/read';
 import { needs } from '../sums/times';
 import { say, type Way } from '../sums/write';
-import { awake, canStay } from '../timers/awake';
 import { open as unlock, settle } from '../timers/bell';
 import { timed } from './bits';
 import { row } from './row';
@@ -29,6 +29,8 @@ export class Cook {
   private recipe?: Recipe;
   private at = 0;
   private serves = 1;
+  /** Nobody wants to touch a phone with dough on their fingers. */
+  private awake = new Awake();
   private way: Way = 'as';
 
   constructor(private left: () => void) {
@@ -38,7 +40,7 @@ export class Cook {
     this.el = h('dialog', { class: 'sheet', 'data-kitchen-cook': '', 'aria-label': 'Cooking along' },
       h('header', null, this.head, key('Done', () => this.el.close(), true)), page, this.timers.el, h('footer', null, this.back, this.on));
     this.el.addEventListener('close', () => {
-      awake('cook', false);
+      this.awake.on = false;
       settle();
       this.left();
     });
@@ -61,7 +63,7 @@ export class Cook {
     if (!this.el.isConnected) document.querySelector('.casa')!.append(this.el);
     unlock();
     this.el.showModal();
-    awake('cook', true);
+    this.awake.on = true;
     settle();
     this.show();
   }
@@ -97,4 +99,4 @@ export class Cook {
   }
 }
 /** What to say about the screen, before somebody puts the phone next to the stove. */
-export const STAYS = (): string => (canStay() ? 'The screen stays on for as long as you cook.' : 'This browser can’t keep the screen on. You may have to tell your phone to.');
+export const STAYS = (): string => (Awake.possible ? 'The screen stays on for as long as you cook.' : 'This browser can’t keep the screen on. You may have to tell your phone to.');
