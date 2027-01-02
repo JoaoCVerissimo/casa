@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lettersFor } from '../../casa/dom';
 import { Picture, Spring, type Gadget } from '../../casa/gadget';
 import { Parts } from '../../casa/parts';
 import { bent, cushion, ring, rod, turned } from '../../casa/shapes';
@@ -10,6 +11,8 @@ export type ScanNews = { share?: number | null };
 /** Where the post stands, how high it is, and how large the glass. */
 const [POST, UP, LENS] = [[-0.072, -0.05], 0.212, 0.05] as const;
 const SERIF = '"EB Garamond Variable", Garamond, Georgia, serif';
+/** What is on the page, as far as the glass shows it: the words, how far down, and how large. A lens makes its middle the largest. */
+const SEEN = [['a page is', 0.3, 0.86], ['only ink', 0.55, 1.06], ['and light', 0.79, 0.86]] as const;
 
 /** A page of a book. Nobody can read it from where they stand, so it only has lines. */
 function leaf(g: CanvasRenderingContext2D, w: number, h: number): void {
@@ -38,8 +41,7 @@ function larger(g: CanvasRenderingContext2D, w: number): void {
   g.fillStyle = '#2c1d10';
   g.textAlign = 'center';
   g.font = `500 ${w * 0.235}px ${SERIF}`;
-  // A lens makes what is in its middle the largest.
-  for (const [line, y, size] of [['a page is', 0.3, 0.86], ['only ink', 0.55, 1.06], ['and light', 0.79, 0.86]] as const) {
+  for (const [line, y, size] of SEEN) {
     g.save();
     g.translate(w / 2, w * y);
     g.scale(size, size);
@@ -83,7 +85,7 @@ export function scan(): Gadget<ScanNews> {
   head.add(lens);
   arm.add(head);
   group.add(arm);
-  void document.fonts.load(`500 40px ${SERIF}`).then(() => seen.draw(larger));
+  void lettersFor(`500 40px ${SERIF}`, SEEN.map(([line]) => line).join('')).then(() => seen.draw(larger));
 
   const swing = new Spring(46, 9);
   const nod = new Spring(60, 10);
