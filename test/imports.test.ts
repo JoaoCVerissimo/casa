@@ -58,3 +58,10 @@ it('never lets a page glide without asking whether that is fine', () => {
   const glides = files.filter((f) => readFileSync(f, 'utf8').split('\n').some((line) => /['"]smooth['"]/.test(line) && !/calmly\(\)|casa\.still/.test(line)));
   expect(glides.map((f) => relative(root, f))).toEqual([]);
 });
+
+// `keep()` tells other windows about a change, but not a second copy in the same one. That would go on believing what it read at the beginning.
+it('keeps everything in one place only', () => {
+  const all = files.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\bkeep(?:<.+?>)?\('([\w-]+)',.*?(?:, '(\w+)')?\);$/gm)].map(([, name, room = 'workshop']) => `${room}:${name}`));
+  expect(all.filter((it, i) => all.indexOf(it) !== i)).toEqual([]);
+  expect(all.length).toBeGreaterThan(30);
+});

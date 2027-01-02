@@ -2,18 +2,14 @@ import { keep, whenever } from '../../casa/keep';
 import { sound } from '../sounds';
 import { Heard } from '../../casa/heard';
 import { DEALS } from './deals';
+import { ofDay, type Short } from './kept';
 import { best, called, deal, hint, may, open, play, taken, won, type Move, type Spot, type Table } from './rules';
 import { dayOf, dealOfDay, written } from './today';
-
-/** A move as three short words, so that a whole game fits into what a browser remembers. */
-type Short = [from: Spot, to: Spot, many: number];
 
 /** A game of patience. The table, the sheet and the keyboard all look at this one. */
 export class Patience extends Heard {
   private kept = keep('patience', { seed: 0, draw: 1 as 1 | 3, moves: [] as Short[], won: 0, next: 1 as 1 | 3 }, 'games');
-  /** The same cards for everybody. The other game waits as long as somebody plays that one. */
-  private ofDay = keep('patience-today', { day: '', moves: [] as Short[] }, 'games');
-  /** The day whose cards are on the table, or nothing if these are any others. */
+  /** The day whose cards are on the table, or nothing if these are any others. Those are the same for everybody, and the other game waits meanwhile. */
   day = '';
   /** Every table there has been, so that anything can be taken back. */
   private past: Table[] = [];
@@ -33,7 +29,7 @@ export class Patience extends Heard {
     else this.deal();
     // Somebody has gone on with it in another window, or on another device.
     const again = () => {
-      if (this.day) this.day = this.ofDay.day;
+      if (this.day) this.day = ofDay.day;
       this.lay();
       this.calm();
       this.news = '';
@@ -44,7 +40,7 @@ export class Patience extends Heard {
   }
 
   private get slot(): { moves: Short[] } {
-    return this.day ? this.ofDay : this.kept;
+    return this.day ? ofDay : this.kept;
   }
   /** Puts everything where somebody has left it. */
   private lay(): void {
@@ -63,7 +59,7 @@ export class Patience extends Heard {
     const day = today ? dayOf(Date.now()) : '';
     if (day === this.day) return;
     this.day = day;
-    if (day && this.ofDay.day !== day) Object.assign(this.ofDay, { day, moves: [] });
+    if (day && ofDay.day !== day) Object.assign(ofDay, { day, moves: [] });
     this.lay();
     this.calm();
     this.news = '';
@@ -111,7 +107,7 @@ export class Patience extends Heard {
   fresh(): void {
     if (this.day) {
       // The cards of the day are still the same.
-      this.ofDay.moves = [];
+      ofDay.moves = [];
       this.lay();
     } else this.deal();
     this.calm();
