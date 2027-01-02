@@ -286,7 +286,7 @@ So neither of them is enough on its own. Real pages are worse than mine: they ar
 
 **How sure it is** comes from Tesseract, for each word. Below 80 of 100 a word gets underlined, and the sheet leads from one to the next. Whoever changes a word has taken care of it. A line below 35 is a stain or a drawing, and it stays out, but the sheet says how many there were. It can also be quite sure and wrong, and the sheet says that as well.
 
-**Two hundred pages** go one after the other. While one is being read, the next one gets drawn, and nobody keeps more than these two. Whoever stops keeps what has been read until then. Stopping ends the worker, and that gives all of its memory back.
+**Two hundred pages** go one after the other. While one is being read, the next one gets drawn, and nobody keeps more than these two. Whoever stops keeps what has been read until then. Stopping ends the worker, and that gives all of its memory back. I have read twenty-four pages in one go, and from the sixth one on Tesseract had 36 MB and did not ask for more. I have not read two hundred.
 
 ## QR codes
 
