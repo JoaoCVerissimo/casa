@@ -18,6 +18,8 @@ export interface Wish {
   dumbbells: boolean;
   /** Without it there are no jumps, and nothing that is rough on loose joints. */
   impact: boolean;
+  /** Not if they need a rest. Then there is nothing to hold and nothing to lean on with them, and nothing that jumps either. */
+  hands?: boolean;
 }
 
 /** What it remembers from before: how often this zone was done, and what to do instead of what. */
@@ -53,6 +55,8 @@ export interface Step {
   /** What to do, or what comes next. */
   id: Id;
   side?: 'left' | 'right';
+  /** The second half of something that goes the other way round by then. */
+  back?: true;
   /** Where in the workout it is. Counted from 0. */
   block?: number;
   round?: number;
@@ -113,19 +117,31 @@ const COOL: Record<Zone, readonly Id[]> = {
   pull: ['child', 'arm-across', 'side-bend', 'forward-fold', 'cat-cow'],
   legs: ['hip-stretch', 'figure-four', 'thigh-stretch', 'forward-fold', 'child', 'side-bend', 'cat-cow'],
 };
+/** Most of those pull with the hands, or lean on them. These do neither. */
+const COOL_HANDS: Record<Zone, readonly Id[]> = {
+  push: ['wall-chest-stretch', 'shell', 'open-book', 'side-bend'],
+  pull: ['shell', 'open-book', 'side-bend', 'wall-chest-stretch'],
+  legs: ['calf-stretch', 'open-book', 'shell', 'side-bend'],
+};
+
+/** Whoever spares their hands has no use for dumbbells, and does not jump, because whoever falls lands on them. */
+const gently = (wish: Wish): Wish => (wish.hands === false ? { ...wish, dumbbells: false, impact: false } : wish);
 
 /** Whether somebody with this wish can do it. */
-export const suits = (id: Id, { dumbbells, impact }: { dumbbells: boolean; impact: boolean }): boolean => {
+export const suits = (id: Id, { dumbbells, impact, hands }: Omit<Wish, 'zone' | 'minutes'>): boolean => {
   const it = exercise(id);
-  return (dumbbells || !it.needs?.includes('dumbbells')) && (impact || !(it.impact || it.rough));
+  return (dumbbells || !it.needs?.includes('dumbbells')) && (impact || !(it.impact || it.rough)) && (hands !== false || !!it.hands);
 };
 
 /** The muscle an exercise is about. */
 export const main = (id: Id): Muscle => exercise(id).works[0]!;
 
 /** What the coach would choose from for a part of the body, best first, and what else would do. */
-const lists = (group: Group, wish: Wish): [best: Id[], spare: Id[]] => {
+const lists = (group: Group, asked: Wish): [best: Id[], spare: Id[]] => {
   const it = BEST[group];
+  const wish = gently(asked);
+  const { best = [], spare = [] } = it.hands ?? {};
+  if (wish.hands === false) return [best, spare].map((all) => all.filter((id) => suits(id, wish))) as [Id[], Id[]];
   const order = (!wish.impact && it.easy) || it;
   // Whoever has just done squats should not get their breath back with something that is for the thighs again.
   const good = (id: Id) => suits(id, wish) && !(group === 'pulse' && wish.zone === 'legs' && main(id) === 'quads');
@@ -197,14 +213,23 @@ const share = (ids: readonly Id[], seconds: number, each: number, wish: Wish, la
   return chosen.map((id, i) => ({ id, seconds: long + (i < seconds - long * chosen.length ? 1 : 0) }));
 };
 
-export function plan(wish: Wish, habits: Habits = {}): Plan {
+/** Before and after the work: one step, or two if something has to change halfway. Nobody can look at a clock while they stretch. */
+function halves(phase: 'warm' | 'cool', { id, seconds }: { id: Id; seconds: number }): Step[] {
+  const { sides, turns } = exercise(id);
+  const [first, second]: Step[] = [{ phase, seconds: Math.ceil(seconds / 2), id }, { phase, seconds: Math.floor(seconds / 2), id }];
+  if (sides) return [{ ...first!, side: 'left' }, { ...second!, side: 'right' }];
+  return turns ? [first!, { ...second!, back: true }] : [{ phase, seconds, id }];
+}
+
+export function plan(asked: Wish, habits: Habits = {}): Plan {
+  const wish = gently(asked);
   const minutes = Math.min(MINUTES.most, Math.max(MINUTES.least, Math.round(wish.minutes / MINUTES.step) * MINUTES.step));
   const shape = SHAPES[minutes]!;
   const picks = pick(wish, shape.picks, habits);
   const blocks = circles(picks).map((b) => ({ picks: b, rounds: shape.rounds }));
   const warmUps = WARM[wish.zone].filter((id) => !picks.some((p) => p.id === id));
   const warm = share(warmUps, shape.warm, shape.warm > 200 ? 45 : 30, wish);
-  const cool = share(COOL[wish.zone], shape.cool, shape.cool > 200 ? 45 : 30, wish, 'breathing');
+  const cool = share((wish.hands === false ? COOL_HANDS : COOL)[wish.zone], shape.cool, shape.cool > 200 ? 45 : 30, wish, 'breathing');
 
   const sets = picks.length * shape.rounds;
   const twice = picks.filter((p) => exercise(p.id).sides).length * shape.rounds;
@@ -222,7 +247,7 @@ export function plan(wish: Wish, habits: Habits = {}): Plan {
   const rest = Math.floor(spare / rests);
 
   const steps: Step[] = [{ phase: 'ready', seconds: READY, id: warm[0]!.id }];
-  for (const { id, seconds } of warm) steps.push({ phase: 'warm', seconds, id });
+  for (const it of warm) steps.push(...halves('warm', it));
   // Seconds that cannot be shared out evenly go to the first rest, where there are things to be fetched.
   let extra = spare - rest * rests;
   blocks.forEach((block, b) => {
@@ -237,10 +262,7 @@ export function plan(wish: Wish, habits: Habits = {}): Plan {
     }
   });
   if (cool.length) steps.push({ phase: 'rest', seconds: rest, id: cool[0]!.id });
-  for (const { id, seconds } of cool) {
-    if (exercise(id).sides) steps.push({ phase: 'cool', seconds: Math.ceil(seconds / 2), id, side: 'left' }, { phase: 'cool', seconds: Math.floor(seconds / 2), id, side: 'right' });
-    else steps.push({ phase: 'cool', seconds, id });
-  }
+  for (const it of cool) steps.push(...halves('cool', it));
   return { wish: { ...wish, minutes }, blocks, warm, cool, work, side, rest, steps };
 }
 

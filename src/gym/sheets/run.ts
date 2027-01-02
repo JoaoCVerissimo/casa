@@ -168,11 +168,12 @@ export class Run {
     const { clock } = this;
     if (!clock) return;
     this.count();
-    // Whoever has done more than half of it has done it.
-    if (how === 'skip' && clock.step.phase === 'work' && clock.left < clock.step.seconds / 2) this.worked.add(clock.index);
     // Before the clock moves, because a browser may take its time to stop talking.
     hush();
+    const { id, phase } = clock.step;
     clock[how]();
+    // Whoever leaves something out leaves out the other side of it as well. What was left out never counts, however much of it was done.
+    if (how === 'skip') while (!clock.over && clock.step.id === id && clock.step.phase === phase) clock.skip();
     this.step = clock.over ? clock.steps.length : clock.index;
     if (clock.over) return this.finish();
     // From where the step begins, so that it is heard as well.
@@ -233,7 +234,7 @@ export class Run {
 
   /** Something else begins. */
   private turn(step: Step, first: boolean): void {
-    const { id, phase, side } = step;
+    const { id, phase, side, back } = step;
     const it = exercise(id);
     const before = this.clock!.steps[this.shown - 1];
     const other = phase !== 'rest' && before?.id === id && before.phase === phase;
@@ -243,23 +244,25 @@ export class Run {
     this.el.closest<HTMLElement>('.sheet')!.dataset.phase = phase;
     const waits = phase === 'ready' || phase === 'rest';
     this.before.textContent = [
-      phase === 'ready' ? 'First' : phase === 'rest' ? 'Next' : side ? SIDES[side] : '',
+      phase === 'ready' ? 'First' : phase === 'rest' ? 'Next' : side ? SIDES[side] : back ? 'The other way round' : '',
       waits && with_ && `with ${with_}`,
       kg && heavy(id, kg),
       phase === 'rest' && next?.side && `${SIDES[next.side].toLowerCase()} first`,
     ].filter(Boolean).join(', ');
     this.name.textContent = it.name;
-    fill(this.tips, phase === 'ready' && this.shopping(), how(id, !this.plan.wish.impact));
+    fill(this.tips, phase === 'ready' && this.shopping(), how(id, this.plan.wish));
     const towards = side ?? next?.side;
-    this.tell({ show: id, side: towards });
+    this.tell({ show: id, side: towards, back });
     if (alone()) {
       if (!this.figure) this.tips.before(h('div', { class: 'drawn' }, (this.figure = new Inked(id, 300, 230)).el));
-      this.figure.show(id, otherWay(id, towards));
+      this.figure.show(id, otherWay(id, towards), back);
       this.figure.play();
     }
-    const said = phase === 'ready' ? `Get ready. First: ${it.name}.` : phase === 'rest' ? `Rest. Next: ${it.name}.` : other ? 'Other side.' : phase === 'work' ? (first ? it.name : '') : `${it.name}.`;
-    this.news.textContent = said || `${it.name}, ${step.seconds} seconds`;
-    if (said) say(said);
+    const which = side ? `, ${SIDES[side].toLowerCase()}` : back ? ', the other way round' : '';
+    training.now = phase === 'ready' ? `Get ready. First: ${it.name}.` : phase === 'rest' ? `Rest. Next: ${it.name}${next?.side ? `, ${SIDES[next.side].toLowerCase()} first` : ''}.` : `${it.name}${which}.`;
+    // Once more when it begins, because a rest is long enough to forget it. But only the name, there is no time to listen to more.
+    say(!other ? training.now : back ? 'The other way round.' : 'Other side.');
+    this.news.textContent = waits ? training.now : `${it.name}${which}, ${step.seconds} seconds`;
     if (!first) this.save();
   }
 
@@ -290,12 +293,15 @@ export class Run {
   private entry(): Entry {
     const { plan, worked } = this;
     const sets: Entry['sets'] = {};
-    // One side is half a set.
+    // One side is half a set, and half a set is none.
     for (const i of worked) {
       const { id, side } = plan.steps[i]!;
       sets[id] = (sets[id] ?? 0) + (side ? 0.5 : 1);
     }
-    for (const id of Object.keys(sets) as Id[]) sets[id] = Math.ceil(sets[id]!);
+    for (const id of Object.keys(sets) as Id[]) {
+      sets[id] = Math.floor(sets[id]!);
+      if (!sets[id]) delete sets[id];
+    }
     return { at: new Date().toISOString(), zone: plan.wish.zone, minutes: Math.max(1, Math.round(this.ran / 60)), planned: plan.wish.minutes, sets };
   }
 

@@ -149,8 +149,12 @@ How well the house runs on somebody’s phone is something I can’t find out, b
 - **Nobody trains the same muscle twice in a row.** It would still be tired, and the second exercise would bring less. If the order cannot be changed so that it fits, a different exercise steps in, and for that there is `spare`.
 - **There is one exercise with jumps at most**, and none for whoever does not want any. The warm-up walks before it jumps.
 - **Whatever somebody swaps** gets replaced by something for the same muscles, and all of the above still counts.
+- **Whatever has a left and a right, or goes two ways round,** says when to change. The sides are two steps of the plan (`side`), and so are the two ways round (`turns` in `exercises.ts`, `back` in the plan), and the coach shows the one it is about. Only what goes one after the other, left, right, left, needs no such word.
+- **What somebody leaves out doesn't count.** It is not in the diary, however much of it was done, and its other side gets left out as well. One side without the other is half a set, and half a set is none.
 
 There are not many possible wishes, so `test/training.test.ts` simply goes through all of them, sixty workouts in a row and every single swap. If a new exercise breaks one of these rules, that is where it shows.
+
+**Easy on the hands** is a plan of its own, for hands and wrists that need a rest. Nothing in it puts weight on a palm, needs a grip or bends a wrist back, and nothing jumps, because whoever falls lands on the hands. An exercise only gets in if it has `hands`, a sentence that says what they do meanwhile, and `BEST` has a list of its own for every part of the body. What looks harmless on paper often isn't, a plank on straight arms for example, so nobody has to take the word of that list: `test/hands.test.ts` asks the coach. It looks at both hands at forty moments of every exercise, and sees whether they hold something, make a fist, bend, or lean on something without the elbow. The plan doesn't ask why somebody needs it, and the house only remembers that they do on the device they said it on, or in the trunk. Its address is `/gym/workout/#hands`.
 
 ## Sound
 

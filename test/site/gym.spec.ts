@@ -3,6 +3,7 @@ import { BEST, exercise, EXERCISES, type Id } from '../../src/gym/training/exerc
 import { plan, suits, type Plan, type Wish } from '../../src/gym/training/session';
 import { beeps, hear, listen, note, part } from './ear';
 import { expect, PATIENT, saves, test } from './kit';
+import { lips } from './voices';
 
 const sheet = (page: Page, id: string) => page.locator(`[data-gym=${id}]`);
 const name = (id: Id) => exercise(id).name;
@@ -63,6 +64,56 @@ test.describe('the plan for today', () => {
     // It remembers what somebody has said about themselves.
     await page.reload();
     await expect(it.locator('.sum')).not.toContainText('dumbbells');
+  });
+
+  test('goes easy on hands that need a rest', { tag: '@core' }, async ({ visit }) => {
+    const page = await visit('gym/workout/');
+    const it = sheet(page, 'workout');
+    const ids = Object.fromEntries(Object.entries(EXERCISES).map(([id, { name }]) => [name, id as Id]));
+    const everything = () => it.locator('.plan .who > span').allTextContents();
+    await expect(it.locator('.sum')).toContainText('6 exercises, 4 rounds.');
+    const usual = await everything();
+    await it.getByRole('radio', { name: 'Easy on the hands' }).check();
+    await expect(it).toContainText('Nothing in here puts weight on the palms');
+    // Nobody gets asked about dumbbells and jumps, because there are none.
+    for (const what of ['Dumbbells', 'Impact']) await expect(it.locator(`fieldset:has-text("${what}")`).last()).toBeHidden();
+    for (const minutes of ['10', '60']) {
+      await it.getByLabel('How long do you have?').fill(minutes);
+      for (const zone of ['Push', 'Pull', 'Legs']) {
+        await it.locator('.zones label', { hasText: zone }).click();
+        await expect(it.locator('.sum')).not.toContainText('dumbbells');
+        const all = await everything();
+        expect(all.length).toBeGreaterThan(4);
+        for (const one of all) expect(exercise(ids[one]!).hands, `${zone}, ${minutes} minutes: ${one}`).toBeTruthy();
+      }
+    }
+    // Every one of them says what the hands do, and so does whatever could be done instead.
+    const row = it.locator('h3:has-text("First circle") + ol .move').first();
+    await row.locator('h4 button').click();
+    await expect(row).toContainText(`Hands: ${exercise(ids[(await row.locator('.who > span').textContent())!]!).hands}`);
+    await row.locator('.others button').first().click();
+    await expect(it.locator('.move.open')).toContainText('Hands: ');
+    // It stays like that until somebody says otherwise, and then everything is as it was.
+    await page.reload();
+    await expect(it.getByRole('radio', { name: 'Easy on the hands' })).toBeChecked();
+    await expect(it).toContainText('Nothing in here puts weight on the palms');
+    await it.getByRole('radio', { name: 'The usual' }).check();
+    await expect(it.getByText('Nothing in here puts weight on the palms')).toBeHidden();
+    await it.getByLabel('How long do you have?').fill('30');
+    await it.locator('.zones label', { hasText: 'Push' }).click();
+    expect(await everything()).toEqual(usual);
+  });
+
+  test('has an address for hands that need a rest', async ({ visit, page }) => {
+    await visit('gym/workout/', { hash: 'hands' });
+    const it = sheet(page, 'workout');
+    await expect(it.getByRole('radio', { name: 'Easy on the hands' })).toBeChecked();
+    await expect(it.locator('.zones label', { hasText: 'Push' })).toBeVisible();
+    // Whoever goes back to the usual one has not come for that any more.
+    await it.getByRole('radio', { name: 'The usual' }).check();
+    expect(new URL(page.url()).hash).toBe('');
+    await page.evaluate(() => void (location.hash = 'hands'));
+    await expect(it.getByRole('radio', { name: 'Easy on the hands' })).toBeChecked();
   });
 
   test.describe(() => {
@@ -240,6 +291,103 @@ test.describe('a workout', () => {
     expect(beeps(await hear(page, 2.5))).toHaveLength(0);
   });
 
+  const wish: Wish = { zone: 'pull', minutes: 20, dumbbells: true, impact: false };
+  const said = (page: Page) => page.evaluate(() => window.lips.said);
+  const voice = (page: Page) => sheet(page, 'workout').getByLabel('Say what to do');
+  /** The first set that has two sides, and the rest before it. */
+  const sided = ({ steps }: Plan) => steps.findIndex((s) => s.phase === 'work' && s.side === 'left');
+
+  test('has a voice that only ever names what there is to do', async ({ visit, page }) => {
+    await lips(page);
+    const it = await halfway(page, wish, (p) => begins(p, sided(p) - 1) + 1);
+    const at = sided(it);
+    const one = name(it.steps[at]!.id);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    // Nobody trains yet, so there is no exercise to talk about, not even as an example.
+    await voice(page).check();
+    await expect.poll(() => said(page)).toEqual(['I will tell you what to do.']);
+    await voice(page).uncheck();
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run h3')).toHaveText(one);
+    await voice(page).check();
+    await expect.poll(() => said(page)).toEqual(['I will tell you what to do.', `Rest. Next: ${one}, left side first.`]);
+    // Once more as it begins, and then in the middle.
+    await gym.getByRole('button', { name: 'Skip' }).click();
+    await expect.poll(async () => (await said(page)).slice(2)).toEqual([`${one}, left side.`]);
+    expect((await said(page)).join(' ')).not.toMatch(/push-up/i);
+  });
+
+  test('says in the middle when it is time for the other side', async ({ visit, page }) => {
+    await lips(page);
+    await page.addInitScript(() => localStorage.setItem('gym:sound', JSON.stringify({ voice: true })));
+    const it = await halfway(page, wish, (p) => begins(p, sided(p) + 1) - 3);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run .now')).toContainText('Left side');
+    await expect(gym.locator('.run .now')).toContainText('Right side', { timeout: 8000 * PATIENT });
+    await expect(gym.locator('.run h3')).toHaveText(name(it.steps[sided(it)]!.id));
+    await expect.poll(async () => (await said(page)).at(-1)).toBe('Other side.');
+  });
+
+  test('says in the middle when it goes the other way round', async ({ visit, page }) => {
+    await lips(page);
+    await page.addInitScript(() => localStorage.setItem('gym:sound', JSON.stringify({ voice: true })));
+    const turns = (p: Plan) => p.steps.findIndex((s) => s.back);
+    const it = await halfway(page, { ...wish, zone: 'push' }, (p) => begins(p, turns(p)) - 3);
+    expect(name(it.steps[turns(it)]!.id)).toBe('Arm circles');
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run h3')).toHaveText('Arm circles');
+    await expect(gym.locator('.run .now')).not.toContainText('The other way round');
+    await expect(gym.locator('.run .now')).toContainText('The other way round', { timeout: 8000 * PATIENT });
+    await expect.poll(async () => (await said(page)).at(-1)).toBe('The other way round.');
+  });
+
+  test('does not write down what somebody has left out', async ({ visit, page }) => {
+    // The first two sets are done, and the third has only a few seconds left.
+    const third = (p: Plan) => p.steps.findIndex((s) => s.phase === 'work' && s.place === 2);
+    const before = (p: Plan) => p.steps.flatMap((s, i) => (s.phase === 'work' && i < third(p) ? [i] : []));
+    const it = await halfway(page, { ...wish, zone: 'push' }, (p) => begins(p, third(p) + 1) - 5, before);
+    const [one, two, three] = it.blocks[0]!.picks.map((p) => p.id);
+    expect([one, two, three].filter((id) => exercise(id!).sides)).toEqual([]);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run h3')).toHaveText(name(three!));
+    await gym.getByRole('button', { name: 'Skip' }).click();
+    await expect(gym.locator('.run .head')).toContainText('Rest');
+    await gym.getByRole('button', { name: 'Stop' }).click();
+    await gym.getByRole('button', { name: 'Write it down' }).click();
+    await expect(gym.locator('.after')).toContainText('2 sets');
+    const [entry] = await page.evaluate(() => JSON.parse(localStorage.getItem('gym:diary')!) as { sets: object }[]);
+    expect(entry!.sets).toEqual({ [one!]: 1, [two!]: 1 });
+  });
+
+  test('leaves out both sides of what somebody leaves out', async ({ visit, page }) => {
+    const it = await halfway(page, wish, (p) => begins(p, sided(p)) + 1);
+    const at = sided(it);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    await expect(gym.locator('.run .now')).toContainText('Left side');
+    await gym.getByRole('button', { name: 'Skip' }).click();
+    await expect(gym.locator('.run h3')).toHaveText(name(it.steps[at + 2]!.id));
+    await expect(gym.locator('.run .head')).toContainText('Rest');
+  });
+
+  test('says what the hands do, if they need a rest', async ({ visit, page }) => {
+    const it = await halfway(page, { ...wish, hands: false }, (p) => begins(p, sided(p)) + 1);
+    await visit('gym/workout/');
+    const gym = sheet(page, 'workout');
+    await gym.getByRole('button', { name: 'Go on' }).click();
+    const { id } = it.steps[sided(it)]!;
+    await expect(gym.locator('.run h3')).toHaveText(name(id));
+    await expect(gym.locator('.run .tips')).toContainText(`Hands: ${exercise(id).hands}`);
+  });
+
   test('gets written down when it is over', async ({ visit, page }) => {
     const wish: Wish = { zone: 'push', minutes: 15, dumbbells: true, impact: true };
     const it = await halfway(page, wish, (p) => begins(p, p.steps.length) - 6, (p) => p.steps.flatMap((s, i) => (s.phase === 'work' && i < p.steps.length - 1 ? [i] : [])));
@@ -313,6 +461,17 @@ test.describe('all exercises', () => {
       await expect(row.locator('.how li').first()).toBeVisible();
     }
     await expect(it.locator('.move.open')).toHaveCount(1);
+  });
+
+  test('can be only those that leave the hands alone', async ({ visit }) => {
+    const page = await visit('gym/exercises/');
+    const it = sheet(page, 'exercises');
+    await it.locator('fieldset:has-text("Hands")').last().getByRole('radio', { name: 'Without' }).check();
+    const fine = (Object.keys(EXERCISES) as Id[]).filter((id) => exercise(id).hands).map(name);
+    await expect(it).toContainText(`${fine.length} exercises.`);
+    expect((await it.locator('.move .who > span').allTextContents()).sort()).toEqual([...fine].sort());
+    await it.locator('.move h4 button').first().click();
+    await expect(it.locator('.move.open')).toContainText('Hands: ');
   });
 
   test('have an address each, even for somebody without dumbbells', async ({ visit }) => {

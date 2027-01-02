@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { MUSCLES, type Muscle } from '../src/gym/coach/body';
+import { mirrored, MUSCLES, PARTS, solve, type Muscle } from '../src/gym/coach/body';
+import { lengthOf, poseAt } from '../src/gym/coach/move';
 import { MOVES } from '../src/gym/coach/moves';
+import { WARM_UP } from '../src/gym/coach/moves/ends';
 import { BEST, every, exercise, EXERCISES, ZONES, type Group, type Id, type Zone } from '../src/gym/training/exercises';
 import { choices, instead, lasts, main, MINUTES, plan, suits, type Plan, type Wish } from '../src/gym/training/session';
 
 const minutes = Array.from({ length: (MINUTES.most - MINUTES.least) / MINUTES.step + 1 }, (_, i) => MINUTES.least + i * MINUTES.step);
-const wishes: Wish[] = (Object.keys(ZONES) as Zone[]).flatMap((zone) => minutes.flatMap((m) => [true, false].flatMap((dumbbells) => [true, false].map((impact) => ({ zone, minutes: m, dumbbells, impact })))));
-const name = (w: Wish) => `${w.zone} ${w.minutes} ${w.dumbbells ? 'loaded' : 'free'} ${w.impact ? 'hard' : 'soft'}`;
+const wishes: Wish[] = (Object.keys(ZONES) as Zone[]).flatMap((zone) => minutes.flatMap((m) => [
+  ...[true, false].flatMap((dumbbells) => [true, false].map((impact) => ({ zone, minutes: m, dumbbells, impact }))),
+  // Whoever spares their hands gets neither, and does not have to say so.
+  { zone, minutes: m, dumbbells: true, impact: true, hands: false },
+]));
+const name = (w: Wish) => (w.hands === false ? `${w.zone} ${w.minutes} without hands` : `${w.zone} ${w.minutes} ${w.dumbbells ? 'loaded' : 'free'} ${w.impact ? 'hard' : 'soft'}`);
 const GROUPS = Object.keys(BEST) as Group[];
 const ids = (it: Plan) => it.blocks.flatMap((b) => b.picks.map((p) => p.id));
 /** After this many workouts everything that takes turns has had one with everything else. */
@@ -44,7 +50,7 @@ describe('exercises', () => {
   });
   it('say so when a chair has to stand firm', () => {
     // Whoever only sits on it can use any chair.
-    const sits: Id[] = ['concentration-curl', 'towel-curl'];
+    const sits: Id[] = ['concentration-curl', 'towel-curl', 'table-press', 'table-lift'];
     for (const id of Object.keys(EXERCISES) as Id[]) {
       const { needs, how } = exercise(id);
       if (needs?.includes('chair') && !sits.includes(id)) expect(how.join(' '), id).toMatch(/can’t slide|against (the|a) wall|stands firm/);
@@ -68,9 +74,49 @@ describe('exercises', () => {
   });
 });
 
+describe('left and right', () => {
+  /** Whether both sides do the same at the same time, or the same one after the other. */
+  const even = (id: Id) => {
+    const move = MOVES[id];
+    const long = lengthOf(move);
+    return Array.from({ length: 16 }, (_, i) => (i / 16) * long).every((t) => {
+      const now = solve(poseAt(move, t));
+      // Who turns from one side to the other does it the other way round half of the time.
+      return [t, t + long / 2].some((other) => {
+        const then = solve(mirrored(poseAt(move, other)));
+        return PARTS.every((part) => now[part].at.distanceTo(then[part].at) < 0.12);
+      });
+    });
+  };
+  it('both get their turn in every exercise', () => {
+    const only = (Object.keys(EXERCISES) as Id[]).filter((id) => !even(id) && !exercise(id).sides && !MOVES[id].alternate);
+    // Here the feet or the hands go one after the other, and who begins does not matter.
+    expect(only).toEqual(['hamstring-walkout', 'inchworm']);
+  });
+  it('are not done twice by something that changes by itself', () => {
+    for (const id of Object.keys(EXERCISES) as Id[]) if (exercise(id).sides) expect(MOVES[id].alternate, id).toBeUndefined();
+  });
+  it('are spoken of wherever somebody has to change by themselves', () => {
+    for (const id of Object.keys(EXERCISES) as Id[]) if (MOVES[id].alternate && !WARM_UP[id]) expect(exercise(id).how.join(' '), id).toMatch(/change|then the other|march|one at a time|one pulls|to the other|other arm/i);
+  });
+});
+
 describe('a workout', () => {
   it('lasts exactly as long as it should', () => {
     for (const wish of wishes) expect(lasts(plan(wish).steps), name(wish)).toBe(wish.minutes * 60);
+  });
+  it('says when to change, for everything that has a left and a right or goes two ways round', () => {
+    everyPlan(({ steps }, _, says) => {
+      steps.forEach(({ id, side, back, phase, seconds }, i) => {
+        const { sides, turns } = exercise(id);
+        if (phase === 'ready' || phase === 'rest') return;
+        expect(!!side, `${says}: ${id}`).toBe(!!sides);
+        if (side === 'left') expect(steps[i + 1], `${says}: ${id}`).toMatchObject({ id, phase, side: 'right' });
+        if (turns && !back) expect(steps[i + 1], `${says}: ${id}`).toMatchObject({ id, phase, back: true });
+        // And nobody gets more of one than of the other.
+        if (side === 'left' || (turns && !back)) expect(Math.abs(seconds - steps[i + 1]!.seconds), `${says}: ${id}`).toBeLessThanOrEqual(1);
+      });
+    });
   });
   it('has time to rest, but not to fall asleep', () => {
     for (const wish of wishes) {
@@ -104,7 +150,8 @@ describe('a workout', () => {
   it('covers the whole zone', () => {
     for (const wish of wishes.filter((w) => w.minutes >= 45)) {
       const worked = new Set(plan(wish).blocks.flatMap((b) => b.picks.flatMap((p) => [...exercise(p.id).works, ...(exercise(p.id).helps ?? [])])));
-      for (const muscle of ZONES[wish.zone].muscles) expect(worked.has(muscle), `${name(wish)}: ${muscle}`).toBe(true);
+      // Nothing trains the lower arms that does not ask the hands for something.
+      for (const muscle of ZONES[wish.zone].muscles) expect(worked.has(muscle), `${name(wish)}: ${muscle}`).toBe(muscle !== 'forearms' || wish.hands !== false);
     }
   });
   it('remembers what to do instead', () => {
@@ -181,7 +228,7 @@ describe('a workout', () => {
   it('jumps once at most, and never on legs that have just been squatting', () => {
     everyPlan((it, wish, says) => {
       const jumps = ids(it).filter((id) => exercise(id).impact);
-      expect(jumps.length, `${says}: ${jumps.join(', ')}`).toBeLessThanOrEqual(wish.impact ? 1 : 0);
+      expect(jumps.length, `${says}: ${jumps.join(', ')}`).toBeLessThanOrEqual(wish.impact && wish.hands !== false ? 1 : 0);
       const breath = it.blocks.flatMap((b) => b.picks).find((p) => p.group === 'pulse');
       if (wish.zone === 'legs' && breath) expect(main(breath.id), says).not.toBe('quads');
     });

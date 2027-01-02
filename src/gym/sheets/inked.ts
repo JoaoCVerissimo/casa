@@ -24,7 +24,7 @@ export const alone = (): boolean => !document.documentElement.classList.contains
 const PEAKS: Partial<Record<Id, number>> = {
   'knee-push-up': 1.9, 'close-knee-push-up': 1.9, 'explosive-push-up': 1.56, 'slide-out': 1.75,
   'jump-squat': 0, 'reverse-lunge': 1.6, 'jumping-lunge': 0, swing: 0.64,
-  'jumping-jacks': 0.5, 'arm-circles': 1.2, inchworm: 2.7, 'lunge-and-turn': 2.4,
+  'jumping-jacks': 0.5, 'arm-circles': 1.2, inchworm: 2.7, 'lunge-and-turn': 2.4, 'elbow-bird-dog': 1.7,
 };
 export function peak(id: Id): number {
   const first = MOVES[id].steps[0]!;
@@ -55,6 +55,8 @@ export class Inked {
   private work: Partial<Record<Muscle, number>> = {};
   private look!: ReturnType<typeof framed>;
   private time = 0;
+  /** From the end to the beginning. */
+  private back = false;
   /** Until when it moves, in its own time. */
   private until = 0;
 
@@ -67,8 +69,9 @@ export class Inked {
     this.show(id);
   }
 
-  show(id: Id, mirrored = false): void {
+  show(id: Id, mirrored = false, back = false): void {
     this.id = id;
+    this.back = back;
     this.move = MOVES[id];
     this.work = workOf(id);
     this.look = framed(this.move, this.wide, this.high);
@@ -92,7 +95,7 @@ export class Inked {
     if (el.width !== w || el.height !== h) [el.width, el.height] = [w, h];
     pen.setTransform(dense, 0, 0, dense, 0, 0);
     pen.clearRect(0, 0, wide, high);
-    draw(pen, bodyAt(this.move, this.time), look, this.work, this.move.props, this.inks);
+    draw(pen, bodyAt(this.move, this.back ? -this.time : this.time), look, this.work, this.move.props, this.inks);
   }
 
   /** Does it from now on, or only a few times. */

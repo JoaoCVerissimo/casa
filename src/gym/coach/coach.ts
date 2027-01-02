@@ -15,6 +15,8 @@ export interface Task {
   work?: Partial<Record<Muscle, number>>;
   /** The other way round. */
   mirrored?: boolean;
+  /** From the end to the beginning. */
+  back?: boolean;
 }
 
 /** Whoever stands on the mat: knows what to do, and gets from one exercise to the next. */
@@ -61,8 +63,8 @@ export class Coach {
   }
 
   private now(): Body {
-    const { move, mirrored: other } = this.task;
-    const pose = poseAt(move, this.time);
+    const { move, mirrored: other, back } = this.task;
+    const pose = poseAt(move, back ? -this.time : this.time);
     return solve(other ? mirrored(pose) : pose);
   }
 

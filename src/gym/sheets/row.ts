@@ -52,10 +52,15 @@ export class Row {
   }
 }
 
-/** How to do it, and what to mind. */
-export function how(id: Id, gentle: boolean): Kid {
+/** How to do it, and what to mind. Whoever has to spare their hands also gets told what those do meanwhile. */
+export function how(id: Id, { impact, hands }: { impact: boolean; hands?: boolean }): Kid {
   const it = exercise(id);
-  return [h('ul', { class: 'how' }, it.how.map((t) => h('li', null, t))), gentle && it.care && h('p', { class: 'care' }, it.care)];
+  const spare = hands === false && it.hands;
+  return [
+    h('ul', { class: 'how' }, it.how.map((t) => h('li', null, t))),
+    (!impact || spare) && it.care && h('p', { class: 'care' }, it.care),
+    spare && h('p', { class: 'care' }, h('b', null, 'Hands: '), spare),
+  ];
 }
 
 /** The coach is made of wood. This finds somebody who is not. */

@@ -73,7 +73,7 @@ export const PULL: Moves = {
       const lean = -90 + up;
       const s = (up * Math.PI) / 180;
       const z = 0.02 + elbow;
-      return lying(two(hold([0.385, 0.36, z - SPINE * Math.cos(s) + 0.19 - elbow], [0.4, -1, 0.3], { grip: 0.9 })), { at: [0, 0.1, z], lean, nod: up });
+      return lying(two(hold([0.385, 0.36, z - SPINE * Math.cos(s) + 0.19 - elbow], [0.4, -1, 0.3], { grip: 0.2 })), { at: [0, 0.1, z], lean, nod: up });
     };
     return { from: 62, steps: swing(at(0, 0), at(9, 0.026), 0.9, 1.2, 0.5, 0.15) };
   })(),

@@ -21,6 +21,9 @@ import { ago, capital, lasting, many, needs, pair } from './words';
 const NIGHT: Inks = { body: '#f6e8cb', far: '#b79a76', work: '#e2523d', help: '#dd9560', paper: '#48291a', thing: '#94714a' };
 /** What each part looks like at a glance. */
 const FACES: Record<Zone, Id> = { push: 'push-up', pull: 'bent-over-row', legs: 'squat' };
+const SPARING: Record<Zone, Id> = { push: 'squeeze-and-lift', pull: 'lying-w', legs: 'squat' };
+/** Whoever comes with this at the end of the address gets the plan for hands that need a rest. */
+const HANDS = '#hands';
 
 export function mount({ body, tell }: Desk<News>): Hand {
   loudspeakers();
@@ -30,9 +33,32 @@ export function mount({ body, tell }: Desk<News>): Hand {
   let today: Plan;
   let here = false;
 
+  /* For whom ------------------------------------------------------------------------------------ */
+
+  const kinds = choice<'usual' | 'hands'>('Which kind of plan', [['usual', 'The usual'], ['hands', 'Easy on the hands']], kept.hands ? 'usual' : 'hands', (kind) => spare(kind === 'hands'));
+  kinds.el.classList.add('kinds');
+  /** From one kind of plan to the other. What is open says things that only count for this one. */
+  function spare(on: boolean): void {
+    kept.hands = !on;
+    if (!on && location.hash === HANDS) history.replaceState(history.state, '', location.pathname + location.search);
+    faced();
+    show();
+    demo(today.blocks[0]!.picks[0]!.id);
+  }
+  function faced(): void {
+    kinds.value = kept.hands ? 'usual' : 'hands';
+    if (open) open.open = false;
+    open = null;
+    rows.clear();
+    for (const { id, figure } of cards) figure.show((kept.hands ? FACES : SPARING)[id]);
+  }
+  function asked(): void {
+    if (here && !run.on && location.hash === HANDS && kept.hands) spare(true);
+  }
+
   /* What to train ----------------------------------------------------------------------------- */
 
-  const cards = (Object.keys(ZONES) as Zone[]).map((id) => ({ id, figure: new Inked(FACES[id], 138, 92), when: h('small') }));
+  const cards = (Object.keys(ZONES) as Zone[]).map((id) => ({ id, figure: new Inked((kept.hands ? FACES : SPARING)[id], 138, 92), when: h('small') }));
   const zones = choice<Zone>('What to train', cards.map(({ id, figure, when }) => [id, h('span', { class: 'card' }, figure.el, h('b', null, ZONES[id].name), h('small', null, ZONES[id].about), when)] as const), zone, (to) => {
     zone = to;
     chosen = true;
@@ -64,7 +90,10 @@ export function mount({ body, tell }: Desk<News>): Hand {
     }, true);
   const dumbbells = yesNo('Dumbbells', 'dumbbells', ['', '']);
   const impact = yesNo('Impact', 'impact', ['With jumps', 'Easy on the joints']);
+  const extras = h('div', { class: 'row' }, dumbbells.el, impact.el);
   const gentle = h('p', { class: 'source' }, 'No jumps, and nothing that is rough on loose joints. Every exercise tells what to mind.');
+  const easy = h('p', { class: 'care' }, 'Nothing in here puts weight on the palms, needs a grip or bends the wrists back, and nothing jumps. Stop if a hand hurts, tingles or goes numb. Before the first time, show the list to a doctor or a physiotherapist who knows those hands.');
+  const hard = h('p');
 
   /* The plan ------------------------------------------------------------------------------------ */
 
@@ -104,7 +133,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
     const others = pick ? instead(pick, today.wish, taken) : [];
     const kg = unique('kg');
     return [
-      how(id, !kept.impact),
+      how(id, today.wish),
       it.needs?.includes('dumbbells') && h('p', { class: 'weigh' },
         h('label', { for: kg }, 'My weight'),
         h('input', {
@@ -141,7 +170,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
     rows.delete(`circle ${id}`);
   }
 
-  const wish = (): Wish => ({ zone, minutes: kept.minutes, dumbbells: kept.dumbbells, impact: kept.impact });
+  const wish = (): Wish => ({ zone, minutes: kept.minutes, dumbbells: kept.dumbbells, impact: kept.impact, hands: kept.hands });
 
   function show(): void {
     today = plan(wish(), { done: entries().filter((e) => e.zone === zone).length, swaps: kept.swaps });
@@ -150,7 +179,12 @@ export function mount({ body, tell }: Desk<News>): Hand {
     long.textContent = `${today.wish.minutes} minutes`;
     slider.setAttribute('aria-valuetext', `${today.wish.minutes} minutes`);
     slider.style.setProperty('--share', String((today.wish.minutes - MINUTES.least) / (MINUTES.most - MINUTES.least)));
-    gentle.hidden = kept.impact;
+    gentle.hidden = kept.impact || !kept.hands;
+    extras.hidden = !kept.hands;
+    easy.hidden = kept.hands;
+    hard.textContent = kept.hands
+      ? 'By the end of each set it should be hard, with about two or three more left in you.'
+      : 'Without weights it is you who makes it hard. Press about seven out of ten, never as much as you can, and keep breathing. The slower you move, the more you need.';
     const all = needs(today.steps.map((s) => s.id));
     fill(sum,
       `${many(picks.length, 'exercise')}, ${many(blocks[0]!.rounds, 'round')}. ${work} seconds of work, then ${rest} to rest.`,
@@ -210,12 +244,14 @@ export function mount({ body, tell }: Desk<News>): Hand {
 
   const planner = h('div', { class: 'stack' },
     again,
+    kinds.el,
+    easy,
     zones.el,
     h('div', { class: 'field how-long' }, h('label', { for: slider.id }, 'How long do you have?'), long, slider, h('p', { class: 'scale', 'aria-hidden': 'true' }, [10, 20, 30, 40, 50, 60].map((n) => h('span', null, n)))),
-    h('div', { class: 'row' }, dumbbells.el, impact.el),
+    extras,
     gentle,
     h('div', { class: 'off' }, start, sum),
-    h('p', null, 'By the end of each set it should be hard, with about two or three more left in you.'),
+    hard,
     list,
     h('div', { class: 'low sounds' }),
     h('p', { class: 'source' }, 'I’m neither a coach nor a doctor, and these plans are the same for everybody. If something hurts, stop, and ask somebody who knows your body.'),
@@ -293,8 +329,11 @@ export function mount({ body, tell }: Desk<News>): Hand {
     slider.value = String(kept.minutes);
     dumbbells.value = kept.dumbbells ? 'yes' : 'no';
     impact.value = kept.impact ? 'yes' : 'no';
+    if ((kinds.value === 'usual') !== kept.hands) faced();
     show();
   });
+
+  addEventListener('hashchange', asked);
 
   return {
     here(on) {
@@ -302,6 +341,7 @@ export function mount({ body, tell }: Desk<News>): Hand {
       if (on) {
         if (run.on) return;
         if (!after.hidden) back();
+        asked();
         remember();
         show();
         offer();
