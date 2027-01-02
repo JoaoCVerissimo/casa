@@ -29,6 +29,11 @@ describe('what gets lost in a picture', () => {
     expect(says('raw', { bits: 14 }, true, want('png'))).toMatch(/^What the camera saw/);
     expect(says('raw', { bits: 14 }, true, want('png'))).not.toMatch(/14 bits/);
   });
+  it('is the place, if somebody wants that', () => {
+    expect(lost(KINDS.jpeg, photo, true, want('png', { nowhere: true }))).toEqual(['Where it was taken stays behind.']);
+    // All of the notes stay behind in a TIFF, and nobody has to hear that twice.
+    expect(lost(KINDS.jpeg, photo, true, want('tiff', { nowhere: true }))).toEqual(['What the camera has written about it stays behind.']);
+  });
   it('is every picture but the first, where only one comes out', () => {
     const moving = { ...photo, frames: 3 };
     expect(lost(KINDS.gif, moving, false, want('webp'))).toEqual([]);

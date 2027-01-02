@@ -1,4 +1,4 @@
-import ExifReader, { type ExpandedTags } from 'exifreader';
+import type { ExpandedTags } from 'exifreader';
 import { carry, type Desk, type Hand } from '../desk';
 import { cleanable } from '../kit/clean';
 import { mainColours } from '../kit/colours';
@@ -20,17 +20,9 @@ import { close, draw, open, PICTURES, type Opened } from '../kit/picture';
 import { Plainly, told } from '../../lib/plainly';
 import { and } from '../../lib/written';
 import { an, fingerprint, inWords, map, named, raw, savedHere, shape, table } from '../kit/sheets';
+import { read } from '../kit/tags';
 import { films, magick, old, own } from '../kit/workers';
 import type { MetadataNews } from '../things/metadata';
-
-async function read(b: Uint8Array): Promise<ExpandedTags> {
-  try {
-    return await ExifReader.load(b.buffer as ArrayBuffer, { expanded: true, includeUnknown: true, async: true });
-  } catch {
-    // Some formats have no place for notes.
-    return {} as ExpandedTags;
-  }
-}
 
 /** Where the camera was looking, in degrees. */
 function facing(tags: ExpandedTags): number | null {

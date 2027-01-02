@@ -146,6 +146,20 @@ export function bareJpeg(b: Uint8Array): Uint8Array<ArrayBuffer> {
   return join(parts);
 }
 
+/** The same for a file nobody wants to copy: which bytes of it are the picture. Everything that says something about it is left out, whoever has written it. */
+export function plainParts(b: Uint8Array): [from: number, to: number][] {
+  const { list, end } = segments(b);
+  const parts: [number, number][] = [];
+  let at = 0;
+  for (const { marker, at: start, from, to } of list) {
+    // Adobe has to say how the ink is meant.
+    if ((marker !== 0xfe && !(marker >= 0xe1 && marker <= 0xef)) || (marker === 0xee && text(b, from, from + 5) === 'Adobe')) continue;
+    parts.push([at, start]);
+    at = to;
+  }
+  return [...parts, [at, end]];
+}
+
 /** The smallest note that says which way is up. */
 const upright = (turn: number): number[] => [0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0];
 

@@ -146,7 +146,7 @@ export function mount({ body, tell }: Desk<PdfNews>): Hand {
     prints().then((all) => {
       if (mine !== asked) return;
       const total = all.reduce((sum, p) => sum + p.size + (p.mask?.data.length ?? 0), 0);
-      fill(weight, my.small ? `About ${bytes(total)}. The pictures get saved again for that, which loses a little.` : `About ${bytes(total)}. The pictures go in exactly as they are.`);
+      fill(weight, `About ${bytes(total)}. ${my.small ? 'The pictures get saved again for that, which loses a little.' : 'The pictures go in exactly as they are.'} When and where they were taken stays behind.`);
     }, (e) => mine === asked && fill(weight, h('span', { class: 'problem' }, told(e))));
   }
 

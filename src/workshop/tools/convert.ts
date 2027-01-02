@@ -7,9 +7,10 @@ import { codecName, FILMS, LARGE, lasts, oldPlan, SOUNDS, type FilmFacts, type F
 import { fresh, result, safe, save } from '../kit/files';
 import { keep } from '../../casa/keep';
 import { KINDS, look, stem, type Kind } from '../kit/kind';
-import { EXACT_NAMES, impossible, lost, noted, type PictureGoal, type Wanted } from '../kit/lost';
+import { EXACT_NAMES, impossible, lost, noted, NOTES, NOWHERE, STILL, type PictureGoal, type Wanted } from '../kit/lost';
 import { bytes, many, plain, read } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw } from '../kit/picture';
+import { leavePlace } from '../kit/place';
 import { Plainly, told } from '../../lib/plainly';
 import { films, magick, old } from '../kit/workers';
 import { writeZip } from '../kit/zip';
@@ -25,6 +26,8 @@ interface Item {
   /** What a picture is made of. */
   facts?: Facts;
   noted?: boolean;
+  /** It says where it was taken. */
+  placed?: boolean;
   /** What a film or a sound is made of. */
   film?: FilmFacts;
   /** The same, as the program for old formats sees it. */
@@ -103,7 +106,8 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
   const shown = h('output', null, String(my.quality));
   const limit = h('input', { inputMode: 'numeric', autocomplete: 'off', value: String(my.most) });
   const limited = tick('No side longer than', my.limit, (on) => ((my.limit = on), change(), on && limit.select()));
-  const pictures = h('section', { class: 'stack', hidden: true }, picture.it.el, picture.hint, exact.el,
+  const nowhere = tick('Leave out where it was taken', true, () => change());
+  const pictures = h('section', { class: 'stack', hidden: true }, picture.it.el, picture.hint, nowhere.el, exact.el,
     h('div', { class: 'field' }, h('div', { class: 'ends' }, h('small', null, 'Quality'), shown), quality),
     h('div', { class: 'limit' }, limited.el, limit, 'pixels'));
   const slide = quality.parentElement!;
@@ -148,7 +152,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
   const goalOf = (it: Item): PictureGoal | Goal => (it.sort === 'picture' ? my.picture : it.sort === 'sound' ? my.sound : my.video);
   const wanted = (it: Item): Wanted => {
     const drawn = it.kind.id === 'svg';
-    return { to: my.picture, exact: my.exact, most: my.limit ? my.most : drawn ? Math.max(1024, it.facts!.width!, it.facts!.height!) : undefined };
+    return { to: my.picture, exact: my.exact, most: my.limit ? my.most : drawn ? Math.max(1024, it.facts!.width!, it.facts!.height!) : undefined, nowhere: it.placed && nowhere.box.checked };
   };
   const howFor = (it: Item): How => (it.sort === 'sound' ? 'exact' : my.how);
   const mostFor = (): number | undefined => (my.video === 'gif' ? my.gifMost : my.how === 'smaller' ? my.filmMost : undefined);
@@ -192,6 +196,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
         magick.warm();
         const [seen, { bytes: b }] = await Promise.all([open(it.file, (why) => fill(it.says, why)), raw(it.file, it.kind)]);
         const about = facts(b, it.kind);
+        it.placed = await (await import('../kit/tags')).placed(b);
         it.facts = { ...about, width: seen.width, height: seen.height };
         it.noted = noted(b, it.kind);
         it.thumb = small(seen.el, seen.width, seen.height);
@@ -262,6 +267,7 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
     exact.el.hidden = !(both || my.picture === 'jpeg');
     slide.hidden = exact.el.hidden || my.exact;
     limit.classList.toggle('unused', !my.limit);
+    nowhere.el.hidden = !items.some((i) => i.placed);
     const onlySound = SOUNDS.includes(my.video);
     how.it.el.hidden = how.hint.hidden = my.video === 'gif' || my.video === 'wav' || my.video === 'flac';
     // A sound plays anywhere, or it does not. That is up to its format.
@@ -299,8 +305,9 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
     const no = impossible(it.facts!, want);
     if (no) return { possible: false, loses: [no] };
     if (want.to === 'mp4' && it.facts!.frames < 2) return { possible: false, loses: ['This one does not move, so it cannot become a film.'] };
-    if (untouched(it, want)) return { possible: true, loses: [], note: 'It is one already.' };
-    return { possible: true, loses: lost(it.kind, it.facts!, it.noted!, want) };
+    const already = untouched(it, want);
+    const along = it.placed && !want.nowhere && (already || NOTES.includes(want.to)) && 'Where it was taken goes along.';
+    return { possible: true, loses: !already ? lost(it.kind, it.facts!, it.noted!, want) : want.nowhere ? [NOWHERE] : [], note: [already && 'It is one already.', along].filter(Boolean).join(' ') };
   }
   /** Nothing to do: it is what it should become. */
   const untouched = (it: Item, want: Wanted) => it.kind.id === want.to && want.exact && !(want.most && want.most < Math.max(it.facts!.width!, it.facts!.height!));
@@ -346,11 +353,18 @@ export function mount({ body, tell }: Desk<ConvertNews>): Hand {
     if (it.sort !== 'picture') return film(it, at);
     const want = wanted(it);
     const end = KINDS[want.to].ends[0]!;
-    if (untouched(it, want)) return { blob: it.file, end, says: 'exactly as it was' };
+    const { placed } = await import('../kit/tags');
+    if (untouched(it, want)) {
+      if (!want.nowhere) return { blob: it.file, end, says: 'exactly as it was' };
+      const rest = leavePlace(new Uint8Array(await it.file.arrayBuffer()), it.kind.id);
+      if (!rest || (await placed(rest))) throw new Plainly(STILL);
+      return { blob: new Blob([rest], { type: it.kind.mime }), end, says: 'the same picture, without the place' };
+    }
     let source = await raw(it.file, it.kind);
     if (it.kind.id === 'svg') source = await drawn(it, want);
     if (want.to === 'mp4') return { blob: await films.do('fromFrames', [await magick.do('frames', [source]), 'mp4'], at), end, says: '' };
-    const { data, same } = await magick.do('checked', [source, { to: want.to, exact: want.exact, quality: want.exact ? 95 : my.quality, most: it.kind.id === 'svg' ? undefined : want.most }]);
+    const { data, same } = await magick.do('checked', [source, { to: want.to, exact: want.exact, quality: want.exact ? 95 : my.quality, most: it.kind.id === 'svg' ? undefined : want.most, nowhere: nowhere.box.checked }]);
+    if (want.nowhere && (await placed(data))) throw new Plainly(STILL);
     return { blob: new Blob([data], { type: KINDS[want.to].mime }), end, says: it.kind.id === 'svg' || same === null ? '' : same ? 'I compared every pixel: all the same' : 'a few pixels are slightly different' };
   }
 

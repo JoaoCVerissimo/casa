@@ -5,6 +5,7 @@ import {
 import { dropPreview } from './clean';
 import { facts } from './facts';
 import { ending, KINDS } from './kind';
+import { emptyPlace, SAYS_WHERE } from './place';
 import { srgb } from './profile';
 
 /** Everything ImageMagick does for the workshop. It takes megabytes and seconds, so this only runs in a worker. */
@@ -109,12 +110,27 @@ export interface Wish {
   quality: number;
   /** The longest side may have so many pixels. */
   most?: number;
+  /** Leave out where it was taken. */
+  nowhere?: boolean;
 }
 
 /** Formats that hold more than one picture. */
 export const MANY: readonly KindId[] = ['gif', 'webp', 'tiff'];
 
-function dress(it: IMagickImage, { to, exact, quality }: Wish): void {
+/** Takes the place out of everything that is written about it. The date and the camera stay. */
+function unplace(it: IMagickImage): void {
+  for (const name of ['exif', 'xmp', 'iptc', '8bim']) {
+    const notes = it.getProfile(name)?.data.slice();
+    if (!notes) continue;
+    emptyPlace(notes);
+    it.removeProfile(name);
+    it.setProfile(name, notes);
+  }
+  for (const name of it.attributeNames) if (SAYS_WHERE.test(name)) it.removeAttribute(name);
+}
+
+function dress(it: IMagickImage, { to, exact, quality, nowhere }: Wish): void {
+  if (nowhere) unplace(it);
   // AVIF listens to the name of its older brother.
   const say = (name: string, value: string) => it.settings.setDefine(to === 'avif' ? 'HEIC' : FORMAT[to]!, name, value);
   it.quality = quality;

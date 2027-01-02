@@ -216,6 +216,8 @@ A clean copy holds the same picture and the same sound, bit by bit, in a new box
 
 Nor is a picture packed again for that, if it can be helped. ImageMagick only keeps 8 bits for every colour in here, and a good scan has 16. `tiff.ts` in `src/workshop/kit` takes over what belongs to the picture, byte by byte, and nothing else. A TIFF with something in it that it does not know goes to ImageMagick, and then the sheet says what that costs.
 
+Cutting a picture, turning it into another format or putting it into a PDF is often the last thing somebody does before they send it. So these leave out where it was taken, and the first two ask, with a tick that is there from the start. `place.ts` empties what the satellites said, and the names of towns, and leaves the date and the camera alone. Afterwards the sheet reads its own file once more, and does not hand it over if the place is still in there.
+
 The ffmpeg that is there for old formats has a mistake in it: half the time, it never finishes writing a JPEG. So it writes PNGs. `old.wmv` in `test/files` is a film it happens with every time.
 
 ## Cutting without saving again

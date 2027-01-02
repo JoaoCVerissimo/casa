@@ -6,11 +6,11 @@ import { saved } from '../kit/files';
 import { fit, GRIPS, inside, largest, mirrored, move, pull, reshape, turned, whole, type Box, type Field, type Grip } from '../kit/frame';
 import { keep } from '../../casa/keep';
 import { KINDS, stem } from '../kit/kind';
-import { lost } from '../kit/lost';
+import { lost, STILL } from '../kit/lost';
 import type { KindId } from '../kit/magick';
 import { plain, read } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw, type Opened } from '../kit/picture';
-import { told } from '../../lib/plainly';
+import { Plainly, told } from '../../lib/plainly';
 import { magick } from '../kit/workers';
 import type { CropNews } from '../things/crop';
 
@@ -61,6 +61,7 @@ export function mount({ body, tell }: Desk<CropNews>): Hand {
   const resize = tick('Resize it afterwards', false, (on) => ((final.parentElement!.hidden = !on), on && ((final.value = wide.value), final.select())));
   const final = h('input', { inputMode: 'numeric', autocomplete: 'off' });
   const to = choice<To>('Save it as', [['jpeg', 'JPEG'], ['png', 'PNG'], ['webp', 'WebP']], 'jpeg', () => show(), true);
+  const nowhere = tick('Leave out where it was taken', true, () => show());
   const honest = h('p', { class: 'source' });
   const go = key('Cut', () => void cut());
   go.classList.add('large');
@@ -77,11 +78,13 @@ export function mount({ body, tell }: Desk<CropNews>): Hand {
       shape.el, h('div', { class: 'row chips' }, flip, round.el),
       h('div', { class: 'row two' }, labelled('Width', wide), labelled('Height', high)),
       h('div', null, resize.el, labelled('Final width', final)),
-      to.el, honest, go,
+      to.el, nowhere.el, honest, go,
     ),
   );
   final.parentElement!.hidden = true;
 
+  /** Whether it says where it was taken. */
+  const knows = () => !nowhere.el.hidden;
   const field = (): Field => (turns % 2 ? { w: pic!.height, h: pic!.width, angle } : { w: pic!.width, h: pic!.height, angle });
   const ratio = (): number | null => {
     if (my.shape === 'free') return null;
@@ -96,7 +99,11 @@ export function mount({ body, tell }: Desk<CropNews>): Hand {
     fill(note, 'Opening…');
     try {
       const it = await open(file, (why) => fill(note, why));
-      about = { ...facts(new Uint8Array(await file.arrayBuffer()), it.kind), width: it.width, height: it.height };
+      const b = new Uint8Array(await file.arrayBuffer());
+      const { placed } = await import('../kit/tags');
+      nowhere.el.hidden = !(await placed(b));
+      nowhere.box.checked = true;
+      about = { ...facts(b, it.kind), width: it.width, height: it.height };
       if (pic) close(pic);
       pic = it;
       fill(note);
@@ -163,7 +170,7 @@ export function mount({ body, tell }: Desk<CropNews>): Hand {
     if (document.activeElement !== high) high.value = String(it.h);
     degrees.textContent = `${angle > 0 ? '+' : ''}${plain(angle, 1)}°`;
     flip.hidden = my.shape === 'free' || my.shape === 'same' || my.shape === 'square';
-    const loses = lost(pic.kind, about, false, { to: to.value, exact: true, still: true });
+    const loses = lost(pic.kind, about, false, { to: to.value, exact: true, still: true, nowhere: knows() && nowhere.box.checked });
     fill(honest,
       loses.length ? loses.join(' ') : 'Nothing gets lost.',
       to.value === 'webp' ? ' It is smaller than a PNG. A few old programs cannot open it.' : null,
@@ -314,11 +321,13 @@ export function mount({ body, tell }: Desk<CropNews>): Hand {
         source = { bytes: new Uint8Array(await drawn.arrayBuffer()), kind: 'png', name: 'drawing.png' };
       }
       const kind = KINDS[to.value];
-      const data = await magick.do('cut', [source, { mirror, turns, angle, ...piece, size, round: my.round }, { to: to.value as KindId, exact: to.value !== 'jpeg', quality: 95 }]);
+      const gone = knows() && nowhere.box.checked;
+      const data = await magick.do('cut', [source, { mirror, turns, angle, ...piece, size, round: my.round }, { to: to.value as KindId, exact: to.value !== 'jpeg', quality: 95, nowhere: nowhere.box.checked }]);
+      if (gone && (await (await import('../kit/tags')).placed(data))) throw new Plainly(STILL);
       const file = new Blob([data], { type: kind.mime });
       await blade;
       const [fw, fh] = size ?? [piece.w, piece.h];
-      fill(out, saved(file, `${stem(it.file.name)} cut.${kind.ends[0]}`, `${plain(fw)} × ${plain(fh)}`));
+      fill(out, saved(file, `${stem(it.file.name)} cut.${kind.ends[0]}`, `${plain(fw)} × ${plain(fh)}${gone ? ', without the place' : ''}`));
       // The piece stays on the board.
       const el = new Image();
       el.src = URL.createObjectURL(file);
