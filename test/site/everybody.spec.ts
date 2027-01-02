@@ -83,6 +83,11 @@ for (const [name, viewport] of Object.entries({ computer: { width: 1280, height:
     test('the search for the whole house', async ({ visit, page }) => {
       await visit();
       await touch(page, 'find');
+      const workshop = page.getByRole('button', { name: 'Workshop', exact: true });
+      await expect(workshop).toBeVisible();
+      await fair(page);
+      await workshop.click();
+      await expect(page.getByRole('link', { name: /^Crop/ })).toBeVisible();
       await fair(page);
       await page.getByRole('combobox', { name: 'Find something in the house' }).fill('che');
       await expect(page.getByRole('option').first()).toBeVisible();

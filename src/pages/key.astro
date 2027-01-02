@@ -1,6 +1,7 @@
 ---
 import { person } from '../data/profile';
 import Casa from '../casa/Casa.astro';
+import { texts } from '../library/texts';
 ---
 
-<Casa at="key" title={`The key, ${person.name}`} description="Take the whole house along, as an app or in the browser. It opens without the internet." />
+<Casa at="key" title={`The key, ${person.name}`} description={texts.key} />
