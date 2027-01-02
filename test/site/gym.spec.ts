@@ -71,6 +71,7 @@ test.describe('the plan for today', () => {
     const it = sheet(page, 'workout');
     const ids = Object.fromEntries(Object.entries(EXERCISES).map(([id, { name }]) => [name, id as Id]));
     const everything = () => it.locator('.plan .who > span').allTextContents();
+    await expect(it.locator('.sum')).toContainText('6 exercises, 4 rounds.');
     const usual = await everything();
     await it.getByRole('radio', { name: 'Easy on the hands' }).check();
     await expect(it).toContainText('Nothing in here puts weight on the palms');
