@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { Picture, Spring, type Gadget } from '../../casa/gadget';
 import { solid } from '../../casa/shadow';
 import { person } from '../../data/profile';
-import { PAD } from '../plan';
 import { made, probe } from '../stuff';
 import { month, paper, span, studies, work } from './facts';
 

@@ -4,7 +4,7 @@ import type { Casa } from '../../casa/casa';
 import { h } from '../../casa/dom';
 import { ease } from '../../casa/gadget';
 import type { Place } from '../../casa/room';
-import { FLAT, Front, NONE, put } from '../../games/front';
+import { FLAT, Front, put } from '../../games/front';
 import { ACROSS, DOWN } from '../../games/patience/faces';
 import { CARD as PRINTED } from '../../games/patience/layout';
 import { sheet } from '../../games/patience/paper';

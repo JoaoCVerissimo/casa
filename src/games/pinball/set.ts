@@ -14,7 +14,7 @@ import { made, probe } from '../stuff';
 import { layerOf, table } from '../table';
 import { card, field, glass, LAMPS, Numbers } from './art';
 import { APRON, ARCH, BANKS, BUMPERS, DIVIDERS, GATE, GUIDES, LANE, NOOK, POSTS, SIZE, SLINGS, SPINNER, STAR, START, TARGETS, TRACK, VIEW } from './board';
-import { R, type Point, type Wall } from './physics';
+import { R, type Point } from './physics';
 import { play } from './play';
 
 const RUBBER: Skin = { colour: '#e9dfca', grain: 'mottled', depth: 0.05, gloss: 0.3 };

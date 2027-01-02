@@ -14,7 +14,6 @@ export const plan = new Plan('walnut');
 const box = plan.box.bind(plan);
 const part = plan.part.bind(plan);
 const piece = plan.piece.bind(plan);
-type Some = Parameters<typeof box>[2];
 const ALL = 'xXyYzZ';
 
 /** Mahogany, in three shades. */

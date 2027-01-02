@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { suit } from '../../games/patience/rules';
 import { dice } from '../../lib/dice';
 import { choose, imagine, quick, type View } from './house';
-import { legal, PACK, sideOf, standing } from './round';
+import { legal, PACK, standing } from './round';
 
 type Player = (view: View) => number;
 /** Plays a round, and says how many points each side has. `look` sees everything on the way. */
