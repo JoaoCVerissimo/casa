@@ -24,6 +24,17 @@ describe('two devices that have both changed something', () => {
     expect(diary([a], undefined, [a, b], false)).toEqual([a, b]);
   });
 
+  it('know how heavy the dumbbells were on either of them, and what somebody does instead', () => {
+    const wish = (weights: object, swaps: object, minutes = 30) => ({ minutes, dumbbells: true, impact: true, swaps, weights });
+    const rule = THINGS['gym:wish']!;
+    const base = wish({ curl: 8 }, { plank: 'crunch' });
+    const mine = wish({ curl: 8, 'floor-press': 14 }, { plank: 'crunch', squat: 'wall-sit' });
+    const theirs = wish({ curl: 10, 'goblet-squat': 20 }, {}, 45);
+    for (const newer of [true, false]) expect(rule(base, mine, theirs, newer)).toEqual(wish({ curl: 10, 'floor-press': 14, 'goblet-squat': 20 }, { squat: 'wall-sit' }, 45));
+    // Nobody has taken any of it along before, and both have written something down.
+    expect(rule(undefined, mine, theirs, false)).toEqual(wish({ curl: 10, 'floor-press': 14, 'goblet-squat': 20 }, { plank: 'crunch', squat: 'wall-sit' }, 45));
+  });
+
   it('are in a book where somebody has read last, whichever device hears of it first', () => {
     const at = (letter: number, when: number) => ({ letter, of: 1000, when });
     const rule = THINGS['reading:places']!;

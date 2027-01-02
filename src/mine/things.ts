@@ -53,7 +53,7 @@ const least: Rule = (_, mine, theirs) => Math.min(number(mine) || Infinity, numb
 
 export const THINGS: Record<string, Rule> = {
   'gym:diary': diary,
-  'gym:list': whole,
+  'gym:wish': parts({ swaps: each(), weights: each() }),
   // Where somebody is in a book is where they have read last.
   'reading:places': parts({ all: each(later('when')) }),
   'workshop:savings': whole,
@@ -72,4 +72,4 @@ export const THINGS: Record<string, Rule> = {
   'backroom:sueca': parts({ keys: each() }),
 };
 /** What that is, for whoever wants to know. */
-export const SAYS = 'Your workouts, where you are in every book, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';
+export const SAYS = 'Your workouts with the exercises and weights you have chosen, where you are in every book, your savings plan, the shares on your board, the games you have not finished, also those with somebody else, what they call you in the back room, and your records.';
