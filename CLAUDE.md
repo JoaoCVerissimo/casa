@@ -32,6 +32,7 @@ pnpm exec astro build && pnpm exec playwright test --project=works --no-deps tes
 - Nothing goes straight to `main`. A branch, a pull request, a green check, and then it is online about a minute after the merge.
 - The rule on `main` knows the check by its name, "The most important things" in `.github/workflows/check.yml`. Don't rename that job.
 - **Never ask biggerontheinside.dev again and again, and never run the tests against it from a computer at home.** Vercel takes that for an attack and locks out everybody on that connection for ten minutes. To see whether something is online, ask GitHub for the status of the commit.
+- “Going back” in the README says what to do if a merge has broken something. After a rollback at Vercel, nothing from `main` goes online until somebody has pressed “Manage” there.
 
 ## What goes wrong most often
 

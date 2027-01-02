@@ -89,6 +89,16 @@ The result of `pnpm build` is nothing but files, so any host for static files wi
 - The rounds go to the address in the “Website” field of the repository.
 - The domain comes from Cloudflare, which does nothing but say where Vercel is (“DNS only”). The certificate is Vercel's business.
 
+### Going back
+
+If a merge has broken something that can't wait:
+
+1. On the page of the project at Vercel, press “Instant Rollback” on the tile “Production Deployment”. The version before is online again in a moment, because nothing gets built. On the free plan that only goes back by one.
+2. Repair `main` the way everything gets in there, by a pull request with a green check. “Revert” on the old pull request makes one that takes it back, and so does `git revert -m 1` with the merge. That is also the way to anything older than one version.
+3. **Then press “Manage” on the same tile, pick the version with the repair, and confirm.** Since the first step, nothing that gets into `main` goes online by itself any more. After this one, it does again.
+
+The old version comes back with the settings it was built with, such as `HOUSE_LOCK`. What is in the database stays as it is.
+
 ### What needs a server
 
 Two people who play chess or pool through a link need somewhere to put their moves, whoever plays poker or Sueca needs somebody to deal, and so do the ten best at pinball, pool and the patience of the day. Whatever goes from one device to another needs somebody in between as well. That is `api/`, a few functions that Vercel finds and starts by itself, and a small Redis database.
