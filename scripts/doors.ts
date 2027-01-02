@@ -27,7 +27,13 @@ const line = memory();
 export function opens(ask: IncomingMessage, reply: ServerResponse): boolean {
   const [, name = ''] = /^\/api\/([a-z]+)\/?(?:\?|$)/.exec(ask.url ?? '') ?? [];
   if (!Object.hasOwn(DOORS, name)) return false;
-  void through(DOORS[name as keyof typeof DOORS], ask, reply);
+  through(DOORS[name as keyof typeof DOORS], ask, reply).catch((why: unknown) => {
+    // Somebody has hung up before they were done. Nobody is there any more to be told, and the next one should still find somebody here.
+    if (!ask.complete) return void reply.destroy();
+    console.error(why);
+    if (reply.headersSent) reply.destroy();
+    else reply.writeHead(500).end();
+  });
   return true;
 }
 async function through(door: (typeof DOORS)[keyof typeof DOORS], ask: IncomingMessage, reply: ServerResponse): Promise<void> {
