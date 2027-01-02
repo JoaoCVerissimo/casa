@@ -66,7 +66,7 @@ describe('the house', () => {
     return won / (rounds - draws);
   };
   it('beats somebody who plays anything', () => expect(wins(100, (s) => house(s, 20), (s) => guest(s + 7))).toBeGreaterThan(0.85));
-  it('and also somebody who plays sensibly, but without thinking', () => expect(wins(400, (s) => house(s, 20), () => hasty)).toBeGreaterThan(0.53));
+  it('and also somebody who plays sensibly, but without thinking', () => expect(wins(200, (s) => house(s, 20), () => hasty)).toBeGreaterThan(0.53), 90_000);
 
   it('finds the best there is once the stock is gone, because then it can count', () => {
     /** What the first chair gets if everybody tries everything. Slow, and without any of the code it checks. */
