@@ -3,6 +3,7 @@ import {
   type IMagickImage, type MagickFormat,
 } from '@imagemagick/magick-wasm';
 import { dropPreview } from './clean';
+import { facts } from './facts';
 import { ending, KINDS } from './kind';
 import { srgb } from './profile';
 
@@ -194,11 +195,14 @@ export function convert(raw: Raw, wish: Wish): Uint8Array<ArrayBuffer> {
 /** Formats that can hold every pixel exactly as it is. */
 export const EXACT: readonly KindId[] = ['png', 'webp', 'avif', 'jxl', 'tiff', 'bmp'];
 
-/** Converts a picture, and then opens the new one, to see whether every pixel is still the same. */
+/**
+ * Converts a picture, and then opens the new one, to see whether every pixel is still the same. In here both have 8 bits
+ * for every colour. So about a picture that had more, or may have had, it says nothing.
+ */
 export function checked(raw: Raw, wish: Wish): { data: Uint8Array<ArrayBuffer>; same: boolean | null } {
   const data = convert(raw, wish);
   const moves = MANY.includes(raw.kind) && MANY.includes(wish.to);
-  if (!wish.exact || wish.most || !EXACT.includes(wish.to) || moves) return { data, same: null };
+  if (!wish.exact || wish.most || !EXACT.includes(wish.to) || moves || (facts(raw.bytes, KINDS[raw.kind]).bits ?? 99) > 8) return { data, same: null };
   const before = pixels(raw).data;
   const it = open({ bytes: data, kind: wish.to, name: '' });
   toRgb(it);

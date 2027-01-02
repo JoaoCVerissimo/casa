@@ -1,6 +1,6 @@
 import ExifReader, { type ExpandedTags } from 'exifreader';
 import { carry, type Desk, type Hand } from '../desk';
-import { CLEANERS } from '../kit/clean';
+import { cleanable } from '../kit/clean';
 import { mainColours } from '../kit/colours';
 import { copier, fill, h, key, type Kid } from '../../casa/dom';
 import { drop } from '../../casa/drops';
@@ -12,6 +12,7 @@ import { FILMS, LARGE, type FilmNotes } from '../kit/film';
 import { filmSections, filmStory, knowFilm, tellingFilm, type FilmKnown } from '../kit/filmed';
 import { ending, kindOf, KINDS, look, stem, type Kind } from '../kit/kind';
 import { AGAIN } from '../kit/again';
+import { lost } from '../kit/lost';
 import type { KindId } from '../kit/magick';
 import { everything, know, sections, story, telling, type Known, type Row } from '../kit/notes';
 import { bytes, many, plain } from '../../lib/numbers';
@@ -185,7 +186,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
 
     fill(sheet,
       h('div', { class: 'row meet' }, h('div', { class: 'mounted' }, h('img', { src: it.url, alt: file.name })), h('div', { class: 'story' }, words.map((line) => h('p', null, line)))),
-      copyOf(it, b, known, talk.length || lines.length, !!rest),
+      copyOf(it, b, about, known, talk.length || lines.length, !!rest),
       lines.length > 0 && [h('h3', null, 'Written in it'), table(lines)],
       sections(tags, known).map(({ name, rows }) => [h('h3', null, name), table(rows), name === 'Where' && known.place && map(known.place, facing(tags))]),
       signed && signature(),
@@ -201,9 +202,10 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
   }
 
   /** The key that saves a copy without all of it. */
-  function copyOf(it: Opened, b: Uint8Array, known: Known, notes: number, extra: boolean): Kid {
+  function copyOf(it: Opened, b: Uint8Array, about: Facts, known: Known, notes: number, extra: boolean): Kid {
     const { kind } = it;
-    const same = kind.id in CLEANERS || (AGAIN as readonly string[]).includes(kind.id);
+    const whole = cleanable(b, kind.id);
+    const same = whole || (AGAIN as readonly string[]).includes(kind.id);
     const drawn = kind.id === 'svg';
     const to: Kind = same || drawn ? kind : KINDS.png;
     const out = h('div', { 'aria-live': 'polite' });
@@ -212,7 +214,7 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       fill(out);
       try {
         const it_ = { bytes: b, kind: kind.id as KindId, name: it.file.name };
-        const clean = drawn ? new TextEncoder().encode(cleanDrawing(new TextDecoder().decode(b))) : kind.id in CLEANERS ? await own.do('clean', [b, kind.id]) : same ? await magick.do('strip', [it_]) : await magick.do('strip', [{ bytes: await magick.do('convert', [it_, { to: 'png', exact: true, quality: 100 }]), kind: 'png', name: 'it.png' }]);
+        const clean = drawn ? new TextEncoder().encode(cleanDrawing(new TextDecoder().decode(b))) : whole ? await own.do('clean', [b, kind.id]) : same ? await magick.do('strip', [it_]) : await magick.do('strip', [{ bytes: await magick.do('convert', [it_, { to: 'png', exact: true, quality: 100 }]), kind: 'png', name: 'it.png' }]);
         const left = drawn ? aboutDrawing(new TextDecoder().decode(clean)).filter((r) => !['Title', 'Written in it'].includes(r.name)) : telling(everything(await read(clean)));
         fill(out, saved(new Blob([clean as BlobPart], { type: to.mime }), `${stem(it.file.name)} clean.${to.id === kind.id ? ending(it.file.name) || to.ends[0] : to.ends[0]}`, left.length ? `${many(left.length, 'note')} left` : 'I looked again: nothing is left'));
       } catch (e) {
@@ -221,7 +223,10 @@ export function mount({ body, tell }: Desk<MetadataNews>): Hand {
       go.disabled = false;
     });
     const gone = [notes > 0 && many(notes, 'note'), known.place && 'the place', known.serial && 'the serial number', extra && 'what comes after the picture'].filter(Boolean) as string[];
-    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, gone.length ? `Without ${and(gone)}. ${same ? 'The picture itself stays the same, to the last pixel.' : drawn ? 'It looks the same.' : 'This format cannot be cleaned as it is.'}` : 'There is hardly anything to clean.')), out);
+    // Whatever does not stay the same gets said, even if there is nothing to take out.
+    const stays = drawn ? 'It looks the same.' : whole || (same && kind.id !== 'tiff') ? 'The picture itself stays the same, to the last pixel.' : null;
+    const loses = stays ? null : same ? 'This one has to be written anew, with 8 bits for every colour at most.' : ['This format cannot be cleaned as it is.', ...lost(kind, about, false, { to: 'png', exact: true })].join(' ');
+    return h('div', { class: 'stack' }, h('div', { class: 'row' }, go, h('p', { class: 'source beside' }, [gone.length ? `Without ${and(gone)}.` : 'There is hardly anything to clean.', gone.length ? (stays ?? loses) : loses].filter(Boolean).join(' '))), out);
   }
 
   function looks(it: Opened, about: Facts, tags: ExpandedTags): Row[] {

@@ -29,6 +29,12 @@ describe('what gets lost in a picture', () => {
     expect(says('raw', { bits: 14 }, true, want('png'))).toMatch(/^What the camera saw/);
     expect(says('raw', { bits: 14 }, true, want('png'))).not.toMatch(/14 bits/);
   });
+  it('is every picture but the first, where only one comes out', () => {
+    const moving = { ...photo, frames: 3 };
+    expect(lost(KINDS.gif, moving, false, want('webp'))).toEqual([]);
+    expect(lost(KINDS.gif, moving, false, want('webp', { still: true }))).toEqual(['Only the first of its 3 pictures stays.']);
+    expect(lost(KINDS.gif, photo, false, want('webp', { still: true }))).toEqual([]);
+  });
   it('knows what does not fit', () => {
     expect(impossible({ ...photo, width: 20000 }, want('webp'))).toMatch(/16,383/);
     expect(impossible({ ...photo, width: 20000 }, want('webp', { most: 4000 }))).toBeNull();

@@ -1,10 +1,12 @@
 import type { Desk, Hand } from '../desk';
 import { calmly, choice, field as labelled, fill, h, key, tick } from '../../casa/dom';
 import { drop } from '../../casa/drops';
+import { facts, type Facts } from '../kit/facts';
 import { saved } from '../kit/files';
 import { fit, GRIPS, inside, largest, mirrored, move, pull, reshape, turned, whole, type Box, type Field, type Grip } from '../kit/frame';
 import { keep } from '../../casa/keep';
 import { KINDS, stem } from '../kit/kind';
+import { lost } from '../kit/lost';
 import type { KindId } from '../kit/magick';
 import { plain, read } from '../../lib/numbers';
 import { close, draw, open, PICTURES, raw, type Opened } from '../kit/picture';
@@ -21,6 +23,8 @@ const SIDES: Record<string, string> = { '-1,-1': 'Upper left corner', '0,-1': 'U
 export function mount({ body, tell }: Desk<CropNews>): Hand {
   const my = keep('crop', { shape: 'free' as Shape, upright: false, round: false });
   let pic: Opened | null = null;
+  /** What it is made of, and so what a PNG or a JPEG has no room for. */
+  let about: Facts;
   /** The picture, no larger than it is on the screen. */
   let small: HTMLCanvasElement | null = null;
   let [mirror, turns, angle] = [false, 0, 0];
@@ -92,6 +96,7 @@ export function mount({ body, tell }: Desk<CropNews>): Hand {
     fill(note, 'Opening…');
     try {
       const it = await open(file, (why) => fill(note, why));
+      about = { ...facts(new Uint8Array(await file.arrayBuffer()), it.kind), width: it.width, height: it.height };
       if (pic) close(pic);
       pic = it;
       fill(note);
@@ -158,12 +163,10 @@ export function mount({ body, tell }: Desk<CropNews>): Hand {
     if (document.activeElement !== high) high.value = String(it.h);
     degrees.textContent = `${angle > 0 ? '+' : ''}${plain(angle, 1)}°`;
     flip.hidden = my.shape === 'free' || my.shape === 'same' || my.shape === 'square';
-    const was = pic.kind;
+    const loses = lost(pic.kind, about, false, { to: to.value, exact: true, still: true });
     fill(honest,
-      to.value === 'png' ? 'Nothing gets lost.'
-      : to.value === 'webp' ? 'Nothing gets lost, and it is smaller than a PNG. A few old programs cannot open it.'
-      : was.id === 'jpeg' ? 'A JPEG has to be saved again after cutting. You will not see it, but only a PNG keeps every pixel.'
-      : 'Small, and it opens everywhere. It loses a little that you will not see.',
+      loses.length ? loses.join(' ') : 'Nothing gets lost.',
+      to.value === 'webp' ? ' It is smaller than a PNG. A few old programs cannot open it.' : null,
       my.round && to.value === 'jpeg' ? ' Around the circle it turns white.' : null);
   }
 

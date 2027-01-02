@@ -6,7 +6,7 @@ import { readZip } from '../../src/workshop/kit/zip';
 import { kindOf } from '../../src/workshop/kit/kind';
 import { pixels as dots, reads, squares } from '../../src/workshop/kit/qr';
 import { form, paper as written } from '../paper';
-import { apart, film, kept, looks, painted, picture, pieces, pixels, text, tone, tops, type Given } from './files';
+import { apart, deep, film, kept, looks, painted, picture, pieces, pixels, shades, text, tone, tops, type Given } from './files';
 import { drag, expect, land, PATIENT, saves, tab, test, touch } from './kit';
 import { world } from './world';
 
@@ -195,6 +195,24 @@ test.describe('cutting a picture', () => {
     const all = await sharp(piece!.data).raw().toBuffer();
     const clear = (x: number, y: number) => all[(y * 64 + x) * 4 + 3];
     expect([clear(1, 1), clear(62, 62), clear(32, 32)]).toEqual([0, 0, 255]);
+  });
+
+  test('says what a scan or a moving picture loses in there', async ({ visit }) => {
+    const page = await visit('workshop/crop/');
+    const it = tool(page, 'crop');
+    await give(page, 'crop', await picture('photo.png', painted(60, 40)));
+    await expect(it).toContainText('Nothing gets lost.');
+    await give(page, 'crop', await picture('scan.png', deep(60, 40)));
+    await expect(it).toContainText('16 bits for every colour become 8.');
+    await expect(it).not.toContainText('Nothing gets lost');
+    const { default: sharp } = await import('sharp');
+    const moving = await sharp(Buffer.concat([0, 90, 180].map((v) => Buffer.alloc(60 * 40 * 3, v))), { raw: { width: 60, height: 120, channels: 3, pageHeight: 40 } }).gif({ delay: [200, 200, 200] }).toBuffer();
+    await give(page, 'crop', { name: 'moving.gif', mimeType: 'image/gif', buffer: moving });
+    for (const to of ['WebP', 'PNG', 'JPEG']) {
+      await it.getByRole('radio', { name: to }).check();
+      await expect(it).toContainText('Only the first of its 3 pictures stays.');
+      await expect(it).not.toContainText('Nothing gets lost');
+    }
   });
 
   test('works with the arrow keys', async ({ visit }) => {
@@ -427,6 +445,19 @@ test.describe('what a picture knows', () => {
       expect(clean!.data.includes('Casa')).toBe(false);
       expect(await apart(clean!.data, file.buffer)).toEqual({ worst: 0, mean: 0 });
     }
+  });
+
+  test('cleans a scan without losing a single shade', async ({ visit }) => {
+    const page = await visit('workshop/metadata/');
+    const it = tool(page, 'metadata');
+    const file: Given = { name: 'scan.tif', mimeType: 'image/tiff', buffer: await deep(200, 150).withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/" dc:source="Casa"/></rdf:RDF></x:xmpmeta>').tiff({ compression: 'lzw' }).toBuffer() };
+    await give(page, 'metadata', file);
+    await expect(it).toContainText('The picture itself stays the same, to the last pixel.', { timeout: 20_000 * PATIENT });
+    const [clean] = await saves(page, press(page, 'metadata', 'Save a clean copy'));
+    await expect(it.locator('.done-with')).toContainText('nothing is left');
+    expect(clean!.data.includes('Casa')).toBe(false);
+    expect(await shades(clean!.data)).toBe(await shades(file.buffer));
+    expect(await shades(clean!.data)).toBeGreaterThan(40_000);
   });
 
   test('notices when it is not what it says it is', async ({ visit }) => {

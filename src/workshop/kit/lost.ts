@@ -12,6 +12,8 @@ export interface Wanted {
   exact: boolean;
   /** The longest side may have so many pixels. */
   most?: number;
+  /** Only one picture comes out, whatever the format has room for. */
+  still?: boolean;
 }
 
 /** These can keep every pixel exactly as it is. */
@@ -58,7 +60,7 @@ export function lost(from: Kind, it: Facts, noted: boolean, want: Wanted): strin
   if (it.clear && to === 'gif' && from.id !== 'gif') out.push('What is half see-through will be all or nothing.');
   if (from.id === 'exr' || from.id === 'hdr') out.push('Everything brighter than white turns white.');
   else if ((it.bits ?? 8) > 8 && from.id !== 'raw') out.push(`${it.bits} bits for every colour become 8. That only matters if you want to edit it.`);
-  if (it.frames > 1 && !film && !(MOVES.includes(from.id) && MOVES.includes(to))) out.push(from.id === 'ico' ? 'Only the largest of its sizes stays.' : `Only the first of its ${plain(it.frames)} pictures stays.`);
+  if (it.frames > 1 && !film && (want.still || !(MOVES.includes(from.id) && MOVES.includes(to)))) out.push(from.id === 'ico' ? 'Only the largest of its sizes stays.' : `Only the first of its ${plain(it.frames)} pictures stays.`);
   if (noted && !NOTES.includes(to)) out.push('What the camera has written about it stays behind.');
   return out;
 }
